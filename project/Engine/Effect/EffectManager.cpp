@@ -1234,7 +1234,32 @@ EffectHandle EffectManager::StartEffect(
         if (!srvManager_->CanAllocate(4)) {
             return kInvalidEffectHandle;
         }
+        const auto allocationStart = std::chrono::steady_clock::now();
         resource = CreateActiveEffectResource(runtime, position);
+        const double allocationMs = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - allocationStart).count();
+
+        size_t activeNamedEffects = 1;
+        size_t activeCompatibleResources = 1;
+        for (size_t index = 0; index < activeResources_.size(); ++index) {
+            if (activeEffects_[index].effectName == effectName) {
+                ++activeNamedEffects;
+            }
+            const ActiveEffectResource& activeResource = activeResources_[index];
+            if (activeResource.renderType == runtime.renderType &&
+                activeResource.maxParticles == runtime.maxParticles) {
+                ++activeCompatibleResources;
+            }
+        }
+        std::string_view renderType = "Mesh";
+        if (runtime.renderType == ParticleRenderType::Trail) {
+            renderType = "Trail";
+        }
+        Logger::Log(std::format(
+            "[EffectPool][Allocate] context={} name={} renderType={} capacity={} "
+            "activeNamed={} activeCompatible={} pooled={} allocationMs={:.3f}",
+            FpsMonitor::GetInstance().GetContext(), effectName, renderType, runtime.maxParticles,
+            activeNamedEffects, activeCompatibleResources, pooledResources_.size(), allocationMs));
     }
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
     const std::chrono::steady_clock::time_point resourceCreateEndTime =

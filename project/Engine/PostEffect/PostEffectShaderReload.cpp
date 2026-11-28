@@ -55,7 +55,6 @@ void PostEffectManager::EnsurePresetPipelines(const std::vector<PostEffectType>&
     std::set<std::wstring> compiledSources;
     const DXGI_FORMAT kFormats[] = { DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB };
     for (DXGI_FORMAT format : kFormats) {
-        candidate.outputFormat_ = format;
         for (PostEffectType type : types) {
             const uint64_t key = (uint64_t(format) << 32) | uint64_t(type);
             if (!candidate.pipelineStates_.contains(key)) {
@@ -64,7 +63,7 @@ void PostEffectManager::EnsurePresetPipelines(const std::vector<PostEffectType>&
                     if (compiledSources.insert(source).second) { dxCommon_->LoadCompiledShader(source, true); }
                 }
             }
-            candidate.GetOrCreateGraphicsPipeline(type);
+            candidate.GetOrCreateGraphicsPipeline(type, format);
         }
     }
     // Keep all old PSOs alive while in-flight frames may still reference them.
@@ -85,9 +84,9 @@ bool PostEffectManager::ReloadShaders(std::string& error)
         CopyImageRenderer copy;
         copy.dxCommon_ = dxCommon_; copy.rootSignature_ = copyImageRenderer_->rootSignature_;
         for (const auto& entry : copyImageRenderer_->pipelineStates_) {
-            copy.outputFormat_ = static_cast<DXGI_FORMAT>(entry.first >> 32);
+            const auto format = static_cast<DXGI_FORMAT>(entry.first >> 32);
             const auto type = static_cast<PostEffectType>(entry.first & 0xffffffffu);
-            copy.pipelineStates_[entry.first] = copy.CreateGraphicsPipeline(copy.GetPixelShaderPath(type));
+            copy.pipelineStates_[entry.first] = copy.CreateGraphicsPipeline(copy.GetPixelShaderPath(type), format);
         }
         BloomRenderer bloom;
         bloom.dxCommon_ = dxCommon_; bloom.rootSignature_ = bloomRenderer_->rootSignature_; bloom.format_ = bloomRenderer_->format_;

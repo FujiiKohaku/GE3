@@ -19,6 +19,34 @@
 namespace {
 constexpr float kPlayerObstacleRadius = 1.0f;
 constexpr float kPlayerEnemyCollisionRadius = 2.0f;
+constexpr float kRotatedSweepRadiusScale = 1.75f;
+constexpr float kObstacleBoundsTolerance = 0.01f;
+
+struct ObstacleSweepBounds {
+    Vector3 minimum;
+    Vector3 maximum;
+};
+
+ObstacleSweepBounds MakeObstacleSweepBounds(const Sphere& bullet, const Vector3& movement)
+{
+    const Vector3 end = bullet.center + movement;
+    // 詳細判定は回転箱のローカル3軸を広げるため、ワールド軸での最大拡張 sqrt(3) を含める。
+    const float padding = std::abs(bullet.radius) * kRotatedSweepRadiusScale + kObstacleBoundsTolerance;
+    return {
+        { (std::min)(bullet.center.x, end.x) - padding, (std::min)(bullet.center.y, end.y) - padding,
+            (std::min)(bullet.center.z, end.z) - padding },
+        { (std::max)(bullet.center.x, end.x) + padding, (std::max)(bullet.center.y, end.y) + padding,
+            (std::max)(bullet.center.z, end.z) + padding }
+    };
+}
+
+bool IsOutsideObstacleSweep(const AABB& obstacle, const ObstacleSweepBounds& sweep)
+{
+    const Vector3 halfSize = obstacle.size * 0.5f;
+    return obstacle.center.z + halfSize.z < sweep.minimum.z || obstacle.center.z - halfSize.z > sweep.maximum.z ||
+        obstacle.center.x + halfSize.x < sweep.minimum.x || obstacle.center.x - halfSize.x > sweep.maximum.x ||
+        obstacle.center.y + halfSize.y < sweep.minimum.y || obstacle.center.y - halfSize.y > sweep.maximum.y;
+}
 
 // 対象の型に依存せず、有効な部位のうち最も近い部位へ爆風を適用する。
 template<class Target>
@@ -47,12 +75,15 @@ bool ApplyExplosionToTarget(Target& target, const Sphere& explosion, float damag
 
 // 弾の移動区間で最初に接触する障害物を探す。
 SweepHit FindFirstObstacleHit(const Sphere& bullet, const Vector3& movement,
-    const std::vector<std::unique_ptr<Object3d>>& levelObjects)
+    const std::vector<std::unique_ptr<Object3d>>& levelObjects, bool shouldUseBroadPhase = false)
 {
+    ObstacleSweepBounds sweepBounds {};
+    if (shouldUseBroadPhase) { sweepBounds = MakeObstacleSweepBounds(bullet, movement); }
     SweepHit nearest {};
     for (const auto& object : levelObjects) {
         for (size_t index = 0; index < object->GetColliderCount(); ++index) {
             const BoxCollider* collider = object->GetCollider(index);
+            if (shouldUseBroadPhase && IsOutsideObstacleSweep(collider->GetAABB(), sweepBounds)) { continue; }
             const OBB& box = collider->GetOBB();
             const SweepHit hit = CollisionManager::SweepSphere(bullet, movement, box);
             if (hit.isHit && (!nearest.isHit || hit.time < nearest.time)) {
@@ -69,7 +100,7 @@ void CheckEnemyBulletsAgainstPlayer(
     const std::vector<std::unique_ptr<EnemyBullet>>& bullets,
     GameplayCollisionEvents& events,
     const std::vector<std::unique_ptr<Object3d>>& levelObjects,
-    bool collideWithObstacles)
+    bool collideWithObstacles, bool shouldUseObstacleBroadPhase)
 {
     const Sphere bodySphere {
         player.GetTranslate(),
@@ -95,7 +126,7 @@ void CheckEnemyBulletsAgainstPlayer(
         SweepHit obstacleHit {};
         if (collideWithObstacles) {
             FpsScope obstacleScope("Collision.EnemyBulletObstacle");
-            obstacleHit = FindFirstObstacleHit(bulletSphere, movement, levelObjects);
+            obstacleHit = FindFirstObstacleHit(bulletSphere, movement, levelObjects, shouldUseObstacleBroadPhase);
         }
         // 同時に接触した場合も障害物で遮る。
         if (obstacleHit.isHit && (!playerHit.isHit || obstacleHit.time <= playerHit.time)) {
@@ -403,7 +434,8 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdateCombatCollisions(
         }
     }
 
-    CheckEnemyBulletsAgainstPlayer(player, independentBullets, events, levelObjects, enemyBulletsCollideWithObstacles);
+    CheckEnemyBulletsAgainstPlayer(player, independentBullets, events, levelObjects,
+        enemyBulletsCollideWithObstacles, isEnemyBulletObstacleBroadPhaseEnabled_);
     return events;
 }
 

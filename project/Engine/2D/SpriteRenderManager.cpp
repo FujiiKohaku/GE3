@@ -133,6 +133,11 @@ void SpriteRenderManager::CreateRootSignature()
     assert(SUCCEEDED(result));
 }
 
+void SpriteRenderManager::WarmUpPipeline(const SpriteGraphicsPipelineDesc& desc)
+{
+    GetOrCreateGraphicsPipeline(desc);
+}
+
 Microsoft::WRL::ComPtr<ID3D12PipelineState> SpriteRenderManager::GetOrCreateGraphicsPipeline(
     const SpriteGraphicsPipelineDesc& desc)
 {

@@ -1,4 +1,5 @@
 {
+  "ResourcePoolReserve": 7,
   "Shaders": {
     "Emit": "Emit.CS.hlsl",
     "Update": "Update.CS.hlsl",

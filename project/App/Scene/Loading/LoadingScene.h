@@ -5,6 +5,7 @@
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
 
+#include <cstddef>
 #include <memory>
 
 class LoadingScene : public BaseScene {
@@ -24,6 +25,8 @@ public:
     void DrawImGui() override;
 
 private:
+    void UpdateShaderWarmUp();
+
     std::unique_ptr<BaseScene> nextScene_;
     std::unique_ptr<Sprite> backgroundSprite_;
     std::unique_ptr<Sprite> progressBackSprite_;
@@ -32,5 +35,8 @@ private:
     bool gameResourcesInitialized_ = false;
     bool simulationBoot_ = false;
     bool hasPreparedSceneFont_ = false;
+    std::size_t shaderWarmUpCount_ = 0;
+    std::size_t nextShaderWarmUpIndex_ = 0;
+    double shaderWarmUpCpuMs_ = 0.0;
     std::unique_ptr<Text> simulationText_;
 };

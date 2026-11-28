@@ -4,6 +4,7 @@
 #include "imgui/imgui.h"
 #include "imgui/imgui_impl_dx12.h"
 #include "imgui/imgui_impl_win32.h"
+#include "Engine/Time/TimeManager.h"
 #include "Engine/Winapp/WinApp.h"
 #include <d3d12.h>
 #include <dxgi1_6.h>
@@ -11,6 +12,7 @@
 #include <fstream>
 #include <format>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 #include <wrl.h>
 
@@ -657,6 +659,9 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::LoadCompiledShader(const std::ws
     StartupTimingScope startupScope("Resource.ShaderLoad");
     const std::filesystem::path sourcePath(hlslPath);
     const std::filesystem::path compiledPath = MakeCompiledShaderPath(sourcePath);
+    static const bool shouldTraceShaderLoads =
+        std::wstring_view(GetCommandLineW()).find(L"--trace-stage-shader-loads") != std::wstring_view::npos;
+    const bool shouldTrace = shouldTraceShaderLoads && FpsMonitor::GetInstance().GetContext() == "stage01";
 
     if (compiledPath.empty()) {
         const std::string message =
@@ -675,6 +680,10 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::LoadCompiledShader(const std::ws
     }
 
     if (shouldRecompile || IsShaderCacheOutdated(sourcePath, compiledPath)) {
+        if (shouldTrace) {
+            Logger::Log(std::format("[StageShader] frame={} action=compile path={}",
+                TimeManager::GetInstance()->GetFrameCount(), sourcePath.generic_string()));
+        }
         return CompileShaderAndSaveCache(sourcePath, compiledPath);
     }
 
@@ -697,6 +706,10 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::LoadCompiledShader(const std::ws
             std::filesystem::absolute(compiledPath).generic_string();
         Logger::Error(message);
         throw std::runtime_error(message);
+    }
+    if (shouldTrace) {
+        Logger::Log(std::format("[StageShader] frame={} action=load path={}",
+            TimeManager::GetInstance()->GetFrameCount(), sourcePath.generic_string()));
     }
 
 #ifdef _DEBUG

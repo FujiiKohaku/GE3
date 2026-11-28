@@ -48,6 +48,10 @@ public:
     void SetFxaaEnabled(bool enabled) { fxaaEnabled_ = enabled; }
     bool IsFxaaEnabled() const { return fxaaEnabled_; }
     double GetFinalPassGpuTimeMs() const { return finalPassTimer_.GetDurationMs(); }
+    void EnableFinalPassGpuTiming()
+    {
+        if (!finalPassTimer_.IsAvailable()) { finalPassTimer_.Initialize(true); }
+    }
     void ReadCompletedGpuTiming() { finalPassTimer_.ReadCompleted(); autoExposureRenderer_->ReadCompleted(); }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     void RegisterDevelopmentPanel();

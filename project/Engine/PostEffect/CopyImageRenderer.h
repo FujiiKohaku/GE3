@@ -108,6 +108,7 @@ public:
 
     void SetPostEffectType(PostEffectType postEffectType);
     void SetOutputFormat(DXGI_FORMAT format) { outputFormat_ = format; }
+    void WarmUpPipeline(PostEffectType type, DXGI_FORMAT outputFormat);
 
     void SetExposureTextureHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) { exposureTextureHandle_ = handle; }
     void SetIndirectTextureHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) { indirectTextureHandle_ = handle; }
@@ -122,8 +123,10 @@ public:
 private:
     D3D12_GPU_DESCRIPTOR_HANDLE objectFogMaskHandle_ {};
     void CreateRootSignature();
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(const std::wstring& pixelShaderPath);
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> GetOrCreateGraphicsPipeline(PostEffectType type);
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
+        const std::wstring& pixelShaderPath, DXGI_FORMAT outputFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> GetOrCreateGraphicsPipeline(
+        PostEffectType type, DXGI_FORMAT outputFormat);
     const wchar_t* GetPixelShaderPath(PostEffectType type) const;
     void CreatePostEffectParameterResource();
 

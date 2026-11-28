@@ -48,6 +48,18 @@ public:
     void ResetHistory();
     void ResizeSceneTargets();
     void ReadCompleted();
+    void EnableGpuTiming()
+    {
+        if (!raymarchTimer_.IsAvailable()) { raymarchTimer_.Initialize(true); }
+        if (!temporalTimer_.IsAvailable()) { temporalTimer_.Initialize(true); }
+        if (!compositeTimer_.IsAvailable()) { compositeTimer_.Initialize(true); }
+    }
+    void ResetGpuTimingSamples()
+    {
+        raymarchTimer_.ResetSample();
+        temporalTimer_.ResetSample();
+        compositeTimer_.ResetSample();
+    }
     bool HasUsedHistory() const { return hasUsedHistory_ && IsFogStateCurrent(); }
     uint64_t GetAllocationBytes() const { return allocationBytes_; }
     double GetRaymarchGpuTimeMs() const { return raymarchTimer_.GetDurationMs(); }

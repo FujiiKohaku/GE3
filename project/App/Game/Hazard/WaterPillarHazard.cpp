@@ -13,6 +13,8 @@ constexpr float kRisingDuration = 0.35f;
 constexpr float kActiveDuration = 5.5f;
 constexpr float kFadingDuration = 0.75f;
 constexpr float kPreviewHeightRatio = 0.16f;
+constexpr float kCollisionHeightRatio = 0.62f;
+constexpr Vector4 kPillarColor { 0.48f, 0.86f, 1.0f, 1.0f };
 
 
 }
@@ -65,49 +67,40 @@ void WaterPillarHazard::Update(float railDistance, float deltaTime)
     ApplyVisuals();
 }
 
-// 状態と経過時間から水柱の高さと透明度を求め、急な出現や消失を避ける。
+// 水柱の出現と消失を高さの変化で表す。
 void WaterPillarHazard::ApplyVisuals()
 {
     float pillarRatio = 0.0f;
-    float alpha = 0.0f;
 
     if (state_ == State::Warning) {
         const float previewProgress = Easing::SmoothStep((timer_ / kWarningDuration - 0.42f) / 0.58f);
         pillarRatio = previewProgress * kPreviewHeightRatio;
-        alpha = previewProgress * 0.20f;
     } else if (state_ == State::Rising) {
-        const float riseProgress = Easing::EaseInQuart(timer_ / kRisingDuration);
+        // 6乗のイーズインで、噴き上がる終盤に加速を集中させる。
+        const float easedProgress = Easing::EaseInCubic(timer_ / kRisingDuration);
+        const float riseProgress = easedProgress * easedProgress;
         pillarRatio = kPreviewHeightRatio + (1.0f - kPreviewHeightRatio) * riseProgress;
-        alpha = Easing::SmoothStep(timer_ / kRisingDuration) * 0.86f;
     } else if (state_ == State::Active) {
         pillarRatio = 1.0f;
-        alpha = 0.82f;
     } else if (state_ == State::Fading) {
         const float fadeProgress = Easing::EaseInCubic(timer_ / kFadingDuration);
         pillarRatio = 1.0f - fadeProgress;
-        alpha = (1.0f - Easing::SmoothStep(timer_ / kFadingDuration)) * 0.72f;
     }
 
-    const float visibleHeight = height_ * pillarRatio;
-    const Vector3 pillarScale = { radius_, visibleHeight, radius_ };
-    pillarScale_ = pillarScale;
-    const Vector4 color = { 0.48f, 0.86f, 1.0f, alpha };
-    pillarColor_ = color;
+    pillarScale_ = { radius_, height_ * pillarRatio, radius_ };
 }
 
 void WaterPillarHazard::DrawPillar()
 {
     if (state_ == State::Finished || state_ == State::Waiting || renderer_ == nullptr) return;
-    renderer_->Draw(position_, pillarScale_, pillarColor_);
+    renderer_->Draw(position_, pillarScale_, kPillarColor);
 }
 
 // 予告中は当たらないようにし、十分に上昇した水柱の半径と高さの範囲を調べる。
 bool WaterPillarHazard::CheckCollision(const Vector3& playerPosition) const
 {
-    const float risingHeightRatio = kPreviewHeightRatio +
-        (1.0f - kPreviewHeightRatio) * Easing::EaseInQuart(timer_ / kRisingDuration);
     if (state_ != State::Active &&
-        !(state_ == State::Rising && risingHeightRatio >= 0.62f)) return false;
+        !(state_ == State::Rising && pillarScale_.y >= height_ * kCollisionHeightRatio)) return false;
     const float dx = playerPosition.x - position_.x;
     const float dz = playerPosition.z - position_.z;
     const bool insideRadius = dx * dx + dz * dz <= radius_ * radius_;

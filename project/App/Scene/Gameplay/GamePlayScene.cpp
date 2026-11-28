@@ -528,7 +528,7 @@ void GamePlayScene::Initialize()
     editorManager_ = std::make_unique<EditorManager>();
     editorManager_->Initialize();
     sceneObjectManager_ = std::make_unique<SceneObjectManager>();
-    gameplayCollisionSystem_ = std::make_unique<GameplayCollisionSystem>();
+    gameplayCollisionSystem_ = std::make_unique<GameplayCollisionSystem>(isEnemyBulletObstacleBroadPhaseEnabled_);
     rail_ = std::make_unique<Rail>();
     rail_->Initialize();
     cameraRail_.Configure(stageSettings_.cameraRailPoints);
@@ -1939,8 +1939,13 @@ void GamePlayScene::Update()
     // 各種マネージャー、オブジェクト、コリジョンの更新
     EffectManager::GetInstance()->Update();
     sceneObjectManager_->Update();
-    for (std::unique_ptr<Object3d>& levelObject : levelObjects_) {
-        levelObject->Update();
+    {
+        FpsScope fpsScope("Scene.LevelObjects");
+        const bool shouldReuseLevelMeshTransforms = isLevelMeshTransformCachingEnabled_ && stageId_ == "stage01";
+        for (const auto& levelObject : levelObjects_) {
+            if (shouldReuseLevelMeshTransforms && !levelObject->NeedsWorldUpdate()) { continue; }
+            levelObject->Update();
+        }
     }
     if (isFishSchoolActive_) {
         for (std::unique_ptr<Object3d>& fish : oceanFish_) fish->Update();
@@ -2622,6 +2627,7 @@ void GamePlayScene::UpdateOceanLife(
 // 背景・ステージ・機体・敵などの立体物を、各描画経路へ渡す。
 void GamePlayScene::Draw3D()
 {
+    auto* renderer = SceneManager::GetInstance()->GetRenderer();
     // skyBOx
     SkyBoxManager::GetInstance()->PreDraw();
     if (stageId_ != "tutorial") {
@@ -2631,7 +2637,11 @@ void GamePlayScene::Draw3D()
     // OceanSurface owns a dedicated root signature and PSO, so draw it
     // before restoring the regular Object3d pipeline for gameplay objects.
     if (oceanSurface_) {
+        GpuTimestampTimer* oceanTimer = nullptr;
+        if (renderer) { oceanTimer = renderer->GetStageOceanTimer(); }
+        if (oceanTimer) { oceanTimer->Begin(); }
         oceanSurface_->Draw();
+        if (oceanTimer) { oceanTimer->End(); }
     }
 
     Object3dManager::GetInstance()->PreDraw();
@@ -2646,8 +2656,19 @@ void GamePlayScene::Draw3D()
     // Object3dManager::GetInstance()->SetNormalPSO();
     // Object3dManager::GetInstance()->SetBlendMode(kBlendModeMultiply);
     // terrain_->Draw();
-    for (std::unique_ptr<Object3d>& levelObject : levelObjects_) {
+    GpuTimestampTimer* levelMeshTimer = nullptr;
+    if (renderer) { levelMeshTimer = renderer->GetStageLevelMeshTimer(); }
+    if (levelMeshTimer) { levelMeshTimer->Begin(); }
+    const bool shouldCullLevelMeshes = isLevelMeshCullingEnabled_ && stageId_ == "stage01";
+    size_t submittedLevelMeshCount = 0;
+    for (const auto& levelObject : levelObjects_) {
+        if (shouldCullLevelMeshes && !levelObject->IsVisible(*camera_)) { continue; }
         levelObject->Draw();
+        ++submittedLevelMeshCount;
+    }
+    if (levelMeshTimer) {
+        levelMeshTimer->End();
+        renderer->SetStageSubmittedLevelMeshCount(submittedLevelMeshCount);
     }
     for (RecoveryItem& recoveryItem : recoveryItems_) {
         if (!recoveryItem.collected && recoveryItem.object != nullptr) {
@@ -2663,6 +2684,11 @@ void GamePlayScene::Draw3D()
         for (std::unique_ptr<Object3d>& fish : oceanFish_) fish->Draw();
     }
     for (std::unique_ptr<Object3d>& bird : oceanBirds_) bird->Draw();
+    const bool shouldRecordEnemyGpuTime = renderer && renderer->IsDetailedStageGpuBenchmarkEnabled();
+    if (shouldRecordEnemyGpuTime) {
+        renderer->SetDetailedStagePosition(railDistance_, enemyBulletManager_.GetBullets().size());
+        renderer->GetStageEnemyTimer().Begin();
+    }
     for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
         enemy->Draw();
     }
@@ -2671,6 +2697,7 @@ void GamePlayScene::Draw3D()
     if (GetActiveBoss() != nullptr) {
         GetActiveBoss()->Draw();
     }
+    if (shouldRecordEnemyGpuTime) { renderer->GetStageEnemyTimer().End(); }
 
     // 不透明物の深度がそろってから水柱を合成する。
     if (waterPillarRenderer_) {
@@ -5114,6 +5141,9 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
                 collider->SetSize(colliderData.size);
                 BoxCollider* registeredCollider = CollisionManager::GetInstance()->RegisterCollider(std::move(collider));
                 levelObject->AddCollider(registeredCollider, colliderData.rotateOffset);
+            }
+            if (stageId_ == "stage01" && isLevelMeshTransformCachingEnabled_ && !objData.gimmick.exists) {
+                levelObject->Update();
             }
             levelObjects_.push_back(std::move(levelObject));
         }

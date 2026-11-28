@@ -94,6 +94,10 @@ public:
 
     // 分岐案内の文字をロード画面で準備する。シーン初期化前に呼び出せる。
     void PrepareLoadingFont() const;
+    const std::string& GetStageId() const { return stageId_; }
+    void SetLevelMeshCullingEnabled(bool isEnabled) { isLevelMeshCullingEnabled_ = isEnabled; }
+    void SetLevelMeshTransformCachingEnabled(bool isEnabled) { isLevelMeshTransformCachingEnabled_ = isEnabled; }
+    void SetEnemyBulletObstacleBroadPhaseEnabled(bool isEnabled) { isEnemyBulletObstacleBroadPhaseEnabled_ = isEnabled; }
 
     // ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
     void Initialize() override;
@@ -266,6 +270,7 @@ private:
 
     std::unique_ptr<SceneObjectManager> sceneObjectManager_;
     std::unique_ptr<GameplayCollisionSystem> gameplayCollisionSystem_;
+    bool isEnemyBulletObstacleBroadPhaseEnabled_ = true;
     bool isDashVerification_ = false;
     int dashVerificationPhase_ = -1;
 
@@ -320,6 +325,8 @@ private:
     std::unique_ptr<SkyBox> skyBox_;
     std::unique_ptr<SkinningObject3d> skinningPlayer_;
     std::vector<std::unique_ptr<Object3d>> levelObjects_;
+    bool isLevelMeshCullingEnabled_ = true;
+    bool isLevelMeshTransformCachingEnabled_ = true;
     std::vector<DestructibleLevelObject> destructibleLevelObjects_;
     std::vector<StageTrigger> stageTriggers_;
 

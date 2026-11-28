@@ -65,6 +65,35 @@ public:
     double GetDlaaGpuTimeMs() const { return dlaaTimer_.GetDurationMs(); }
     bool HasGpuTimingSample() const { return frameTimer_.HasSample(); }
     bool HasDlaaTimingSample() const { return dlaaTimer_.HasSample(); }
+    void EnableStageGpuBenchmark();
+    void EnableDetailedStageGpuBenchmark();
+    bool IsDetailedStageGpuBenchmarkEnabled() const { return isDetailedStageGpuBenchmarkEnabled_; }
+    void SetDetailedStagePosition(double railDistance, size_t enemyBulletCount)
+    {
+        detailedStageRailDistance_ = railDistance;
+        detailedStageEnemyBulletCount_ = enemyBulletCount;
+    }
+    double GetDetailedStageRailDistance() const { return detailedStageRailDistance_; }
+    size_t GetDetailedStageEnemyBulletCount() const { return detailedStageEnemyBulletCount_; }
+    double GetStageEnemyGpuTimeMs() const { return stageEnemyTimer_.GetDurationMs(); }
+    double GetStageTransparentGpuTimeMs() const { return stageTransparentTimer_.GetDurationMs(); }
+    double GetStageParticleGpuTimeMs() const { return stageParticleTimer_.GetDurationMs(); }
+    GpuTimestampTimer& GetStageEnemyTimer() { return stageEnemyTimer_; }
+    double GetStageShadowGpuTimeMs() const { return stageShadowTimer_.GetDurationMs(); }
+    double GetStageOceanGpuTimeMs() const { return stageOceanTimer_.GetDurationMs(); }
+    double GetStageLevelMeshGpuTimeMs() const { return stageLevelMeshTimer_.GetDurationMs(); }
+    size_t GetStageSubmittedLevelMeshCount() const { return stageSubmittedLevelMeshCount_; }
+    void SetStageSubmittedLevelMeshCount(size_t count) { stageSubmittedLevelMeshCount_ = count; }
+    GpuTimestampTimer* GetStageLevelMeshTimer()
+    {
+        if (stageLevelMeshTimer_.IsAvailable()) { return &stageLevelMeshTimer_; }
+        return nullptr;
+    }
+    GpuTimestampTimer* GetStageOceanTimer()
+    {
+        if (stageOceanTimer_.IsAvailable()) { return &stageOceanTimer_; }
+        return nullptr;
+    }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     nlohmann::json GetDevelopmentState() const;
     nlohmann::json GetDevelopmentControls() const;
@@ -96,6 +125,17 @@ private:
     void RecordGpuSample();
     GpuTimestampTimer frameTimer_;
     GpuTimestampTimer dlaaTimer_;
+    GpuTimestampTimer stageShadowTimer_;
+    GpuTimestampTimer stageOceanTimer_;
+    GpuTimestampTimer stageLevelMeshTimer_;
+    GpuTimestampTimer stageEnemyTimer_;
+    GpuTimestampTimer stageTransparentTimer_;
+    GpuTimestampTimer stageParticleTimer_;
+    double detailedStageRailDistance_ = 0.0;
+    size_t detailedStageEnemyBulletCount_ = 0;
+    size_t stageSubmittedLevelMeshCount_ = 0;
+    bool isStageGpuBenchmarkEnabled_ = false;
+    bool isDetailedStageGpuBenchmarkEnabled_ = false;
     std::array<AntiAliasingSample, 6> antiAliasingSamples_ = {};
     uint32_t warmupFrames_ = 32;
     uint32_t previousAntiAliasingMode_ = UINT_MAX;

@@ -1,4 +1,7 @@
 #include "Engine/Debug/Profiler/StartupTiming.h"
+#include "Engine/Debug/Profiler/FpsMonitor.h"
+#include "Engine/Logger/Logger.h"
+#include "Engine/Time/TimeManager.h"
 #include "Object3dManager.h"
 #include "Object3dRootParameter.h"
 #include "Engine/Light/LightManager.h"
@@ -13,6 +16,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <format>
+#include <string_view>
 
 namespace {
 constexpr const char* kDefaultObject3dPixelShader =
@@ -235,16 +240,47 @@ void Object3dManager::BindPipeline(const std::string& pixelShaderPath, bool tran
     if (transparent) {
         blendMode = kBlendModeNormal;
     }
-    const std::string key = MakePipelineKey(
-        pixelShaderPath, blendMode, transparent, transparentDepthWrite, vertexShaderPath) +
-        (transparentCompositionActive_ ? "#fog-composition" : (opaqueFogMaskActive_ ? "#fog-mask" : ""));
+    MaterialPass pass = MaterialPass::Scene;
+    if (opaqueFogMaskActive_) {
+        pass = MaterialPass::OpaqueFogMask;
+    } else if (transparentCompositionActive_) {
+        pass = MaterialPass::TransparentComposition;
+    }
+    dxCommon_->GetCommandList()->SetPipelineState(GetOrCreateMaterialPipeline(
+        pixelShaderPath, blendMode, transparent, transparentDepthWrite, vertexShaderPath, pass));
+}
+
+void Object3dManager::WarmUpMaterialPipeline(const std::string& pixelShaderPath,
+    bool isTransparent, MaterialPass pass)
+{
+    GetOrCreateMaterialPipeline(
+        pixelShaderPath, kBlendModeNormal, isTransparent, false, kDefaultMaterialVertexShader, pass);
+}
+
+ID3D12PipelineState* Object3dManager::GetOrCreateMaterialPipeline(
+    const std::string& pixelShaderPath, BlendMode blendMode, bool isTransparent,
+    bool isTransparentDepthWrite, const std::string& vertexShaderPath, MaterialPass pass)
+{
+    std::string key = MakePipelineKey(
+        pixelShaderPath, blendMode, isTransparent, isTransparentDepthWrite, vertexShaderPath);
+    if (pass == MaterialPass::TransparentComposition) {
+        key += "#fog-composition";
+    } else if (pass == MaterialPass::OpaqueFogMask) {
+        key += "#fog-mask";
+    }
     auto found = materialPipelineCache_.find(key);
     if (found == materialPipelineCache_.end()) {
+        static const bool shouldTraceShaderLoads =
+            std::wstring_view(GetCommandLineW()).find(L"--trace-stage-shader-loads") != std::wstring_view::npos;
+        if (shouldTraceShaderLoads && FpsMonitor::GetInstance().GetContext() == "stage01") {
+            Logger::Log(std::format("[StageObjectPipeline] frame={} key={}",
+                TimeManager::GetInstance()->GetFrameCount(), key));
+        }
         auto pipeline = CreateMaterialPipeline(
-            pixelShaderPath, blendMode, transparent, transparentDepthWrite, vertexShaderPath);
+            pixelShaderPath, blendMode, isTransparent, isTransparentDepthWrite, vertexShaderPath, pass);
         found = materialPipelineCache_.emplace(key, std::move(pipeline)).first;
     }
-    dxCommon_->GetCommandList()->SetPipelineState(found->second.Get());
+    return found->second.Get();
 }
 #pragma endregion
 #pragma region
@@ -546,7 +582,7 @@ void Object3dManager::CreateGraphicsPipeline()
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState> Object3dManager::CreateMaterialPipeline(
     const std::string& pixelShaderPath, BlendMode blendMode, bool transparent,
-    bool transparentDepthWrite, const std::string& vertexShaderPath)
+    bool transparentDepthWrite, const std::string& vertexShaderPath, MaterialPass pass)
 {
     StartupTimingScope startupScope("Pipeline.ObjectMaterial");
     D3D12_INPUT_ELEMENT_DESC inputElementDescs[3] = {};
@@ -631,11 +667,11 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> Object3dManager::CreateMaterialPipel
         }
         desc.BlendState.RenderTarget[4].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
     }
-    if (transparentCompositionActive_) {
+    if (pass == MaterialPass::TransparentComposition) {
         desc.NumRenderTargets = 1;
         for (uint32_t target = 1; target < 8; ++target) desc.RTVFormats[target] = DXGI_FORMAT_UNKNOWN;
     }
-    if (opaqueFogMaskActive_) {
+    if (pass == MaterialPass::OpaqueFogMask) {
         desc.NumRenderTargets = 1;
         desc.RTVFormats[0] = DXGI_FORMAT_R8_UNORM;
         for (uint32_t target = 1; target < 8; ++target) desc.RTVFormats[target] = DXGI_FORMAT_UNKNOWN;

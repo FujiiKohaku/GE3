@@ -73,9 +73,5 @@ float4 main(WaterPillarVertexOutput input) : SV_TARGET
     const float3 kPillarOutlineColor = float3(0.005f, 0.045f, 0.14f);
     waterColor = lerp(waterColor, kPillarOutlineColor, fresnel * 0.85f);
 
-    // 出現・消失のフェードを保ちながら、中央の背景透過を少し抑える。
-    float opacity = saturate(0.90f + broadFlow * 0.08f + foam * 0.08f);
-    opacity = lerp(opacity, 1.0f, fresnel);
-    float alpha = gPillar.color.a * opacity;
-    return float4(waterColor, alpha);
+    return float4(waterColor, 1.0f);
 }

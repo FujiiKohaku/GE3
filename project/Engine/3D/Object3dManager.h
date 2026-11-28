@@ -76,10 +76,15 @@ public:
     void SetGlowPSO();
     // Call between frames, after waiting for GPU work to finish.
     void ReloadMaterialPipelines();
+    static constexpr const char* kDefaultMaterialVertexShader =
+        "resources/Shaders/Object3D/Object3d.VS.hlsl";
     void BindPipeline(const std::string& pixelShaderPath, bool transparent = false,
         bool transparentDepthWrite = false,
-        const std::string& vertexShaderPath = "resources/Shaders/Object3D/Object3d.VS.hlsl");
+        const std::string& vertexShaderPath = kDefaultMaterialVertexShader);
 
+    enum class MaterialPass { Scene, TransparentComposition, OpaqueFogMask };
+    void WarmUpMaterialPipeline(const std::string& pixelShaderPath, bool isTransparent,
+        MaterialPass pass);
 
     D3D12_GPU_DESCRIPTOR_HANDLE GetEnvironmentTexture();
     D3D12_GPU_VIRTUAL_ADDRESS GetRtLocalShadowConstantsAddress() const;
@@ -111,9 +116,12 @@ public:
 private:
     void CreateRootSignature();
     void CreateGraphicsPipeline();
+    ID3D12PipelineState* GetOrCreateMaterialPipeline(
+        const std::string& pixelShaderPath, BlendMode blendMode, bool isTransparent,
+        bool isTransparentDepthWrite, const std::string& vertexShaderPath, MaterialPass pass);
     Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateMaterialPipeline(
         const std::string& pixelShaderPath, BlendMode blendMode, bool transparent,
-        bool transparentDepthWrite, const std::string& vertexShaderPath);
+        bool transparentDepthWrite, const std::string& vertexShaderPath, MaterialPass pass);
 
 private:
     ShadowMapRenderer* shadowRenderer_ = nullptr;

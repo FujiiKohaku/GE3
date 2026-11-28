@@ -43,7 +43,7 @@ void WaterPillarRenderer::PreDraw()
 
 void WaterPillarRenderer::Draw(const Vector3& position, const Vector3& scale, const Vector4& color)
 {
-    if (drawIndex_ >= kMaxPillars || scale.y <= 0.0f || color.w <= 0.0f) return;
+    if (drawIndex_ >= kMaxPillars || scale.y <= 0.0f) return;
 
     Constants& data = constants_[drawIndex_];
     data.viewProjection = camera_->GetViewProjectionMatrix();
@@ -183,19 +183,11 @@ void WaterPillarRenderer::CreatePipelineState()
     rasterizer.DepthClipEnable = TRUE;
 
     D3D12_BLEND_DESC blend {};
-    auto& target = blend.RenderTarget[0];
-    target.BlendEnable = TRUE;
-    target.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-    target.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-    target.BlendOp = D3D12_BLEND_OP_ADD;
-    target.SrcBlendAlpha = D3D12_BLEND_ONE;
-    target.DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
-    target.BlendOpAlpha = D3D12_BLEND_OP_ADD;
-    target.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+    blend.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 
     D3D12_DEPTH_STENCIL_DESC depth {};
     depth.DepthEnable = TRUE;
-    depth.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+    depth.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
     depth.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC desc {};

@@ -20,6 +20,7 @@ void Object3d::Initialize(Object3dManager* object3DManager)
 {
     // Object3dManagerを保持
     object3dManager_ = object3DManager;
+    isWorldUpdatePending_ = true;
 
     camera_ = object3dManager_->GetDefaultCamera();
     // ================================
@@ -121,6 +122,7 @@ void Object3d::Update()
 
     Matrix4x4 invWorld = MatrixMath::Inverse(worldMatrix_);
     transformationMatrixData->WorldInverseTranspose = MatrixMath::Transpose(invWorld);
+    isWorldUpdatePending_ = false;
 }
 #pragma endregion
 #pragma region
@@ -518,6 +520,7 @@ void Object3d::SetModel(const std::string& filePath)
     ResetMotionHistory();
 
     model_ = ModelManager::GetInstance()->FindModel(filePath);
+    isWorldUpdatePending_ = true;
     modelFilePath_ = filePath;
     SetSurfaceProperties(0.58f, 0.0f, 0.32f);
     if (filePath.find("Ice") != std::string::npos || filePath.find("ice") != std::string::npos) {
@@ -579,6 +582,7 @@ const Node& Object3d::GetRootNode() const
 void Object3d::SetAnimation(PlayAnimation* anim)
 {
     animation_ = anim;
+    isWorldUpdatePending_ = true;
 }
 
 Object3d::~Object3d()

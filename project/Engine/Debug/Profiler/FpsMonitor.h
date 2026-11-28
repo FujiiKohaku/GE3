@@ -50,6 +50,7 @@ public:
     bool IsEnabled() const { return config_.enabled; }
     void SetLogSink(LogSink sink, void* context = nullptr) { sink_ = sink; sinkContext_ = context; }
     void SetContext(std::string_view name);
+    std::string_view GetContext() const { return context_; }
     void BeginFrame();
     void EndFrame();
     void SkipFrame(); // minimized windows/modal UI do not generate false incidents

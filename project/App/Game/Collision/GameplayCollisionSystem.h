@@ -43,6 +43,10 @@ struct StageTrigger {
 
 class GameplayCollisionSystem {
 public:
+    GameplayCollisionSystem() = default;
+    explicit GameplayCollisionSystem(bool isEnemyBulletObstacleBroadPhaseEnabled)
+        : isEnemyBulletObstacleBroadPhaseEnabled_(isEnemyBulletObstacleBroadPhaseEnabled) {}
+
     // 突進の移動を障害物で止め、射撃判定より先に実際の軌道を確定する。
     void UpdateEnemyMovementCollisions(
         std::vector<std::unique_ptr<BaseEnemy>>& enemies,
@@ -82,6 +86,7 @@ public:
 
 private:
     friend bool RunGameplayCollisionTests();
+    bool isEnemyBulletObstacleBroadPhaseEnabled_ = true;
 
     struct PlayerBulletHit {
         SweepHit hit {};

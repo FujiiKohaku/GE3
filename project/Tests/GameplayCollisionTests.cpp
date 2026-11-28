@@ -198,7 +198,29 @@ bool RunEnemyBulletObstacleTests()
     bullet->SetMovement({}, { 0.0f, 0.0f, 20.0f });
     bullets.push_back(std::move(bullet));
     const auto events = system.UpdateCombatCollisions(player, enemies, bullets, obstacles);
-    return !bullets[0]->IsAlive() && !events.paintBulletHitPlayer;
+    if (bullets[0]->IsAlive() || events.paintBulletHitPlayer) { return false; }
+
+    // ローカル軸で広げた回転箱は、ワールド軸で弾の半径だけを加えた箱からはみ出す。
+    constexpr float kRotatedWallAngle = 0.7853982f;
+    constexpr float kBulletRadius = 1.0f;
+    collider.SetSize({ 2.0f, 2.0f, 1.0f });
+    collider.SetRotation({ 0.0f, 0.0f, kRotatedWallAngle });
+    const float wallEdgeX = collider.GetAABB().size.x * 0.5f;
+    for (bool isBroadPhaseEnabled : { false, true }) {
+        GameplayCollisionSystem collisionSystem(isBroadPhaseEnabled);
+        for (float offset : { 1.2f, 1.6f }) {
+            const float bulletX = wallEdgeX + offset;
+            const bool shouldHitWall = offset < 1.4f;
+            auto grazingBullet = std::make_unique<ObstacleTestEnemyBullet>();
+            grazingBullet->SetCollisionRadius(kBulletRadius * 2.0f);
+            grazingBullet->SetMovement({ bulletX, 0.0f, 0.0f }, { bulletX, 0.0f, 20.0f });
+            bullets.clear();
+            bullets.push_back(std::move(grazingBullet));
+            const auto grazingEvents = collisionSystem.UpdateCombatCollisions(player, enemies, bullets, obstacles);
+            if (bullets[0]->IsAlive() == shouldHitWall || grazingEvents.paintBulletHitPlayer) { return false; }
+        }
+    }
+    return true;
 }
 
 bool RunPlayerShieldCollisionTests()
@@ -916,6 +938,14 @@ bool RunWaterPillarHeightTests()
 
 int main(int argumentCount, char** arguments)
 {
+    if (argumentCount == 2 && std::strcmp(arguments[1], "--enemy-bullet-obstacles-only") == 0) {
+        if (!RunEnemyBulletObstacleTests()) {
+            std::puts("FAILED: enemy bullet obstacle broad phase");
+            return 1;
+        }
+        std::puts("PASS: enemy bullet obstacle filtering, sweep ordering and rotated wall grazing");
+        return 0;
+    }
     if (!RunPlayerShieldCollisionTests()) {
         std::puts("FAILED: shield sphere catches grazing enemy bullets without applying paint or damage");
         return 1;

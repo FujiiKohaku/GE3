@@ -19,13 +19,12 @@ public:
 
 private:
     enum class State { Waiting, Warning, Rising, Active, Fading, Finished };
-    // 状態と経過時間から水柱の高さと透明度を求め、急な出現や消失を避ける。
+    // 状態と経過時間から水柱の高さを求める。
     void ApplyVisuals();
 
     WaterPillarRenderer* renderer_ = nullptr;
     EffectHandle warningEffectHandle_ = kInvalidEffectHandle;
     Vector3 pillarScale_ {};
-    Vector4 pillarColor_ {};
     Vector3 position_ {};
     State state_ = State::Waiting;
     float triggerDistance_ = 0.0f;

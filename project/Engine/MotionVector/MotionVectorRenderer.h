@@ -44,6 +44,7 @@ public:
     static MotionVectorRenderer* GetActive() { return active_; }
     bool HasHistory(const MotionVectorHistory& history, const Camera& camera) const;
     bool IsQueued(const MotionVectorHistory& history) const { return history.frameId == frameId_; }
+    void WarmUpAlphaMaskPipeline();
     void CommitHistory(MotionVectorHistory& history, const Matrix4x4& world, const Camera& camera, const Vector4& parameters);
     void Queue(const D3D12_VERTEX_BUFFER_VIEW& currentVertices,
         const D3D12_VERTEX_BUFFER_VIEW& previousVertices,

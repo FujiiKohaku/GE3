@@ -29,6 +29,7 @@ public:
     // ===============================
     void Initialize(Object3dManager* object3DManager);
     void Update();
+    bool NeedsWorldUpdate() const { return isWorldUpdatePending_ || gimmick_.exists || animation_ != nullptr; }
     void Draw();
     void SubmitRaytracing(DxrRenderer& renderer) const;
     bool IsVisible(const Camera& camera) const;
@@ -54,14 +55,41 @@ public:
     // static MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 
     // setter
-    void SetModel(Model* model) { model_ = model; ResetMotionHistory(); }
+    void SetModel(Model* model) { model_ = model; isWorldUpdatePending_ = true; ResetMotionHistory(); }
     void SetSurfaceProperties(float roughness, float metallic, float specularStrength);
     // === setter ===
-    void SetScale(const Vector3& scale) { transform.scale = scale; useCustomWorldMatrix_ = false; }
-    void SetRotate(const Vector3& rotate) { transform.rotate = rotate; useQuaternionRotation_ = false; useCustomWorldMatrix_ = false; }
-    void SetRotateQuaternion(const Quaternion& rotate) { quaternionRotation_ = rotate; useQuaternionRotation_ = true; useCustomWorldMatrix_ = false; }
-    void SetTranslate(const Vector3& translate) { transform.translate = translate; useCustomWorldMatrix_ = false; }
-    void SetCustomWorldMatrix(const Matrix4x4& matrix) { customWorldMatrix_ = matrix; useCustomWorldMatrix_ = true; }
+    void SetScale(const Vector3& scale)
+    {
+        transform.scale = scale;
+        useCustomWorldMatrix_ = false;
+        isWorldUpdatePending_ = true;
+    }
+    void SetRotate(const Vector3& rotate)
+    {
+        transform.rotate = rotate;
+        useQuaternionRotation_ = false;
+        useCustomWorldMatrix_ = false;
+        isWorldUpdatePending_ = true;
+    }
+    void SetRotateQuaternion(const Quaternion& rotate)
+    {
+        quaternionRotation_ = rotate;
+        useQuaternionRotation_ = true;
+        useCustomWorldMatrix_ = false;
+        isWorldUpdatePending_ = true;
+    }
+    void SetTranslate(const Vector3& translate)
+    {
+        transform.translate = translate;
+        useCustomWorldMatrix_ = false;
+        isWorldUpdatePending_ = true;
+    }
+    void SetCustomWorldMatrix(const Matrix4x4& matrix)
+    {
+        customWorldMatrix_ = matrix;
+        useCustomWorldMatrix_ = true;
+        isWorldUpdatePending_ = true;
+    }
     void SetModel(const std::string& filePath);
     void SetCamera(Camera* camera) { camera_ = camera; }
 
@@ -162,6 +190,7 @@ public:
         gimmick_ = gimmick;
         baseTranslate_ = transform.translate;
         gimmickTime_ = 0.0f;
+        isWorldUpdatePending_ = true;
     }
     const LevelData::ObjectData::GimmickData& GetGimmick() const { return gimmick_; }
 
@@ -175,6 +204,7 @@ public:
         if (collider_ != nullptr) {
             colliderOffset_ = collider_->GetCenter() - transform.translate;
             collider_->SetRotation(transform.rotate);
+            isWorldUpdatePending_ = true;
         }
     }
     BoxCollider* GetCollider() const { return collider_; }
@@ -194,6 +224,7 @@ public:
         if (collider_ == nullptr) { SetCollider(collider, rotateOffset); return; }
         additionalColliders_.push_back({ collider, collider->GetCenter() - transform.translate, rotateOffset });
         collider->SetRotation(transform.rotate);
+        isWorldUpdatePending_ = true;
     }
     void ClearColliders() { collider_ = nullptr; additionalColliders_.clear(); }
     // 描画リソースを使わず、位置・回転に合わせてコライダーだけを更新する。
@@ -209,6 +240,7 @@ private:
     friend class Object3dManager;
     bool IsRaytracingEligible() const;
     bool shouldUseFrustumCulling_ = false;
+    bool isWorldUpdatePending_ = true;
     bool isRaytracingEnabled_ = true;
     MotionVectorHistory motionHistory_;
     std::wstring motionVectorShaderPath_;

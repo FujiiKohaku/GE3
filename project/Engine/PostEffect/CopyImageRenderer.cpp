@@ -75,7 +75,7 @@ void CopyImageRenderer::Initialize(DirectXCommon* dxCommon)
     TextureManager::GetInstance()->LoadTexture("resources/Textures/noise0.png");
     maskTextureHandle_ =
         TextureManager::GetInstance()->GetSrvHandleGPU("resources/Textures/noise0.png");
-    GetOrCreateGraphicsPipeline(PostEffectType::Copy);
+    GetOrCreateGraphicsPipeline(PostEffectType::Copy, outputFormat_);
 }
 
 void CopyImageRenderer::CreateRootSignature()
@@ -171,7 +171,13 @@ void CopyImageRenderer::CreateRootSignature()
     assert(SUCCEEDED(hr));
 }
 
-Microsoft::WRL::ComPtr<ID3D12PipelineState> CopyImageRenderer::CreateGraphicsPipeline(const std::wstring& pixelShaderPath)
+void CopyImageRenderer::WarmUpPipeline(PostEffectType type, DXGI_FORMAT outputFormat)
+{
+    GetOrCreateGraphicsPipeline(type, outputFormat);
+}
+
+Microsoft::WRL::ComPtr<ID3D12PipelineState> CopyImageRenderer::CreateGraphicsPipeline(
+    const std::wstring& pixelShaderPath, DXGI_FORMAT outputFormat)
 {
     ID3D12Device* device = DirectXCommon::GetInstance()->GetDevice();
 
@@ -205,7 +211,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> CopyImageRenderer::CreateGraphicsPip
     pipelineStateDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
 
     pipelineStateDesc.NumRenderTargets = 1;
-    pipelineStateDesc.RTVFormats[0] = outputFormat_;
+    pipelineStateDesc.RTVFormats[0] = outputFormat;
     pipelineStateDesc.SampleDesc.Count = 1;
     pipelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
 
@@ -226,9 +232,9 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> CopyImageRenderer::CreateGraphicsPip
 }
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState>
-CopyImageRenderer::GetOrCreateGraphicsPipeline(PostEffectType type)
+CopyImageRenderer::GetOrCreateGraphicsPipeline(PostEffectType type, DXGI_FORMAT outputFormat)
 {
-    const uint64_t key = (uint64_t(outputFormat_) << 32) | uint64_t(type);
+    const uint64_t key = (uint64_t(outputFormat) << 32) | uint64_t(type);
     auto iterator = pipelineStates_.find(key);
     if (iterator != pipelineStates_.end()) {
         return iterator->second;
@@ -236,7 +242,7 @@ CopyImageRenderer::GetOrCreateGraphicsPipeline(PostEffectType type)
 
     const wchar_t* pixelShaderPath = GetPixelShaderPath(type);
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState =
-        CreateGraphicsPipeline(pixelShaderPath);
+        CreateGraphicsPipeline(pixelShaderPath, outputFormat);
     pipelineStates_[key] = pipelineState;
     return pipelineState;
 }
@@ -357,7 +363,7 @@ void CopyImageRenderer::Draw(
     commandList->SetGraphicsRootSignature(rootSignature_.Get());
 
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState =
-        GetOrCreateGraphicsPipeline(currentPostEffectType_);
+        GetOrCreateGraphicsPipeline(currentPostEffectType_, outputFormat_);
 
     commandList->SetPipelineState(pipelineState.Get());
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

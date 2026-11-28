@@ -128,6 +128,24 @@ void Renderer::PrepareDlaaForGameplay()
     }
 }
 
+void Renderer::EnableStageGpuBenchmark()
+{
+    isStageGpuBenchmarkEnabled_ = true;
+    stageShadowTimer_.Initialize(true);
+    stageOceanTimer_.Initialize(true);
+    stageLevelMeshTimer_.Initialize(true);
+    postEffectManager_->EnableFinalPassGpuTiming();
+    postEffectManager_->GetVolumetricLightRenderer()->EnableGpuTiming();
+}
+
+void Renderer::EnableDetailedStageGpuBenchmark()
+{
+    stageEnemyTimer_.Initialize(true);
+    stageTransparentTimer_.Initialize(true);
+    stageParticleTimer_.Initialize(true);
+    isDetailedStageGpuBenchmarkEnabled_ = true;
+}
+
 bool Renderer::ToggleFullscreen()
 {
     auto* window = WinApp::GetInstance();
@@ -325,6 +343,13 @@ void Renderer::Draw(SceneManager* sceneManager)
         effectManager->SetFogConstantBufferView(fogConstantBufferView);
     }
 
+    if (isStageGpuBenchmarkEnabled_) {
+        stageShadowTimer_.Begin();
+        stageOceanTimer_.ResetSample();
+        stageLevelMeshTimer_.ResetSample();
+        stageSubmittedLevelMeshCount_ = 0;
+        postEffectManager_->GetVolumetricLightRenderer()->ResetGpuTimingSamples();
+    }
     ShadowSettings shadows = sceneManager->GetShadowSettings();
     Object3dManager::GetInstance()->SetShadowRenderer(nullptr);
     if (shadows.enabled && defaultCamera != nullptr) {
@@ -366,6 +391,8 @@ void Renderer::Draw(SceneManager* sceneManager)
         localShadowRenderer_->Finish();
         if (localShadowRenderer_->HasValidFrame()) { Object3dManager::GetInstance()->SetLocalShadowRenderer(localShadowRenderer_.get()); }
     }
+
+    if (isStageGpuBenchmarkEnabled_) { stageShadowTimer_.End(); }
 
     // Always clear/supply frame inputs, including frames with shadows disabled.
     const ShadowMapRenderer* volumetricShadows = nullptr;
@@ -544,9 +571,15 @@ void Renderer::Draw(SceneManager* sceneManager)
     for (const auto& effect : sceneManager->GetPostEffects()) {
         if (effect.enabled && effect.type == PostEffectType::Fog && effect.stage == PostEffectStage::BeforeParticle) distanceFogEnabled = true;
     }
+    if (isDetailedStageGpuBenchmarkEnabled_) { stageTransparentTimer_.Begin(); }
     Object3dManager::GetInstance()->DrawTransparent(postEffectManager_->GetFogConstantBufferView(),
         distanceFogEnabled, *postEffectManager_->GetVolumetricLightRenderer());
+    if (isDetailedStageGpuBenchmarkEnabled_) {
+        stageTransparentTimer_.End();
+        stageParticleTimer_.Begin();
+    }
     sceneManager->DrawParticle();
+    if (isDetailedStageGpuBenchmarkEnabled_) { stageParticleTimer_.End(); }
     postEffectManager_->EndParticleDraw();
     postEffectManager_->PostDrawDepth();
 
@@ -574,6 +607,16 @@ void Renderer::Draw(SceneManager* sceneManager)
     // PostDraw waits for its GPU fence before resetting the command list.
     frameTimer_.ReadCompleted();
     dlaaTimer_.ReadCompleted();
+    if (isStageGpuBenchmarkEnabled_) {
+        stageShadowTimer_.ReadCompleted();
+        stageOceanTimer_.ReadCompleted();
+        stageLevelMeshTimer_.ReadCompleted();
+    }
+    if (isDetailedStageGpuBenchmarkEnabled_) {
+        stageEnemyTimer_.ReadCompleted();
+        stageTransparentTimer_.ReadCompleted();
+        stageParticleTimer_.ReadCompleted();
+    }
     screenSpaceReflection_->ReadCompleted();
     screenSpaceGlobalIllumination_->ReadCompleted();
     dxrRenderer_->ReadCompleted();

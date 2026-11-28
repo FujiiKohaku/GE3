@@ -113,6 +113,11 @@ void MotionVectorRenderer::Initialize() {
     CheckMotionVector(device->CreateGraphicsPipelineState(&debugDescription, IID_PPV_ARGS(&debugPipeline_)));
 }
 
+void MotionVectorRenderer::WarmUpAlphaMaskPipeline()
+{
+    GetPipeline(kDefaultMotionShader, false, true);
+}
+
 ID3D12PipelineState* MotionVectorRenderer::GetPipeline(const std::wstring& shaderPath, bool isDoubleSided, bool isAlphaMasked) {
     std::wstring resolvedPath = shaderPath;
     if (resolvedPath.empty()) { resolvedPath = kDefaultMotionShader; }
