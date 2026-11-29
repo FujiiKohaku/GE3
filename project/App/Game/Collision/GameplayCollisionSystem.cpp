@@ -21,6 +21,7 @@ constexpr float kPlayerObstacleRadius = 1.0f;
 constexpr float kPlayerEnemyCollisionRadius = 2.0f;
 constexpr float kRotatedSweepRadiusScale = 1.75f;
 constexpr float kObstacleBoundsTolerance = 0.01f;
+constexpr float kMeshImpactSurfaceOffset = 0.05f;
 
 struct ObstacleSweepBounds {
     Vector3 minimum;
@@ -159,6 +160,16 @@ void CheckEnemyBulletsAgainstPlayer(
 }
 }
 
+void GameplayCollisionSystem::AddPlayerBulletMesh(const ModelData& model, const Matrix4x4& world)
+{
+    playerBulletMeshes_.emplace_back(model, world);
+}
+
+void GameplayCollisionSystem::ClearPlayerBulletMeshes()
+{
+    playerBulletMeshes_.clear();
+}
+
 void GameplayCollisionSystem::UpdateEnemyMovementCollisions(
     std::vector<std::unique_ptr<BaseEnemy>>& enemies,
     const std::vector<std::unique_ptr<Object3d>>& levelObjects)
@@ -219,7 +230,8 @@ GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlaye
     const std::vector<std::unique_ptr<BaseEnemy>>& enemies,
     CombatTarget* boss, std::vector<DestructibleLevelObject>& destructibles,
     float floorHeight, bool shouldCollideWithFloor,
-    const std::vector<std::unique_ptr<Object3d>>& levelObjects)
+    const std::vector<std::unique_ptr<Object3d>>& levelObjects,
+    const std::vector<PlayerBulletMesh>& playerBulletMeshes)
 {
     PlayerBulletHit nearest {};
     for (DestructibleLevelObject& destructible : destructibles) {
@@ -243,6 +255,15 @@ GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlaye
         nearest.hit = obstacleHit;
         nearest.destructible = nullptr;
     }
+    for (const PlayerBulletMesh& mesh : playerBulletMeshes) {
+        if (nearest.hit.isHit && nearest.hit.time == 0.0f) { break; }
+        const SweepHit hit = mesh.Sweep(bullet, movement, nearest.hit.time);
+        if (hit.isHit && (!nearest.hit.isHit || hit.time < nearest.hit.time)) {
+            nearest.hit = hit;
+            nearest.destructible = nullptr;
+            nearest.isMeshHit = true;
+        }
+    }
 
     // 床は従来どおり弾の中心で判定し、到達した時刻と位置を求める。
     SweepHit floorHit {};
@@ -258,6 +279,7 @@ GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlaye
         floorHit.position.y = floorHeight;
         nearest.hit = floorHit;
         nearest.destructible = nullptr;
+        nearest.isMeshHit = false;
     }
 
     for (const std::unique_ptr<BaseEnemy>& enemy : enemies) {
@@ -271,6 +293,7 @@ GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlaye
             nearest.enemy = enemy.get();
             nearest.destructible = nullptr;
             nearest.partIndex = partIndex;
+            nearest.isMeshHit = false;
         }
     }
     if (boss != nullptr && !boss->IsDead()) {
@@ -281,6 +304,7 @@ GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlaye
             nearest.enemy = boss;
             nearest.destructible = nullptr;
             nearest.partIndex = partIndex;
+            nearest.isMeshHit = false;
         }
     }
     return nearest;
@@ -333,7 +357,8 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
         const Sphere sphere { bullet->GetPreviousPosition(), bullet->GetCollisionRadius() };
         const Vector3 movement = bullet->GetPosition() - bullet->GetPreviousPosition();
         const PlayerBulletHit nearest = FindFirstPlayerBulletHit(
-            sphere, movement, enemies, boss, destructibles, floorHeight, shouldCollideWithFloor, levelObjects);
+            sphere, movement, enemies, boss, destructibles, floorHeight, shouldCollideWithFloor, levelObjects,
+            playerBulletMeshes_);
         if (!nearest.hit.isHit) {
             continue;
         }
@@ -364,7 +389,13 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
                 }
             }
         } else {
-            if (!hasExplosion) { EffectManager::GetInstance()->PlayEffect("HitEffect", nearest.hit.position); }
+            if (!hasExplosion) {
+                Vector3 effectPosition = nearest.hit.position;
+                if (nearest.isMeshHit) {
+                    effectPosition += nearest.hit.normal * kMeshImpactSurfaceOffset;
+                }
+                EffectManager::GetInstance()->PlayEffect("HitEffect", effectPosition);
+            }
             if (nearest.destructible != nullptr) {
                 DestructibleLevelObject& destructible = *nearest.destructible;
                 destructible.hp -= bullet->GetHitDamage();

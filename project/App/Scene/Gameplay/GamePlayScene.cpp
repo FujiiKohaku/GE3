@@ -5162,7 +5162,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
             if (objData.fileName.empty()) {
                 continue;
             }
-            ModelManager::GetInstance()->Load(objData.fileName);
+            const Model* model = ModelManager::GetInstance()->Load(objData.fileName);
 
             std::unique_ptr<Object3d> levelObject = std::make_unique<Object3d>();
             levelObject->Initialize(Object3dManager::GetInstance());
@@ -5295,8 +5295,14 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
                 BoxCollider* registeredCollider = CollisionManager::GetInstance()->RegisterCollider(std::move(collider));
                 levelObject->AddCollider(registeredCollider, colliderData.rotateOffset);
             }
-            if (stageId_ == "stage01" && isLevelMeshTransformCachingEnabled_ && !objData.gimmick.exists) {
+            const bool hasRuinsBulletCollision = stageId_ == "stage01" && model != nullptr &&
+                objData.fileName.starts_with("Environment/Ocean/RuinsFieldAlpha/");
+            if (hasRuinsBulletCollision ||
+                (stageId_ == "stage01" && isLevelMeshTransformCachingEnabled_ && !objData.gimmick.exists)) {
                 levelObject->Update();
+            }
+            if (hasRuinsBulletCollision && gameplayCollisionSystem_ != nullptr) {
+                gameplayCollisionSystem_->AddPlayerBulletMesh(model->GetModelData(), levelObject->GetWorldMatrix());
             }
             levelObjects_.push_back(std::move(levelObject));
         }
@@ -5367,6 +5373,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
 // レベルから生成したオブジェクトと、それに付随する判定情報を破棄する。
 void GamePlayScene::ClearLevelObjects()
 {
+    if (gameplayCollisionSystem_ != nullptr) { gameplayCollisionSystem_->ClearPlayerBulletMeshes(); }
     stageTriggers_.clear();
     destructibleLevelObjects_.clear();
     for (std::unique_ptr<Object3d>& obj : levelObjects_) {

@@ -175,6 +175,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClInclude Include="$(projectRootPath)Engine\CollisionManager\CollisionLayer.h" />
     <ClCompile Include="$(projectRootPath)App\Game\Collision\GameplayCollisionSystem.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Collision\PlayerBulletMesh.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Loading\LoadingScene.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Stage\StageCatalog.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Tutorial\TutorialCommPanel.cpp" />
@@ -381,6 +382,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="$(projectRootPath)App\Game\Collision\GameplayCollisionSystem.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Collision\PlayerBulletMesh.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Hazard\WaterPillarHazard.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Result\ClearScene.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\BaseEnemy.h" />

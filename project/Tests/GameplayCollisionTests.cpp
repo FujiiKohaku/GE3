@@ -761,6 +761,33 @@ bool RunGameplayCollisionTests()
         bullet, movement, enemies, nullptr, destructibles, -30.0f);
     if (hit.enemy != nearEnemy || !hit.hit.isHit) { return false; }
     {
+        ModelData model {};
+        MeshPrimitive& primitive = model.primitives.emplace_back();
+        primitive.mode = PrimitiveMode::Triangles;
+        primitive.vertices.resize(3);
+        primitive.vertices[0].position = { -2.0f, -2.0f, 0.0f, 1.0f };
+        primitive.vertices[1].position = { 2.0f, -2.0f, 0.0f, 1.0f };
+        primitive.vertices[2].position = { 0.0f, 2.0f, 0.0f, 1.0f };
+        primitive.indices = { 0, 1, 2 };
+        std::vector<PlayerBulletMesh> meshes;
+        meshes.emplace_back(model, MatrixMath::MakeTranslateMatrix({ 0.0f, 0.0f, 5.0f }));
+        const auto blocked = CollisionSystem::FindFirstPlayerBulletHit(
+            bullet, movement, enemies, nullptr, destructibles, -30.0f, true, {}, meshes);
+        if (!blocked.hit.isHit || !blocked.isMeshHit || blocked.enemy != nullptr ||
+            std::abs(blocked.hit.time - 0.0475f) > 0.0001f || std::abs(blocked.hit.position.z - 5.0f) > 0.0001f) {
+            return false;
+        }
+        const Sphere openingShot { { 1.6f, 1.6f, 0.0f }, bullet.radius };
+        const auto throughOpening = CollisionSystem::FindFirstPlayerBulletHit(
+            openingShot, movement, enemies, nullptr, destructibles, -30.0f, true, {}, meshes);
+        if (throughOpening.hit.isHit) { return false; }
+        meshes.emplace_back(model, MatrixMath::MakeTranslateMatrix({ 0.0f, 0.0f, 40.0f }));
+        const auto enemyFirst = CollisionSystem::FindFirstPlayerBulletHit(
+            Sphere { { 0.0f, 0.0f, 6.0f }, bullet.radius }, movement, enemies, nullptr, destructibles, -30.0f,
+            true, {}, meshes);
+        if (enemyFirst.enemy != nearEnemy || enemyFirst.isMeshHit) { return false; }
+    }
+    {
         BoxCollider wall;
         wall.SetCenter({ 0.0f, 0.0f, 5.0f });
         wall.SetSize({ 4.0f, 4.0f, 1.0f });

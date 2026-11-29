@@ -1,6 +1,7 @@
 // ステージ・敵・弾・トリガーの衝突を調べ、得点や被弾演出に必要な結果を呼び出し元へ返す。
 #pragma once
 
+#include "App/Game/Collision/PlayerBulletMesh.h"
 #include "Engine/Math/MathStruct.h"
 #include "Engine/CollisionManager/CollisionManager.h"
 
@@ -47,6 +48,9 @@ public:
     explicit GameplayCollisionSystem(bool isEnemyBulletObstacleBroadPhaseEnabled)
         : isEnemyBulletObstacleBroadPhaseEnabled_(isEnemyBulletObstacleBroadPhaseEnabled) {}
 
+    void AddPlayerBulletMesh(const ModelData& model, const Matrix4x4& world);
+    void ClearPlayerBulletMeshes();
+
     // 突進の移動を障害物で止め、射撃判定より先に実際の軌道を確定する。
     void UpdateEnemyMovementCollisions(
         std::vector<std::unique_ptr<BaseEnemy>>& enemies,
@@ -87,12 +91,14 @@ public:
 private:
     friend bool RunGameplayCollisionTests();
     bool isEnemyBulletObstacleBroadPhaseEnabled_ = true;
+    std::vector<PlayerBulletMesh> playerBulletMeshes_;
 
     struct PlayerBulletHit {
         SweepHit hit {};
         CombatTarget* enemy = nullptr;
         DestructibleLevelObject* destructible = nullptr;
         int32_t partIndex = 0;
+        bool isMeshHit = false;
     };
 
     static PlayerBulletHit FindFirstPlayerBulletHit(
@@ -100,7 +106,8 @@ private:
         const std::vector<std::unique_ptr<BaseEnemy>>& enemies,
         CombatTarget* boss, std::vector<DestructibleLevelObject>& destructibles,
         float floorHeight, bool shouldCollideWithFloor = true,
-        const std::vector<std::unique_ptr<Object3d>>& levelObjects = {});
+        const std::vector<std::unique_ptr<Object3d>>& levelObjects = {},
+        const std::vector<PlayerBulletMesh>& playerBulletMeshes = {});
     // 直撃対象を除き、各敵の有効な部位へ最大一回だけ爆風ダメージを与える。
     static bool ApplyExplosionToEnemy(CombatTarget& enemy, const Sphere& explosion, float damage,
         const CombatTarget* directEnemy);
