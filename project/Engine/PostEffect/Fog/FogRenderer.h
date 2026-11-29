@@ -5,6 +5,8 @@
 #include <d3d12.h>
 #include <wrl.h>
 
+class GpuTimestampTimer;
+
 class FogRenderer {
     friend class PostEffectManager;
 public:
@@ -12,7 +14,7 @@ public:
 
     ~FogRenderer();
     void ResizeSceneTargets();
-    void ResolveParticleDepth(Vector2 jitterUv);
+    void ResolveParticleDepth(Vector2 jitterUv, GpuTimestampTimer* gpuTimer = nullptr);
     D3D12_CPU_DESCRIPTOR_HANDLE GetParticleDepthDsv() const;
     D3D12_GPU_DESCRIPTOR_HANDLE GetParticleDepthSrv() const;
     ID3D12Resource* GetParticleDepthTexture() const;

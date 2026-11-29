@@ -1,5 +1,6 @@
 #include "Engine/Renderer/SceneRenderResolution.h"
 #include "Engine/PostEffect/Fog/FogRenderer.h"
+#include "Engine/Debug/GpuTimestampTimer.h"
 
 #include "Engine/SrvManager/SrvManager.h"
 #include "Engine/Winapp/WinApp.h"
@@ -359,7 +360,7 @@ void FogRenderer::CreateDepthResolvePipeline()
     if (FAILED(result)) { throw std::runtime_error("Particle depth resolve pipeline creation failed"); }
 }
 
-void FogRenderer::ResolveParticleDepth(Vector2 jitterUv) {
+void FogRenderer::ResolveParticleDepth(Vector2 jitterUv, GpuTimestampTimer* gpuTimer) {
     shouldUseParticleDepth_ = true;
     useResolvedParticleDepth_ = sceneWidth_ != WinApp::GetInstance()->GetRenderWidth() || sceneHeight_ != WinApp::GetInstance()->GetRenderHeight() ||
         std::abs(jitterUv.x) > 0.000001f || std::abs(jitterUv.y) > 0.000001f;
@@ -381,6 +382,7 @@ void FogRenderer::ResolveParticleDepth(Vector2 jitterUv) {
         depthResolveConstants_ = dxCommon_->CreateBufferResource(256);
     }
     if (!depthResolvePipeline_) { CreateDepthResolvePipeline(); }
+    if (gpuTimer != nullptr) { gpuTimer->Begin(); }
     if (particleDepthState_ != D3D12_RESOURCE_STATE_DEPTH_WRITE) {
         auto barrier = CD3DX12_RESOURCE_BARRIER::Transition(particleDepth_.Get(), particleDepthState_, D3D12_RESOURCE_STATE_DEPTH_WRITE);
         command->ResourceBarrier(1, &barrier); particleDepthState_ = D3D12_RESOURCE_STATE_DEPTH_WRITE;
@@ -395,6 +397,7 @@ void FogRenderer::ResolveParticleDepth(Vector2 jitterUv) {
     command->SetGraphicsRootDescriptorTable(0, depthSRVHandleGPU_); command->SetGraphicsRootDescriptorTable(1, depthSRVHandleGPU_);
     command->SetGraphicsRootConstantBufferView(2, depthResolveConstants_->GetGPUVirtualAddress());
     command->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST); command->DrawInstanced(3, 1, 0, 0);
+    if (gpuTimer != nullptr) { gpuTimer->End(); }
 }
 void FogRenderer::FinishParticleDepth() {
     if (!useResolvedParticleDepth_) { PostDrawDepth(); return; }

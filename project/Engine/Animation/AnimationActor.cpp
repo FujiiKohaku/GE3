@@ -2,7 +2,7 @@
 #include "Engine/Debug/DebugRenderer.h"
 #include "Engine/3D/ModelManager.h"
 
-void AnimationActor::Initialize(const std::string& modelName)
+void AnimationActor::Initialize(const std::string& modelName, std::optional<Animation> preparedAnimation)
 {
     ModelManager::GetInstance()->Load(modelName);
 
@@ -12,7 +12,11 @@ void AnimationActor::Initialize(const std::string& modelName)
     skeleton_ = Skeleton::CreateSkeleton(object_->GetRootNode());
 
     playAnimation_ = std::make_unique<PlayAnimation>();
-    animation_ = AnimationLoder::LoadAnimationFile("resources/Models", modelName);
+    if (preparedAnimation) {
+        animation_ = std::move(*preparedAnimation);
+    } else {
+        animation_ = AnimationLoder::LoadAnimationFile("resources/Models", modelName);
+    }
 
     playAnimation_->SetAnimation(&animation_);
     playAnimation_->SetSkeleton(&skeleton_);

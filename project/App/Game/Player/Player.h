@@ -182,7 +182,8 @@ public:
     Player& operator=(Player&&) = delete;
 
     // 使用クラス：GamePlayScene。モデル・武器・移動・照準の初期状態を設定する。
-    void Initialize(Model* model, const std::string& flightModelPath = {});
+    void Initialize(Model* model, const std::string& flightModelPath = {},
+        std::optional<Animation> preparedFlightAnimation = std::nullopt);
     // 使用クラス：GamePlayScene。照準・移動・発射・描画姿勢を順に更新する。
     void Update(bool hasUpdatedFlightActions = false);
     // 敵とレールの更新前に、減速とシールドの入力を確定する。

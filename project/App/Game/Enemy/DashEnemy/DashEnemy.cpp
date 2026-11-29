@@ -31,6 +31,7 @@ void DashEnemy::Initialize(Model* cube, Player* player, const LevelData::DashEne
     player_ = player;
     motion_.Reset({}, settings);
     transform_.scale = { kBodySize, kBodySize, kBodySize };
+    object_->SetScale(transform_.scale);
     object_->SetEnableLighting(false);
     object_->SetNormalMapStrength(0);
     for (size_t index = 0; index < warningObjects_.size() + 1; ++index) {
@@ -84,6 +85,8 @@ void DashEnemy::Update()
         Logger::Log("[DASHENEMY] Phase=" + std::to_string(static_cast<int>(motion_.phase)));
     }
     if (motion_.phase == DashPhase::Finished) { SetDead(true); return; }
+    const float hitScale = UpdateHitScale(seconds);
+    if (object_) { object_->SetScale(transform_.scale * hitScale); }
     UpdateVisuals();
 }
 
@@ -95,7 +98,6 @@ void DashEnemy::UpdateVisuals()
     if (motion_.phase == DashPhase::Locked) { color = { 1, 0.20f, 0.16f, 1 }; }
     if (motion_.phase == DashPhase::Dash) { color = { 1, 0.04f, 0.02f, 1 }; }
     object_->SetColor(color);
-    object_->SetScale({ kBodySize, kBodySize, kBodySize });
     object_->SetTranslate(motion_.position);
     object_->Update();
     if (motion_.IsWarning()) {

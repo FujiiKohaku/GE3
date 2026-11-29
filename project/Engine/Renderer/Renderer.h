@@ -78,9 +78,17 @@ public:
     double GetStageEnemyGpuTimeMs() const { return stageEnemyTimer_.GetDurationMs(); }
     double GetStageTransparentGpuTimeMs() const { return stageTransparentTimer_.GetDurationMs(); }
     double GetStageParticleGpuTimeMs() const { return stageParticleTimer_.GetDurationMs(); }
+    double GetStageMotionVectorGpuTimeMs() const { return stageMotionVectorTimer_.GetDurationMs(); }
     GpuTimestampTimer& GetStageEnemyTimer() { return stageEnemyTimer_; }
     double GetStageShadowGpuTimeMs() const { return stageShadowTimer_.GetDurationMs(); }
     double GetStageOceanGpuTimeMs() const { return stageOceanTimer_.GetDurationMs(); }
+    uint32_t GetStageOceanSubmittedTriangleCount() const { return stageOceanSubmittedTriangleCount_; }
+    uint32_t GetStageOceanDrawCallCount() const { return stageOceanDrawCallCount_; }
+    void SetStageOceanSubmissionCounts(uint32_t triangleCount, uint32_t drawCallCount)
+    {
+        stageOceanSubmittedTriangleCount_ = triangleCount;
+        stageOceanDrawCallCount_ = drawCallCount;
+    }
     double GetStageLevelMeshGpuTimeMs() const { return stageLevelMeshTimer_.GetDurationMs(); }
     size_t GetStageSubmittedLevelMeshCount() const { return stageSubmittedLevelMeshCount_; }
     void SetStageSubmittedLevelMeshCount(size_t count) { stageSubmittedLevelMeshCount_ = count; }
@@ -124,6 +132,7 @@ private:
     };
     void RecordGpuSample();
     GpuTimestampTimer frameTimer_;
+    GpuTimestampTimer stageMotionVectorTimer_;
     GpuTimestampTimer dlaaTimer_;
     GpuTimestampTimer stageShadowTimer_;
     GpuTimestampTimer stageOceanTimer_;
@@ -134,6 +143,8 @@ private:
     double detailedStageRailDistance_ = 0.0;
     size_t detailedStageEnemyBulletCount_ = 0;
     size_t stageSubmittedLevelMeshCount_ = 0;
+    uint32_t stageOceanSubmittedTriangleCount_ = 0;
+    uint32_t stageOceanDrawCallCount_ = 0;
     bool isStageGpuBenchmarkEnabled_ = false;
     bool isDetailedStageGpuBenchmarkEnabled_ = false;
     std::array<AntiAliasingSample, 6> antiAliasingSamples_ = {};

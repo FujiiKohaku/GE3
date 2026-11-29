@@ -52,7 +52,12 @@ public:
     {
         if (!finalPassTimer_.IsAvailable()) { finalPassTimer_.Initialize(true); }
     }
-    void ReadCompletedGpuTiming() { finalPassTimer_.ReadCompleted(); autoExposureRenderer_->ReadCompleted(); }
+    void EnableDetailedGpuTiming();
+    void ResetDetailedGpuTiming();
+    void ReadCompletedGpuTiming();
+    double GetDistanceFogGpuTimeMs() const { return distanceFogTimer_.GetDurationMs(); }
+    double GetOutlineGpuTimeMs() const;
+    double GetParticleDepthResolveGpuTimeMs() const { return particleDepthResolveTimer_.GetDurationMs(); }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     void RegisterDevelopmentPanel();
     nlohmann::json GetDevelopmentControls() const;
@@ -144,6 +149,7 @@ private:
 private:
     void FinishSceneColor(D3D12_GPU_DESCRIPTOR_HANDLE inputHandle);
     void ApplyPostEffectToCurrentTarget(PostEffectType type, D3D12_GPU_DESCRIPTOR_HANDLE inputHandle);
+    GpuTimestampTimer* FindOutlineTimer(PostEffectType type);
     void UpdatePostEffectParameters(SceneManager* sceneManager);
     std::unordered_map<PostEffectType, Vector3> defaultEffectParameters_;
     void SetBackBufferRenderTarget();
@@ -177,6 +183,12 @@ private:
     bool isAnimationEnabled_ = true;
     bool fxaaEnabled_ = true;
     GpuTimestampTimer finalPassTimer_;
+    GpuTimestampTimer distanceFogTimer_;
+    GpuTimestampTimer particleDepthResolveTimer_;
+    GpuTimestampTimer depthOutlineTimer_;
+    GpuTimestampTimer luminanceOutlineTimer_;
+    GpuTimestampTimer combinedOutlineTimer_;
+    bool isDetailedGpuTimingEnabled_ = false;
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     std::unordered_map<int, bool> passOverrides_;
     std::optional<float> cameraShakeOverride_;

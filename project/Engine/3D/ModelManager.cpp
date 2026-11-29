@@ -1,10 +1,13 @@
 #include "Engine/Debug/Profiler/StartupTiming.h"
 #include "ModelManager.h"
 #include "Engine/Animation/Event/AnimationEventLoader.h"
+#include "Engine/DirectXCommon/DirectXCommon.h"
+#include "Engine/Logger/Logger.h"
 #include "Engine/math/MatrixMath.h"
 #include <cmath>
 #include <cassert>
 #include <filesystem>
+#include <format>
 #include <numbers>
 #include <utility>
 
@@ -171,6 +174,20 @@ void ModelManager::Initialize(DirectXCommon* dxCommon)
 
 void ModelManager::Finalize()
 {
+    if (instance_ && DirectXCommon::IsGpuShutdownDiagnosticsEnabled()) {
+        auto& models = instance_->models_;
+        Logger::Log(std::format("[ModelShutdown] count={}", models.size()));
+        Logger::Flush();
+        for (auto& [path, model] : models) {
+            if (!model) { continue; }
+            Logger::Log(std::format("[ModelShutdown] begin path={} primitives={}",
+                path, model->GetModelData().primitives.size()));
+            Logger::Flush();
+            model.reset();
+            Logger::Log(std::format("[ModelShutdown] end path={}", path));
+            Logger::Flush();
+        }
+    }
     instance_.reset();
 }
 

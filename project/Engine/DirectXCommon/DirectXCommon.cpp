@@ -11,12 +11,62 @@
 #include <filesystem>
 #include <fstream>
 #include <format>
+#include <optional>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
 #include <wrl.h>
 
 namespace {
+constexpr uint32_t kMaxDredNodes = 16;
+
+std::string GetDredObjectName(const char* narrowName, const wchar_t* wideName)
+{
+    if (narrowName != nullptr) { return narrowName; }
+    if (wideName != nullptr) { return StringUtility::ConvertString(wideName); }
+    return "<unnamed>";
+}
+
+void LogDredAllocations(std::string_view state, const D3D12_DRED_ALLOCATION_NODE* node)
+{
+    for (uint32_t index = 0; node != nullptr && index < kMaxDredNodes; ++index, node = node->pNext) {
+        Logger::Error(std::format("[D3D12DRED] allocation={} type={} name={}",
+            state, static_cast<uint32_t>(node->AllocationType),
+            GetDredObjectName(node->ObjectNameA, node->ObjectNameW)));
+    }
+}
+
+void LogDeviceRemovalDetails(ID3D12Device* device)
+{
+    Microsoft::WRL::ComPtr<ID3D12DeviceRemovedExtendedData> dred;
+    const HRESULT queryResult = device->QueryInterface(IID_PPV_ARGS(&dred));
+    if (FAILED(queryResult)) {
+        Logger::Error(std::format("[D3D12DRED] QueryInterface hr=0x{:08X}", static_cast<uint32_t>(queryResult)));
+        return;
+    }
+    D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT breadcrumbs {};
+    const HRESULT breadcrumbResult = dred->GetAutoBreadcrumbsOutput(&breadcrumbs);
+    Logger::Error(std::format("[D3D12DRED] breadcrumbsHr=0x{:08X}", static_cast<uint32_t>(breadcrumbResult)));
+    if (SUCCEEDED(breadcrumbResult)) {
+        const auto* node = breadcrumbs.pHeadAutoBreadcrumbNode;
+        for (uint32_t index = 0; node != nullptr && index < kMaxDredNodes; ++index, node = node->pNext) {
+            if (node->pLastBreadcrumbValue == nullptr) { continue; }
+            const uint32_t completed = *node->pLastBreadcrumbValue;
+            Logger::Error(std::format("[D3D12DRED] commandList={} completedOps={} totalOps={}",
+                GetDredObjectName(node->pCommandListDebugNameA, node->pCommandListDebugNameW),
+                completed, node->BreadcrumbCount));
+        }
+    }
+    D3D12_DRED_PAGE_FAULT_OUTPUT fault {};
+    const HRESULT faultResult = dred->GetPageFaultAllocationOutput(&fault);
+    Logger::Error(std::format("[D3D12DRED] pageFaultHr=0x{:08X} gpuAddress=0x{:016X}",
+        static_cast<uint32_t>(faultResult), fault.PageFaultVA));
+    if (SUCCEEDED(faultResult)) {
+        LogDredAllocations("live", fault.pHeadExistingAllocationNode);
+        LogDredAllocations("recentlyFreed", fault.pHeadRecentFreedAllocationNode);
+    }
+}
+
 std::filesystem::path MakeCompiledShaderPath(const std::filesystem::path& hlslPath)
 {
     const std::filesystem::path resourcesRoot = "resources";
@@ -214,6 +264,18 @@ void DirectXCommon::Initialize(WinApp* winApp)
 void DirectXCommon::InitializeDevice()
 {
     HRESULT hr;
+    if (IsGpuShutdownDiagnosticsEnabled()) {
+        Microsoft::WRL::ComPtr<ID3D12DeviceRemovedExtendedDataSettings> dredSettings;
+        const HRESULT dredResult = D3D12GetDebugInterface(IID_PPV_ARGS(&dredSettings));
+        if (SUCCEEDED(dredResult)) {
+            dredSettings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+            dredSettings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+            Logger::Log("[D3D12DRED] Opt-in breadcrumbs and page fault reporting enabled");
+        } else {
+            Logger::Warning(std::format("[D3D12DRED] Settings unavailable hr=0x{:08X}",
+                static_cast<uint32_t>(dredResult)));
+        }
+    }
     // デバッグレイヤーをONにする
 #ifdef _DEBUG
 
@@ -610,18 +672,13 @@ void DirectXCommon::PostDraw()
     ID3D12CommandList* commandLists[] = { commandList.Get() };
     commandQueue->ExecuteCommandLists(_countof(commandLists), commandLists); // GPUに命令を送る
     // GPU画面の交換を通知
-    { FpsScope scope("Wait.Present"); swapChain->Present(1, 0); }
-    assert(SUCCEEDED(hr));
-    // フェンスの値を更新
-    fenceValue++;
-    // コマンドキューにシグナルを送る
-    commandQueue->Signal(fence.Get(), fenceValue);
-    // コマンド完了待ち
-    if (fence->GetCompletedValue() < fenceValue) {
-        FpsScope scope("Wait.GpuFence");
-
-        fence->SetEventOnCompletion(fenceValue, fenceEvent);
-        WaitForSingleObject(fenceEvent, INFINITE);
+    { FpsScope scope("Wait.Present"); hr = swapChain->Present(1, 0); }
+    if (FAILED(hr)) {
+        LogGpuFailure("Present", hr);
+    }
+    const bool isGpuComplete = SignalAndWaitForGpu(true);
+    if (FAILED(hr) || !isGpuComplete) {
+        throw std::runtime_error("Direct3D frame submission failed");
     }
     // コマンドアロケータ―のリセット
     hr = commandAllocator->Reset();
@@ -977,14 +1034,78 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::UploadTextureData(Microsof
 void DirectXCommon::WaitForGPU()
 {
     StartupTimingScope startupScope("DX.WaitForGPU");
-    // フェンス値を更新してシグナル送信
-    fenceValue++;
-    commandQueue->Signal(fence.Get(), fenceValue);
+    SignalAndWaitForGpu(false);
+}
 
-    // GPUが完了していないなら待機
-    if (fence->GetCompletedValue() < fenceValue) {
-        fence->SetEventOnCompletion(fenceValue, fenceEvent);
-        WaitForSingleObject(fenceEvent, INFINITE);
+bool DirectXCommon::SignalAndWaitForGpu(bool shouldProfileWait)
+{
+    fenceValue++;
+    const HRESULT signalResult = commandQueue->Signal(fence.Get(), fenceValue);
+    if (FAILED(signalResult)) {
+        LogGpuFailure("CommandQueue.Signal", signalResult);
+        return false;
+    }
+
+    UINT64 completedValue = fence->GetCompletedValue();
+    if (completedValue == UINT64_MAX) {
+        LogGpuFailure("Fence.GetCompletedValue", DXGI_ERROR_DEVICE_REMOVED);
+        return false;
+    }
+    if (completedValue >= fenceValue) { return true; }
+
+    std::optional<FpsScope> waitScope;
+    if (shouldProfileWait) { waitScope.emplace("Wait.GpuFence"); }
+    const HRESULT eventResult = fence->SetEventOnCompletion(fenceValue, fenceEvent);
+    if (FAILED(eventResult)) {
+        LogGpuFailure("Fence.SetEventOnCompletion", eventResult);
+        return false;
+    }
+    const DWORD waitResult = WaitForSingleObject(fenceEvent, INFINITE);
+    if (waitResult != WAIT_OBJECT_0) {
+        DWORD error = ERROR_GEN_FAILURE;
+        if (waitResult == WAIT_FAILED) { error = GetLastError(); }
+        LogGpuFailure("Fence.WaitForSingleObject", HRESULT_FROM_WIN32(error));
+        return false;
+    }
+    completedValue = fence->GetCompletedValue();
+    if (completedValue == UINT64_MAX) {
+        LogGpuFailure("Fence.GetCompletedValue after wait", DXGI_ERROR_DEVICE_REMOVED);
+        return false;
+    }
+    if (completedValue < fenceValue) {
+        LogGpuFailure("Fence signaled before target value", E_FAIL);
+        return false;
+    }
+    return true;
+}
+
+bool DirectXCommon::IsGpuShutdownDiagnosticsEnabled()
+{
+    static const bool isEnabled =
+        std::wstring_view(GetCommandLineW()).find(L"--diagnose-gpu-shutdown") != std::wstring_view::npos;
+    return isEnabled;
+}
+
+void DirectXCommon::LogShutdownGpuStatus(std::string_view phase)
+{
+    if (!IsGpuShutdownDiagnosticsEnabled() || !device) { return; }
+    const HRESULT result = device->GetDeviceRemovedReason();
+    Logger::Log(std::format("[D3D12Shutdown] phase={} removedReason=0x{:08X}",
+        phase, static_cast<uint32_t>(result)));
+    Logger::Flush();
+    if (FAILED(result)) { LogGpuFailure(phase, result); }
+}
+
+void DirectXCommon::LogGpuFailure(std::string_view operation, HRESULT result)
+{
+    const HRESULT removedReason = device->GetDeviceRemovedReason();
+    Logger::Error(std::format("[D3D12Failure] operation={} hr=0x{:08X} removedReason=0x{:08X} fenceTarget={}",
+        operation, static_cast<uint32_t>(result), static_cast<uint32_t>(removedReason), fenceValue));
+    Logger::Flush();
+    if (FAILED(removedReason) && IsGpuShutdownDiagnosticsEnabled() && !hasLoggedDeviceRemoval_) {
+        hasLoggedDeviceRemoval_ = true;
+        LogDeviceRemovalDetails(device.Get());
+        Logger::Flush();
     }
 }
 bool DirectXCommon::ResizeDisplayTargets()

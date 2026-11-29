@@ -159,7 +159,12 @@ public:
         frameTimesMs_.push_back(frameMs);
         totalFrameMs_ += frameMs;
         totalSubmittedLevelMeshes_ += renderer.GetStageSubmittedLevelMeshCount();
+        totalOceanSubmittedTriangles_ += renderer.GetStageOceanSubmittedTriangleCount();
+        totalOceanDrawCalls_ += renderer.GetStageOceanDrawCallCount();
         const auto& fpsMonitor = FpsMonitor::GetInstance();
+        if (const auto* section = fpsMonitor.FindSection("Render.OceanTileSubmission")) {
+            totalOceanTileSubmissionCpuMs_ += section->frameInclusive;
+        }
         if (const auto* section = fpsMonitor.FindSection("Scene.LevelObjects")) {
             totalLevelMeshUpdateMs_ += section->frameInclusive;
         }
@@ -200,6 +205,11 @@ public:
         Logger::Log(std::format(
             "[StageAaBenchmark] sceneUpdateCpuMs={:.3f} levelMeshUpdateCpuMs={:.3f}",
             totalSceneUpdateMs_ / frameCount, totalLevelMeshUpdateMs_ / frameCount));
+        Logger::Log(std::format(
+            "[StageAaBenchmark] averageOceanSubmittedTriangles={:.2f} averageOceanDrawCalls={:.2f} oceanTileSubmissionCpuMs={:.3f}",
+            static_cast<double>(totalOceanSubmittedTriangles_) / frameCount,
+            static_cast<double>(totalOceanDrawCalls_) / frameCount,
+            totalOceanTileSubmissionCpuMs_ / frameCount));
         if (gpuSampleCount_ > 0) {
             Logger::Log(std::format(
                 "[StageAaBenchmark] gpuSamples={} averageGpuMs={:.3f} shadowMs={:.3f} oceanMs={:.3f} "
@@ -234,6 +244,13 @@ private:
         double transparentGpuMs;
         double particleGpuMs;
         double oceanGpuMs;
+        double motionVectorGpuMs;
+        double distanceFogGpuMs;
+        double outlineGpuMs;
+        double particleDepthResolveGpuMs;
+        double shadowGpuMs;
+        double volumetricGpuMs;
+        double finalPassGpuMs;
     };
 
     static double GetCpuSectionMs(std::string_view name)
@@ -246,6 +263,8 @@ private:
 
     void RecordDetailedFrame(const Renderer& renderer, double stageTimeSeconds, double frameMs)
     {
+        const auto* postEffects = renderer.GetPostEffectManager();
+        const auto* volumetricLight = postEffects->GetVolumetricLightRenderer();
         detailedFrames_.push_back({
             TimeManager::GetInstance()->GetFrameCount(), stageTimeSeconds,
             renderer.GetDetailedStageRailDistance(), renderer.GetDetailedStageEnemyBulletCount(), frameMs,
@@ -255,7 +274,13 @@ private:
             GetCpuSectionMs("Wait.GpuFence"), GetCpuSectionMs("Wait.Present"),
             renderer.GetFrameGpuTimeMs(), renderer.GetDlaaGpuTimeMs(), renderer.GetStageLevelMeshGpuTimeMs(),
             renderer.GetStageEnemyGpuTimeMs(), renderer.GetStageTransparentGpuTimeMs(),
-            renderer.GetStageParticleGpuTimeMs(), renderer.GetStageOceanGpuTimeMs()
+            renderer.GetStageParticleGpuTimeMs(), renderer.GetStageOceanGpuTimeMs(),
+            renderer.GetStageMotionVectorGpuTimeMs(), postEffects->GetDistanceFogGpuTimeMs(),
+            postEffects->GetOutlineGpuTimeMs(), postEffects->GetParticleDepthResolveGpuTimeMs(),
+            renderer.GetStageShadowGpuTimeMs(),
+            volumetricLight->GetRaymarchGpuTimeMs() + volumetricLight->GetTemporalGpuTimeMs() +
+                volumetricLight->GetCompositeGpuTimeMs(),
+            postEffects->GetFinalPassGpuTimeMs()
         });
     }
 
@@ -267,12 +292,16 @@ private:
                 "sceneCpuMs={:.3f} enemyUpdateCpuMs={:.3f} collisionCpuMs={:.3f} enemyBulletObstacleCpuMs={:.3f} "
                 "shaderLoadCpuMs={:.3f} effectAllocationCpuMs={:.3f} fenceWaitMs={:.3f} presentWaitMs={:.3f} "
                 "gpuMs={:.3f} dlaaGpuMs={:.3f} backgroundGpuMs={:.3f} enemyOpaqueGpuMs={:.3f} "
-                "transparentGpuMs={:.3f} particleGpuMs={:.3f} oceanGpuMs={:.3f}",
+                "transparentGpuMs={:.3f} particleGpuMs={:.3f} oceanGpuMs={:.3f} "
+                "motionVectorGpuMs={:.3f} distanceFogGpuMs={:.3f} outlineGpuMs={:.3f} particleDepthResolveGpuMs={:.3f} "
+                "shadowGpuMs={:.3f} volumetricGpuMs={:.3f} finalPassGpuMs={:.3f}",
                 frame.frameNumber, frame.stageTimeSeconds, frame.railDistance, frame.enemyBulletCount, frame.frameMs,
                 frame.sceneCpuMs, frame.enemyUpdateCpuMs, frame.collisionCpuMs, frame.enemyBulletObstacleCpuMs,
                 frame.shaderLoadCpuMs, frame.effectAllocationCpuMs, frame.fenceWaitMs, frame.presentWaitMs,
                 frame.gpuMs, frame.dlaaGpuMs, frame.backgroundGpuMs, frame.enemyOpaqueGpuMs,
-                frame.transparentGpuMs, frame.particleGpuMs, frame.oceanGpuMs));
+                frame.transparentGpuMs, frame.particleGpuMs, frame.oceanGpuMs,
+                frame.motionVectorGpuMs, frame.distanceFogGpuMs, frame.outlineGpuMs, frame.particleDepthResolveGpuMs,
+                frame.shadowGpuMs, frame.volumetricGpuMs, frame.finalPassGpuMs));
         }
     }
 
@@ -287,6 +316,9 @@ private:
     std::vector<double> frameTimesMs_;
     double totalFrameMs_ = 0.0;
     size_t totalSubmittedLevelMeshes_ = 0;
+    uint64_t totalOceanSubmittedTriangles_ = 0;
+    uint64_t totalOceanDrawCalls_ = 0;
+    double totalOceanTileSubmissionCpuMs_ = 0.0;
     double totalLevelMeshUpdateMs_ = 0.0;
     double totalSceneUpdateMs_ = 0.0;
     size_t gpuSampleCount_ = 0;
@@ -382,7 +414,14 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
         launchArguments.find("--benchmark-stage01-transform-cache-off") != std::string_view::npos;
     const bool shouldBenchmarkWithoutEnemyBulletBroadPhase =
         launchArguments.find("--benchmark-stage01-enemy-bullet-broadphase-off") != std::string_view::npos;
+    const bool shouldBenchmarkWithoutOceanCulling =
+        launchArguments.find("--benchmark-stage01-ocean-culling-off") != std::string_view::npos;
+    const bool shouldBenchmarkWithoutOceanFineWaveLod =
+        launchArguments.find("--benchmark-stage01-ocean-fine-wave-lod-off") != std::string_view::npos;
+    const bool shouldBenchmarkWithoutResourcePreload =
+        launchArguments.find("--benchmark-stage01-resource-preload-off") != std::string_view::npos;
     const bool shouldRecordStageDetails = shouldBenchmarkWithoutEnemyBulletBroadPhase ||
+        shouldBenchmarkWithoutOceanCulling || shouldBenchmarkWithoutResourcePreload || shouldBenchmarkWithoutOceanFineWaveLod ||
         launchArguments.find("--benchmark-stage01-detail") != std::string_view::npos;
     const bool shouldRunStageBenchmark = shouldBenchmarkFxaa || shouldBenchmarkWithoutCulling ||
         shouldBenchmarkWithoutTransformCache || shouldRecordStageDetails ||
@@ -469,8 +508,17 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
                 stage->SetLevelMeshCullingEnabled(!shouldBenchmarkWithoutCulling);
                 stage->SetLevelMeshTransformCachingEnabled(!shouldBenchmarkWithoutTransformCache);
                 stage->SetEnemyBulletObstacleBroadPhaseEnabled(!shouldBenchmarkWithoutEnemyBulletBroadPhase);
+                stage->SetOceanFrustumCullingEnabled(!shouldBenchmarkWithoutOceanCulling);
+                stage->SetOceanFineWaveLodEnabled(!shouldBenchmarkWithoutOceanFineWaveLod);
+                stage->SetResourcePreloadEnabled(!shouldBenchmarkWithoutResourcePreload);
+                Logger::Log(std::format("[StageAaBenchmark] resourcePreloadEnabled={}",
+                    !shouldBenchmarkWithoutResourcePreload));
                 Logger::Log(std::format("[StageAaBenchmark] enemyBulletObstacleBroadPhaseEnabled={}",
                     !shouldBenchmarkWithoutEnemyBulletBroadPhase));
+                Logger::Log(std::format("[StageAaBenchmark] oceanFrustumCullingEnabled={}",
+                    !shouldBenchmarkWithoutOceanCulling));
+                Logger::Log(std::format("[StageAaBenchmark] oceanFineWaveLodEnabled={}",
+                    !shouldBenchmarkWithoutOceanFineWaveLod));
                 sceneManager->SetNextScene(std::make_unique<LoadingScene>(std::move(stage)));
             }
             if (FpsMonitor::GetInstance().GetContext() == "stage01" &&

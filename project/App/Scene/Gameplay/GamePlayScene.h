@@ -24,6 +24,7 @@
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/3D/OceanSurface.h"
 #include "Engine/3D/WaterPillarRenderer.h"
+#include "Engine/LevelEditor/LevelData.h"
 
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/Rail/Rail.h"
@@ -50,6 +51,7 @@
 #include "Engine/3D/SkyBox/SkyBoxManager.h"
 #include "Engine/postEffect/CopyImageRenderer.h"
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -94,8 +96,16 @@ public:
 
     // 分岐案内の文字をロード画面で準備する。シーン初期化前に呼び出せる。
     void PrepareLoadingFont() const;
+    void BeginLoadingResources();
+    void UpdateLoadingResources();
+    float GetLoadingResourceProgress() const;
+    bool AreLoadingResourcesReady() const;
+    bool HasLoadingAssets() const { return !loadingAssets_.empty(); }
     const std::string& GetStageId() const { return stageId_; }
+    void SetResourcePreloadEnabled(bool isEnabled) { isResourcePreloadEnabled_ = isEnabled; }
     void SetLevelMeshCullingEnabled(bool isEnabled) { isLevelMeshCullingEnabled_ = isEnabled; }
+    void SetOceanFrustumCullingEnabled(bool isEnabled) { isOceanFrustumCullingEnabled_ = isEnabled; }
+    void SetOceanFineWaveLodEnabled(bool isEnabled) { isOceanFineWaveLodEnabled_ = isEnabled; }
     void SetLevelMeshTransformCachingEnabled(bool isEnabled) { isLevelMeshTransformCachingEnabled_ = isEnabled; }
     void SetEnemyBulletObstacleBroadPhaseEnabled(bool isEnabled) { isEnemyBulletObstacleBroadPhaseEnabled_ = isEnabled; }
 
@@ -177,6 +187,21 @@ private:
 
     std::string stageId_ = "stage01";
     StageSettings stageSettings_;
+    enum class LoadingAssetType { Texture, Model, FlightAnimation };
+    struct LoadingAsset {
+        LoadingAssetType type;
+        std::string path;
+    };
+    void LoadStageSettings();
+    std::vector<LoadingAsset> loadingAssets_;
+    std::unique_ptr<LevelData> preparedLevelData_;
+    std::optional<Animation> preparedFlightAnimation_;
+    std::size_t nextLoadingAssetIndex_ = 0;
+    double loadingAssetCpuMs_ = 0.0;
+    double maxLoadingAssetCpuMs_ = 0.0;
+    std::string slowestLoadingAsset_;
+    bool hasLoadedStageSettings_ = false;
+    bool isResourcePreloadEnabled_ = true;
 
     // 配置データの種類に応じてモデル・障害物・トリガーなどを生成する。
     void CreateLevelObjects(const LevelData& levelData);
@@ -326,6 +351,8 @@ private:
     std::unique_ptr<SkinningObject3d> skinningPlayer_;
     std::vector<std::unique_ptr<Object3d>> levelObjects_;
     bool isLevelMeshCullingEnabled_ = true;
+    bool isOceanFrustumCullingEnabled_ = true;
+    bool isOceanFineWaveLodEnabled_ = true;
     bool isLevelMeshTransformCachingEnabled_ = true;
     std::vector<DestructibleLevelObject> destructibleLevelObjects_;
     std::vector<StageTrigger> stageTriggers_;

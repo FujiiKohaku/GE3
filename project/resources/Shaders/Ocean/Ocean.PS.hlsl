@@ -13,17 +13,38 @@ float HashNoise(float2 p)
     return lerp(lerp(a, b, fraction.x), lerp(c, d, fraction.x), fraction.y);
 }
 
-float Fbm(float2 p)
+float Fbm(float2 p, float fineOctaveWeight = 1.0f)
 {
+    static const int kBaseOctaves = 3;
+    static const int kFineOctaves = 2;
+    static const float kOctaveAttenuation = 0.49f;
+    static const float kMeanNoise = 0.5f;
     float value = 0.0f;
     float weight = 0.52f;
     float2x2 rotation = float2x2(0.80f, -0.60f, 0.60f, 0.80f);
     [unroll]
-    for (int octave = 0; octave < 5; ++octave)
+    for (int octave = 0; octave < kBaseOctaves; ++octave)
     {
         value += HashNoise(p) * weight;
         p = mul(p, rotation) * 2.07f + float2(13.7f, 7.9f);
-        weight *= 0.49f;
+        weight *= kOctaveAttenuation;
+    }
+
+    [branch]
+    if (fineOctaveWeight > 0.0f)
+    {
+        [unroll]
+        for (int octave = 0; octave < kFineOctaves; ++octave)
+        {
+            value += lerp(kMeanNoise, HashNoise(p), fineOctaveWeight) * weight;
+            p = mul(p, rotation) * 2.07f + float2(13.7f, 7.9f);
+            weight *= kOctaveAttenuation;
+        }
+    }
+    else
+    {
+        // Preserve the mean tint when the last two octaves are skipped.
+        value += kMeanNoise * weight * (1.0f + kOctaveAttenuation);
     }
     return value;
 }
@@ -67,6 +88,24 @@ float SampleFoamStreaks(float2 position, float cameraDistance)
     return strand * tips * breakup * sparse * nearFade * 0.18f;
 }
 
+float GetFineWaveWeight(float2 pixelPosition, float cameraDistance)
+{
+    const float2 inverseViewportSize = gOcean.waveParameters.zw;
+    if (inverseViewportSize.x == 0.0f) { return 1.0f; }
+
+    static const float kDistanceFadeStart = 120.0f;
+    static const float kDistanceFadeEnd = 220.0f;
+    static const float kEdgeFadeStart = 0.70f;
+    static const float kEdgeFadeEnd = 0.93f;
+    static const float kEdgeDistanceStart = 80.0f;
+    static const float kEdgeDistanceEnd = 140.0f;
+    float2 centeredScreen = abs(pixelPosition * inverseViewportSize * 2.0f - 1.0f);
+    float edgeWeight = smoothstep(kEdgeFadeStart, kEdgeFadeEnd, max(centeredScreen.x, centeredScreen.y));
+    float edgeDistanceWeight = smoothstep(kEdgeDistanceStart, kEdgeDistanceEnd, cameraDistance);
+    float distanceWeight = 1.0f - smoothstep(kDistanceFadeStart, kDistanceFadeEnd, cameraDistance);
+    return distanceWeight * (1.0f - edgeWeight * edgeDistanceWeight);
+}
+
 float4 main(OceanVertexOutput input) : SV_TARGET
 {
     float3 N = normalize(input.normal);
@@ -77,23 +116,32 @@ float4 main(OceanVertexOutput input) : SV_TARGET
         wakeFoam = SampleCrestFoam(input.worldPosition.xz, input.wakeData, time);
     }
 
-    // Derive fine normals from irregular FBM instead of parallel sine bands.
-    float2 finePosition = input.worldPosition.xz * 0.16f + float2(time * 0.09f, -time * 0.065f);
-    float2 fineWarp = float2(Fbm(finePosition * 0.41f + 8.3f), Fbm(finePosition * 0.37f - 12.6f)) - 0.5f;
-    finePosition += fineWarp * 1.7f;
-    const float fineStep = 0.18f;
-    float fineCenter = Fbm(finePosition);
-    float2 fineGradient = float2(
-        Fbm(finePosition + float2(fineStep, 0.0f)) - fineCenter,
-        Fbm(finePosition + float2(0.0f, fineStep)) - fineCenter) * 0.72f;
-    N = normalize(N + float3(-fineGradient.x, 0.0f, -fineGradient.y));
+    float cameraDistance = length(input.worldPosition.xz - gOcean.cameraPositionAndTime.xz);
+    float fineWaveWeight = GetFineWaveWeight(input.position.xy, cameraDistance);
+    [branch]
+    if (fineWaveWeight > 0.0f)
+    {
+        float2 finePosition = input.worldPosition.xz * 0.16f + float2(time * 0.09f, -time * 0.065f);
+        float2 fineWarp = float2(Fbm(finePosition * 0.41f + 8.3f), Fbm(finePosition * 0.37f - 12.6f)) - 0.5f;
+        finePosition += fineWarp * 1.7f;
+        static const float kFineStep = 0.18f;
+        float fineCenter = Fbm(finePosition);
+        float2 fineGradient = float2(
+            Fbm(finePosition + float2(kFineStep, 0.0f)) - fineCenter,
+            Fbm(finePosition + float2(0.0f, kFineStep)) - fineCenter) * (0.72f * fineWaveWeight);
+        N = normalize(N + float3(-fineGradient.x, 0.0f, -fineGradient.y));
+    }
 
     float3 V = normalize(gOcean.cameraPositionAndTime.xyz - input.worldPosition);
     float height01 = saturate(input.waveData.x * 0.5f + 0.5f);
 
     // Mix broad surface variation into the height tint so trough/crest colors
     // form patches rather than contour-like stripes.
-    float colorNoise = Fbm(input.worldPosition.xz * 0.012f + float2(time * 0.011f, -time * 0.008f));
+    static const float kColorNoiseFadeStart = 120.0f;
+    static const float kColorNoiseFadeEnd = 220.0f;
+    float fineColorWeight = 1.0f - smoothstep(kColorNoiseFadeStart, kColorNoiseFadeEnd, cameraDistance);
+    float colorNoise = Fbm(
+        input.worldPosition.xz * 0.012f + float2(time * 0.011f, -time * 0.008f), fineColorWeight);
     float heightTint = smoothstep(0.05f, 0.95f, height01);
     float colorBlend = saturate(heightTint * 0.48f + colorNoise * 0.52f);
     float3 water = lerp(gOcean.deepColor.rgb, gOcean.crestColor.rgb, colorBlend);
@@ -137,7 +185,6 @@ float4 main(OceanVertexOutput input) : SV_TARGET
     water = lerp(water, float3(0.86f, 0.97f, 1.0f), foam * 0.92f);
     float3 crestFoamColor = lerp(float3(0.50f, 0.68f, 0.73f), float3(0.86f, 0.95f, 0.96f), visibility);
     water = lerp(water, crestFoamColor, wakeFoam);
-    float streakFoam = SampleFoamStreaks(input.worldPosition.xz,
-        length(input.worldPosition.xz - gOcean.cameraPositionAndTime.xz));
+    float streakFoam = SampleFoamStreaks(input.worldPosition.xz, cameraDistance);
     return float4(lerp(water, crestFoamColor, streakFoam), 1.0f);
 }

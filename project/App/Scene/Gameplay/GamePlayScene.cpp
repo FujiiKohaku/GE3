@@ -51,7 +51,9 @@
 #include "App/Scene/Loading/LoadingScene.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <unordered_set>
 
 namespace {
 constexpr const char* kDefaultFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
@@ -192,6 +194,23 @@ constexpr float kInitializeSideOffsetDefault = 8.0f;
 constexpr float kInitializePaintEnemyPositionMultiplier = 2.0f;
 constexpr float kInitializeOceanWidthDefault = 1000.0f;
 constexpr float kOceanForwardMargin = 1000.0f;
+constexpr auto kStageAssetLoadBudget = std::chrono::milliseconds(4);
+constexpr const char* kFlightModelPath = "Characters/AI_Android/AI_Android_Game_Cruise.glb";
+constexpr const char* kTurretModelPaths[] = {
+    "Enemy/Turret/TurretBase.obj", "Enemy/Turret/TurretYaw.obj", "Enemy/Turret/TurretBarrel.obj",
+};
+constexpr const char* kAnemoneModelPath = "Enemy/Anemone/AnemoneOpen.obj";
+constexpr const char* kStage01ModelPreloadPaths[] = {
+    kFlightModelPath,
+    "Characters/Enemy/Drone/dolone.obj",
+    "Debug/Samples/AnimatedCube/AnimatedCube.gltf",
+    "fish/fish.obj",
+    "Debug/BaikinMusi/baikinMusi.obj",
+    "Enemy/Bullet/LowPolySphere/lowPolySphere.obj",
+    "Debug/Sphere/sphere.obj",
+    "Characters/Animation/Walk/walk.gltf",
+    "Player/ShieldShard.obj",
+};
 constexpr float kInitializeOceanWidthMultiplier = 2.0f;
 constexpr float kInitializeOceanWidthOffset = 2000.0f;
 constexpr float kOceanWaveAmplitude = 0.65f;
@@ -466,9 +485,148 @@ void GamePlayScene::PrepareLoadingFont() const
     fontManager->EnsureGlyphs(fontHandle, kRailBranchMergeStatus);
 }
 
+void GamePlayScene::LoadStageSettings()
+{
+    StageCatalog* stageCatalog = StageCatalog::GetInstance();
+    if (!stageCatalog->Load()) {
+        Logger::Log(stageCatalog->GetLastError());
+    }
+    const StageSettings* selectedStage = stageCatalog->Find(stageId_);
+    if (selectedStage == nullptr) {
+        selectedStage = stageCatalog->Find("stage01");
+    }
+    if (selectedStage != nullptr) {
+        stageSettings_ = *selectedStage;
+        stageId_ = stageSettings_.id;
+    } else {
+        stageSettings_.id = "stage01";
+        stageSettings_.layoutFile = "resources/Scenes/stage01.json";
+        stageSettings_.bossRailAutoExtension = true;
+        stageSettings_.swarmWaveDistances = {
+            kFallbackFirstSwarmDistance, kFallbackSecondSwarmDistance, kFallbackThirdSwarmDistance,
+            kFallbackFourthSwarmDistance, kFallbackFifthSwarmDistance, kFallbackFinalSwarmDistance };
+        stageSettings_.recoveryItemPositions = {
+            kFallbackFirstRecoveryPosition, kFallbackSecondRecoveryPosition, kFallbackFinalRecoveryPosition };
+    }
+    hasLoadedStageSettings_ = true;
+}
+
+void GamePlayScene::BeginLoadingResources()
+{
+    if (!isResourcePreloadEnabled_ || stageId_ != "stage01" || hasLoadedStageSettings_) {
+        return;
+    }
+
+    FpsScope scope("Loading.StageAssetPlan");
+    LoadStageSettings();
+    preparedLevelData_ = std::make_unique<LevelData>(LevelDataLoader{}.Load(stageSettings_.layoutFile));
+
+    if (!stageSettings_.skybox.empty()) {
+        loadingAssets_.push_back({ LoadingAssetType::Texture, stageSettings_.skybox });
+    }
+    loadingAssets_.push_back({ LoadingAssetType::Texture, "resources/Textures/aim.png" });
+    loadingAssets_.push_back({ LoadingAssetType::Texture, "resources/Textures/Normals/metal_detail.png" });
+    if (!stageSettings_.savePointDistances.empty()) {
+        loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/SavePoint/SavePointBody.obj" });
+        loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/SavePoint/SavePointGlow.obj" });
+    }
+    if (!stageSettings_.electricGateDistances.empty()) {
+        loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/ElectricGate/ElectricGateBody.obj" });
+        loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/ElectricGate/ElectricGateEmitters.obj" });
+    }
+    for (const char* path : kStage01ModelPreloadPaths) {
+        loadingAssets_.push_back({ LoadingAssetType::Model, path });
+    }
+    loadingAssets_.push_back({ LoadingAssetType::FlightAnimation, kFlightModelPath });
+
+    for (const EnemyAppearanceEntry& appearance : kEnemyAppearances) {
+        if (appearance.stage == stageId_) {
+            loadingAssets_.push_back({ LoadingAssetType::Model, std::string(appearance.model) });
+        }
+    }
+    for (const EnemyAppearancePartEntry& part : kEnemyAppearanceParts) {
+        loadingAssets_.push_back({ LoadingAssetType::Model, std::string(part.model) });
+    }
+
+    std::unordered_set<std::string> queuedModelPaths;
+    for (const auto& asset : loadingAssets_) {
+        if (asset.type == LoadingAssetType::Model) {
+            queuedModelPaths.insert(asset.path);
+        }
+    }
+    for (const auto& object : preparedLevelData_->objects) {
+        if (object.disabled) { continue; }
+        if (object.type == "MESH" && !object.fileName.empty()) {
+            if (queuedModelPaths.insert(object.fileName).second) {
+                loadingAssets_.push_back({ LoadingAssetType::Model, object.fileName });
+            }
+        } else if (object.type == "EnemySpawn" && object.fileName == "TurretEnemy") {
+            for (const char* path : kTurretModelPaths) {
+                if (queuedModelPaths.insert(path).second) {
+                    loadingAssets_.push_back({ LoadingAssetType::Model, path });
+                }
+            }
+        } else if (object.type == "EnemySpawn" && object.fileName == "AnemoneEnemy") {
+            if (queuedModelPaths.insert(kAnemoneModelPath).second) {
+                loadingAssets_.push_back({ LoadingAssetType::Model, kAnemoneModelPath });
+            }
+        }
+    }
+}
+
+void GamePlayScene::UpdateLoadingResources()
+{
+    if (AreLoadingResourcesReady()) { return; }
+
+    FpsScope scope("Loading.StageAssets");
+    using Clock = std::chrono::steady_clock;
+    const auto start = Clock::now();
+    const auto deadline = start + kStageAssetLoadBudget;
+    auto itemStart = start;
+    do {
+        const auto& asset = loadingAssets_[nextLoadingAssetIndex_];
+        switch (asset.type) {
+        case LoadingAssetType::Texture:
+            TextureManager::GetInstance()->LoadTexture(asset.path);
+            break;
+        case LoadingAssetType::Model:
+            ModelManager::GetInstance()->Load(asset.path);
+            break;
+        case LoadingAssetType::FlightAnimation:
+            preparedFlightAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", asset.path);
+            break;
+        }
+        ++nextLoadingAssetIndex_;
+        const auto itemEnd = Clock::now();
+        const double itemMs = std::chrono::duration<double, std::milli>(itemEnd - itemStart).count();
+        if (itemMs > maxLoadingAssetCpuMs_) {
+            maxLoadingAssetCpuMs_ = itemMs;
+            slowestLoadingAsset_ = asset.path;
+        }
+        itemStart = itemEnd;
+    } while (!AreLoadingResourcesReady() && itemStart < deadline);
+    loadingAssetCpuMs_ += std::chrono::duration<double, std::milli>(itemStart - start).count();
+    if (AreLoadingResourcesReady()) {
+        Logger::Log(std::format("[StageAssetWarmUp] stage={} assets={} cpuMs={:.3f} maxAssetCpuMs={:.3f} maxAsset={}",
+            stageId_, loadingAssets_.size(), loadingAssetCpuMs_, maxLoadingAssetCpuMs_, slowestLoadingAsset_));
+    }
+}
+
+float GamePlayScene::GetLoadingResourceProgress() const
+{
+    if (loadingAssets_.empty()) { return 1.0f; }
+    return static_cast<float>(nextLoadingAssetIndex_) / static_cast<float>(loadingAssets_.size());
+}
+
+bool GamePlayScene::AreLoadingResourcesReady() const
+{
+    return nextLoadingAssetIndex_ == loadingAssets_.size();
+}
+
 // ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
 void GamePlayScene::Initialize()
 {
+    const auto initializationStart = std::chrono::steady_clock::now();
     Renderer* renderer = SceneManager::GetInstance()->GetRenderer();
     if (renderer != nullptr) {
         renderer->PrepareDlaaForGameplay();
@@ -495,28 +653,7 @@ void GamePlayScene::Initialize()
     });
     BaseEnemy::SetBulletManager(&enemyBulletManager_);
     enemyBulletManager_.Clear();
-    StageCatalog* stageCatalog = StageCatalog::GetInstance();
-    if (!stageCatalog->Load()) {
-        Logger::Log(stageCatalog->GetLastError());
-    }
-    const StageSettings* selectedStage = stageCatalog->Find(stageId_);
-    if (selectedStage == nullptr) {
-        selectedStage = stageCatalog->Find("stage01");
-    }
-    if (selectedStage != nullptr) {
-        stageSettings_ = *selectedStage;
-        stageId_ = stageSettings_.id;
-    } else {
-        stageSettings_.id = "stage01";
-        stageSettings_.layoutFile = "resources/Scenes/stage01.json";
-        stageSettings_.bossRailAutoExtension = true;
-        stageSettings_.swarmWaveDistances = {
-            kFallbackFirstSwarmDistance, kFallbackSecondSwarmDistance, kFallbackThirdSwarmDistance, kFallbackFourthSwarmDistance, kFallbackFifthSwarmDistance, kFallbackFinalSwarmDistance };
-        stageSettings_.recoveryItemPositions = {
-            kFallbackFirstRecoveryPosition,
-            kFallbackSecondRecoveryPosition,
-            kFallbackFinalRecoveryPosition };
-    }
+    if (!hasLoadedStageSettings_) { LoadStageSettings(); }
     railSpeed_ = stageSettings_.railSpeed;
     railBranch_.Initialize(stageSettings_.railBranch);
     ruinsBranch_.Initialize(stageSettings_.ruinsBranch);
@@ -1049,7 +1186,8 @@ void GamePlayScene::Initialize()
     // =================================================
     Logger::Log("GamePlayScene::Initialize: Starting player initialization");
     player_ = std::make_unique<Player>();
-    player_->Initialize(playerModel, "Characters/AI_Android/AI_Android_Game_Cruise.glb");
+    player_->Initialize(playerModel, kFlightModelPath, std::move(preparedFlightAnimation_));
+    preparedFlightAnimation_.reset();
     player_->BlockFireUntilRelease();
     player_->SetCamera(camera_.get());
     player_->SetDebugCameraController(debugCameraController_.get());
@@ -1066,8 +1204,10 @@ void GamePlayScene::Initialize()
     Vector3 playerStartPos = { 0.0f, 0.0f, 0.0f };
     Vector3 playerStartRot = { 0.0f, 0.0f, 0.0f };
 
-    LevelDataLoader levelDataLoader;
-    LevelData levelData = levelDataLoader.Load(stageSettings_.layoutFile);
+    if (!preparedLevelData_) {
+        preparedLevelData_ = std::make_unique<LevelData>(LevelDataLoader{}.Load(stageSettings_.layoutFile));
+    }
+    const LevelData& levelData = *preparedLevelData_;
 
     if (!levelData.playerSpawns.empty()) {
         const LevelData::PlayerSpawnData& spawn = levelData.playerSpawns[0];
@@ -1133,6 +1273,8 @@ void GamePlayScene::Initialize()
     brakeCameraKickRemainingSeconds_ = 0.0f;
 
     CreateLevelObjects(levelData);
+    preparedLevelData_.reset();
+    loadingAssets_.clear();
 
     // ペイント弾を撃ってくるエネミーをコース上に5体配置（視認しやすくインクを連射する位置）
     for (size_t i = 0; i < stageSettings_.paintEnemyDistances.size(); ++i) {
@@ -1169,6 +1311,8 @@ void GamePlayScene::Initialize()
             oceanWidth,
             oceanLength,
             stageSettings_.floorHeight);
+        oceanSurface_->SetFrustumCullingEnabled(stageId_ == "stage01" && isOceanFrustumCullingEnabled_);
+        oceanSurface_->SetFineWaveLodEnabled(stageId_ == "stage01" && isOceanFineWaveLodEnabled_);
         if (stageSettings_.allRangeMode) {
             oceanSurface_->SetStartZ(-oceanLength * 0.5f);
             oceanSurface_->SetWaveAmplitude(kOceanWaveAmplitude);
@@ -1282,6 +1426,11 @@ void GamePlayScene::Initialize()
         UpdateCamera(position, forward, right, up, railDistance_, Input::GetInstance());
     }
     Logger::Log("GamePlayScene::Initialize: Completed successfully");
+    if (stageId_ == "stage01") {
+        const double elapsedMs = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - initializationStart).count();
+        Logger::Log(std::format("[StageInitialize] stage={} cpuWallMs={:.3f}", stageId_, elapsedMs));
+    }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     RegisterDevelopmentPanel();
 #endif
@@ -2641,7 +2790,11 @@ void GamePlayScene::Draw3D()
         if (renderer) { oceanTimer = renderer->GetStageOceanTimer(); }
         if (oceanTimer) { oceanTimer->Begin(); }
         oceanSurface_->Draw();
-        if (oceanTimer) { oceanTimer->End(); }
+        if (oceanTimer) {
+            oceanTimer->End();
+            renderer->SetStageOceanSubmissionCounts(
+                oceanSurface_->GetSubmittedTriangleCount(), oceanSurface_->GetDrawCallCount());
+        }
     }
 
     Object3dManager::GetInstance()->PreDraw();
@@ -4855,9 +5008,9 @@ void GamePlayScene::SpawnPaceEnemy(const Vector3& position, const Vector3& rotat
 void GamePlayScene::SpawnTurretEnemy(const Vector3& position, const Vector3& rotation, int enemyLevel)
 {
     ModelManager* modelManager = ModelManager::GetInstance();
-    Model* baseModel = modelManager->Load("Enemy/Turret/TurretBase.obj");
-    Model* yawModel = modelManager->Load("Enemy/Turret/TurretYaw.obj");
-    Model* barrelModel = modelManager->Load("Enemy/Turret/TurretBarrel.obj");
+    Model* baseModel = modelManager->Load(kTurretModelPaths[0]);
+    Model* yawModel = modelManager->Load(kTurretModelPaths[1]);
+    Model* barrelModel = modelManager->Load(kTurretModelPaths[2]);
     std::unique_ptr<TurretEnemy> enemy = std::make_unique<TurretEnemy>();
     enemy->Initialize(baseModel, yawModel, barrelModel, enemyBulletModel_, player_.get(),
         normalEnemyLevels_.GetSettings(enemyLevel));
@@ -4876,7 +5029,7 @@ void GamePlayScene::SpawnDashEnemy(const Vector3& position, const LevelData::Das
 
 void GamePlayScene::SpawnAnemoneEnemy(const Vector3& position, const Vector3& rotation)
 {
-    Model* model = ModelManager::GetInstance()->Load("Enemy/Anemone/AnemoneOpen.obj");
+    Model* model = ModelManager::GetInstance()->Load(kAnemoneModelPath);
     auto enemy = std::make_unique<AnemoneEnemy>();
     enemy->Initialize(model, enemyBulletModel_, player_.get(), stageSettings_.floorHeight);
     enemy->SetPosition(position);

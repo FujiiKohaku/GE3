@@ -27,6 +27,7 @@ private:
     void Move() override;
     void Attack() override;
     void UpdateAnimation() override;
+    void UpdateRenderTransform(float hitScale, float deltaSeconds) override;
     void UpdatePose();
     void ConfigurePart(Object3d& object, Model* model);
     static LocalBounds CalculateLocalBounds(const Model& model);

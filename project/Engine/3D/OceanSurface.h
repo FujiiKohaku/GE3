@@ -27,6 +27,10 @@ public:
 
     void SetWaveAmplitude(float amplitude) { waveAmplitude_ = amplitude; }
     void SetWaveFrequency(float frequency) { waveFrequency_ = frequency; }
+    void SetFrustumCullingEnabled(bool isEnabled) { isFrustumCullingEnabled_ = isEnabled; }
+    void SetFineWaveLodEnabled(bool isEnabled) { isFineWaveLodEnabled_ = isEnabled; }
+    uint32_t GetSubmittedTriangleCount() const { return submittedTriangleCount_; }
+    uint32_t GetDrawCallCount() const { return drawCallCount_; }
     void SetLength(float length) { length_ = length; }
     void SetStartZ(float startZ) { startZ_ = startZ; }
     void SetColors(const Vector4& deepColor, const Vector4& crestColor)
@@ -41,6 +45,12 @@ private:
     };
 
     static constexpr uint32_t kMaxWakePoints = 48;
+    static constexpr uint32_t kMeshColumns = 128;
+    static constexpr uint32_t kMeshRows = 512;
+    static constexpr uint32_t kTileCells = 16;
+    static constexpr uint32_t kTileColumns = kMeshColumns / kTileCells;
+    static constexpr uint32_t kTileRows = kMeshRows / kTileCells;
+    static constexpr uint32_t kIndicesPerTile = kTileCells * kTileCells * 6;
     struct WakePoint { Vector4 positionTimeStrength; Vector4 directionSize; };
     struct OceanConstants {
         Matrix4x4 viewProjection;
@@ -53,7 +63,9 @@ private:
         std::array<WakePoint, kMaxWakePoints> wakes;
     };
 
-    void CreateMesh(uint32_t columns, uint32_t rows);
+    void CreateMesh();
+    void DrawVisibleTiles(ID3D12GraphicsCommandList* commandList);
+    void DrawIndexRange(ID3D12GraphicsCommandList* commandList, uint32_t firstIndex, uint32_t indexCount);
     void CreateRootSignature();
     void CreatePipelineState();
 
@@ -68,6 +80,10 @@ private:
     D3D12_INDEX_BUFFER_VIEW indexBufferView_ {};
     OceanConstants* constants_ = nullptr;
     uint32_t indexCount_ = 0;
+    uint32_t submittedTriangleCount_ = 0;
+    uint32_t drawCallCount_ = 0;
+    bool isFrustumCullingEnabled_ = false;
+    bool isFineWaveLodEnabled_ = false;
     float width_ = 0.0f;
     float length_ = 0.0f;
     float height_ = 0.0f;

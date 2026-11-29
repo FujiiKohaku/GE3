@@ -143,6 +143,8 @@ void Renderer::EnableDetailedStageGpuBenchmark()
     stageEnemyTimer_.Initialize(true);
     stageTransparentTimer_.Initialize(true);
     stageParticleTimer_.Initialize(true);
+    stageMotionVectorTimer_.Initialize(true);
+    postEffectManager_->EnableDetailedGpuTiming();
     isDetailedStageGpuBenchmarkEnabled_ = true;
 }
 
@@ -269,6 +271,7 @@ void Renderer::Draw(SceneManager* sceneManager)
         warmupFrames_ = 32;
         comparisonSceneRevision_ = sceneManager->GetSceneRevision();
     }
+    if (isDetailedStageGpuBenchmarkEnabled_) { postEffectManager_->ResetDetailedGpuTiming(); }
     frameTimer_.Begin();
     FontManager::GetInstance()->FlushAtlasUpdates();
     // シーンやモデルが予約したテクスチャ転送を、描画前に一度だけまとめて実行する。
@@ -348,6 +351,7 @@ void Renderer::Draw(SceneManager* sceneManager)
         stageOceanTimer_.ResetSample();
         stageLevelMeshTimer_.ResetSample();
         stageSubmittedLevelMeshCount_ = 0;
+        SetStageOceanSubmissionCounts(0, 0);
         postEffectManager_->GetVolumetricLightRenderer()->ResetGpuTimingSamples();
     }
     ShadowSettings shadows = sceneManager->GetShadowSettings();
@@ -432,7 +436,9 @@ void Renderer::Draw(SceneManager* sceneManager)
     sceneManager->Draw3D();
     dxrRenderer_->EndFrame(defaultCamera, dxrRenderer_->GetSettings().isDebugVisible);
     DebugRenderer::GetInstance()->Draw();
+    if (isDetailedStageGpuBenchmarkEnabled_) { stageMotionVectorTimer_.Begin(); }
     motionVectorRenderer_->EndFrame(postEffectManager_->GetDepthDSVHandle());
+    if (isDetailedStageGpuBenchmarkEnabled_) { stageMotionVectorTimer_.End(); }
     motionVectorRenderer_->SetSettings(motionSettings);
     postEffectManager_->BeginObjectFogMask();
     Object3dManager::GetInstance()->DrawOpaqueFogMask();
@@ -616,6 +622,7 @@ void Renderer::Draw(SceneManager* sceneManager)
         stageEnemyTimer_.ReadCompleted();
         stageTransparentTimer_.ReadCompleted();
         stageParticleTimer_.ReadCompleted();
+        stageMotionVectorTimer_.ReadCompleted();
     }
     screenSpaceReflection_->ReadCompleted();
     screenSpaceGlobalIllumination_->ReadCompleted();

@@ -401,6 +401,8 @@ void Game::Draw()
 void Game::Finalize()
 {
     Logger::Log("Game Finalize Start");
+    auto* dxCommon = DirectXCommon::GetInstance();
+    dxCommon->LogShutdownGpuStatus("before_scene_finalize");
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     DevelopmentWebPanel::GetInstance().Stop();
 #endif
@@ -428,7 +430,9 @@ void Game::Finalize()
     TextRenderer::Finalize();
     FontManager::Finalize();
     SpriteManager::GetInstance()->Finalize();
+    dxCommon->LogShutdownGpuStatus("before_model_finalize");
     ModelManager::GetInstance()->Finalize();
+    dxCommon->LogShutdownGpuStatus("after_model_finalize");
     SkyBoxManager::GetInstance()->Finalize();
     LightManager::GetInstance()->Finalize();
     TextureManager::GetInstance()->Finalize();
@@ -436,7 +440,7 @@ void Game::Finalize()
 
     SoundManager::GetInstance()->Finalize();
 
-    DirectXCommon::GetInstance()->Finalize();
+    dxCommon->Finalize();
 
     WinApp::FinalizeInstance();
 

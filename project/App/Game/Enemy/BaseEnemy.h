@@ -2,6 +2,7 @@
 #pragma once
 
 #include "App/Game/Common/CombatTarget.h"
+#include "App/Game/Boss/Common/BossPartHitScale.h"
 #include "Engine/3D/Object3d.h"
 #include <memory>
 #include <vector>
@@ -87,6 +88,8 @@ protected:
     void AddEnemyBullet(std::unique_ptr<EnemyBullet> bullet, bool shouldPlayShotSound = true);
     // 標準の追加アニメーション処理は空にし、必要な敵だけが上書きする。
     virtual void UpdateAnimation();
+    float UpdateHitScale(float deltaSeconds);
+    virtual void UpdateRenderTransform(float hitScale, float deltaSeconds);
     // 被弾時の追加反応を派生クラスで定義するための窓口。標準では何も行わない。
     virtual void OnDamage(float damage);
     // 標準では撃破時に爆発を再生し、専用の演出は派生クラスで上書きする。
@@ -109,7 +112,7 @@ private:
         float maxTranslate_ = 0.0f;
     };
     // 視線・揺れ・反動による移動を計算し、本体に追従するパーツの姿勢へ反映する。
-    void UpdateAppearanceParts();
+    void UpdateAppearanceParts(const Vector3& renderScale, float deltaSeconds);
     std::vector<AppearancePart> appearanceParts_;
     std::string appearanceMaterialPath_;
     Vector3 appearanceTarget_ {};
@@ -119,6 +122,7 @@ private:
     float appearanceTimeSeconds_ = 0.0f;
     float appearancePhaseRadians_ = 0.0f;
     float appearanceRecoilSeconds_ = 0.0f;
+    BossPartHitScale hitScale_;
     bool isDead_ = false;
 
     float hp_ = 1.0f;

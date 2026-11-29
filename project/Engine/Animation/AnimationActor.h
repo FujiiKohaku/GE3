@@ -7,6 +7,7 @@
 #include "Animation.h"
 #include "AnimationLoder.h"
 #include "PlayAnimation.h"
+#include <optional>
 
 #include "Engine/3D/SkinningObject3d.h"
 #include "Engine/3D/SkinningObject3dManager.h"
@@ -15,7 +16,7 @@
 
 class AnimationActor {
 public:
-    void Initialize(const std::string& modelName);
+    void Initialize(const std::string& modelName, std::optional<Animation> preparedAnimation = std::nullopt);
 
     void Update(float deltaTime, const std::function<void(Skeleton&)>& adjustPose = {});
     void Draw();

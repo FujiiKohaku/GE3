@@ -77,11 +77,23 @@ void BaseEnemy::Update()
 
     UpdateAnimation();
 
-    object_->SetScale(transform_.scale);
+    const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
+    UpdateRenderTransform(UpdateHitScale(deltaSeconds), deltaSeconds);
+}
+
+float BaseEnemy::UpdateHitScale(float deltaSeconds)
+{
+    return hitScale_.Update(deltaSeconds);
+}
+
+void BaseEnemy::UpdateRenderTransform(float hitScale, float deltaSeconds)
+{
+    const Vector3 renderScale = transform_.scale * hitScale;
+    object_->SetScale(renderScale);
     object_->SetRotate(transform_.rotate);
     object_->SetTranslate(transform_.translate);
 
-    UpdateAppearanceParts();
+    UpdateAppearanceParts(renderScale, deltaSeconds);
     object_->Update();
 }
 
@@ -155,14 +167,13 @@ void BaseEnemy::AddAppearancePart(Model* model, EnemyAppearancePart motion)
 }
 
 // 視線・揺れ・反動による移動を計算し、本体に追従するパーツの姿勢へ反映する。
-void BaseEnemy::UpdateAppearanceParts()
+void BaseEnemy::UpdateAppearanceParts(const Vector3& renderScale, float deltaSeconds)
 {
     if (appearanceParts_.empty()) { return; }
-    const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
     appearanceTimeSeconds_ += deltaSeconds;
     appearanceRecoilSeconds_ = (std::max)(0.0f, appearanceRecoilSeconds_ - deltaSeconds);
     const Matrix4x4 rotation = MatrixMath::MakeAffineMatrix({ 1, 1, 1 }, transform_.rotate, { 0, 0, 0 });
-    const Matrix4x4 localToWorld = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, { 0, 0, 0 });
+    const Matrix4x4 localToWorld = MatrixMath::MakeAffineMatrix(renderScale, transform_.rotate, { 0, 0, 0 });
     const Vector3 bodyOffset { 0, kEnemyAppearanceBodyHover * std::sin(appearanceTimeSeconds_ * 2.0f + appearancePhaseRadians_), 0 };
     const Vector3 localEyeAnchor { (appearanceEyeAnchor_.x + bodyOffset.x) * transform_.scale.x,
         (appearanceEyeAnchor_.y + bodyOffset.y) * transform_.scale.y,
@@ -176,7 +187,7 @@ void BaseEnemy::UpdateAppearanceParts()
         const Vector3 desiredOffset = CalculateEnemyPartTranslate(part.motion_, appearanceTimeSeconds_,
             appearancePhaseRadians_, appearanceEyeOffset_, appearanceRecoilSeconds_);
         const Vector3 partOffset = LimitEnemyPartTranslate(desiredOffset, part.maxTranslate_);
-        part.object_->SetScale(transform_.scale);
+        part.object_->SetScale(renderScale);
         part.object_->SetRotate(transform_.rotate);
         part.object_->SetTranslate(transform_.translate + MatrixMath::Transform(bodyOffset + partOffset, localToWorld));
         part.object_->SetColor(object_->GetMaterial()->color);
@@ -307,6 +318,7 @@ void BaseEnemy::ApplyDamage(float damage)
 {
     if (isDead_ || !std::isfinite(damage) || damage <= 0.0f) { return; }
     hp_ = (std::max)(0.0f, hp_ - damage);
+    hitScale_.Start();
 
     OnDamage(damage);
 
@@ -381,6 +393,7 @@ void BaseEnemy::InitializeHealth(float hp)
     if (!std::isfinite(hp) || hp <= 0.0f) { return; }
     hp_ = hp;
     isDead_ = false;
+    hitScale_ = {};
 }
 
 // 弾の前フレームからの移動区間を調べ、高速の弾でも当たりをすり抜けないようにする。

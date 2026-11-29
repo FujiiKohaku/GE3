@@ -573,7 +573,8 @@ void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTime
 // Playerの姿勢と公開APIを保持し、登場・戦闘・死亡の更新を各Stateへ委譲する。
 
 // 機体のモデルと武器を準備し、照準と移動の初期状態を揃える。
-void Player::Initialize(Model* model, const std::string& flightModelPath)
+void Player::Initialize(Model* model, const std::string& flightModelPath,
+    std::optional<Animation> preparedFlightAnimation)
 {
     assert(model != nullptr);
 
@@ -598,7 +599,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath)
     flightVisualBank_ = 0.0f;
     if (!flightModelPath.empty()) {
         flightVisual_ = std::make_unique<AnimationActor>();
-        flightVisual_->Initialize(flightModelPath);
+        flightVisual_->Initialize(flightModelPath, std::move(preparedFlightAnimation));
         flightVisual_->SetSkeletonDebugVisible(false);
         flightVisual_->GetObject()->SetCamera(camera_);
         flightVisual_->GetObject()->SetFrustumCullingEnabled(false);

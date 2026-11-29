@@ -6,6 +6,7 @@
 #include "Engine/2D/Text/Text.h"
 
 #include <cstddef>
+#include <chrono>
 #include <memory>
 
 class LoadingScene : public BaseScene {
@@ -38,5 +39,7 @@ private:
     std::size_t shaderWarmUpCount_ = 0;
     std::size_t nextShaderWarmUpIndex_ = 0;
     double shaderWarmUpCpuMs_ = 0.0;
+    double maxLoadingUpdateMs_ = 0.0;
+    std::chrono::steady_clock::time_point loadingStart_;
     std::unique_ptr<Text> simulationText_;
 };

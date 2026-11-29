@@ -872,10 +872,64 @@ void PostEffectManager::EndObjectFogMask() {
     copyImageRenderer_->SetObjectFogMask(fogRenderer_->GetObjectFogMaskSrv());
 }
 
+void PostEffectManager::EnableDetailedGpuTiming()
+{
+    distanceFogTimer_.Initialize(true);
+    particleDepthResolveTimer_.Initialize(true);
+    depthOutlineTimer_.Initialize(true);
+    luminanceOutlineTimer_.Initialize(true);
+    combinedOutlineTimer_.Initialize(true);
+    isDetailedGpuTimingEnabled_ = true;
+}
+
+void PostEffectManager::ResetDetailedGpuTiming()
+{
+    distanceFogTimer_.ResetSample();
+    particleDepthResolveTimer_.ResetSample();
+    depthOutlineTimer_.ResetSample();
+    luminanceOutlineTimer_.ResetSample();
+    combinedOutlineTimer_.ResetSample();
+}
+
+void PostEffectManager::ReadCompletedGpuTiming()
+{
+    finalPassTimer_.ReadCompleted();
+    autoExposureRenderer_->ReadCompleted();
+    if (isDetailedGpuTimingEnabled_) {
+        distanceFogTimer_.ReadCompleted();
+        particleDepthResolveTimer_.ReadCompleted();
+        depthOutlineTimer_.ReadCompleted();
+        luminanceOutlineTimer_.ReadCompleted();
+        combinedOutlineTimer_.ReadCompleted();
+    }
+}
+
+double PostEffectManager::GetOutlineGpuTimeMs() const
+{
+    return depthOutlineTimer_.GetDurationMs() + luminanceOutlineTimer_.GetDurationMs() +
+        combinedOutlineTimer_.GetDurationMs();
+}
+
+GpuTimestampTimer* PostEffectManager::FindOutlineTimer(PostEffectType type)
+{
+    switch (type) {
+    case PostEffectType::DepthOutline:
+        return &depthOutlineTimer_;
+    case PostEffectType::LuminanceBasedOutline:
+        return &luminanceOutlineTimer_;
+    case PostEffectType::Outline:
+        return &combinedOutlineTimer_;
+    default:
+        return nullptr;
+    }
+}
+
 void PostEffectManager::PrepareDepthForParticleDraw()
 {
     sceneDepthReady_ = false;
-    fogRenderer_->ResolveParticleDepth(particleDepthJitterUv_);
+    GpuTimestampTimer* gpuTimer = nullptr;
+    if (isDetailedGpuTimingEnabled_) { gpuTimer = &particleDepthResolveTimer_; }
+    fogRenderer_->ResolveParticleDepth(particleDepthJitterUv_, gpuTimer);
 }
 
 void PostEffectManager::UpdatePostEffectParameters(
@@ -1189,7 +1243,9 @@ void PostEffectManager::ApplyPostEffectToCurrentTarget(PostEffectType type, D3D1
             return;
         }
 
+        if (isDetailedGpuTimingEnabled_) { distanceFogTimer_.Begin(); }
         fogRenderer_->Apply(inputHandle, fogConstantBufferView);
+        if (isDetailedGpuTimingEnabled_) { distanceFogTimer_.End(); }
         return;
     }
 
@@ -1203,8 +1259,12 @@ void PostEffectManager::ApplyPostEffectToCurrentTarget(PostEffectType type, D3D1
 
     copyImageRenderer_->SetPostEffectType(type);
     parameterEdit12.Commit();
+    GpuTimestampTimer* outlineTimer = nullptr;
+    if (isDetailedGpuTimingEnabled_) { outlineTimer = FindOutlineTimer(type); }
+    if (outlineTimer != nullptr) { outlineTimer->Begin(); }
     copyImageRenderer_->Draw(
         inputHandle, depthSrv, normalTextureHandle_);
+    if (outlineTimer != nullptr) { outlineTimer->End(); }
 }
 
 void PostEffectManager::SetBackBufferRenderTarget()

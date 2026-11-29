@@ -11,6 +11,26 @@
 namespace {
 constexpr float kPassedDistance = 40.0f;
 constexpr float kAimToleranceCosine = 0.9961947f; // 5度
+
+void UpdateTurretRenderPart(Object3d* object, const Matrix4x4& world, const Vector3& origin, float hitScale)
+{
+    if (object == nullptr) { return; }
+    if (hitScale == 1.0f) {
+        object->SetCustomWorldMatrix(world);
+    } else {
+        Matrix4x4 renderWorld = world;
+        for (int rowIndex = 0; rowIndex < 3; ++rowIndex) {
+            for (int columnIndex = 0; columnIndex < 3; ++columnIndex) {
+                renderWorld.m[rowIndex][columnIndex] *= hitScale;
+            }
+        }
+        renderWorld.m[3][0] = origin.x + (world.m[3][0] - origin.x) * hitScale;
+        renderWorld.m[3][1] = origin.y + (world.m[3][1] - origin.y) * hitScale;
+        renderWorld.m[3][2] = origin.z + (world.m[3][2] - origin.z) * hitScale;
+        object->SetCustomWorldMatrix(renderWorld);
+    }
+    object->Update();
+}
 }
 
 void TurretEnemy::ConfigurePart(Object3d& object, Model* model)
@@ -81,27 +101,34 @@ void TurretEnemy::Initialize(Model* baseModel, Model* yawModel, Model* barrelMod
     localBounds_[1] = CalculateLocalBounds(*yawModel);
     localBounds_[2] = CalculateLocalBounds(*barrelModel);
     UpdatePose();
+    UpdateRenderTransform(1.0f, 0.0f);
 }
 
 void TurretEnemy::SetPosition(const Vector3& position)
 {
     BaseEnemy::SetPosition(position);
     UpdatePose();
+    UpdateRenderTransform(1.0f, 0.0f);
 }
 
 void TurretEnemy::SetRotate(const Vector3& rotation)
 {
     BaseEnemy::SetRotate(rotation);
     UpdatePose();
+    UpdateRenderTransform(1.0f, 0.0f);
 }
 
 void TurretEnemy::UpdatePose()
 {
     pose_ = TurretEnemyAim::CalculatePose(transform_, yawRadians_, pitchRadians_,
         TurretShotFeedback::CalculateRecoil(shotElapsedSeconds_));
-    if (object_ != nullptr) { object_->SetCustomWorldMatrix(pose_.baseWorld); object_->Update(); }
-    if (yawObject_ != nullptr) { yawObject_->SetCustomWorldMatrix(pose_.yawWorld); yawObject_->Update(); }
-    if (barrelObject_ != nullptr) { barrelObject_->SetCustomWorldMatrix(pose_.barrelWorld); barrelObject_->Update(); }
+}
+
+void TurretEnemy::UpdateRenderTransform(float hitScale, float /*deltaSeconds*/)
+{
+    UpdateTurretRenderPart(object_.get(), pose_.baseWorld, transform_.translate, hitScale);
+    UpdateTurretRenderPart(yawObject_.get(), pose_.yawWorld, transform_.translate, hitScale);
+    UpdateTurretRenderPart(barrelObject_.get(), pose_.barrelWorld, transform_.translate, hitScale);
 }
 
 void TurretEnemy::Update()

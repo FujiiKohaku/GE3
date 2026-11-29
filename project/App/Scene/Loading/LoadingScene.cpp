@@ -33,6 +33,7 @@ constexpr float kProgressBarTop = 540.0f;
 constexpr const char* kWhiteTexturePath = "resources/Textures/white.png";
 constexpr auto kShaderWarmUpBudget = std::chrono::milliseconds(2);
 constexpr float kShaderWarmUpProgressWeight = 0.15f;
+constexpr float kAssetWarmUpProgressWeight = 0.50f;
 
 using MaterialPass = Object3dManager::MaterialPass;
 struct MaterialWarmUpEntry {
@@ -97,6 +98,7 @@ void WarmUpStage01Pipeline(std::size_t index)
 // 読み込み画面を準備し、遷移先に必要なリソースの読み込みを開始する。
 void LoadingScene::Initialize()
 {
+    loadingStart_ = std::chrono::steady_clock::now();
     // 起動時から遅延ロードされたデフォルトテクスチャ
     TextureManager::GetInstance()->LoadTexture("resources/Textures/uvChecker.png");
     TextureManager::GetInstance()->LoadTexture("resources/Textures/fence.png");
@@ -140,6 +142,8 @@ void LoadingScene::Initialize()
 // 読み込みの完了を確認し、必要な文字も準備してから遷移先へ進む。
 void LoadingScene::Update()
 {
+    const auto updateStart = std::chrono::steady_clock::now();
+    auto* gamePlayScene = dynamic_cast<GamePlayScene*>(nextScene_.get());
     FpsMonitor::GetInstance().SetContext("Loading");
     if (!hasDrawnFirstFrame_) {
         hasDrawnFirstFrame_ = true;
@@ -150,11 +154,11 @@ void LoadingScene::Update()
                 "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
             fontManager->EnsureGlyphs(fontHandle, TutorialController::GetGlyphText());
         }
-        const GamePlayScene* gamePlayScene = dynamic_cast<const GamePlayScene*>(nextScene_.get());
         if (gamePlayScene != nullptr) {
             gamePlayScene->PrepareLoadingFont();
             if (gamePlayScene->GetStageId() == "stage01") {
                 shaderWarmUpCount_ = kStage01ShaderWarmUpCount;
+                gamePlayScene->BeginLoadingResources();
             }
         }
         // このフレームの描画前にアトラス更新・転送を終えてから、次の準備へ進む。
@@ -177,7 +181,11 @@ void LoadingScene::Update()
         gameResourcesInitialized_ = true;
     } else {
         EffectManager::GetInstance()->UpdateWarmUp();
-        UpdateShaderWarmUp();
+        if (gamePlayScene != nullptr && !gamePlayScene->AreLoadingResourcesReady()) {
+            gamePlayScene->UpdateLoadingResources();
+        } else {
+            UpdateShaderWarmUp();
+        }
     }
 
     float progress = 0.0f;
@@ -188,6 +196,10 @@ void LoadingScene::Update()
                 static_cast<float>(nextShaderWarmUpIndex_) / static_cast<float>(shaderWarmUpCount_);
             progress = progress * (1.0f - kShaderWarmUpProgressWeight) +
                 shaderProgress * kShaderWarmUpProgressWeight;
+            if (gamePlayScene->HasLoadingAssets()) {
+                progress = progress * (1.0f - kAssetWarmUpProgressWeight) +
+                    gamePlayScene->GetLoadingResourceProgress() * kAssetWarmUpProgressWeight;
+            }
         }
     }
     float progressWidth = kProgressBarWidth;
@@ -202,9 +214,20 @@ void LoadingScene::Update()
     progressBackSprite_->Update();
     progressSprite_->Update();
 
+    const auto updateEnd = std::chrono::steady_clock::now();
+    const double updateMs = std::chrono::duration<double, std::milli>(updateEnd - updateStart).count();
+    if (updateMs > maxLoadingUpdateMs_) {
+        maxLoadingUpdateMs_ = updateMs;
+    }
     if (gameResourcesInitialized_ &&
         EffectManager::GetInstance()->IsWarmUpComplete() &&
-        nextShaderWarmUpIndex_ == shaderWarmUpCount_) {
+        nextShaderWarmUpIndex_ == shaderWarmUpCount_ &&
+        (gamePlayScene == nullptr || gamePlayScene->AreLoadingResourcesReady())) {
+        if (shaderWarmUpCount_ != 0) {
+            const double elapsedMs = std::chrono::duration<double, std::milli>(updateEnd - loadingStart_).count();
+            Logger::Log(std::format("[StageLoading] stage=stage01 elapsedMs={:.3f} maxUpdateMs={:.3f}",
+                elapsedMs, maxLoadingUpdateMs_));
+        }
         SceneManager::GetInstance()->SetNextScene(std::move(nextScene_));
     }
 }

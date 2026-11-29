@@ -9,6 +9,7 @@
 #include <dxcapi.h>
 #include <dxgi1_6.h>
 #include <filesystem>
+#include <string_view>
 #include <wrl.h>
 #pragma comment(lib, "dxcompiler.lib")
 #pragma comment(lib, "d3d12.lib")
@@ -66,6 +67,8 @@ public:
     static D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(const Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>& descriptorHeap, uint32_t descriptorSize, uint32_t index);
 
     void WaitForGPU();
+    static bool IsGpuShutdownDiagnosticsEnabled();
+    void LogShutdownGpuStatus(std::string_view phase);
     bool ResizeDisplayTargets();
     D3D12_CPU_DESCRIPTOR_HANDLE GetRTVHandle(uint32_t index) const;
     D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle() const;
@@ -103,6 +106,9 @@ private:
         const std::filesystem::path& compiledPath);
 
 private:
+    bool SignalAndWaitForGpu(bool shouldProfileWait);
+    void LogGpuFailure(std::string_view operation, HRESULT result);
+    bool hasLoggedDeviceRemoval_ = false;
     mutable bool isCommandListPristine_ = false;
     Microsoft::WRL::ComPtr<IDXGIFactory7> dxgiFactory = nullptr;
     Microsoft::WRL::ComPtr<ID3D12Device> device = nullptr;
