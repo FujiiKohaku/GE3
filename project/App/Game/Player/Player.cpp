@@ -24,6 +24,15 @@ namespace {
 // 中央付近の小さな入力を無視し、意図しない操舵を防ぐ。
 constexpr float kMaxVisualBankRadians = 0.38f;
 
+float CalculateFlightVisualPitch(float pitchRadians)
+{
+    constexpr float kForwardLean = 8.0f * std::numbers::pi_v<float> / 180.0f;
+    constexpr float kVerticalVisualPitchRatio = 0.18f;
+    constexpr float kMaxVerticalVisualPitch = 5.0f * std::numbers::pi_v<float> / 180.0f;
+    return std::clamp(pitchRadians * kVerticalVisualPitchRatio,
+        -kMaxVerticalVisualPitch, kMaxVerticalVisualPitch) + kForwardLean;
+}
+
 float ApplySteeringDeadZone(float value)
 {
     constexpr float kDeadZone = 0.05f;
@@ -533,8 +542,28 @@ void PlayerBattleState::Update(Player& player)
 void PlayerDeadState::Enter(Player& player)
 {
     deathTimerSeconds_ = 0.0f;
-    deathFallVelocity_ = 0.0f;
     isExplosionReady_ = false;
+    EulerTransform& transform = player.transform_;
+    if (player.flightVisual_) {
+        transform.rotate.x = CalculateFlightVisualPitch(transform.rotate.x);
+        transform.rotate.z += player.flightVisualBank_;
+    }
+    initialPitchRadians_ = transform.rotate.x;
+
+    const Vector3 flightVelocityPerFrame = player.GetAutomaticMovementVelocity();
+    constexpr float kForwardSpeedRetention = 0.65f;
+    constexpr float kMinimumForwardSpeedPerSecond = 8.0f;
+    const float flightSpeedPerSecond = GameTiming::CalculateReferenceStep(1.0f) *
+        std::hypot(flightVelocityPerFrame.x, flightVelocityPerFrame.z);
+    const float forwardSpeedPerSecond = (std::max)(
+        kMinimumForwardSpeedPerSecond, flightSpeedPerSecond * kForwardSpeedRetention);
+    const float yawRadians = transform.rotate.y;
+    forwardVelocityPerSecond_ = {
+        -std::sin(yawRadians) * forwardSpeedPerSecond,
+        0.0f,
+        std::cos(yawRadians) * forwardSpeedPerSecond,
+    };
+
     player.StopMovement();
     player.weaponController_.ResetHomingLock();
 }
@@ -551,18 +580,32 @@ void PlayerDeadState::Update(Player& player)
     player.object_->Update();
 }
 
-// 死亡時の落下・回転を更新する。落下演出が終わると死亡爆発へ進める。
+// 前進の勢いを落としながら降下し、機首を滑らかに下げる。
 void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTimeSeconds)
 {
-    if (isExplosionReady_) {
+    if (isExplosionReady_ || deltaTimeSeconds <= 0.0f) {
         return;
     }
 
-    deathTimerSeconds_ += deltaTimeSeconds;
-    deathFallVelocity_ += 18.0f * deltaTimeSeconds;
-    transform.translate.y -= deathFallVelocity_ * deltaTimeSeconds;
-    transform.rotate.x += 1.4f * deltaTimeSeconds;
-    transform.rotate.z += 3.2f * deltaTimeSeconds;
+    constexpr float kInitialFallSpeedPerSecond = 1.5f;
+    constexpr float kFallAccelerationPerSecondSquared = 18.0f;
+    constexpr float kFinalForwardSpeedRatio = 0.45f;
+    constexpr float kPitchBlendSeconds = 0.3f;
+    constexpr float kDivePitchRadians = 75.0f * std::numbers::pi_v<float> / 180.0f;
+    const float previousTimeSeconds = deathTimerSeconds_;
+    deathTimerSeconds_ = (std::min)(previousTimeSeconds + deltaTimeSeconds, kDeathFallDurationSeconds);
+    const float stepSeconds = deathTimerSeconds_ - previousTimeSeconds;
+    const float midpointSeconds = (previousTimeSeconds + deathTimerSeconds_) * 0.5f;
+    const float forwardSpeedRatio = std::lerp(1.0f, kFinalForwardSpeedRatio,
+        midpointSeconds / kDeathFallDurationSeconds);
+    transform.translate += forwardVelocityPerSecond_ * (forwardSpeedRatio * stepSeconds);
+    const float fallSpeedPerSecond = kInitialFallSpeedPerSecond +
+        kFallAccelerationPerSecondSquared * midpointSeconds;
+    transform.translate.y -= fallSpeedPerSecond * stepSeconds;
+
+    const float pitchProgress = (std::min)(deathTimerSeconds_ / kPitchBlendSeconds, 1.0f);
+    const float pitchBlend = pitchProgress * pitchProgress * (3.0f - 2.0f * pitchProgress);
+    transform.rotate.x = std::lerp(initialPitchRadians_, (std::max)(initialPitchRadians_, kDivePitchRadians), pitchBlend);
 
     if (deathTimerSeconds_ >= kDeathFallDurationSeconds) {
         isExplosionReady_ = true;
@@ -682,7 +725,7 @@ void Player::Update(bool hasUpdatedFlightActions)
     case State::Entry:
         break;
     }
-    if (flightVisual_) {
+    if (flightVisual_ && state_ != State::Dead) {
         flightVisual_->Update(TimeManager::GetInstance()->GetDeltaTime(), [this](Skeleton& skeleton) {
             const float steering = flightVisualBank_ / kMaxVisualBankRadians;
             for (const auto& limb : cruiseLimbJoints_) {
@@ -855,11 +898,7 @@ void Player::ApplyTransform()
         const Vector3 visualScale = transform_.scale * kFlightVisualScale;
         Vector3 visualRotation = transform_.rotate;
         if (IsAlive()) {
-            constexpr float kForwardLean = 8.0f * std::numbers::pi_v<float> / 180.0f;
-            constexpr float kVerticalVisualPitchRatio = 0.18f;
-            constexpr float kMaxVerticalVisualPitch = 5.0f * std::numbers::pi_v<float> / 180.0f;
-            visualRotation.x = std::clamp(visualRotation.x * kVerticalVisualPitchRatio, -kMaxVerticalVisualPitch, kMaxVerticalVisualPitch);
-            visualRotation.x += kForwardLean;
+            visualRotation.x = CalculateFlightVisualPitch(visualRotation.x);
         }
         visualRotation.z += flightVisualBank_;
         const Matrix4x4 visualTransform = MatrixMath::MakeAffineMatrix(

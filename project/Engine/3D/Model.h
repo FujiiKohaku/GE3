@@ -3,6 +3,7 @@
 #include "ModelCommon.h"
 #include "Object3d.h"
 
+#include <string_view>
 #include <vector>
 #include <wrl.h>
 
@@ -40,7 +41,10 @@ public:
     const MaterialData& GetMaterial(uint32_t materialIndex) const;
 
 private:
+    friend class ModelManager;
+
     void CreateMeshResources();
+    void ReleaseMeshBuffersForShutdownDiagnostics(std::string_view modelPath);
     Vector3 boundsCenter_ {};
     float boundsRadius_ = 0.0f;
 

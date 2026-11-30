@@ -10,10 +10,17 @@
 #include "Engine/Screenshot/ScreenshotManager.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
+#include <cmath>
 #include <format>
+#include <gdiplus.h>
+#include <latch>
 #include <string_view>
+#include <system_error>
+#include <thread>
 #include <vector>
+#pragma comment(lib, "gdiplus.lib")
 #ifdef _DEBUG
 #include "Tests/CameraInitializationTests.h"
 #include "Tests/PlayerWeaponPolymorphismTests.h"
@@ -36,40 +43,96 @@
 namespace {
 constexpr wchar_t kStartupSplashClass[] = L"KohakuEngineStartupSplash";
 constexpr int kStageAaLaunchFrame = 60;
+constexpr int kSplashWidth = 640;
+constexpr int kSplashHeight = 360;
+constexpr DWORD kSplashFrameIntervalMs = 33;
+constexpr auto kSplashIntroDuration = std::chrono::milliseconds(1250);
+constexpr auto kSplashLoadingStatusDelay = std::chrono::milliseconds(2200);
+constexpr float kSplashFadeDurationSeconds = 0.22f;
+using SplashClock = std::chrono::steady_clock;
 
-LRESULT CALLBACK StartupSplashWindowProc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+struct StartupSplashFrame {
+    Gdiplus::Bitmap bitmap;
+    SplashClock::time_point startTime;
+};
+
+float EaseSplashIn(float progress)
 {
+    progress = std::clamp(progress, 0.0f, 1.0f);
+    return progress * progress * (3.0f - 2.0f * progress);
+}
+
+void DrawStartupSplash(StartupSplashFrame& frame, HDC deviceContext)
+{
+    using namespace Gdiplus;
+    const auto elapsed = SplashClock::now() - frame.startTime;
+    const float elapsedSeconds = std::chrono::duration<float>(elapsed).count();
+    const float rise = EaseSplashIn(elapsedSeconds / 0.56f);
+    const float settle = std::clamp((elapsedSeconds - 0.42f) / 0.48f, 0.0f, 1.0f);
+    const float rockDegrees = std::sin(settle * 6.2831853f) * (1.0f - settle) * 11.0f;
+    const float wordOpacity = EaseSplashIn((elapsedSeconds - 0.22f) / 0.43f);
+
+    {
+        Graphics graphics(&frame.bitmap);
+        graphics.Clear(Color(255, 11, 19, 37));
+        graphics.SetSmoothingMode(SmoothingModeAntiAlias);
+        graphics.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+        graphics.ScaleTransform(static_cast<float>(frame.bitmap.GetWidth()) / kSplashWidth,
+            static_cast<float>(frame.bitmap.GetHeight()) / kSplashHeight);
+
+        const GraphicsState state = graphics.Save();
+        graphics.TranslateTransform(320.0f, 151.0f + (1.0f - rise) * 18.0f);
+        graphics.RotateTransform((1.0f - rise) * -14.0f + rockDegrees);
+        const BYTE moonAlpha = static_cast<BYTE>((0.35f + 0.65f * rise) * 255.0f);
+        SolidBrush gold(Color(moonAlpha, 246, 185, 79));
+        GraphicsPath goldCrescent;
+        goldCrescent.AddBezier(10.0f, -33.0f, 54.0f, -4.0f, 25.0f, 56.0f, -29.0f, 20.0f);
+        goldCrescent.AddBezier(-29.0f, 20.0f, 4.0f, 36.0f, 34.0f, -5.0f, 10.0f, -33.0f);
+        goldCrescent.CloseFigure();
+        graphics.FillPath(&gold, &goldCrescent);
+
+        SolidBrush ivory(Color(moonAlpha, 255, 245, 219));
+        GraphicsPath ivoryCrescent;
+        ivoryCrescent.AddBezier(10.0f, -33.0f, 49.0f, -4.0f, 21.0f, 52.0f, -29.0f, 20.0f);
+        ivoryCrescent.AddBezier(-29.0f, 20.0f, 4.0f, 36.0f, 34.0f, -5.0f, 10.0f, -33.0f);
+        ivoryCrescent.CloseFigure();
+        graphics.FillPath(&ivory, &ivoryCrescent);
+        graphics.Restore(state);
+
+        SolidBrush lettering(Color(static_cast<BYTE>(wordOpacity * 255.0f), 255, 245, 219));
+        Font wordmarkFont(L"Segoe UI Semibold", 32.0f, FontStyleRegular, UnitPixel);
+        StringFormat centered;
+        centered.SetAlignment(StringAlignmentCenter);
+        centered.SetLineAlignment(StringAlignmentCenter);
+        graphics.DrawString(L"KOHAKUSTUDIO", -1, &wordmarkFont, RectF(0.0f, 190.0f, 640.0f, 48.0f),
+            &centered, &lettering);
+
+        if (elapsed >= kSplashLoadingStatusDelay) {
+            const Font statusFont(L"Yu Gothic UI", 13.0f, FontStyleRegular, UnitPixel);
+            SolidBrush statusColor(Color(255, 155, 169, 194));
+            graphics.DrawString(L"\u8aad\u307f\u8fbc\u307f\u4e2d\u2026", -1, &statusFont,
+                RectF(0.0f, 265.0f, 640.0f, 28.0f), &centered, &statusColor);
+        }
+    }
+
+    Graphics output(deviceContext);
+    output.DrawImage(&frame.bitmap, 0, 0, static_cast<INT>(frame.bitmap.GetWidth()),
+        static_cast<INT>(frame.bitmap.GetHeight()));
+}
+
+LRESULT CALLBACK StartupSplashWindowProc(HWND window, UINT message, WPARAM wordParam, LPARAM longParam)
+{
+    if (message == WM_NCCREATE) {
+        const auto* create = reinterpret_cast<const CREATESTRUCTW*>(longParam);
+        SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(create->lpCreateParams));
+    }
     if (message != WM_PAINT) {
-        return DefWindowProcW(window, message, wparam, lparam);
+        return DefWindowProcW(window, message, wordParam, longParam);
     }
-
     PAINTSTRUCT paint{};
-    HDC dc = BeginPaint(window, &paint);
-    RECT client{};
-    GetClientRect(window, &client);
-    SetDCBrushColor(dc, RGB(18, 16, 14));
-    FillRect(dc, &client, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
-    RECT accent{client.left, client.bottom - 3, client.right, client.bottom};
-    SetDCBrushColor(dc, RGB(201, 120, 42));
-    FillRect(dc, &accent, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
-
-    SetBkMode(dc, TRANSPARENT);
-    SetTextColor(dc, RGB(249, 183, 99));
-    HFONT titleFont = CreateFontW(-38, 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,
-        DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-        DEFAULT_PITCH, L"Segoe UI");
-    HGDIOBJ previousFont = SelectObject(dc, titleFont ? titleFont : GetStockObject(DEFAULT_GUI_FONT));
-    RECT title{client.left, 0, client.right, client.bottom - 24};
-    DrawTextW(dc, L"KohakuEngine", -1, &title, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-
-    SelectObject(dc, GetStockObject(DEFAULT_GUI_FONT));
-    SetTextColor(dc, RGB(209, 197, 184));
-    RECT status{client.left, client.bottom / 2 + 24, client.right, client.bottom - 3};
-    DrawTextW(dc, L"\u8d77\u52d5\u4e2d\u2026", -1, &status, DT_CENTER | DT_SINGLELINE);
-    SelectObject(dc, previousFont);
-    if (titleFont) {
-        DeleteObject(titleFont);
-    }
+    HDC deviceContext = BeginPaint(window, &paint);
+    auto* frame = reinterpret_cast<StartupSplashFrame*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    if (frame != nullptr) { DrawStartupSplash(*frame, deviceContext); }
     EndPaint(window, &paint);
     return 0;
 }
@@ -78,54 +141,136 @@ class StartupSplash {
 public:
     explicit StartupSplash(HINSTANCE instance) : instance_(instance)
     {
-        WNDCLASSW windowClass{};
-        windowClass.lpfnWndProc = StartupSplashWindowProc;
-        windowClass.hInstance = instance_;
-        windowClass.lpszClassName = kStartupSplashClass;
-        if (!RegisterClassW(&windowClass)) {
-            return;
-        }
-        registered_ = true;
-
-        POINT cursor{};
-        GetCursorPos(&cursor);
-        MONITORINFO monitor{};
-        monitor.cbSize = sizeof(monitor);
-        GetMonitorInfoW(MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY), &monitor);
-        const RECT& work = monitor.rcWork;
-        constexpr int width = 480;
-        constexpr int height = 240;
-        window_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-            kStartupSplashClass, L"KohakuEngine", WS_POPUP,
-            work.left + (work.right - work.left - width) / 2,
-            work.top + (work.bottom - work.top - height) / 2, width, height,
-            nullptr, nullptr, instance_, nullptr);
-        if (window_) {
-            ShowWindow(window_, SW_SHOWNOACTIVATE);
-            UpdateWindow(window_);
+        try {
+            worker_ = std::thread(&StartupSplash::Run, this);
+        } catch (const std::system_error&) {
+            windowReady_.count_down();
         }
     }
 
     ~StartupSplash()
     {
-        Close();
-        if (registered_) {
-            UnregisterClassW(kStartupSplashClass, instance_);
-        }
+        shouldStop_ = true;
+        if (worker_.joinable()) { worker_.join(); }
     }
 
-    void Close()
+    void WaitForIntro()
     {
-        if (window_) {
-            DestroyWindow(window_);
-            window_ = nullptr;
-        }
+        windowReady_.wait();
+        if (hasWindow_) { std::this_thread::sleep_until(startTime_ + kSplashIntroDuration); }
+    }
+
+    void Finish()
+    {
+        shouldFade_ = true;
+        if (worker_.joinable()) { worker_.join(); }
     }
 
 private:
+    void Run()
+    {
+        ULONG_PTR token = 0;
+        const Gdiplus::GdiplusStartupInput input;
+        if (Gdiplus::GdiplusStartup(&token, &input, nullptr) != Gdiplus::Ok) {
+            windowReady_.count_down();
+            return;
+        }
+        RunWindow();
+        Gdiplus::GdiplusShutdown(token);
+    }
+
+    void RunWindow()
+    {
+        WNDCLASSW windowClass{};
+        windowClass.lpfnWndProc = StartupSplashWindowProc;
+        windowClass.hInstance = instance_;
+        windowClass.lpszClassName = kStartupSplashClass;
+        if (!RegisterClassW(&windowClass)) {
+            windowReady_.count_down();
+            return;
+        }
+
+        POINT cursor{};
+        GetCursorPos(&cursor);
+        MONITORINFO monitor{};
+        monitor.cbSize = sizeof(monitor);
+        if (!GetMonitorInfoW(MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY), &monitor)) {
+            SystemParametersInfoW(SPI_GETWORKAREA, 0, &monitor.rcWork, 0);
+        }
+        const RECT& work = monitor.rcWork;
+        const int availableWidth = static_cast<int>(work.right - work.left);
+        const int availableHeight = static_cast<int>(work.bottom - work.top);
+        const int width = (std::max)(1, (std::min)({ kSplashWidth, availableWidth,
+            availableHeight * kSplashWidth / kSplashHeight }));
+        const int height = (std::max)(1, width * kSplashHeight / kSplashWidth);
+        StartupSplashFrame frame { Gdiplus::Bitmap(width, height, PixelFormat32bppPARGB), SplashClock::now() };
+        HWND window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED,
+            kStartupSplashClass, L"KOHAKUSTUDIO", WS_POPUP,
+            work.left + (work.right - work.left - width) / 2,
+            work.top + (work.bottom - work.top - height) / 2, width, height,
+            nullptr, nullptr, instance_, &frame);
+        if (window != nullptr) {
+            SetLayeredWindowAttributes(window, 0, 255, LWA_ALPHA);
+            frame.startTime = SplashClock::now();
+            startTime_ = frame.startTime;
+            ShowWindow(window, SW_SHOWNOACTIVATE);
+            UpdateWindow(window);
+            hasWindow_ = true;
+        }
+        windowReady_.count_down();
+        if (window != nullptr) {
+            AnimateWindowUntilDone(window, frame.startTime);
+            DestroyWindow(window);
+        }
+        UnregisterClassW(kStartupSplashClass, instance_);
+    }
+
+    void AnimateWindowUntilDone(HWND window, SplashClock::time_point startTime)
+    {
+        SplashClock::time_point fadeStart{};
+        auto nextFrameTime = startTime;
+        bool hasSettled = false;
+        bool hasDrawnLoadingStatus = false;
+        while (!shouldStop_) {
+            MSG message{};
+            while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
+                if (message.message == WM_QUIT) { return; }
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+            if (!IsWindow(window)) { return; }
+
+            const auto now = SplashClock::now();
+            if (now >= nextFrameTime) {
+                nextFrameTime = now + std::chrono::milliseconds(kSplashFrameIntervalMs);
+                if (!hasSettled) {
+                    InvalidateRect(window, nullptr, FALSE);
+                    UpdateWindow(window);
+                    hasSettled = now - startTime >= std::chrono::milliseconds(900);
+                } else if (!shouldFade_ && !hasDrawnLoadingStatus && now - startTime >= kSplashLoadingStatusDelay) {
+                    InvalidateRect(window, nullptr, FALSE);
+                    UpdateWindow(window);
+                    hasDrawnLoadingStatus = true;
+                }
+                if (shouldFade_) {
+                    if (fadeStart == SplashClock::time_point{}) { fadeStart = now; }
+                    const float fade = std::chrono::duration<float>(now - fadeStart).count() / kSplashFadeDurationSeconds;
+                    if (fade >= 1.0f) { return; }
+                    const BYTE alpha = static_cast<BYTE>((1.0f - EaseSplashIn(fade)) * 255.0f);
+                    SetLayeredWindowAttributes(window, 0, alpha, LWA_ALPHA);
+                }
+            }
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, kSplashFrameIntervalMs, QS_ALLINPUT);
+        }
+    }
+
     HINSTANCE instance_;
-    HWND window_ = nullptr;
-    bool registered_ = false;
+    std::latch windowReady_{1};
+    std::atomic<bool> shouldStop_{false};
+    std::atomic<bool> shouldFade_{false};
+    SplashClock::time_point startTime_{};
+    bool hasWindow_ = false;
+    std::thread worker_;
 };
 
 class StageRenderBenchmark {
@@ -402,7 +547,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
     Logger::Log("Game Initialize");
     {
         StartupTimingScope startupScope("Main.GameInitialize");
-        game.Initialize(/*showWindow=*/false);
+        game.Initialize(/*showWindow=*/false, /*shouldStartFullscreen=*/true);
     }
 
     bool hasLoggedStartupTime = false;
@@ -477,8 +622,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
                     StartupTimingScope startupScope("Main.FirstDraw");
                     game.Draw();
                 }
-                splash.Close();
+                splash.WaitForIntro();
                 game.ShowMainWindow();
+                splash.Finish();
             } else {
                 game.Update();
                 game.Draw();
@@ -496,6 +642,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
                 Logger::Log("[FullscreenSmoke] PASS: descriptor count unchanged at " + std::to_string(descriptorCount));
             }
         } catch (const std::exception& error) {
+            WinApp::GetInstance()->SetCursorVisible(true);
             Logger::Error(std::string("Frame failed: ") + error.what());
             Logger::Flush();
             return 1;

@@ -116,13 +116,18 @@ void Renderer::Initialize()
 #endif
 }
 
-void Renderer::PrepareDlaaForGameplay()
+void Renderer::WarmUpDlaa()
 {
     if (!hasAttemptedDlaaInitialization_) {
         hasAttemptedDlaaInitialization_ = true;
         StartupTimingScope startupScope("Renderer.DLSS");
         dlssSuperResolution_->Initialize();
     }
+}
+
+void Renderer::PrepareDlaaForGameplay()
+{
+    WarmUpDlaa();
     if (dlssSuperResolution_->IsAvailable()) {
         SetAntiAliasing(true, false);
     }

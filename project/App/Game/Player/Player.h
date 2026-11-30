@@ -141,7 +141,7 @@ public:
 // PlayerDeadState
 class Player;
 
-// 死亡開始時の操作解除と、機体の落下・回転を管理する。
+// 死亡開始時の操作解除と、機体が前進しながら降下する演出を管理する。
 class PlayerDeadState {
 public:
     void Enter(Player& player);
@@ -153,7 +153,8 @@ public:
 
 private:
     float deathTimerSeconds_ = 0.0f;
-    float deathFallVelocity_ = 0.0f;
+    float initialPitchRadians_ = 0.0f;
+    Vector3 forwardVelocityPerSecond_ {};
     bool isExplosionReady_ = false;
     static constexpr float kDeathFallDurationSeconds = 1.2f;
 };

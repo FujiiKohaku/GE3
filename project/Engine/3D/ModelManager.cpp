@@ -183,6 +183,7 @@ void ModelManager::Finalize()
             Logger::Log(std::format("[ModelShutdown] begin path={} primitives={}",
                 path, model->GetModelData().primitives.size()));
             Logger::Flush();
+            model->ReleaseMeshBuffersForShutdownDiagnostics(path);
             model.reset();
             Logger::Log(std::format("[ModelShutdown] end path={}", path));
             Logger::Flush();

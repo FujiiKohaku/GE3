@@ -33,6 +33,7 @@ public:
 
     void Initialize();
     bool ToggleFullscreen();
+    void WarmUpDlaa();
     void PrepareDlaaForGameplay();
     void Update();
     void DrawImGui();

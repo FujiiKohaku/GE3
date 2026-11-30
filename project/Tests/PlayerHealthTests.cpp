@@ -1,6 +1,8 @@
 #include "Tests/PlayerTestAccess.h"
 #include "Engine/audio/SoundManager.h"
 #include <cassert>
+#include <cmath>
+#include <numbers>
 
 namespace {
 void TestEntryBattleAndDeathTransitions()
@@ -70,6 +72,30 @@ void TestHealingAndDeath()
     const float finalHeight = transform.translate.y;
     PlayerTestAccess::UpdateDeathAnimation(health, transform, 1.0f);
     assert(transform.translate.y == finalHeight);
+}
+
+void TestDeathGlide()
+{
+    Player player;
+    EulerTransform& transform = PlayerTestAccess::Transform(player);
+    transform.rotate = { 0.1f, -std::numbers::pi_v<float> / 2.0f, 0.2f };
+    const Vector3 initialRotation = transform.rotate;
+    assert(player.ApplyDamage(100));
+
+    PlayerTestAccess::UpdateDeathAnimation(player, transform, 0.15f);
+    const float intermediatePitch = transform.rotate.x;
+    const Vector3 intermediatePosition = transform.translate;
+    assert(intermediatePitch > initialRotation.x);
+    assert(intermediatePosition.x > 0.0f);
+    assert(intermediatePosition.y < 0.0f);
+    assert(std::abs(intermediatePosition.z) < 0.0001f);
+
+    PlayerTestAccess::UpdateDeathAnimation(player, transform, 0.15f);
+    assert(transform.rotate.x > intermediatePitch);
+    assert(transform.rotate.y == initialRotation.y);
+    assert(transform.rotate.z == initialRotation.z);
+    assert(transform.translate.x - intermediatePosition.x < intermediatePosition.x);
+    assert(transform.translate.y - intermediatePosition.y < intermediatePosition.y);
 }
 
 void TestShieldBlocksDamage()
@@ -153,6 +179,7 @@ int main()
     TestEntryBattleAndDeathTransitions();
     TestDamageAndInvincibility();
     TestHealingAndDeath();
+    TestDeathGlide();
     TestShieldBlocksDamage();
     TestShieldDurabilityRecovery();
 #if defined(ENABLE_DEVELOPMENT_TOOLS)

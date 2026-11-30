@@ -97,6 +97,7 @@ public:
     // 分岐案内の文字をロード画面で準備する。シーン初期化前に呼び出せる。
     void PrepareLoadingFont() const;
     void BeginLoadingResources();
+    void PrepareEnemyBulletTrails();
     void UpdateLoadingResources();
     float GetLoadingResourceProgress() const;
     bool AreLoadingResourcesReady() const;
@@ -187,7 +188,7 @@ private:
 
     std::string stageId_ = "stage01";
     StageSettings stageSettings_;
-    enum class LoadingAssetType { Texture, Model, FlightAnimation };
+    enum class LoadingAssetType { Texture, LinearTexture, Model, FlightAnimation };
     struct LoadingAsset {
         LoadingAssetType type;
         std::string path;
@@ -201,6 +202,7 @@ private:
     double maxLoadingAssetCpuMs_ = 0.0;
     std::string slowestLoadingAsset_;
     bool hasLoadedStageSettings_ = false;
+    bool hasPreparedEnemyBulletTrails_ = false;
     bool isResourcePreloadEnabled_ = true;
 
     // 配置データの種類に応じてモデル・障害物・トリガーなどを生成する。
@@ -281,7 +283,7 @@ private:
         SwarmFormationType formationType,
         int32_t travelDirection);
     // 回復アイテムのモデルと配置状態を準備する。
-    void InitializeRecoveryItems(Model* model);
+    void InitializeRecoveryItems();
     void InitializeSavePoints();
     void InitializeElectricGates();
     // 回復アイテムの見た目とプレイヤーとの接触を更新する。

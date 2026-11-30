@@ -200,15 +200,13 @@ constexpr const char* kTurretModelPaths[] = {
     "Enemy/Turret/TurretBase.obj", "Enemy/Turret/TurretYaw.obj", "Enemy/Turret/TurretBarrel.obj",
 };
 constexpr const char* kAnemoneModelPath = "Enemy/Anemone/AnemoneOpen.obj";
+constexpr const char* kRecoveryItemModelPath = "Debug/Samples/AnimatedCube/AnimatedCube.gltf";
+constexpr const char* kFearWormModelPath = "Debug/Sphere/sphere.obj";
 constexpr const char* kStage01ModelPreloadPaths[] = {
     kFlightModelPath,
-    "Characters/Enemy/Drone/dolone.obj",
-    "Debug/Samples/AnimatedCube/AnimatedCube.gltf",
     "fish/fish.obj",
     "Debug/BaikinMusi/baikinMusi.obj",
     "Enemy/Bullet/LowPolySphere/lowPolySphere.obj",
-    "Debug/Sphere/sphere.obj",
-    "Characters/Animation/Walk/walk.gltf",
     "Player/ShieldShard.obj",
 };
 constexpr float kInitializeOceanWidthMultiplier = 2.0f;
@@ -525,7 +523,7 @@ void GamePlayScene::BeginLoadingResources()
         loadingAssets_.push_back({ LoadingAssetType::Texture, stageSettings_.skybox });
     }
     loadingAssets_.push_back({ LoadingAssetType::Texture, "resources/Textures/aim.png" });
-    loadingAssets_.push_back({ LoadingAssetType::Texture, "resources/Textures/Normals/metal_detail.png" });
+    loadingAssets_.push_back({ LoadingAssetType::LinearTexture, "resources/Textures/Normals/metal_detail.png" });
     if (!stageSettings_.savePointDistances.empty()) {
         loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/SavePoint/SavePointBody.obj" });
         loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/SavePoint/SavePointGlow.obj" });
@@ -536,6 +534,12 @@ void GamePlayScene::BeginLoadingResources()
     }
     for (const char* path : kStage01ModelPreloadPaths) {
         loadingAssets_.push_back({ LoadingAssetType::Model, path });
+    }
+    if (!stageSettings_.recoveryItemPositions.empty() || !stageSettings_.recoveryItemDistances.empty()) {
+        loadingAssets_.push_back({ LoadingAssetType::Model, kRecoveryItemModelPath });
+    }
+    if (stageSettings_.bossType == "FearWorm") {
+        loadingAssets_.push_back({ LoadingAssetType::Model, kFearWormModelPath });
     }
     loadingAssets_.push_back({ LoadingAssetType::FlightAnimation, kFlightModelPath });
 
@@ -589,6 +593,9 @@ void GamePlayScene::UpdateLoadingResources()
         case LoadingAssetType::Texture:
             TextureManager::GetInstance()->LoadTexture(asset.path);
             break;
+        case LoadingAssetType::LinearTexture:
+            TextureManager::GetInstance()->LoadLinearTexture(asset.path);
+            break;
         case LoadingAssetType::Model:
             ModelManager::GetInstance()->Load(asset.path);
             break;
@@ -621,6 +628,13 @@ float GamePlayScene::GetLoadingResourceProgress() const
 bool GamePlayScene::AreLoadingResourcesReady() const
 {
     return nextLoadingAssetIndex_ == loadingAssets_.size();
+}
+
+void GamePlayScene::PrepareEnemyBulletTrails()
+{
+    if (hasPreparedEnemyBulletTrails_) { return; }
+    enemyBulletTrailRenderer_.Initialize();
+    hasPreparedEnemyBulletTrails_ = true;
 }
 
 // ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
@@ -691,7 +705,7 @@ void GamePlayScene::Initialize()
     Logger::Log("GamePlayScene::Initialize: Starting camera initialization");
     camera_ = std::make_unique<Camera>();
     camera_->Initialize();
-    enemyBulletTrailRenderer_.Initialize();
+    PrepareEnemyBulletTrails();
     camera_->SetTranslate(kInitializeCameraTranslate);
     camera_->SetRotate({ 0.0f, 0.0f, 0.0f });
     cameraPreferences_.Load();
@@ -729,13 +743,10 @@ void GamePlayScene::Initialize()
     // =================================================
 
     TextureManager::GetInstance()->LoadTexture("resources/Textures/BaseColor_Cube.png");
-    TextureManager::GetInstance()->LoadTexture("resources/Textures/uvChecker.png");
     TextureManager::GetInstance()->LoadTexture(stageSettings_.skybox);
     TextureManager::GetInstance()->LoadTexture("resources/Textures/aim.png");
 
     // nodeLoad
-    ModelManager::GetInstance()->Load("Characters/Enemy/Drone/dolone.obj");
-    Model* recoveryItemModel = ModelManager::GetInstance()->Load("Debug/Samples/AnimatedCube/AnimatedCube.gltf");
     Model* playerModel = ModelManager::GetInstance()->Load("fish/fish.obj");
     clearPlayerBoundsCenter_ = playerModel->GetBoundsCenter();
     clearPlayerBoundsRadius_ = playerModel->GetBoundsRadius();
@@ -753,10 +764,10 @@ void GamePlayScene::Initialize()
         }
     }
     enemyBulletModel_ = ModelManager::GetInstance()->Load("Enemy/Bullet/LowPolySphere/lowPolySphere.obj");
-    fearWormEnemyModel_ = ModelManager::GetInstance()->Load("Debug/Sphere/sphere.obj");
-    // animationskinLoad
-    // skinningWalk
-    ModelManager::GetInstance()->Load("Characters/Animation/Walk/walk.gltf");
+    fearWormEnemyModel_ = nullptr;
+    if (stageSettings_.bossType == "FearWorm") {
+        fearWormEnemyModel_ = ModelManager::GetInstance()->Load(kFearWormModelPath);
+    }
     // =================================================
     // Particle
     // =================================================
@@ -1171,8 +1182,6 @@ void GamePlayScene::Initialize()
         "resources/Shaders/Sprite/PlayerShieldPips/PlayerShieldPips.PS.hlsl");
     arePlayerGaugesVisible_ = false;
 
-    Logger::Log("GamePlayScene::Initialize: Loading uvChecker texture");
-    TextureManager::GetInstance()->LoadTexture("resources/Textures/uvChecker.png");
     Logger::Log("GamePlayScene::Initialize: Allocating skyBox");
     skyBox_ = std::make_unique<SkyBox>();
     Logger::Log("GamePlayScene::Initialize: Initializing skyBox");
@@ -1254,7 +1263,7 @@ void GamePlayScene::Initialize()
                 GetRailPosition(distance));
         }
     }
-    InitializeRecoveryItems(recoveryItemModel);
+    InitializeRecoveryItems();
     InitializeSavePoints();
     InitializeElectricGates();
     if (stageId_ == "stage03") {
@@ -2948,13 +2957,14 @@ void GamePlayScene::InitializeElectricGates()
 }
 
 // 回復アイテムのモデルと配置状態を準備する。
-void GamePlayScene::InitializeRecoveryItems(Model* model)
+void GamePlayScene::InitializeRecoveryItems()
 {
-    if (model == nullptr) {
+    recoveryItems_.clear();
+    if (stageSettings_.recoveryItemPositions.empty()) {
         return;
     }
 
-    recoveryItems_.clear();
+    Model* model = ModelManager::GetInstance()->Load(kRecoveryItemModelPath);
     recoveryItems_.reserve(stageSettings_.recoveryItemPositions.size());
 
     for (const Vector3& position : stageSettings_.recoveryItemPositions) {

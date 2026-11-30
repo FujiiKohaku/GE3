@@ -39,6 +39,8 @@ public:
     int32_t GetRenderHeight() const;
     bool IsBorderlessFullscreen() const { return isBorderlessFullscreen_; }
     bool SetBorderlessFullscreen(bool isEnabled);
+    bool IsCursorVisible() const { return isCursorVisible_; }
+    void SetCursorVisible(bool isVisible);
     Vector2 ClientToUi(const Vector2& clientPosition) const;
     Vector2 UiToClient(const Vector2& uiPosition) const;
 
@@ -54,11 +56,13 @@ public:
     bool ProcessMessage();
 
 private:
+    void ApplyCursorState() const;
     static std::unique_ptr<WinApp> instance_;
 
 private:
     HWND hwnd_ = nullptr;
     WNDCLASS wc_ {};
     bool isBorderlessFullscreen_ = false;
+    bool isCursorVisible_ = true;
     WINDOWPLACEMENT windowPlacement_ { sizeof(WINDOWPLACEMENT) };
 };

@@ -72,7 +72,7 @@ public:
     // ------------------------------
     // 基本処理
     // ------------------------------
-    void Initialize(bool showWindow = true);
+    void Initialize(bool showWindow = true, bool shouldStartFullscreen = false);
     void ShowMainWindow();
     // 入力と各管理機能を更新し、現在のシーンを一フレーム進める。
     void Update();
@@ -89,10 +89,6 @@ private:
 #if defined(KOHAKU_RENDER_TESTS)
     friend class FxaaRenderTest;
 #endif
-    // 操作中にマウスがゲームの表示範囲から出ないようにする。
-    void LockCursorToWindow();
-    // ウィンドウへのマウス固定を解除し、通常のカーソル操作へ戻す。
-    void UnlockCursor();
 
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
     // 性能計測ログを記録するための出力先と開始状態を準備する。
@@ -129,7 +125,6 @@ private:
     std::unique_ptr<Renderer> renderer_;
 
     bool isMouseCursorVisible_ = false; // F2 preference
-    bool isSystemCursorVisible_ = false;
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     bool showDebugUI_ = false;
 #else

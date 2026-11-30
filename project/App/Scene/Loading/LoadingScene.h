@@ -9,6 +9,8 @@
 #include <chrono>
 #include <memory>
 
+class GamePlayScene;
+
 class LoadingScene : public BaseScene {
 public:
     LoadingScene(std::unique_ptr<BaseScene> nextScene, bool simulationBoot = false)
@@ -26,20 +28,25 @@ public:
     void DrawImGui() override;
 
 private:
+    enum class EntryStep { LoadResources, WarmUpDlaa, PrepareBulletTrails };
+
     void UpdateShaderWarmUp();
+    void UpdatePresentation(float progress, std::chrono::steady_clock::time_point now);
+    void UpdateSceneEntry(GamePlayScene& gamePlayScene);
 
     std::unique_ptr<BaseScene> nextScene_;
-    std::unique_ptr<Sprite> backgroundSprite_;
-    std::unique_ptr<Sprite> progressBackSprite_;
-    std::unique_ptr<Sprite> progressSprite_;
+    std::unique_ptr<Sprite> loadingScreenSprite_;
+    std::unique_ptr<Text> loadingText_;
     bool hasDrawnFirstFrame_ = false;
     bool gameResourcesInitialized_ = false;
     bool simulationBoot_ = false;
     bool hasPreparedSceneFont_ = false;
+    EntryStep entryStep_ = EntryStep::LoadResources;
     std::size_t shaderWarmUpCount_ = 0;
     std::size_t nextShaderWarmUpIndex_ = 0;
     double shaderWarmUpCpuMs_ = 0.0;
     double maxLoadingUpdateMs_ = 0.0;
     std::chrono::steady_clock::time_point loadingStart_;
-    std::unique_ptr<Text> simulationText_;
+    std::chrono::steady_clock::time_point previousPresentationUpdate_;
+    float displayedProgress_ = 0.0f;
 };

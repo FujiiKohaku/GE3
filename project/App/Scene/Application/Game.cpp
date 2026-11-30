@@ -73,7 +73,7 @@ uint64_t GetCurrentProcessCpuTime()
 }
 
 // ウィンドウ・描画・入力・音声・シーンなど、アプリ全体で使う機能を準備する。
-void Game::Initialize(bool showWindow)
+void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
 {
     auto prevTime = std::chrono::steady_clock::now();
     Logger::Log("Game Initialize Start");
@@ -83,7 +83,6 @@ void Game::Initialize(bool showWindow)
     Logger::Log(std::format("[FpsMonitor] enabled={} threshold={:.1f}fps lowDuration={:.1f}s cooldown={:.1f}s",
         fpsMonitor.IsEnabled(), fpsMonitor.GetConfig().thresholdFps,
         fpsMonitor.GetConfig().lowFpsSeconds, fpsMonitor.GetConfig().cooldownSeconds));
-    ShowCursor(FALSE); // カーソルを消す
     SetUnhandledExceptionFilter(Utility::ExportDump);
 
     // Profilerの初期化とBoot計測開始
@@ -104,13 +103,17 @@ void Game::Initialize(bool showWindow)
     GetBootProfilerForGame()->Begin("Window");
     {
         StartupTimingScope startupScope("Game.Window");
-        WinApp::GetInstance()->initialize();
+        WinApp* window = WinApp::GetInstance();
+        window->initialize();
+        window->SetCursorVisible(false);
+        if (shouldStartFullscreen && !window->SetBorderlessFullscreen(true)) {
+            Logger::Warning("Could not start in borderless fullscreen");
+        }
     }
     GetBootProfilerForGame()->End("Window");
 
     if (showWindow) {
         ShowMainWindow();
-        LockCursorToWindow();
     }
 
     CheckInitializeTime("WinApp", prevTime);
@@ -143,6 +146,7 @@ void Game::Initialize(bool showWindow)
         WinApp::GetInstance(),
         DirectXCommon::GetInstance(),
         SrvManager::GetInstance());
+    WinApp::GetInstance()->SetCursorVisible(false);
     GetBootProfilerForGame()->End("ImGui");
     CheckInitializeTime("ImGuiManager", prevTime);
 #endif
@@ -269,9 +273,8 @@ void Game::Update()
         if (!renderer_->ToggleFullscreen()) {
             Logger::Log("F11 display switch failed");
         }
-        if (!isSystemCursorVisible_) {
-            LockCursorToWindow();
-        }
+        WinApp* window = WinApp::GetInstance();
+        window->SetCursorVisible(window->IsCursorVisible());
     }
 
     ScreenshotManager::GetInstance()->Update();
@@ -316,8 +319,11 @@ void Game::Update()
     if (Input::GetInstance()->IsKeyTrigger(DIK_ESCAPE) && !SceneManager::GetInstance()->IsPauseMenuOpen()) {
         Logger::Log("Escape exit confirmation opened");
         FpsMonitor::GetInstance().SkipFrame();
+        WinApp* window = WinApp::GetInstance();
+        const bool wasCursorVisible = window->IsCursorVisible();
+        window->SetCursorVisible(true);
         const int result = MessageBoxW(
-            WinApp::GetInstance()->GetHwnd(),
+            window->GetHwnd(),
             L"本当にゲームを終了しますか？",
             L"終了確認",
             MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2);
@@ -325,6 +331,7 @@ void Game::Update()
             Logger::Log("Exit confirmed");
             endRequest_ = true;
         } else {
+            window->SetCursorVisible(wasCursorVisible);
             Logger::Log("Exit canceled");
         }
         Profiler::GetInstance()->EndFrame();
@@ -341,13 +348,9 @@ void Game::Update()
         SceneManager::GetInstance()->Update();
     }
     
-    const bool wantsCursor = isMouseCursorVisible_ || SceneManager::GetInstance()->IsPauseMenuOpen();
-    if (wantsCursor != isSystemCursorVisible_) {
-        ShowCursor(wantsCursor ? TRUE : FALSE);
-        if (wantsCursor) UnlockCursor();
-        else LockCursorToWindow();
-        isSystemCursorVisible_ = wantsCursor;
-    }
+    const bool shouldShowCursor = isMouseCursorVisible_ || SceneManager::GetInstance()->IsPauseMenuOpen();
+    WinApp* window = WinApp::GetInstance();
+    if (shouldShowCursor != window->IsCursorVisible()) { window->SetCursorVisible(shouldShowCursor); }
 
     DebugRenderer::GetInstance()->Update();
     
@@ -400,6 +403,7 @@ void Game::Draw()
 // シーンやエンジン機能を終了し、確保したリソースを解放する。
 void Game::Finalize()
 {
+    WinApp::GetInstance()->SetCursorVisible(true);
     Logger::Log("Game Finalize Start");
     auto* dxCommon = DirectXCommon::GetInstance();
     dxCommon->LogShutdownGpuStatus("before_scene_finalize");
@@ -407,8 +411,6 @@ void Game::Finalize()
     DevelopmentWebPanel::GetInstance().Stop();
 #endif
    
-    UnlockCursor(); // カーソルをウィンドウに固定解除
-    ShowCursor(TRUE);
     SceneManager::GetInstance()->Finalize();
     CollisionManager::Finalize();
     // EffectManagerの共通リソースはゲーム終了時にだけ破棄する。
@@ -531,39 +533,7 @@ void Game::UpdatePerformanceLog()
 void Game::ShowMainWindow()
 {
     StartupTimingScope startupScope("Game.ShowWindow");
-    WinApp::GetInstance()->Show();
-}
-
-// 操作中にマウスがゲームの表示範囲から出ないようにする。
-void Game::LockCursorToWindow()
-{
-    HWND hwnd = WinApp::GetInstance()->GetHwnd();
-
-    RECT clientRect;
-    GetClientRect(hwnd, &clientRect);
-
-    POINT leftTop;
-    leftTop.x = clientRect.left;
-    leftTop.y = clientRect.top;
-
-    POINT rightBottom;
-    rightBottom.x = clientRect.right;
-    rightBottom.y = clientRect.bottom;
-
-    ClientToScreen(hwnd, &leftTop);
-    ClientToScreen(hwnd, &rightBottom);
-
-    RECT clipRect;
-    clipRect.left = leftTop.x;
-    clipRect.top = leftTop.y;
-    clipRect.right = rightBottom.x;
-    clipRect.bottom = rightBottom.y;
-
-    ClipCursor(&clipRect);
-}
-
-// ウィンドウへのマウス固定を解除し、通常のカーソル操作へ戻す。
-void Game::UnlockCursor()
-{
-    ClipCursor(nullptr);
+    WinApp* window = WinApp::GetInstance();
+    window->Show();
+    window->SetCursorVisible(window->IsCursorVisible());
 }

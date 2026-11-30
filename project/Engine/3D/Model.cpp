@@ -3,11 +3,30 @@
 #include "Model.h"
 #include "ModelCommon.h"
 #include "Object3dRootParameter.h"
+#include "Engine/Logger/Logger.h"
 #include "Engine/TextureManager/TextureManager.h"
 #include <cassert>
 #include <cstring>
 #include <algorithm>
 #include <cfloat>
+#include <format>
+
+namespace {
+void ReleaseMeshBufferWithLog(Microsoft::WRL::ComPtr<ID3D12Resource>& resource,
+    std::string_view modelPath, size_t primitiveIndex, std::string_view bufferType,
+    size_t sizeBytes)
+{
+    if (!resource) { return; }
+
+    Logger::Log(std::format("[ModelBufferShutdown] begin path={} primitive={} buffer={} bytes={}",
+        modelPath, primitiveIndex, bufferType, sizeBytes));
+    Logger::Flush();
+    resource.Reset();
+    Logger::Log(std::format("[ModelBufferShutdown] end path={} primitive={} buffer={}",
+        modelPath, primitiveIndex, bufferType));
+    Logger::Flush();
+}
+}
 
 // ===============================================
 // モデル初期化処理
@@ -90,6 +109,18 @@ void Model::CreateMeshResources()
             material.textureFilePath = "resources/Textures/BaseColor_Cube.png";
         }
         TextureManager::GetInstance()->LoadTexture(material.textureFilePath);
+    }
+}
+
+void Model::ReleaseMeshBuffersForShutdownDiagnostics(std::string_view modelPath)
+{
+    for (size_t primitiveIndex = 0; primitiveIndex < modelData_.primitives.size(); ++primitiveIndex) {
+        MeshPrimitive& primitive = modelData_.primitives[primitiveIndex];
+        // MeshPrimitiveの通常のメンバー破棄順に合わせる。
+        ReleaseMeshBufferWithLog(primitive.indexResource, modelPath, primitiveIndex, "index",
+            primitive.indices.size() * sizeof(uint32_t));
+        ReleaseMeshBufferWithLog(primitive.vertexResource, modelPath, primitiveIndex, "vertex",
+            primitive.vertices.size() * sizeof(VertexData));
     }
 }
 

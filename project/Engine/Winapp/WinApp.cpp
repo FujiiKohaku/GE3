@@ -45,6 +45,15 @@ void WinApp::FinalizeInstance()
 //==================================================================
 LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
+    if (instance_ != nullptr && instance_->hwnd_ == hwnd && !instance_->isCursorVisible_) {
+        if (msg == WM_SETCURSOR && LOWORD(lparam) == HTCLIENT) {
+            SetCursor(nullptr);
+            return TRUE;
+        }
+        if (msg == WM_SETFOCUS) { instance_->ApplyCursorState(); }
+        if (msg == WM_KILLFOCUS) { ClipCursor(nullptr); }
+    }
+
     // ImGui用メッセージ処理（優先）
     if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
         return true;
@@ -155,26 +164,36 @@ bool WinApp::SetBorderlessFullscreen(bool isEnabled)
     ScreenToClient(hwnd_, &cursorPosition);
     const Vector2 uiCursorPosition = ClientToUi({ static_cast<float>(cursorPosition.x), static_cast<float>(cursorPosition.y) });
     const bool hasFocus = GetForegroundWindow() == hwnd_;
-    ClipCursor(nullptr);
+    const bool isWindowVisible = IsWindowVisible(hwnd_) != FALSE;
+    DWORD visibilityStyle = 0;
+    if (isWindowVisible) { visibilityStyle = WS_VISIBLE; }
+    if (hasFocus && !isCursorVisible_) { ClipCursor(nullptr); }
     if (isEnabled) {
         MONITORINFO monitorInfo { sizeof(MONITORINFO) };
         if (!GetWindowPlacement(hwnd_, &windowPlacement_) ||
             !GetMonitorInfo(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &monitorInfo)) {
             return false;
         }
-        SetWindowLongPtr(hwnd_, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+        SetWindowLongPtr(hwnd_, GWL_STYLE, WS_POPUP | visibilityStyle);
         if (!SetWindowPos(hwnd_, HWND_TOP, monitorInfo.rcMonitor.left, monitorInfo.rcMonitor.top,
             monitorInfo.rcMonitor.right - monitorInfo.rcMonitor.left,
-            monitorInfo.rcMonitor.bottom - monitorInfo.rcMonitor.top, SWP_FRAMECHANGED | SWP_NOOWNERZORDER)) {
-            SetWindowLongPtr(hwnd_, GWL_STYLE, kWindowStyle | WS_VISIBLE);
-            SetWindowPlacement(hwnd_, &windowPlacement_);
+            monitorInfo.rcMonitor.bottom - monitorInfo.rcMonitor.top,
+            SWP_FRAMECHANGED | SWP_NOOWNERZORDER | SWP_NOACTIVATE)) {
+            SetWindowLongPtr(hwnd_, GWL_STYLE, kWindowStyle | visibilityStyle);
+            WINDOWPLACEMENT placement = windowPlacement_;
+            if (!isWindowVisible) { placement.showCmd = SW_HIDE; }
+            SetWindowPlacement(hwnd_, &placement);
             return false;
         }
     } else {
-        SetWindowLongPtr(hwnd_, GWL_STYLE, kWindowStyle | WS_VISIBLE);
-        SetWindowPlacement(hwnd_, &windowPlacement_);
-        SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0,
-            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER);
+        SetWindowLongPtr(hwnd_, GWL_STYLE, kWindowStyle | visibilityStyle);
+        WINDOWPLACEMENT placement = windowPlacement_;
+        if (isWindowVisible && placement.showCmd == SW_HIDE) { placement.showCmd = SW_SHOWNORMAL; }
+        if (!isWindowVisible) { placement.showCmd = SW_HIDE; }
+        SetWindowPlacement(hwnd_, &placement);
+        UINT frameFlags = SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
+        if (isWindowVisible) { frameFlags |= SWP_SHOWWINDOW; }
+        SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0, frameFlags);
     }
     isBorderlessFullscreen_ = isEnabled;
     if (hasFocus) {
@@ -184,6 +203,38 @@ bool WinApp::SetBorderlessFullscreen(bool isEnabled)
         SetCursorPos(cursorPosition.x, cursorPosition.y);
     }
     return true;
+}
+
+void WinApp::SetCursorVisible(bool isVisible)
+{
+    isCursorVisible_ = isVisible;
+    if (ImGui::GetCurrentContext() != nullptr) {
+        ImGuiIO& io = ImGui::GetIO();
+        if (isVisible) { io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange; }
+        else { io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange; }
+    }
+    if (hwnd_ != nullptr && GetForegroundWindow() == hwnd_) { ApplyCursorState(); }
+}
+
+void WinApp::ApplyCursorState() const
+{
+    if (isCursorVisible_) {
+        ClipCursor(nullptr);
+        SetCursor(wc_.hCursor);
+        return;
+    }
+
+    SetCursor(nullptr);
+    RECT clientRect {};
+    if (!GetClientRect(hwnd_, &clientRect)) { return; }
+    POINT upperLeft { clientRect.left, clientRect.top };
+    POINT lowerRight { clientRect.right, clientRect.bottom };
+    if (ClientToScreen(hwnd_, &upperLeft) && ClientToScreen(hwnd_, &lowerRight)) {
+        const RECT cursorBounds { upperLeft.x, upperLeft.y, lowerRight.x, lowerRight.y };
+        if (cursorBounds.left < cursorBounds.right && cursorBounds.top < cursorBounds.bottom) {
+            ClipCursor(&cursorBounds);
+        }
+    }
 }
 
 //==================================================================

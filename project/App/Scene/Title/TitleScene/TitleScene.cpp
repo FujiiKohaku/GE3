@@ -283,8 +283,6 @@ void TitleScene::Initialize()
             { "UiConfirm", "resources/Audio/GameSfx/ui_confirm.wav", 0.32f, 0.20f },
         });
     }
-    ShowCursor(TRUE);
-    ClipCursor(nullptr);
 
     DirectXCommon* dxCommon = DirectXCommon::GetInstance();
     Object3dManager::GetInstance()->Initialize(dxCommon);
@@ -1611,8 +1609,6 @@ void TitleScene::Finalize()
     currentState_ = nullptr;
     LightManager::GetInstance()->RemoveSpotLight(windowLightHandle_);
     windowLightHandle_ = kInvalidSpotLightHandle;
-    ShowCursor(TRUE);
-    ClipCursor(nullptr);
     Object3dManager::GetInstance()->SetDefaultCamera(nullptr);
 }
 
