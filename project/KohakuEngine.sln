@@ -49,6 +49,12 @@ Global
 		{AAF76E07-733C-48E4-B9D3-63A7D49E493F}.Develop|x64.Build.0 = Development|x64
 		{AAF76E07-733C-48E4-B9D3-63A7D49E493F}.Release|x64.ActiveCfg = Release|x64
 		{AAF76E07-733C-48E4-B9D3-63A7D49E493F}.Release|x64.Build.0 = Release|x64
+		{267CEC41-53CF-4FDB-A78F-121227DC79BC}.Debug|x64.ActiveCfg = Debug|x64
+		{267CEC41-53CF-4FDB-A78F-121227DC79BC}.Debug|x64.Build.0 = Debug|x64
+		{267CEC41-53CF-4FDB-A78F-121227DC79BC}.Develop|x64.ActiveCfg = Development|x64
+		{267CEC41-53CF-4FDB-A78F-121227DC79BC}.Develop|x64.Build.0 = Development|x64
+		{267CEC41-53CF-4FDB-A78F-121227DC79BC}.Release|x64.ActiveCfg = Release|x64
+		{267CEC41-53CF-4FDB-A78F-121227DC79BC}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
