@@ -1,3 +1,4 @@
+// エンジン機能とシーンを起動し、毎フレームの入力・更新・描画と終了時の解放を統括する。
 #pragma once
 // ======================= 標準ライブラリ ==========================
 #define _USE_MATH_DEFINES
@@ -58,7 +59,7 @@
 #include "App/Scene/Common/BaseScene.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
 #include "App/Scene/Common/SceneManager.h"
-#include "App/Scene/Title/TitleScene.h"
+#include "App/Scene/Title/TitleScene/TitleScene.h"
 
 #include "Engine/3D/SkinningObject3dManager.h"
 #include "Engine/3D/SkyBox/SkyBoxManager.h"
@@ -71,9 +72,13 @@ public:
     // ------------------------------
     // 基本処理
     // ------------------------------
-    void Initialize();
+    void Initialize(bool showWindow = true, bool shouldStartFullscreen = false);
+    void ShowMainWindow();
+    // 入力と各管理機能を更新し、現在のシーンを一フレーム進める。
     void Update();
+    // 描画処理を実行し、更新済みのゲーム画面を表示する。
     void Draw();
+    // シーンやエンジン機能を終了し、確保したリソースを解放する。
     void Finalize();
 
     WinApp* GetWinApp() const { return WinApp::GetInstance(); }
@@ -84,11 +89,11 @@ private:
 #if defined(KOHAKU_RENDER_TESTS)
     friend class FxaaRenderTest;
 #endif
-    void LockCursorToWindow();
-    void UnlockCursor();
 
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
+    // 性能計測ログを記録するための出力先と開始状態を準備する。
     void InitializePerformanceLog();
+    // フレームの計測値を集計し、一定の間隔で性能ログへ書き出す。
     void UpdatePerformanceLog();
 #endif
 
@@ -115,61 +120,11 @@ private:
     // ゲーム状態
     // ------------------------------
     bool isEnd_ = false;
-    //------------------------------
-    // パーティクル生成構造体
-    //------------------------------
-    //
-    // マテリアル情報（色・ライティング・UV変換など）
-    struct Material {
-        Vector4 color; // 色
-        int32_t enableLighting; // ライティング有効フラグ
-        float padding[3]; // アライメント調整
-        Matrix4x4 uvTransform; // UV変換行列
-    };
-
-    // 変換行列（WVP＋World）
-    struct TransformationMatrix {
-        Matrix4x4 WVP;
-        Matrix4x4 World;
-    };
-
-    // 平行光源データ
-    struct DirectionalLight {
-        Vector4 color;
-        Vector3 direction;
-        float intensity;
-    };
-
-    // マテリアル外部データ（ファイルパス・テクスチャ番号）
-    struct MaterialData {
-        std::string textureFilePath;
-        uint32_t textureIndex = 0;
-    };
-
-    // 頂点データ
-    struct VertexData {
-        Vector4 position;
-        Vector2 texcoord;
-        Vector3 normal;
-    };
-
-    // モデル全体データ（頂点配列＋マテリアル）
-    struct ModelData {
-        std::vector<VertexData> vertices;
-        MaterialData material;
-    };
-
-    // Transform情報（スケール・回転・位置）
-    struct Transform {
-        Vector3 scale;
-        Vector3 rotate;
-        Vector3 translate;
-    };
 
     bool endRequest_ = false;
     std::unique_ptr<Renderer> renderer_;
 
-    bool isMouseCursorVisible_ = false;
+    bool isMouseCursorVisible_ = false; // F2 preference
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     bool showDebugUI_ = false;
 #else

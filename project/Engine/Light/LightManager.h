@@ -46,6 +46,8 @@ public:
     void SetClusteredLightingEnabled(bool isEnabled);
     bool IsClusteredLightingEnabled() const { return isClusteredLightingEnabled_; }
     bool SetEnvironmentLighting(float diffuseStrength, float specularStrength);
+    bool SetSkyLighting(bool isEnabled, float strength = 1.0f);
+    bool IsSkyLightingEnabled() const { return ambientLightData_->environmentSettings.z > 0.5f; }
     bool SetLightingComponents(float directStrength, float indirectStrength, float iceAmbientMultiplier, uint32_t viewMode);
     Vector4 GetLightingComponents() const { return ambientLightData_->componentSettings; }
     bool SetAtmosphere(bool isEnabled, float density, float strength, float anisotropy);
@@ -53,6 +55,10 @@ public:
     Vector4 GetAtmosphereSettings() const { return ambientLightData_->atmosphereSettings; }
     D3D12_GPU_VIRTUAL_ADDRESS GetAmbientGpuAddress() const { return ambientLightResource_->GetGPUVirtualAddress(); }
     D3D12_GPU_VIRTUAL_ADDRESS GetDirectionalGpuAddress() const { return lightResource_->GetGPUVirtualAddress(); }
+    D3D12_GPU_VIRTUAL_ADDRESS GetPointLightsGpuAddress() const { return pointLightResource_->GetGPUVirtualAddress(); }
+    D3D12_GPU_VIRTUAL_ADDRESS GetSpotLightsGpuAddress() const { return spotLightResource_->GetGPUVirtualAddress(); }
+    Vector4 GetHemisphereSkyColor() const { return ambientLightData_->skyColor; }
+    Vector4 GetHemisphereGroundColor() const { return ambientLightData_->groundColor; }
     void Bind(ID3D12GraphicsCommandList* cmd);
 
     void SetDirectional(const Vector4& color, const Vector3& dir, float intensity);
@@ -81,6 +87,7 @@ public:
         float intensity,
         float radius,
         float decay);
+    bool TryGetPointLight(PointLightHandle handle, PointLight& light) const;
     bool SetPointLightPosition(PointLightHandle handle, const Vector3& position);
     bool SetPointLightIntensity(PointLightHandle handle, float intensity);
     bool SetPointLightColor(PointLightHandle handle, const Vector4& color);

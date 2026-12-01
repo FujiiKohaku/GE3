@@ -19,6 +19,17 @@
 #[Dd]ebug/
 generated/
 
+# Local test captures, scratch dependencies, and editor backups
+/project/runtime/EffectEditorSmoke/
+/project/runtime/captures/DxrTests/
+/project/runtime/captures/ShadowMapTests/
+/runtime/preview-gif-tests/
+/tmp/retro-font-tools/
+/tmp/pdfs/**/*.png
+/tmp/reticle-build*.log
+/output/**/*.log
+*.blend1
+
 # Visual Studio 2015/2017 cache/options directory
 .vs/
 # Uncomment if you have tasks that create the project's static files in wwwroot
@@ -326,5 +337,5 @@ logs/
 !project/resources/**/*.obj
 
 
-# プロジェクト内の実行時出力・旧ファイルの退避
-/project/runtime/
+# プロジェクト内の実行時出力（キャプチャ・ログ・ローカル設定）
+/project/generated/

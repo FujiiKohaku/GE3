@@ -1,8 +1,10 @@
+#include <cstring>
 #include "Engine/PostEffect/Bloom/BloomRenderer.h"
 
 #include "Engine/SrvManager/SrvManager.h"
 #include "Engine/Winapp/WinApp.h"
 #include <cassert>
+#include <stdexcept>
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -18,12 +20,17 @@ void BloomRenderer::Initialize(DirectXCommon* dxCommon)
     CreateConstantBuffer();
     SetDefaultParameter();
 
-    uint32_t bloomWidth = WinApp::kClientWidth / kBloomDownSample;
+    ResizeDisplayTargets();
+}
+
+void BloomRenderer::ResizeDisplayTargets()
+{
+    uint32_t bloomWidth = WinApp::GetInstance()->GetRenderWidth() / kBloomDownSample;
     if (bloomWidth == 0) {
         bloomWidth = 1;
     }
 
-    uint32_t bloomHeight = WinApp::kClientHeight / kBloomDownSample;
+    uint32_t bloomHeight = WinApp::GetInstance()->GetRenderHeight() / kBloomDownSample;
     if (bloomHeight == 0) {
         bloomHeight = 1;
     }
@@ -37,8 +44,8 @@ void BloomRenderer::Initialize(DirectXCommon* dxCommon)
             format_);
     }
 
-    fullScreenViewport_.Width = static_cast<float>(WinApp::kClientWidth);
-    fullScreenViewport_.Height = static_cast<float>(WinApp::kClientHeight);
+    fullScreenViewport_.Width = static_cast<float>(WinApp::GetInstance()->GetRenderWidth());
+    fullScreenViewport_.Height = static_cast<float>(WinApp::GetInstance()->GetRenderHeight());
     fullScreenViewport_.TopLeftX = 0.0f;
     fullScreenViewport_.TopLeftY = 0.0f;
     fullScreenViewport_.MinDepth = 0.0f;
@@ -46,8 +53,8 @@ void BloomRenderer::Initialize(DirectXCommon* dxCommon)
 
     fullScreenScissorRect_.left = 0;
     fullScreenScissorRect_.top = 0;
-    fullScreenScissorRect_.right = WinApp::kClientWidth;
-    fullScreenScissorRect_.bottom = WinApp::kClientHeight;
+    fullScreenScissorRect_.right = WinApp::GetInstance()->GetRenderWidth();
+    fullScreenScissorRect_.bottom = WinApp::GetInstance()->GetRenderHeight();
 }
 
 void BloomRenderer::Update()
@@ -103,6 +110,8 @@ void BloomRenderer::DrawImGui()
     ImGui::SliderInt("Blur Radius", &parameterData_->blurRadius, 0, 32);
     ImGui::SliderFloat("Blur Sigma", &parameterData_->blurSigma, 0.01f, 20.0f);
     ImGui::SliderFloat("Intensity", &parameterData_->intensity, 0.0f, 5.0f);
+    ImGui::SliderFloat("Soft Knee", &parameterData_->softKnee, 0, 1);
+    ImGui::SliderFloat("Radiance Limit", &parameterData_->maxRadiance, 0, 65504);
 
     ImGui::End();
 #endif
@@ -274,7 +283,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> BloomRenderer::CreatePipelineState(c
     HRESULT result = device->CreateGraphicsPipelineState(
         &pipelineStateDesc,
         IID_PPV_ARGS(&pipelineState));
-    assert(SUCCEEDED(result));
+    if (FAILED(result)) { throw std::runtime_error("Bloom pipeline creation failed. HRESULT:" + std::to_string(static_cast<unsigned long>(result))); }
 
     return pipelineState;
 }
@@ -302,8 +311,8 @@ void BloomRenderer::SetDefaultParameter()
     parameterData_->blurSigma = 2.5f;
     parameterData_->intensity = 0.18f;
     parameterData_->blurDirection = 0;
-    parameterData_->padding0 = 0.0f;
-    parameterData_->padding1 = 0.0f;
+    parameterData_->softKnee = 0.25f;
+    parameterData_->maxRadiance = 65504.0f;
 }
 
 void BloomRenderer::DrawFullScreen(
@@ -480,7 +489,9 @@ void BloomRenderer::RenderTarget::CreateViews(uint32_t rtvIndex)
     srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srvDesc.Texture2D.MipLevels = 1;
 
-    srvIndex_ = SrvManager::GetInstance()->Allocate();
+    if (srvIndex_ == UINT_MAX) {
+        srvIndex_ = SrvManager::GetInstance()->Allocate();
+    }
     srvHandleCPU_ = SrvManager::GetInstance()->GetCPUDescriptorHandle(srvIndex_);
     srvHandleGPU_ = SrvManager::GetInstance()->GetGPUDescriptorHandle(srvIndex_);
 
@@ -506,4 +517,49 @@ void BloomRenderer::RenderTarget::Transition(D3D12_RESOURCE_STATES nextState)
 
     dxCommon_->GetCommandList()->ResourceBarrier(1, &barrier);
     currentState_ = nextState;
+}
+
+
+bool BloomRenderer::IsValidParameter(const BloomParameter& value)
+{
+    return (ValueValidation::IsFinite(value.threshold)) &&
+        (ValueValidation::IsFinite(value.blurSigma)) &&
+        (ValueValidation::IsFinite(value.intensity)) &&
+        (ValueValidation::IsFinite(value.softKnee)) &&
+        (ValueValidation::IsFinite(value.maxRadiance)) &&
+        (value.threshold >= 0) &&
+        (value.blurRadius >= 0) &&
+        (value.blurRadius <= 32) &&
+        (value.blurSigma >= 0.01f) &&
+        (value.intensity >= 0) &&
+        (value.softKnee >= 0) &&
+        (value.softKnee <= 1) &&
+        (value.maxRadiance >= 0) &&
+        (value.maxRadiance <= 65504) &&
+        (value.blurDirection >= 0) &&
+        (value.blurDirection <= 1) &&
+        (value.isEnabled == 0 || value.isEnabled == 1);
+}
+bool BloomRenderer::SetBloomParameter(const BloomParameter& value)
+{
+    if (!parameterData_ || !IsValidParameter(value)) return false;
+    *parameterData_ = value;
+    return true;
+}
+SettingsEdit<BloomRenderer::BloomParameter> BloomRenderer::BeginParameterEdit()
+{
+    const BloomParameter snapshot = parameterData_ ? *parameterData_ : BloomParameter{};
+    return SettingsEdit<BloomParameter>(snapshot, [this](const BloomParameter& original, const BloomParameter& edited) {
+        if (!parameterData_) return false;
+        auto value = *parameterData_;
+        if (std::memcmp(&original.isEnabled, &edited.isEnabled, sizeof(value.isEnabled)) != 0) value.isEnabled = edited.isEnabled;
+        if (std::memcmp(&original.threshold, &edited.threshold, sizeof(value.threshold)) != 0) value.threshold = edited.threshold;
+        if (std::memcmp(&original.blurRadius, &edited.blurRadius, sizeof(value.blurRadius)) != 0) value.blurRadius = edited.blurRadius;
+        if (std::memcmp(&original.blurSigma, &edited.blurSigma, sizeof(value.blurSigma)) != 0) value.blurSigma = edited.blurSigma;
+        if (std::memcmp(&original.intensity, &edited.intensity, sizeof(value.intensity)) != 0) value.intensity = edited.intensity;
+        if (std::memcmp(&original.blurDirection, &edited.blurDirection, sizeof(value.blurDirection)) != 0) value.blurDirection = edited.blurDirection;
+        if (std::memcmp(&original.softKnee, &edited.softKnee, sizeof(value.softKnee)) != 0) value.softKnee = edited.softKnee;
+        if (std::memcmp(&original.maxRadiance, &edited.maxRadiance, sizeof(value.maxRadiance)) != 0) value.maxRadiance = edited.maxRadiance;
+        return SetBloomParameter(value);
+    });
 }

@@ -1,7 +1,9 @@
 #include "Object3d.h"
+#include "Engine/Debug/Profiler/StartupTiming.h"
 #include <algorithm>
 #include "Engine/math/MatrixMath.h"
 #include "Model.h"
+#include "Engine/Raytracing/DxrRenderer.h"
 #include "ModelManager.h"
 #include "Object3dManager.h"
 #include "Object3dRootParameter.h"
@@ -12,11 +14,13 @@
 #include <sstream>
 #include "Engine/Shadow/ShadowMapRenderer.h"
 #include <cmath>
+#include "Engine/Logger/Logger.h"
 #pragma region
 void Object3d::Initialize(Object3dManager* object3DManager)
 {
     // Object3dManagerを保持
     object3dManager_ = object3DManager;
+    isWorldUpdatePending_ = true;
 
     camera_ = object3dManager_->GetDefaultCamera();
     // ================================
@@ -35,6 +39,7 @@ void Object3d::Initialize(Object3dManager* object3DManager)
     // マテリアル初期化
     // 書き込み用アドレス取得
     materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+    *materialData_ = {};
 
 
     materialData_->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -49,6 +54,7 @@ void Object3d::Initialize(Object3dManager* object3DManager)
     materialData_->normalMapStrength = 0.0f;
     materialData_->normalMapFlipY = 0.0f;
     materialData_->normalMapPadding = 0.0f;
+    materialData_->alphaCutoff = 0.0f;
     materialData_->enableEnvironmentMap = false;
     materialData_->environmentCoefficient = 0.0f;
     // ================================
@@ -80,10 +86,7 @@ void Object3d::Update()
         }
     }
 
-    if (collider_ != nullptr) {
-        collider_->SetCenter(transform.translate + colliderOffset_);
-        collider_->SetRotation(transform.rotate);
-    }
+    UpdateColliders();
 
     Matrix4x4 localMatrix = MatrixMath::MakeIdentity4x4();
 
@@ -119,11 +122,40 @@ void Object3d::Update()
 
     Matrix4x4 invWorld = MatrixMath::Inverse(worldMatrix_);
     transformationMatrixData->WorldInverseTranspose = MatrixMath::Transpose(invWorld);
+    isWorldUpdatePending_ = false;
 }
 #pragma endregion
 #pragma region
+void Object3d::UpdateColliders()
+{
+    if (collider_ == nullptr) { return; }
+    const Matrix4x4 rotation = MatrixMath::MakeAffineMatrix(
+        { 1.0f, 1.0f, 1.0f }, transform.rotate, {});
+    if (collider_ != nullptr) {
+        const Vector3 offset = rotateColliderOffset_ ?
+            MatrixMath::Transform(colliderOffset_, rotation) : colliderOffset_;
+        collider_->SetCenter(transform.translate + offset);
+        collider_->SetRotation(transform.rotate);
+    }
+    for (const ColliderAttachment& attachment : additionalColliders_) {
+        const Vector3 offset = attachment.rotateOffset ?
+            MatrixMath::Transform(attachment.offset, rotation) : attachment.offset;
+        attachment.collider->SetCenter(transform.translate + offset);
+        attachment.collider->SetRotation(transform.rotate);
+    }
+}
+
 void Object3d::Draw()
 {
+    if (shouldUseFrustumCulling_ && camera_ && !IsVisible(*camera_)) { return; }
+    if (!object3dManager_->IsTransparentCompositionActive() && !object3dManager_->IsOpaqueFogMaskActive()) {
+        if (object3dManager_->QueueTransparent(*this)) return;
+        const bool opaqueMaskRegistered = object3dManager_->QueueOpaqueFogMask(*this);
+        if (!fogEnabled_ && !opaqueMaskRegistered && !fogWarningReported_) {
+            Logger::Warning("Object fog OFF unsupported in this draw path: " + pixelShaderPath_);
+            fogWarningReported_ = true;
+        }
+    }
     if (receiveShadow_) {
         if (pixelShaderPath_ == "resources/Shaders/Object3D/Toon/Render.PS.hlsl") {
             SetMaterial("resources/Shaders/Object3D/ShadowToon");
@@ -137,8 +169,40 @@ void Object3d::Draw()
             worldMatrix_, camera_->GetViewProjectionMatrix());
     }
     ID3D12GraphicsCommandList* commandList = object3dManager_->GetDxCommon()->GetCommandList();
+    auto* dxrRenderer = DxrRenderer::GetActive();
+    bool isDxrEligible = !object3dManager_->IsOpaqueFogMaskActive() && dxrRenderer != nullptr && IsRaytracingEligible();
+    std::string drawPixelShaderPath = pixelShaderPath_;
+    if (object3dManager_->IsTransparentCompositionActive()) {
+        drawPixelShaderPath = object3dManager_->GetTransparentShader(pixelShaderPath_);
+    }
+    if (object3dManager_->IsOpaqueFogMaskActive()) drawPixelShaderPath = "resources/Shaders/Object3D/FogMask/Render.PS.hlsl";
+    if (isDxrEligible && dxrRenderer->ShouldCaptureReflections()) {
+        const std::string kMaterialRoot = "resources/Shaders/Object3D/";
+        const std::string kMaterials[] = {"Standard", "ShadowStandard", "Toon", "ShadowToon"};
+        for (const auto& materialName : kMaterials) {
+            if (pixelShaderPath_ != kMaterialRoot + materialName + "/Render.PS.hlsl") { continue; }
+            std::string captureFolder = "Reflections";
+            if (receiveShadow_ && dxrRenderer->ShouldCaptureDirectionalShadows()) { captureFolder = "ReflectionsWithSun"; }
+            if (dxrRenderer->ShouldCaptureLocalShadows()) {
+                captureFolder = "LocalShadows";
+                if (receiveShadow_ && dxrRenderer->ShouldCaptureDirectionalShadows()) { captureFolder = "LocalShadowsWithSun"; }
+            }
+            drawPixelShaderPath = kMaterialRoot + "Raytracing/" + captureFolder + "/" + materialName + "/Render.PS.hlsl";
+            break;
+        }
+    }
+    else if (isDxrEligible && receiveShadow_ && dxrRenderer->ShouldCaptureDirectionalShadows()) {
+        const std::string kMaterialRoot = "resources/Shaders/Object3D/";
+        const std::string kSupportedMaterials[] = {"Standard", "ShadowStandard", "Toon", "ShadowToon"};
+        for (const std::string& materialName : kSupportedMaterials) {
+            if (pixelShaderPath_ == kMaterialRoot + materialName + "/Render.PS.hlsl") {
+                drawPixelShaderPath = kMaterialRoot + "Raytracing/" + materialName + "/Render.PS.hlsl";
+                break;
+            }
+        }
+    }
     object3dManager_->BindPipeline(
-        pixelShaderPath_, transparent_, transparentDepthWrite_, vertexShaderPath_);
+        drawPixelShaderPath, transparent_, transparentDepthWrite_, vertexShaderPath_);
     commandList->SetGraphicsRoot32BitConstants(
         Object3dManager::kVertexShaderParametersRootIndex, 4, &vertexShaderParameters_, 0);
     
@@ -156,15 +220,53 @@ void Object3d::Draw()
     commandList->SetGraphicsRootDescriptorTable(
         RootParameterIndex(Object3dRootParameter::NormalTexture),
         TextureManager::GetInstance()->GetSrvHandleGPU(normalMapTextureKey_));
+    commandList->SetGraphicsRootDescriptorTable(RootParameterIndex(Object3dRootParameter::MetallicRoughnessTexture),
+        TextureManager::GetInstance()->GetSrvHandleGPU(metallicRoughnessTextureKey_));
     commandList->SetGraphicsRootDescriptorTable(
         RootParameterIndex(Object3dRootParameter::EnvironmentTexture),
         Object3dManager::GetInstance()->GetEnvironmentTexture());
 
     object3dManager_->BindShadowResources(receiveShadow_);
+    if (object3dManager_->IsTransparentCompositionActive() || object3dManager_->IsOpaqueFogMaskActive()) object3dManager_->BindObjectFog(fogEnabled_);
+    commandList->SetGraphicsRootConstantBufferView(RootParameterIndex(Object3dRootParameter::RtLocalShadowSettings), object3dManager_->GetRtLocalShadowConstantsAddress());
+    uint32_t shouldReceiveLocalShadow = 0; if (receiveShadow_) { shouldReceiveLocalShadow = 1; }
+    commandList->SetGraphicsRoot32BitConstant(RootParameterIndex(Object3dRootParameter::RtLocalShadowReceiver), shouldReceiveLocalShadow, 0);
     if (model_) {
         model_->Draw();
     }
-    QueueMotionVectors();
+    if (!object3dManager_->IsTransparentCompositionActive() && !object3dManager_->IsOpaqueFogMaskActive()) QueueMotionVectors();
+    if (isDxrEligible && dxrRenderer->ShouldUseDrawSubmission()) { SubmitRaytracing(*dxrRenderer); }
+}
+
+bool Object3d::IsRaytracingEligible() const {
+    return isRaytracingEnabled_ && model_ && !transparent_ && materialData_
+        && (materialData_->color.w >= 1.0f || materialData_->alphaCutoff > 0)
+        && vertexShaderPath_ == "resources/Shaders/Object3D/Object3d.VS.hlsl";
+}
+void Object3d::SubmitRaytracing(DxrRenderer& renderer) const {
+    if (!IsRaytracingEligible()) { return; }
+    Material material = *materialData_;
+    if (pixelShaderPath_ == "resources/Shaders/Object3D/ShadowToon/Render.PS.hlsl"
+        || (receiveShadow_ && material.enableLighting == static_cast<int32_t>(MaterialShadingMode::Toon))) {
+        material.raytracingShadingVariant = 1;
+    }
+    DxrMaterialTextures textures;
+    textures.normal = TextureManager::GetInstance()->GetSrvHandleGPU(normalMapTextureKey_);
+    textures.metallicRoughness = TextureManager::GetInstance()->GetSrvHandleGPU(metallicRoughnessTextureKey_);
+    renderer.Queue(this, *model_, worldMatrix_, material, castShadow_, receiveShadow_, &textures);
+}
+void Object3d::SetMetallicRoughnessMap(const std::string& filePath) {
+    if (!materialData_) { return; }
+    metallicRoughnessTextureKey_.clear(); materialData_->metallicRoughnessMapEnabled = 0;
+    if (!filePath.empty()) {
+        metallicRoughnessTextureKey_ = TextureManager::GetInstance()->LoadLinearTexture(filePath);
+        if (!metallicRoughnessTextureKey_.empty()) { materialData_->metallicRoughnessMapEnabled = 1; }
+    }
+}
+bool Object3d::IsVisible(const Camera& camera) const {
+    if (!model_ || vertexShaderPath_ != "resources/Shaders/Object3D/Object3d.VS.hlsl") { return true; }
+    auto bounds = TransformDxrSceneBounds({model_->GetBoundsCenter(), model_->GetBoundsRadius()}, worldMatrix_);
+    return IsDxrSceneBoundsVisible(bounds, camera.GetUnjitteredViewProjectionMatrix());
 }
 
 void Object3d::QueueMotionVectors()
@@ -178,7 +280,8 @@ void Object3d::QueueMotionVectors()
         if (primitive.mode != PrimitiveMode::Triangles) { continue; }
         renderer->Queue(primitive.vbView, primitive.vbView, primitive.ibView,
             static_cast<uint32_t>(primitive.vertices.size()), static_cast<uint32_t>(primitive.indices.size()),
-            worldMatrix_, *camera_, motionHistory_, motionVectorShaderPath_, vertexShaderParameters_, shadowMaterial_.isDoubleSided);
+            worldMatrix_, *camera_, motionHistory_, motionVectorShaderPath_, vertexShaderParameters_, shadowMaterial_.isDoubleSided,
+            materialData_, TextureManager::GetInstance()->GetSrvHandleGPU(model_->GetMaterial(primitive.materialIndex).textureFilePath));
     }
     renderer->CommitHistory(motionHistory_, worldMatrix_, *camera_, vertexShaderParameters_);
 }
@@ -240,6 +343,7 @@ void Object3d::SetShadingMode(MaterialShadingMode mode)
 ModelData Object3d::LoadModeFile(const std::string& directoryPath,
     const std::string filename)
 {
+    StartupTimingScope startupScope("Resource.ModelParse");
     ModelData modelData;
 
     Assimp::Importer importer;
@@ -260,10 +364,14 @@ ModelData Object3d::LoadModeFile(const std::string& directoryPath,
     OutputDebugStringA(cwd);
     OutputDebugStringA("\n");
 
-    const aiScene* scene = importer.ReadFile(
-        filePath.c_str(),
-        aiProcess_Triangulate | aiProcess_GenSmoothNormals |
-            aiProcess_FlipWindingOrder | aiProcess_FlipUVs);
+    const aiScene* scene = nullptr;
+    {
+        StartupTimingScope assimpScope("Model.AssimpReadFile");
+        scene = importer.ReadFile(
+            filePath.c_str(),
+            aiProcess_Triangulate | aiProcess_GenSmoothNormals |
+                aiProcess_FlipWindingOrder | aiProcess_FlipUVs);
+    }
 
     assert(scene);
     assert(scene->HasMeshes());
@@ -412,6 +520,7 @@ void Object3d::SetModel(const std::string& filePath)
     ResetMotionHistory();
 
     model_ = ModelManager::GetInstance()->FindModel(filePath);
+    isWorldUpdatePending_ = true;
     modelFilePath_ = filePath;
     SetSurfaceProperties(0.58f, 0.0f, 0.32f);
     if (filePath.find("Ice") != std::string::npos || filePath.find("ice") != std::string::npos) {
@@ -473,10 +582,12 @@ const Node& Object3d::GetRootNode() const
 void Object3d::SetAnimation(PlayAnimation* anim)
 {
     animation_ = anim;
+    isWorldUpdatePending_ = true;
 }
 
 Object3d::~Object3d()
 {
+    if (object3dManager_) object3dManager_->CancelTransparentDraw(this);
     if (transformationMatrixResource) {
         transformationMatrixResource->Unmap(0, nullptr);
     }
@@ -501,7 +612,12 @@ void Object3d::DrawShadow(ShadowMapRenderer& renderer, bool opaqueTransparentSha
     float radius = localRadius * std::sqrt(squaredScale);
     if (!renderer.Intersects(center, radius)) { return; }
     renderer.BindObject(worldMatrix_, shadowMaterial_, vertexShaderParameters_);
-    model_->DrawDepth();
+    if (materialData_ && materialData_->alphaCutoff > 0) {
+        // Custom depth deformation must supply a matching UV output before supporting masks.
+        if (!shadowMaterial_.vertexShaderPath.empty()) { return; }
+        renderer.BindAlphaMaterial(materialResource->GetGPUVirtualAddress(), shadowMaterial_.isDoubleSided);
+        model_->DrawDepth(ShadowMapRenderer::kAlphaTextureRootIndex);
+    } else { model_->DrawDepth(); }
 }
 
 void Object3d::SetSurfaceProperties(float roughness, float metallic, float specularStrength)
@@ -548,4 +664,10 @@ void Object3d::SetNormalMapStrength(float strength)
 {
     if (materialData_ == nullptr) { return; }
     materialData_->normalMapStrength = std::clamp(strength, 0.0f, 2.0f);
+}
+bool Object3d::SetAlphaCutoff(float alphaCutoff) {
+    if (!materialData_ || !std::isfinite(alphaCutoff) || alphaCutoff < 0 || alphaCutoff > 1) { return false; }
+    materialData_->alphaCutoff = alphaCutoff;
+    ResetMotionHistory();
+    return true;
 }

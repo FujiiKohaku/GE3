@@ -1,3 +1,7 @@
+#include "Engine/Math/MathUtility.h"
+// モデル・アニメーション・足の接地補正・エフェクトなどを確認するための開発用シーン。
+#include "App/Game/Common/GameTiming.h"
+#include "Engine/Time/TimeManager.h"
 #include "App/Scene/Test/TestScene1.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
@@ -8,7 +12,7 @@
 #include "Engine/3D/SkinningObject3dManager.h"
 #include "Engine/Light/LightManager.h"
 #include "Engine/input/Input.h"
-#include "App/Scene/Title/TitleScene.h"
+#include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "externals/imgui/imgui.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/DirectXCommon/DirectXCommon.h"
@@ -26,128 +30,7 @@
 namespace {
 constexpr float kFootAnkleToSoleDistance = 0.16f;
 constexpr const char* kDefaultFont =
-    "resources/Fonts/NotoSansJP/NotoSansJP-Variable.ttf";
-
-Vector3 CrossVector(const Vector3& first, const Vector3& second)
-{
-    return {
-        first.y * second.z - first.z * second.y,
-        first.z * second.x - first.x * second.z,
-        first.x * second.y - first.y * second.x
-    };
-}
-
-Vector3 TransformDirection(
-    const Vector3& direction,
-    const Matrix4x4& matrix)
-{
-    return {
-        direction.x * matrix.m[0][0] +
-            direction.y * matrix.m[1][0] +
-            direction.z * matrix.m[2][0],
-        direction.x * matrix.m[0][1] +
-            direction.y * matrix.m[1][1] +
-            direction.z * matrix.m[2][1],
-        direction.x * matrix.m[0][2] +
-            direction.y * matrix.m[1][2] +
-            direction.z * matrix.m[2][2]
-    };
-}
-
-Vector3 GetMatrixTranslation(const Matrix4x4& matrix)
-{
-    return {
-        matrix.m[3][0],
-        matrix.m[3][1],
-        matrix.m[3][2]
-    };
-}
-
-Quaternion MultiplyQuaternion(
-    const Quaternion& first,
-    const Quaternion& second)
-{
-    return {
-        first.w * second.x +
-            first.x * second.w +
-            first.y * second.z -
-            first.z * second.y,
-        first.w * second.y -
-            first.x * second.z +
-            first.y * second.w +
-            first.z * second.x,
-        first.w * second.z +
-            first.x * second.y -
-            first.y * second.x +
-            first.z * second.w,
-        first.w * second.w -
-            first.x * second.x -
-            first.y * second.y -
-            first.z * second.z
-    };
-}
-
-Quaternion QuaternionFromTo(
-    const Vector3& fromDirection,
-    const Vector3& toDirection)
-{
-    Vector3 from = NormalizeSafe(fromDirection);
-    Vector3 to = NormalizeSafe(toDirection);
-    float directionDot = std::clamp(Dot(from, to), -1.0f, 1.0f);
-
-    if (directionDot >= 0.9999f) {
-        return { 0.0f, 0.0f, 0.0f, 1.0f };
-    }
-
-    if (directionDot <= -0.9999f) {
-        Vector3 rotationAxis =
-            CrossVector(from, { 1.0f, 0.0f, 0.0f });
-        if (Vector3LengthSquared(rotationAxis) <= 0.0001f) {
-            rotationAxis =
-                CrossVector(from, { 0.0f, 1.0f, 0.0f });
-        }
-        rotationAxis = NormalizeSafe(rotationAxis);
-        return {
-            rotationAxis.x,
-            rotationAxis.y,
-            rotationAxis.z,
-            0.0f
-        };
-    }
-
-    Vector3 rotationAxis = CrossVector(from, to);
-    Quaternion rotation = {
-        rotationAxis.x,
-        rotationAxis.y,
-        rotationAxis.z,
-        1.0f + directionDot
-    };
-    return Normalize(rotation);
-}
-
-float MoveTowardFloat(
-    float currentValue,
-    float targetValue,
-    float maximumDelta)
-{
-    if (currentValue < targetValue) {
-        const float increasedValue =
-            currentValue + maximumDelta;
-        if (increasedValue > targetValue) {
-            return targetValue;
-        }
-        return increasedValue;
-    }
-    if (currentValue > targetValue) {
-        const float decreasedValue =
-            currentValue - maximumDelta;
-        if (decreasedValue < targetValue) {
-            return targetValue;
-        }
-        return decreasedValue;
-    }
-    return targetValue;
-}
+    "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
 
 float CalculateFootContactWeight(
     float footHeight,
@@ -185,71 +68,18 @@ float CalculateAnimationFootContactWeight(float liftFromLowestFoot)
         (fullReleaseLift - fullContactLift);
 }
 
-bool TrySampleTriangleSurface(
-    const Vector3& vertexA,
-    const Vector3& vertexB,
-    const Vector3& vertexC,
-    float worldX,
-    float worldZ,
-    float& surfaceHeight,
-    Vector3& surfaceNormal)
-{
-    const float denominator =
-        (vertexB.z - vertexC.z) *
-            (vertexA.x - vertexC.x) +
-        (vertexC.x - vertexB.x) *
-            (vertexA.z - vertexC.z);
-    if (std::abs(denominator) <= 0.000001f) {
-        return false;
-    }
-
-    const float weightA =
-        ((vertexB.z - vertexC.z) *
-             (worldX - vertexC.x) +
-         (vertexC.x - vertexB.x) *
-             (worldZ - vertexC.z)) /
-        denominator;
-    const float weightB =
-        ((vertexC.z - vertexA.z) *
-             (worldX - vertexC.x) +
-         (vertexA.x - vertexC.x) *
-             (worldZ - vertexC.z)) /
-        denominator;
-    const float weightC = 1.0f - weightA - weightB;
-    const float tolerance = -0.0001f;
-    if (weightA < tolerance ||
-        weightB < tolerance ||
-        weightC < tolerance) {
-        return false;
-    }
-
-    surfaceHeight =
-        vertexA.y * weightA +
-        vertexB.y * weightB +
-        vertexC.y * weightC;
-    surfaceNormal =
-        NormalizeSafe(
-            CrossVector(
-                vertexB - vertexA,
-                vertexC - vertexA));
-    if (surfaceNormal.y < 0.0f) {
-        surfaceNormal = surfaceNormal * -1.0f;
-    }
-    return true;
-}
-
 void RotateIkJointToward(
     Skeleton& skeleton,
     int32_t jointIndex,
     int32_t effectorIndex,
     const Vector3& targetPosition)
 {
-    Joint& joint = skeleton.joints[jointIndex];
+    const Joint& joint = skeleton.GetJoints()[jointIndex];
     const Vector3 jointPosition =
-        GetMatrixTranslation(joint.skeletonSpaceMatrix);
+        MathUtility::GetMatrixTranslation(joint.GetSkeletonSpaceMatrix());
     const Vector3 effectorPosition =
-        GetMatrixTranslation(
-            skeleton.joints[effectorIndex].skeletonSpaceMatrix);
+        MathUtility::GetMatrixTranslation(
+            skeleton.GetJoints()[effectorIndex].GetSkeletonSpaceMatrix());
     Vector3 currentDirection = effectorPosition - jointPosition;
     Vector3 targetDirection = targetPosition - jointPosition;
     if (Vector3LengthSquared(currentDirection) <= 0.000001f ||
@@ -258,24 +88,23 @@ void RotateIkJointToward(
     }
 
     Matrix4x4 parentInverse = MatrixMath::MakeIdentity4x4();
-    if (joint.parent.has_value()) {
+    if (joint.GetParent().has_value()) {
         parentInverse =
             MatrixMath::Inverse(
-                skeleton.joints[joint.parent.value()]
-                    .skeletonSpaceMatrix);
+                skeleton.GetJoints()[joint.GetParent().value()]
+                    .GetSkeletonSpaceMatrix());
     }
     currentDirection =
-        TransformDirection(currentDirection, parentInverse);
+        MathUtility::TransformDirection(currentDirection, parentInverse);
     targetDirection =
-        TransformDirection(targetDirection, parentInverse);
+        MathUtility::TransformDirection(targetDirection, parentInverse);
 
     const Quaternion rotationDelta =
-        QuaternionFromTo(currentDirection, targetDirection);
-    joint.transform.rotate =
-        Normalize(
-            MultiplyQuaternion(
+        MathUtility::QuaternionFromTo(currentDirection, targetDirection);
+    skeleton.SetJointRotation(jointIndex, Normalize(
+            MathUtility::MultiplyQuaternion(
                 rotationDelta,
-                joint.transform.rotate));
+                joint.GetTransform().rotate)));
     skeleton.UpdateSkeleton();
 }
 
@@ -287,14 +116,14 @@ void ApplyKneePoleCorrection(
     const Vector3& animatedKneeDirection)
 {
     const Vector3 hipPosition =
-        GetMatrixTranslation(
-            skeleton.joints[upperIndex].skeletonSpaceMatrix);
+        MathUtility::GetMatrixTranslation(
+            skeleton.GetJoints()[upperIndex].GetSkeletonSpaceMatrix());
     const Vector3 kneePosition =
-        GetMatrixTranslation(
-            skeleton.joints[lowerIndex].skeletonSpaceMatrix);
+        MathUtility::GetMatrixTranslation(
+            skeleton.GetJoints()[lowerIndex].GetSkeletonSpaceMatrix());
     const Vector3 footPosition =
-        GetMatrixTranslation(
-            skeleton.joints[footIndex].skeletonSpaceMatrix);
+        MathUtility::GetMatrixTranslation(
+            skeleton.GetJoints()[footIndex].GetSkeletonSpaceMatrix());
     Vector3 legAxis = footPosition - hipPosition;
     if (Vector3LengthSquared(legAxis) <= 0.000001f) {
         return;
@@ -315,35 +144,35 @@ void ApplyKneePoleCorrection(
     }
 
     Matrix4x4 parentInverse = MatrixMath::MakeIdentity4x4();
-    Joint& upperJoint = skeleton.joints[upperIndex];
-    if (upperJoint.parent.has_value()) {
+    const Joint& upperJoint = skeleton.GetJoints()[upperIndex];
+    if (upperJoint.GetParent().has_value()) {
         parentInverse =
             MatrixMath::Inverse(
-                skeleton.joints[upperJoint.parent.value()]
-                    .skeletonSpaceMatrix);
+                skeleton.GetJoints()[upperJoint.GetParent().value()]
+                    .GetSkeletonSpaceMatrix());
     }
     currentKneeDirection =
-        TransformDirection(
+        MathUtility::TransformDirection(
             currentKneeDirection,
             parentInverse);
     targetKneeDirection =
-        TransformDirection(
+        MathUtility::TransformDirection(
             targetKneeDirection,
             parentInverse);
 
     const Quaternion poleRotation =
-        QuaternionFromTo(
+        MathUtility::QuaternionFromTo(
             currentKneeDirection,
             targetKneeDirection);
-    upperJoint.transform.rotate =
-        Normalize(
-            MultiplyQuaternion(
+    skeleton.SetJointRotation(upperIndex, Normalize(
+            MathUtility::MultiplyQuaternion(
                 poleRotation,
-                upperJoint.transform.rotate));
+                upperJoint.GetTransform().rotate)));
     skeleton.UpdateSkeleton();
 }
 }
 
+// 検証対象のモデル・地形・アニメーションと、操作・描画の設定を準備する。
 void TestScene1::Initialize()
 {
     // カメラの初期化
@@ -357,7 +186,7 @@ void TestScene1::Initialize()
     debugCameraController_ = std::make_unique<DebugCameraController>();
     debugCameraController_->SetTargetCamera(camera_.get());
     debugCameraController_->SetArrowKeyRotationEnabled(false);
-    debugCameraController_->SetRotationMouseButton(1);
+    debugCameraController_->SetRotationMouseButton(MouseButton::Right);
     debugCameraController_->SetDebugMode(false);
 
     // 環境マップの設定
@@ -527,12 +356,12 @@ void TestScene1::Initialize()
     ApplySelectedPostEffect();
 
     // ジョイント名テキストの初期化
-    Skeleton* skeleton = playerActor_->GetSkeleton();
+    const Skeleton* skeleton = playerActor_->GetSkeleton();
     if (skeleton) {
-        for (const Joint& joint : skeleton->joints) {
+        for (const Joint& joint : skeleton->GetJoints()) {
             auto text = std::make_unique<Text>();
             text->Initialize(kDefaultFont);
-            text->SetText(joint.name);
+            text->SetText(joint.GetName());
             text->SetFontSize(14.0f);
             text->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
             text->SetOutlineColor({ 0.0f, 0.0f, 0.0f, 1.0f });
@@ -545,6 +374,7 @@ void TestScene1::Initialize()
 #endif
 }
 
+// 開発用の入力を処理し、モデルの移動・アニメーション・足の接地補正と演出を更新する。
 void TestScene1::Update()
 {
     // タイトルシーンに戻る
@@ -610,24 +440,24 @@ void TestScene1::Update()
 
     // クールダウン・演出実行中ガードのタイマー更新
     if (isSequenceActive_) {
-        coolDownTimer_ -= 1.0f / 60.0f;
+        coolDownTimer_ -= TimeManager::GetInstance()->GetDeltaTime();
         if (coolDownTimer_ <= 0.0f) {
             isSequenceActive_ = false;
         }
     }
 
-    // 1. 氷の中心から6方向への花火飛翔発射
+    // 氷の中心から6方向への花火飛翔発射
     if (isSixTrailPending_) {
-        sixTrailTimer_ -= 1.0f / 60.0f;
+        sixTrailTimer_ -= TimeManager::GetInstance()->GetDeltaTime();
         if (sixTrailTimer_ <= 0.0f) {
             isSixTrailPending_ = false;
             EffectManager::GetInstance()->PlayEffect("SixDirectionFireworkTrails", sixSeqCenterPos_);
         }
     }
 
-    // 2. 【第1弾爆発】6方向の到達地点（＋中央）の全7箇所での3重連動大爆発！
+    // 【第1弾爆発】6方向の到達地点（＋中央）の全7箇所での3重連動大爆発！
     if (isSixBlastPending_) {
-        sixBlastTimer_ -= 1.0f / 60.0f;
+        sixBlastTimer_ -= TimeManager::GetInstance()->GetDeltaTime();
         if (sixBlastTimer_ <= 0.0f) {
             isSixBlastPending_ = false;
 
@@ -637,7 +467,7 @@ void TestScene1::Update()
             EffectManager::GetInstance()->PlayEffect("OrangeEmberCore", sixSeqCenterPos_);
 
             // ② 6方向到達地点での大爆発（距離11.5m・高度6.5m）
-            const float kPi = 3.14159265f;
+            const float kPi = std::numbers::pi_v<float>;
             const float dist = 11.5f;
             const float height = 6.5f;
 
@@ -655,9 +485,9 @@ void TestScene1::Update()
         }
     }
 
-    // 3. 【第2弾二重破裂】第1弾爆発の直後に追いかけてドガガガーン！と広範囲で2度目の二重破裂！
+    // 【第2弾二重破裂】第1弾爆発の直後に追いかけてドガガガーン！と広範囲で2度目の二重破裂！
     if (isSecondBlastPending_) {
-        secondBlastTimer_ -= 1.0f / 60.0f;
+        secondBlastTimer_ -= TimeManager::GetInstance()->GetDeltaTime();
         if (secondBlastTimer_ <= 0.0f) {
             isSecondBlastPending_ = false;
 
@@ -667,12 +497,12 @@ void TestScene1::Update()
             EffectManager::GetInstance()->PlayEffect("OrangeEmberCore", centerHigh);
 
             // ② 6方向の外側さらに広い範囲での追っかけ二重破裂（距離16.0m・高度10.5m）
-            const float kPi = 3.14159265f;
+            const float kPi = std::numbers::pi_v<float>;
             const float dist2 = 16.0f;
             const float height2 = 10.5f;
 
             for (int i = 0; i < 6; ++i) {
-                float angle = (float)i * (kPi / 3.0f) + 0.523598f; // 30度オフセットで交差破裂
+                float angle = (float)i * (kPi / 3.0f) + (std::numbers::pi_v<float> / 6.0f); // 30度オフセットで交差破裂
                 Vector3 blastPos2 = {
                     sixSeqCenterPos_.x + cosf(angle) * dist2,
                     sixSeqCenterPos_.y + height2,
@@ -705,11 +535,11 @@ void TestScene1::Update()
         ApplySelectedPostEffect();
     }
 
-    // 1. マウスによるTPSカメラ操作（回転）は無効化 (完全固定カメラ)
+    // マウスによるTPSカメラ操作（回転）は無効化 (完全固定カメラ)
     cameraYaw_ = 0.0f;
     cameraPitch_ = 0.35f;
 
-    // 2. WASDによる移動操作 (攻撃中は動けない)
+    // WASDによる移動操作 (攻撃中は動けない)
     Vector3 moveDir = { 0.0f, 0.0f, 0.0f };
     bool hasMoveInput = false;
 
@@ -754,8 +584,8 @@ void TestScene1::Update()
         if (isDashInput) {
             speed = 0.4f;
         }
-        playerPos_.x += worldMoveDir.x * speed;
-        playerPos_.z += worldMoveDir.z * speed;
+        playerPos_.x += worldMoveDir.x * speed * GameTiming::CalculateReferenceStep(TimeManager::GetInstance()->GetDeltaTime());
+        playerPos_.z += worldMoveDir.z * speed * GameTiming::CalculateReferenceStep(TimeManager::GetInstance()->GetDeltaTime());
 
         // プレイヤーの向きを入力方向に合わせる (滑らかな旋回補間) (X軸の旋回方向を反転させてA/Dの向きを修正)
         float targetYaw = std::atan2(-worldMoveDir.x, worldMoveDir.z) + playerRotOffset_;
@@ -765,12 +595,12 @@ void TestScene1::Update()
         while (diff < -std::numbers::pi_v<float>) diff += 2.0f * std::numbers::pi_v<float>;
         while (diff > std::numbers::pi_v<float>) diff -= 2.0f * std::numbers::pi_v<float>;
 
-        playerRot_.y = currentYaw + diff * 0.15f; // 旋回補正
+        playerRot_.y = currentYaw + diff * GameTiming::CalculateFollowBlend(0.15f, TimeManager::GetInstance()->GetDeltaTime()); // 旋回補正
     } else {
         // 移動していないときは向きを変更せず、直前の向きをそのままキープする
     }
 
-    // 3. ジャンプ、攻撃、およびアニメーションステート制御
+    // ジャンプ、攻撃、およびアニメーションステート制御
     float playerGroundHeight = -5.0f;
     const float facingYaw =
         playerRot_.y - playerRotOffset_;
@@ -821,16 +651,16 @@ void TestScene1::Update()
             groundFollowDelta = 0.25f;
         }
         playerPos_.y =
-            MoveTowardFloat(
+            MathUtility::MoveTowardFloat(
                 playerPos_.y,
                 playerGroundHeight,
-                groundFollowDelta);
+                groundFollowDelta * GameTiming::CalculateReferenceStep(TimeManager::GetInstance()->GetDeltaTime()));
     }
 
     if (currentAnimState_ == PlayerAnimState::Attacking) {
-        attackTimer_ += 1.0f / 60.0f;
+        attackTimer_ += TimeManager::GetInstance()->GetDeltaTime();
 
-        if (Input::GetInstance()->IsMouseTrigger(0) ||
+        if (Input::GetInstance()->IsMouseTrigger(MouseButton::Left) ||
             Input::GetInstance()->IsGamepadButtonTrigger(XINPUT_GAMEPAD_X)) {
             if (comboStep_ + queuedComboAttacks_ < 2) {
                 queuedComboAttacks_++;
@@ -864,7 +694,7 @@ void TestScene1::Update()
     }
     else if (!isJumping_) {
         // 地上にいる場合
-        if (Input::GetInstance()->IsMouseTrigger(0) ||
+        if (Input::GetInstance()->IsMouseTrigger(MouseButton::Left) ||
             Input::GetInstance()->IsGamepadButtonTrigger(XINPUT_GAMEPAD_X)) {
             // 攻撃開始 (両手ビームアニメーション)
             currentAnimState_ = PlayerAnimState::Attacking;
@@ -879,7 +709,7 @@ void TestScene1::Update()
                  Input::GetInstance()->IsGamepadButtonTrigger(XINPUT_GAMEPAD_A)) {
             // ジャンプ開始
             isJumping_ = true;
-            jumpVelocity_ = 0.35f;
+            jumpVelocityUnitsPerSecond_ = 21.45f;
             idleVariationTimer_ = 0.0f;
             combatIdleTimer_ = 0.0f;
             currentAnimState_ = PlayerAnimState::Jumping;
@@ -903,7 +733,7 @@ void TestScene1::Update()
                 }
             } else {
                 if (currentAnimState_ == PlayerAnimState::CombatIdle) {
-                    combatIdleTimer_ += 1.0f / 60.0f;
+                    combatIdleTimer_ += TimeManager::GetInstance()->GetDeltaTime();
                     if (combatIdleTimer_ >= combatIdleAnimation_.duration) {
                         currentAnimState_ = PlayerAnimState::Idle;
                         playerActor_->GetPlayAnimation()->SetAnimation(&idleAnimation_, 0.2f);
@@ -911,7 +741,7 @@ void TestScene1::Update()
                         combatIdleTimer_ = 0.0f;
                     }
                 } else if (currentAnimState_ == PlayerAnimState::Idle) {
-                    idleVariationTimer_ += 1.0f / 60.0f;
+                    idleVariationTimer_ += TimeManager::GetInstance()->GetDeltaTime();
                     if (idleVariationTimer_ >= 6.0f) {
                         currentAnimState_ = PlayerAnimState::CombatIdle;
                         playerActor_->GetPlayAnimation()->SetAnimation(&combatIdleAnimation_, 0.2f);
@@ -928,8 +758,10 @@ void TestScene1::Update()
         }
     } else {
         // 空中にいる場合
-        playerPos_.y += jumpVelocity_;
-        jumpVelocity_ -= gravity_;
+        const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
+        playerPos_.y += jumpVelocityUnitsPerSecond_ * deltaTimeSeconds
+            - 0.5f * kGravityUnitsPerSecondSquared * deltaTimeSeconds * deltaTimeSeconds;
+        jumpVelocityUnitsPerSecond_ -= kGravityUnitsPerSecondSquared * deltaTimeSeconds;
 
         // 着地判定 (床の高さは -5.0f)
         if (playerPos_.y <= playerGroundHeight) {
@@ -1024,7 +856,7 @@ void TestScene1::Update()
 
     // 更新処理 (止まっている時はアニメーション時間を進めない。ただしブレンド更新中は進める)
     bool isBlending = playerActor_ && playerActor_->GetPlayAnimation() && playerActor_->GetPlayAnimation()->IsBlending();
-    float animDeltaTime = 1.0f / 60.0f;
+    float animDeltaTime = TimeManager::GetInstance()->GetDeltaTime();
     if (currentAnimState_ == PlayerAnimState::Idle && !isBlending) {
         animDeltaTime = 0.0f;
     }
@@ -1036,7 +868,7 @@ void TestScene1::Update()
     UpdateKatanaAttachment();
     UpdateBoneNames();
     if (sneakWalkActor_) {
-        sneakWalkActor_->Update(1.0f / 60.0f);
+        sneakWalkActor_->Update(TimeManager::GetInstance()->GetDeltaTime());
     }
     if (floorObj_) {
         floorObj_->Update();
@@ -1052,15 +884,15 @@ void TestScene1::Update()
         }
     }
     if (recoveryCubeObj_) {
-        recoveryCubeAnimationTime_ += 0.035f;
+        recoveryCubeAnimationTime_ += 2.1f * TimeManager::GetInstance()->GetDeltaTime();
         Vector3 recoveryPosition = recoveryCubeBasePosition_;
         recoveryPosition.y +=
             std::sin(recoveryCubeAnimationTime_) * 0.35f;
 
         Vector3 recoveryRotation =
             recoveryCubeObj_->GetRotate();
-        recoveryRotation.x += 0.018f;
-        recoveryRotation.y += 0.032f;
+        recoveryRotation.x += 1.08f * TimeManager::GetInstance()->GetDeltaTime();
+        recoveryRotation.y += 1.92f * TimeManager::GetInstance()->GetDeltaTime();
         recoveryCubeObj_->SetTranslate(recoveryPosition);
         recoveryCubeObj_->SetRotate(recoveryRotation);
         recoveryCubeObj_->Update();
@@ -1105,6 +937,7 @@ void TestScene1::Update()
 #endif
 }
 
+// 画面に重ねるスプライトや文字を描画する。
 void TestScene1::Draw2D()
 {
     if (!showSkeletonDebug_) {
@@ -1118,6 +951,7 @@ void TestScene1::Draw2D()
     }
 }
 
+// 現在表示するモデルや追加パーツを描画する。
 void TestScene1::Draw3D()
 {
     // 床の描画
@@ -1152,12 +986,28 @@ void TestScene1::Draw3D()
     }
 }
 
+// 描画対象をレイトレーシング用のシーンへ登録する。
+bool TestScene1::SubmitRaytracingScene(DxrRenderer& renderer) {
+    if (floorObj_) { floorObj_->SubmitRaytracing(renderer); }
+    if (ikTerrainObj_) { ikTerrainObj_->SubmitRaytracing(renderer); }
+    for (const auto& object : ikTestBlockObjs_) {
+        if (object) { object->SubmitRaytracing(renderer); }
+    }
+    if (katanaObj_ && !isSandGolemMode_) { katanaObj_->SubmitRaytracing(renderer); }
+    if (recoveryCubeObj_) { recoveryCubeObj_->SubmitRaytracing(renderer); }
+    if (playerActor_ && !isSandGolemMode_ && playerActor_->GetObject()) { playerActor_->GetObject()->SubmitRaytracing(renderer); }
+    if (sneakWalkActor_ && sneakWalkActor_->GetObject()) { sneakWalkActor_->GetObject()->SubmitRaytracing(renderer); }
+    return true;
+}
+
+// このシーンで使用するパーティクルを描画する。
 void TestScene1::DrawParticle()
 {
     EffectManager::GetInstance()->PreDraw();
     EffectManager::GetInstance()->Draw();
 }
 
+// 開発用の画面に内部状態や調整項目を表示する。
 void TestScene1::DrawImGui()
 {
 #ifdef USE_IMGUI
@@ -1207,13 +1057,13 @@ void TestScene1::DrawImGui()
     ImGui::Text("Camera Yaw: %.2f, Pitch: %.2f", cameraYaw_, cameraPitch_);
     ImGui::Separator();
     ImGui::SliderFloat("Player Scale", &playerScale_, 0.1f, 50.0f);
-    ImGui::SliderFloat("Player Rot Offset", &playerRotOffset_, -3.1415f, 3.1415f);
+    ImGui::SliderFloat("Player Rot Offset", &playerRotOffset_, -std::numbers::pi_v<float>, std::numbers::pi_v<float>);
     ImGui::SliderFloat("Player Y", &playerPos_.y, -10.0f, 20.0f);
     ImGui::Separator();
     ImGui::Text("Katana Attachment");
     ImGui::SliderFloat("Katana Scale", &katanaScale_, 0.05f, 2.0f);
     ImGui::DragFloat3("Katana Offset", &katanaOffset_.x, 0.01f);
-    ImGui::SliderFloat3("Katana Rotation", &katanaRotation_.x, -3.1415f, 3.1415f);
+    ImGui::SliderFloat3("Katana Rotation", &katanaRotation_.x, -std::numbers::pi_v<float>, std::numbers::pi_v<float>);
     ImGui::SliderFloat("Camera Distance", &cameraDistance_, 1.0f, 100.0f);
     ImGui::SliderFloat("Camera Pitch", &cameraPitch_, -1.5f, 1.5f);
     ImGui::End();
@@ -1221,6 +1071,7 @@ void TestScene1::DrawImGui()
 }
 
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
+// 開発用パネルへこのシーンを登録し、内部状態の確認や設定変更を受け付ける。
 void TestScene1::RegisterDevelopmentPanel()
 {
     DevelopmentWebPanel::GetInstance().RegisterSource(this, "test", "テストシーン", true,
@@ -1229,6 +1080,7 @@ void TestScene1::RegisterDevelopmentPanel()
         &TestScene1::ExecuteDevelopmentCommand);
 }
 
+// 開発用パネルに表示する操作項目をJSONとして組み立てる。
 nlohmann::json TestScene1::GetDevelopmentControls() const
 {
     static const nlohmann::json kControls = nlohmann::json::array({
@@ -1239,15 +1091,15 @@ nlohmann::json TestScene1::GetDevelopmentControls() const
         {{"key", "footSoleGroundMargin"}, {"label", "足裏の地面余白"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", 0}, {"maximum", 0.3}, {"step", 0.001}},
         {{"key", "selectedPostEffectIndex"}, {"label", "エフェクト"}, {"group", "Robo テストシーン"}, {"type", "select"}, {"options", nlohmann::json::array({})}},
         {{"key", "playerScale"}, {"label", "プレイヤーの大きさ"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", 0.1}, {"maximum", 50}, {"step", 0.1}},
-        {{"key", "playerRotOffset"}, {"label", "プレイヤー回転補正"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -3.1415}, {"maximum", 3.1415}, {"step", 0.01}},
+        {{"key", "playerRotOffset"}, {"label", "プレイヤー回転補正"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -std::numbers::pi_v<double>}, {"maximum", std::numbers::pi_v<double>}, {"step", 0.01}},
         {{"key", "playerY"}, {"label", "プレイヤー高さ"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -10}, {"maximum", 20}, {"step", 0.1}},
         {{"key", "katanaScale"}, {"label", "刀の大きさ"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", 0.05}, {"maximum", 2}, {"step", 0.01}},
         {{"key", "katanaOffsetX"}, {"label", "刀位置 X"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -100}, {"maximum", 100}, {"step", 0.01}},
         {{"key", "katanaOffsetY"}, {"label", "刀位置 Y"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -100}, {"maximum", 100}, {"step", 0.01}},
         {{"key", "katanaOffsetZ"}, {"label", "刀位置 Z"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -100}, {"maximum", 100}, {"step", 0.01}},
-        {{"key", "katanaRotX"}, {"label", "刀回転 X"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -3.1415}, {"maximum", 3.1415}, {"step", 0.01}},
-        {{"key", "katanaRotY"}, {"label", "刀回転 Y"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -3.1415}, {"maximum", 3.1415}, {"step", 0.01}},
-        {{"key", "katanaRotZ"}, {"label", "刀回転 Z"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -3.1415}, {"maximum", 3.1415}, {"step", 0.01}},
+        {{"key", "katanaRotX"}, {"label", "刀回転 X"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -std::numbers::pi_v<double>}, {"maximum", std::numbers::pi_v<double>}, {"step", 0.01}},
+        {{"key", "katanaRotY"}, {"label", "刀回転 Y"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -std::numbers::pi_v<double>}, {"maximum", std::numbers::pi_v<double>}, {"step", 0.01}},
+        {{"key", "katanaRotZ"}, {"label", "刀回転 Z"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -std::numbers::pi_v<double>}, {"maximum", std::numbers::pi_v<double>}, {"step", 0.01}},
         {{"key", "cameraDistance"}, {"label", "カメラ距離"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", 1}, {"maximum", 100}, {"step", 0.1}},
         {{"key", "cameraPitch"}, {"label", "カメラ上下角"}, {"group", "Robo テストシーン"}, {"type", "number"}, {"minimum", -1.5}, {"maximum", 1.5}, {"step", 0.01}},
     });
@@ -1262,23 +1114,27 @@ nlohmann::json TestScene1::GetDevelopmentControls() const
     return controls;
 }
 
+// 開発パネルからの真偽値変更を、共通の設定反映処理へ渡す。
 bool TestScene1::SetDevelopmentBool(const std::string& key, bool isEnabled)
 {
     if (isEnabled) { return ApplyDevelopmentAction(key, "true"); }
     return ApplyDevelopmentAction(key, "false");
 }
 
+// 開発パネルからの数値変更を、共通の設定反映処理へ渡す。
 bool TestScene1::SetDevelopmentNumber(const std::string& key, double value)
 {
     if (!std::isfinite(value)) { return false; }
     return ApplyDevelopmentAction(key, nlohmann::json(value).dump());
 }
 
+// 開発パネルで指定されたコマンドを実行する。
 bool TestScene1::ExecuteDevelopmentCommand(const std::string& key)
 {
     return ApplyDevelopmentAction(key, "");
 }
 
+// シーンの現在状態を、開発パネル向けのJSONへまとめる。
 nlohmann::json TestScene1::GetDevelopmentState() const
 {
     nlohmann::json state = {
@@ -1306,11 +1162,13 @@ nlohmann::json TestScene1::GetDevelopmentState() const
     return state;
 }
 
+// シーンの開発用状態をJSON文字列に変換する。
 std::string TestScene1::GetDevelopmentStateJson() const
 {
     return GetDevelopmentState().dump();
 }
 
+// 指定されたキーと値を調べ、対応する検証用設定や操作へ反映する。
 bool TestScene1::ApplyDevelopmentAction(const std::string& key, const std::string& value)
 {
     if ((key == "enableFootIK" || key == "showFootIKDebug" || key == "showFieldDebug" || key == "showSkeletonDebug") && value != "true" && value != "false") { return false; }
@@ -1333,15 +1191,15 @@ bool TestScene1::ApplyDevelopmentAction(const std::string& key, const std::strin
 #define SET_TEST(name, field, low, high) if (key == name) { field = std::clamp(number, low, high); return true; }
     SET_TEST("footSoleGroundMargin", footSoleGroundMargin_, 0.0f, 0.30f)
     SET_TEST("playerScale", playerScale_, 0.1f, 50.0f)
-    SET_TEST("playerRotOffset", playerRotOffset_, -3.1415f, 3.1415f)
+    SET_TEST("playerRotOffset", playerRotOffset_, -std::numbers::pi_v<float>, std::numbers::pi_v<float>)
     SET_TEST("playerY", playerPos_.y, -10.0f, 20.0f)
     SET_TEST("katanaScale", katanaScale_, 0.05f, 2.0f)
     SET_TEST("katanaOffsetX", katanaOffset_.x, -100.0f, 100.0f)
     SET_TEST("katanaOffsetY", katanaOffset_.y, -100.0f, 100.0f)
     SET_TEST("katanaOffsetZ", katanaOffset_.z, -100.0f, 100.0f)
-    SET_TEST("katanaRotX", katanaRotation_.x, -3.1415f, 3.1415f)
-    SET_TEST("katanaRotY", katanaRotation_.y, -3.1415f, 3.1415f)
-    SET_TEST("katanaRotZ", katanaRotation_.z, -3.1415f, 3.1415f)
+    SET_TEST("katanaRotX", katanaRotation_.x, -std::numbers::pi_v<float>, std::numbers::pi_v<float>)
+    SET_TEST("katanaRotY", katanaRotation_.y, -std::numbers::pi_v<float>, std::numbers::pi_v<float>)
+    SET_TEST("katanaRotZ", katanaRotation_.z, -std::numbers::pi_v<float>, std::numbers::pi_v<float>)
     SET_TEST("cameraDistance", cameraDistance_, 1.0f, 100.0f)
     SET_TEST("cameraPitch", cameraPitch_, -1.5f, 1.5f)
 #undef SET_TEST
@@ -1349,6 +1207,7 @@ bool TestScene1::ApplyDevelopmentAction(const std::string& key, const std::strin
 }
 #endif
 
+// 検証用のエフェクトやモデル、外部登録を終了する。
 void TestScene1::Finalize()
 {
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
@@ -1430,23 +1289,24 @@ void TestScene1::Finalize()
     lightManager->SetSpotLightDistance(7.0f);
 }
 
+// 手などの取り付け先の姿勢から、刀の位置と向きを更新する。
 void TestScene1::UpdateKatanaAttachment()
 {
     if (!katanaObj_ || !playerActor_ || !playerActor_->GetObject()) {
         return;
     }
 
-    Skeleton* skeleton = playerActor_->GetSkeleton();
+    const Skeleton* skeleton = playerActor_->GetSkeleton();
     if (!skeleton) {
         return;
     }
 
-    auto handIt = skeleton->jointMap.find("hand.L");
-    if (handIt == skeleton->jointMap.end()) {
+    auto handIt = skeleton->GetJointMap().find("hand.L");
+    if (handIt == skeleton->GetJointMap().end()) {
         return;
     }
 
-    const Joint& handJoint = skeleton->joints[handIt->second];
+    const Joint& handJoint = skeleton->GetJoints()[handIt->second];
     Vector3 gripToOrigin = {
         -katanaGripPosition_.x,
         -katanaGripPosition_.y,
@@ -1461,7 +1321,7 @@ void TestScene1::UpdateKatanaAttachment()
         katanaOffset_);
     Matrix4x4 katanaLocalMatrix = MatrixMath::Multiply(gripMatrix, attachmentMatrix);
     Matrix4x4 handWorldMatrix = MatrixMath::Multiply(
-        handJoint.skeletonSpaceMatrix,
+        handJoint.GetSkeletonSpaceMatrix(),
         playerActor_->GetObject()->GetWorldMatrix());
     Matrix4x4 katanaWorldMatrix = MatrixMath::Multiply(katanaLocalMatrix, handWorldMatrix);
 
@@ -1469,6 +1329,7 @@ void TestScene1::UpdateKatanaAttachment()
     katanaObj_->Update();
 }
 
+// アニメーション内のイベントを受け取り、攻撃や効果音・エフェクトの開始へつなげる。
 void TestScene1::ProcessAnimationEvents()
 {
     if (!playerActor_ || !playerActor_->GetPlayAnimation()) {
@@ -1583,6 +1444,7 @@ void TestScene1::ProcessAnimationEvents()
     }
 }
 
+// 移動状態に応じて砂煙などの追従エフェクトを更新する。
 void TestScene1::UpdateMovementEffects()
 {
     EffectManager* effectManager = EffectManager::GetInstance();
@@ -1633,6 +1495,7 @@ void TestScene1::UpdateMovementEffects()
     }
 }
 
+// ダッシュ開始の瞬間にだけ、勢いを示すエフェクトを出す。
 void TestScene1::PlayDashStartBurst()
 {
     EffectManager* effectManager = EffectManager::GetInstance();
@@ -1679,6 +1542,7 @@ void TestScene1::PlayDashStartBurst()
         burstPosition + Vector3{ 0.0f, 0.04f, 0.0f });
 }
 
+// 移動に追従するループエフェクトを停止する。
 void TestScene1::StopMovementEffects()
 {
     EffectManager* effectManager = EffectManager::GetInstance();
@@ -1692,6 +1556,7 @@ void TestScene1::StopMovementEffects()
     }
 }
 
+// 指定した位置付近の地形を調べ、接地位置と面の向きを求める。
 bool TestScene1::SampleTerrainSurface(
     float worldX,
     float worldZ,
@@ -1785,7 +1650,7 @@ bool TestScene1::SampleTerrainSurface(
 
             Vector3 surfaceNormal =
                 NormalizeSafe(
-                    CrossVector(
+                    MathUtility::CrossVector(
                         vertexB - vertexA,
                         vertexC - vertexA));
             if (surfaceNormal.y < 0.0f) {
@@ -1826,7 +1691,7 @@ bool TestScene1::SampleTerrainSurface(
         float blockHeight = 0.0f;
         Vector3 blockNormal {};
         bool foundBlockSurface =
-            TrySampleTriangleSurface(
+            MathUtility::TrySampleTriangleSurface(
                 topCornerA,
                 topCornerB,
                 topCornerC,
@@ -1836,7 +1701,7 @@ bool TestScene1::SampleTerrainSurface(
                 blockNormal);
         if (!foundBlockSurface) {
             foundBlockSurface =
-                TrySampleTriangleSurface(
+                MathUtility::TrySampleTriangleSurface(
                     topCornerA,
                     topCornerC,
                     topCornerD,
@@ -1866,6 +1731,7 @@ bool TestScene1::SampleTerrainSurface(
     return true;
 }
 
+// 足裏の複数地点から地形を調べ、足を置く面の位置と向きを求める。
 bool TestScene1::SampleFootSoleSurface(
     const Vector3& footJointPosition,
     float& worldHeight,
@@ -1915,7 +1781,7 @@ bool TestScene1::SampleFootSoleSurface(
             });
         Vector3 slopeNormal =
             NormalizeSafe(
-                CrossVector(
+                MathUtility::CrossVector(
                     forwardSlope,
                     footRight));
         if (slopeNormal.y < 0.0f) {
@@ -1941,6 +1807,7 @@ bool TestScene1::SampleFootSoleSurface(
     return false;
 }
 
+// 腰側・膝・足先の関係から、目標位置に足を置くための脚の姿勢を計算する。
 void TestScene1::SolveLegIK(
     const std::string& upperLegName,
     const std::string& lowerLegName,
@@ -1953,20 +1820,18 @@ void TestScene1::SolveLegIK(
         return;
     }
 
-    Skeleton* skeleton = playerActor_->GetSkeleton();
-    if (!skeleton) {
-        return;
-    }
+    Skeleton pose = *playerActor_->GetSkeleton();
+    Skeleton* skeleton = &pose;
 
     const std::map<std::string, int32_t>::const_iterator upperIterator =
-        skeleton->jointMap.find(upperLegName);
+        skeleton->GetJointMap().find(upperLegName);
     const std::map<std::string, int32_t>::const_iterator lowerIterator =
-        skeleton->jointMap.find(lowerLegName);
+        skeleton->GetJointMap().find(lowerLegName);
     const std::map<std::string, int32_t>::const_iterator footIterator =
-        skeleton->jointMap.find(footName);
-    if (upperIterator == skeleton->jointMap.end() ||
-        lowerIterator == skeleton->jointMap.end() ||
-        footIterator == skeleton->jointMap.end()) {
+        skeleton->GetJointMap().find(footName);
+    if (upperIterator == skeleton->GetJointMap().end() ||
+        lowerIterator == skeleton->GetJointMap().end() ||
+        footIterator == skeleton->GetJointMap().end()) {
         return;
     }
 
@@ -1979,17 +1844,17 @@ void TestScene1::SolveLegIK(
     }
 
     const Quaternion originalUpperRotation =
-        skeleton->joints[upperIndex].transform.rotate;
+        skeleton->GetJoints()[upperIndex].GetTransform().rotate;
     const Quaternion originalLowerRotation =
-        skeleton->joints[lowerIndex].transform.rotate;
+        skeleton->GetJoints()[lowerIndex].GetTransform().rotate;
     const Quaternion originalFootRotation =
-        skeleton->joints[footIndex].transform.rotate;
+        skeleton->GetJoints()[footIndex].GetTransform().rotate;
     const Vector3 originalHipPosition =
-        GetMatrixTranslation(
-            skeleton->joints[upperIndex].skeletonSpaceMatrix);
+        MathUtility::GetMatrixTranslation(
+            skeleton->GetJoints()[upperIndex].GetSkeletonSpaceMatrix());
     const Vector3 originalKneePosition =
-        GetMatrixTranslation(
-            skeleton->joints[lowerIndex].skeletonSpaceMatrix);
+        MathUtility::GetMatrixTranslation(
+            skeleton->GetJoints()[lowerIndex].GetSkeletonSpaceMatrix());
     const Vector3 animatedKneeDirection =
         originalKneePosition - originalHipPosition;
     const Matrix4x4 inverseWorld =
@@ -1999,10 +1864,10 @@ void TestScene1::SolveLegIK(
         MatrixMath::Transform(worldTarget, inverseWorld);
     const Vector3 skeletonNormal =
         NormalizeSafe(
-            TransformDirection(worldNormal, inverseWorld));
+            MathUtility::TransformDirection(worldNormal, inverseWorld));
     const Vector3 skeletonWorldUp =
         NormalizeSafe(
-            TransformDirection(
+            MathUtility::TransformDirection(
                 { 0.0f, 1.0f, 0.0f },
                 inverseWorld));
 
@@ -2025,52 +1890,50 @@ void TestScene1::SolveLegIK(
         footIndex,
         animatedKneeDirection);
 
-    Joint& footJoint = skeleton->joints[footIndex];
+    const Joint& footJoint = skeleton->GetJoints()[footIndex];
     Matrix4x4 parentInverse = MatrixMath::MakeIdentity4x4();
-    if (footJoint.parent.has_value()) {
+    if (footJoint.GetParent().has_value()) {
         parentInverse =
             MatrixMath::Inverse(
-                skeleton->joints[footJoint.parent.value()]
-                    .skeletonSpaceMatrix);
+                skeleton->GetJoints()[footJoint.GetParent().value()]
+                    .GetSkeletonSpaceMatrix());
     }
     const Vector3 currentFootUp =
-        TransformDirection(
+        MathUtility::TransformDirection(
             skeletonWorldUp,
             parentInverse);
     Vector3 targetFootUp =
-        TransformDirection(skeletonNormal, parentInverse);
+        MathUtility::TransformDirection(skeletonNormal, parentInverse);
     const Quaternion footRotationDelta =
-        QuaternionFromTo(currentFootUp, targetFootUp);
-    footJoint.transform.rotate =
-        Normalize(
-            MultiplyQuaternion(
+        MathUtility::QuaternionFromTo(currentFootUp, targetFootUp);
+    skeleton->SetJointRotation(footIndex, Normalize(
+            MathUtility::MultiplyQuaternion(
                 footRotationDelta,
-                footJoint.transform.rotate));
+                footJoint.GetTransform().rotate)));
 
     const Quaternion solvedUpperRotation =
-        skeleton->joints[upperIndex].transform.rotate;
+        skeleton->GetJoints()[upperIndex].GetTransform().rotate;
     const Quaternion solvedLowerRotation =
-        skeleton->joints[lowerIndex].transform.rotate;
+        skeleton->GetJoints()[lowerIndex].GetTransform().rotate;
     const Quaternion solvedFootRotation =
-        skeleton->joints[footIndex].transform.rotate;
-    skeleton->joints[upperIndex].transform.rotate =
-        Slerp(
+        skeleton->GetJoints()[footIndex].GetTransform().rotate;
+    skeleton->SetJointRotation(upperIndex, Slerp(
             originalUpperRotation,
             solvedUpperRotation,
-            ikWeight);
-    skeleton->joints[lowerIndex].transform.rotate =
-        Slerp(
+            ikWeight));
+    skeleton->SetJointRotation(lowerIndex, Slerp(
             originalLowerRotation,
             solvedLowerRotation,
-            ikWeight);
-    skeleton->joints[footIndex].transform.rotate =
-        Slerp(
+            ikWeight));
+    skeleton->SetJointRotation(footIndex, Slerp(
             originalFootRotation,
             solvedFootRotation,
-            ikWeight * 0.75f);
+            ikWeight * 0.75f));
     skeleton->UpdateSkeleton();
+    playerActor_->ApplySkeletonPose(pose);
 }
 
+// 左右の足が地面に沿うように、地形の高さと傾きをボーンへ反映する。
 void TestScene1::ApplyFootIK()
 {
     if (!enableFootIK_ ||
@@ -2143,15 +2006,15 @@ void TestScene1::ApplyFootIK()
         rightTargetWeight *= rightAnimationContact;
     }
     leftFootIkWeight_ =
-        MoveTowardFloat(
+        MathUtility::MoveTowardFloat(
             leftFootIkWeight_,
             leftTargetWeight,
-            0.18f);
+            10.8f * TimeManager::GetInstance()->GetDeltaTime());
     rightFootIkWeight_ =
-        MoveTowardFloat(
+        MathUtility::MoveTowardFloat(
             rightFootIkWeight_,
             rightTargetWeight,
-            0.18f);
+            10.8f * TimeManager::GetInstance()->GetDeltaTime());
 
     float activeLeftWeight = 0.0f;
     float activeRightWeight = 0.0f;
@@ -2180,20 +2043,21 @@ void TestScene1::ApplyFootIK()
             std::clamp(pelvisWorldOffset, -0.35f, 0.35f);
         pelvisWorldOffset *= 0.45f;
 
-        Skeleton* skeleton = playerActor_->GetSkeleton();
+        Skeleton pose = *playerActor_->GetSkeleton();
+        Skeleton* skeleton = &pose;
         const std::map<std::string, int32_t>::const_iterator pelvisIterator =
-            skeleton->jointMap.find("pelvis");
-        if (pelvisIterator != skeleton->jointMap.end()) {
+            skeleton->GetJointMap().find("pelvis");
+        if (pelvisIterator != skeleton->GetJointMap().end()) {
             const Matrix4x4 inverseWorld =
                 MatrixMath::Inverse(
                     playerActor_->GetObject()->GetWorldMatrix());
             const Vector3 localPelvisOffset =
-                TransformDirection(
+                MathUtility::TransformDirection(
                     { 0.0f, pelvisWorldOffset, 0.0f },
                     inverseWorld);
-            skeleton->joints[pelvisIterator->second]
-                .transform.translate.y += localPelvisOffset.y;
+            skeleton->OffsetJointTranslation(pelvisIterator->second, { 0.0f, localPelvisOffset.y, 0.0f });
             skeleton->UpdateSkeleton();
+            playerActor_->ApplySkeletonPose(pose);
         }
     }
 
@@ -2264,6 +2128,7 @@ void TestScene1::ApplyFootIK()
     }
 }
 
+// 指定したボーンを探し、見つかった場合にワールド位置を書き出す。
 bool TestScene1::TryGetJointWorldPosition(
     const std::string& jointName,
     Vector3& worldPosition) const
@@ -2272,22 +2137,22 @@ bool TestScene1::TryGetJointWorldPosition(
         return false;
     }
 
-    Skeleton* skeleton = playerActor_->GetSkeleton();
+    const Skeleton* skeleton = playerActor_->GetSkeleton();
     if (!skeleton) {
         return false;
     }
 
     std::map<std::string, int32_t>::const_iterator jointIterator =
-        skeleton->jointMap.find(jointName);
-    if (jointIterator == skeleton->jointMap.end()) {
+        skeleton->GetJointMap().find(jointName);
+    if (jointIterator == skeleton->GetJointMap().end()) {
         return false;
     }
 
-    const Joint& joint = skeleton->joints[jointIterator->second];
+    const Joint& joint = skeleton->GetJoints()[jointIterator->second];
     const Vector3 localPosition = {
-        joint.skeletonSpaceMatrix.m[3][0],
-        joint.skeletonSpaceMatrix.m[3][1],
-        joint.skeletonSpaceMatrix.m[3][2],
+        joint.GetSkeletonSpaceMatrix().m[3][0],
+        joint.GetSkeletonSpaceMatrix().m[3][1],
+        joint.GetSkeletonSpaceMatrix().m[3][2],
     };
     worldPosition = MatrixMath::Transform(
         localPosition,
@@ -2295,6 +2160,7 @@ bool TestScene1::TryGetJointWorldPosition(
     return true;
 }
 
+// 砂ゴーレムの各ボーンを現在の検証設定に合わせて配置する。
 void TestScene1::UpdateSandGolemSkeletonPose()
 {
     if (!isSandGolemMode_ ||
@@ -2351,6 +2217,7 @@ void TestScene1::UpdateSandGolemSkeletonPose()
     }
 }
 
+// 開発画面で選択された画面効果とパラメーターを適用する。
 void TestScene1::ApplySelectedPostEffect()
 {
     SceneManager* sceneManager = SceneManager::GetInstance();
@@ -2365,26 +2232,27 @@ void TestScene1::ApplySelectedPostEffect()
     sceneManager->SetBlackHoleStrength(1.0f);
 }
 
+// 現在のモデルからボーン名を集め、開発画面で選択できるようにする。
 void TestScene1::UpdateBoneNames()
 {
     if (!showSkeletonDebug_) {
         return;
     }
 
-    Skeleton* skeleton = playerActor_ ? playerActor_->GetSkeleton() : nullptr;
-    if (!skeleton || jointNameTexts_.size() < skeleton->joints.size()) {
+    const Skeleton* skeleton = playerActor_ ? playerActor_->GetSkeleton() : nullptr;
+    if (!skeleton || jointNameTexts_.size() < skeleton->GetJoints().size()) {
         return;
     }
 
-    for (size_t i = 0; i < skeleton->joints.size(); ++i) {
-        const Joint& joint = skeleton->joints[i];
+    for (size_t i = 0; i < skeleton->GetJoints().size(); ++i) {
+        const Joint& joint = skeleton->GetJoints()[i];
         Vector3 worldPos {};
-        if (TryGetJointWorldPosition(joint.name, worldPos)) {
+        if (TryGetJointWorldPosition(joint.GetName(), worldPos)) {
             // 3D 座標を 2D スクリーン座標に変換
             Vector2 screenPos = camera_->WorldToScreen(worldPos);
             
             // テキストの位置を設定して更新
-            jointNameTexts_[i]->SetPosition(screenPos);
+            jointNameTexts_[i]->SetPosition(WinApp::GetInstance()->ClientToUi(screenPos));
             jointNameTexts_[i]->Update();
         }
     }

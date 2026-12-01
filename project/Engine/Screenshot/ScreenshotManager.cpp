@@ -45,10 +45,10 @@ void ScreenshotManager::Initialize(DirectXCommon* dxCommon, WinApp* winApp)
     winApp_ = winApp;
 
     notificationText_.Initialize(
-        "resources/Fonts/NotoSansJP/NotoSansJP-Variable.ttf");
+        "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
     notificationText_.SetText("Screenshot copied");
     notificationText_.SetPosition({
-        static_cast<float>(winApp_->GetClientWidth()) - 24.0f,
+        static_cast<float>(WinApp::kClientWidth) - 24.0f,
         24.0f
     });
     notificationText_.SetAnchorPoint({ 1.0f, 0.0f });
@@ -76,7 +76,7 @@ void ScreenshotManager::Update()
     }
 }
 
-void ScreenshotManager::RequestCapture(bool savePng)
+void ScreenshotManager::RequestCapture(bool savePng, bool copyToClipboard)
 {
     if (!initialized_ || captureRequested_ || capturePrepared_) {
         return;
@@ -84,6 +84,7 @@ void ScreenshotManager::RequestCapture(bool savePng)
 
     captureRequested_ = true;
     savePngRequested_ = savePng;
+    copyToClipboardRequested_ = copyToClipboard;
 }
 
 void ScreenshotManager::DrawNotification()
@@ -178,7 +179,7 @@ void ScreenshotManager::CompleteCapture()
 
     const std::uint8_t* sourcePixels =
         static_cast<const std::uint8_t*>(mappedData);
-    const bool clipboardSucceeded = CopyToClipboard(sourcePixels);
+    const bool clipboardSucceeded = !copyToClipboardRequested_ || CopyToClipboard(sourcePixels);
 
     bool pngSucceeded = true;
     if (savePngRequested_) {
@@ -190,7 +191,9 @@ void ScreenshotManager::CompleteCapture()
     writtenRange.End = 0;
     readbackResource_->Unmap(0, &writtenRange);
 
-    if (clipboardSucceeded && pngSucceeded) {
+    if (!copyToClipboardRequested_) {
+        if (!pngSucceeded) Logger::Error("File-only screenshot capture failed");
+    } else if (clipboardSucceeded && pngSucceeded) {
         ShowSuccessNotification();
     } else {
         ShowFailureNotification();
@@ -365,11 +368,11 @@ bool ScreenshotManager::SavePng(const std::uint8_t* sourcePixels)
 std::filesystem::path ScreenshotManager::CreatePngPath() const
 {
     const std::filesystem::path directory =
-        std::filesystem::current_path() / "Screenshots";
+        std::filesystem::current_path() / "generated" / "Screenshots";
     std::error_code error;
     std::filesystem::create_directories(directory, error);
     if (error) {
-        Logger::Error("Could not create Screenshots directory");
+        Logger::Error("Could not create generated/Screenshots directory");
         return {};
     }
 

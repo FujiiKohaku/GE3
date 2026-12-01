@@ -2,7 +2,7 @@
 #include "Engine/Debug/DebugRenderer.h"
 #include "Engine/3D/ModelManager.h"
 
-void AnimationActor::Initialize(const std::string& modelName)
+void AnimationActor::Initialize(const std::string& modelName, std::optional<Animation> preparedAnimation)
 {
     ModelManager::GetInstance()->Load(modelName);
 
@@ -12,7 +12,11 @@ void AnimationActor::Initialize(const std::string& modelName)
     skeleton_ = Skeleton::CreateSkeleton(object_->GetRootNode());
 
     playAnimation_ = std::make_unique<PlayAnimation>();
-    animation_ = AnimationLoder::LoadAnimationFile("resources/Models", modelName);
+    if (preparedAnimation) {
+        animation_ = std::move(*preparedAnimation);
+    } else {
+        animation_ = AnimationLoder::LoadAnimationFile("resources/Models", modelName);
+    }
 
     playAnimation_->SetAnimation(&animation_);
     playAnimation_->SetSkeleton(&skeleton_);
@@ -21,10 +25,14 @@ void AnimationActor::Initialize(const std::string& modelName)
     object_->Initialize(SkinningObject3dManager::GetInstance());
 }
 
-void AnimationActor::Update(float deltaTime)
+void AnimationActor::Update(float deltaTime, const std::function<void(Skeleton&)>& adjustPose)
 {
     if (playAnimation_) {
         playAnimation_->Update(deltaTime);
+        if (adjustPose) {
+            adjustPose(skeleton_);
+            skeleton_.UpdateSkeleton();
+        }
     }
 
     if (object_) {
@@ -87,7 +95,7 @@ SkinningObject3d* AnimationActor::GetObject()
     return object_.get();
 }
 
-Skeleton* AnimationActor::GetSkeleton()
+const Skeleton* AnimationActor::GetSkeleton() const
 {
     return &skeleton_;
 }

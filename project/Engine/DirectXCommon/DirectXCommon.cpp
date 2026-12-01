@@ -1,17 +1,72 @@
+#include "Engine/Debug/Profiler/StartupTiming.h"
+#include "Engine/Debug/Profiler/FpsMonitor.h"
 #include "DirectXCommon.h"
 #include "imgui/imgui.h"
 #include "imgui/imgui_impl_dx12.h"
 #include "imgui/imgui_impl_win32.h"
+#include "Engine/Time/TimeManager.h"
 #include "Engine/Winapp/WinApp.h"
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <filesystem>
 #include <fstream>
 #include <format>
+#include <optional>
 #include <stdexcept>
+#include <string_view>
+#include <vector>
 #include <wrl.h>
 
 namespace {
+constexpr uint32_t kMaxDredNodes = 16;
+
+std::string GetDredObjectName(const char* narrowName, const wchar_t* wideName)
+{
+    if (narrowName != nullptr) { return narrowName; }
+    if (wideName != nullptr) { return StringUtility::ConvertString(wideName); }
+    return "<unnamed>";
+}
+
+void LogDredAllocations(std::string_view state, const D3D12_DRED_ALLOCATION_NODE* node)
+{
+    for (uint32_t index = 0; node != nullptr && index < kMaxDredNodes; ++index, node = node->pNext) {
+        Logger::Error(std::format("[D3D12DRED] allocation={} type={} name={}",
+            state, static_cast<uint32_t>(node->AllocationType),
+            GetDredObjectName(node->ObjectNameA, node->ObjectNameW)));
+    }
+}
+
+void LogDeviceRemovalDetails(ID3D12Device* device)
+{
+    Microsoft::WRL::ComPtr<ID3D12DeviceRemovedExtendedData> dred;
+    const HRESULT queryResult = device->QueryInterface(IID_PPV_ARGS(&dred));
+    if (FAILED(queryResult)) {
+        Logger::Error(std::format("[D3D12DRED] QueryInterface hr=0x{:08X}", static_cast<uint32_t>(queryResult)));
+        return;
+    }
+    D3D12_DRED_AUTO_BREADCRUMBS_OUTPUT breadcrumbs {};
+    const HRESULT breadcrumbResult = dred->GetAutoBreadcrumbsOutput(&breadcrumbs);
+    Logger::Error(std::format("[D3D12DRED] breadcrumbsHr=0x{:08X}", static_cast<uint32_t>(breadcrumbResult)));
+    if (SUCCEEDED(breadcrumbResult)) {
+        const auto* node = breadcrumbs.pHeadAutoBreadcrumbNode;
+        for (uint32_t index = 0; node != nullptr && index < kMaxDredNodes; ++index, node = node->pNext) {
+            if (node->pLastBreadcrumbValue == nullptr) { continue; }
+            const uint32_t completed = *node->pLastBreadcrumbValue;
+            Logger::Error(std::format("[D3D12DRED] commandList={} completedOps={} totalOps={}",
+                GetDredObjectName(node->pCommandListDebugNameA, node->pCommandListDebugNameW),
+                completed, node->BreadcrumbCount));
+        }
+    }
+    D3D12_DRED_PAGE_FAULT_OUTPUT fault {};
+    const HRESULT faultResult = dred->GetPageFaultAllocationOutput(&fault);
+    Logger::Error(std::format("[D3D12DRED] pageFaultHr=0x{:08X} gpuAddress=0x{:016X}",
+        static_cast<uint32_t>(faultResult), fault.PageFaultVA));
+    if (SUCCEEDED(faultResult)) {
+        LogDredAllocations("live", fault.pHeadExistingAllocationNode);
+        LogDredAllocations("recentlyFreed", fault.pHeadRecentFreedAllocationNode);
+    }
+}
+
 std::filesystem::path MakeCompiledShaderPath(const std::filesystem::path& hlslPath)
 {
     const std::filesystem::path resourcesRoot = "resources";
@@ -48,12 +103,17 @@ std::wstring GetShaderProfile(const std::filesystem::path& sourcePath)
     if (fileName.ends_with(L".gs.hlsl")) {
         return L"gs_6_0";
     }
+    if (fileName.ends_with(L".lib.hlsl")) {
+        return L"lib_6_3";
+    }
     return {};
 }
 
-bool IsShaderCacheOutdated(
+}
+
+bool DirectXCommon::IsShaderCacheOutdated(
     const std::filesystem::path& sourcePath,
-    const std::filesystem::path& compiledPath)
+    const std::filesystem::path& compiledPath) const
 {
     if (!std::filesystem::is_regular_file(compiledPath)) {
         return true;
@@ -64,6 +124,14 @@ bool IsShaderCacheOutdated(
     if (std::filesystem::last_write_time(sourcePath) > cacheWriteTime) {
         return true;
     }
+
+    return hasShaderIncludeFiles_ && latestShaderIncludeWriteTime_ > cacheWriteTime;
+}
+
+void DirectXCommon::RefreshShaderIncludeWriteTime()
+{
+    hasShaderIncludeFiles_ = false;
+    latestShaderIncludeWriteTime_ = (std::filesystem::file_time_type::min)();
 
     const std::filesystem::path includeRoots[] = {
         std::filesystem::path("resources/Shaders"),
@@ -83,14 +151,13 @@ bool IsShaderCacheOutdated(
             if (entry.path().extension() != L".hlsli") {
                 continue;
             }
-            if (entry.last_write_time() > cacheWriteTime) {
-                return true;
+            const auto writeTime = entry.last_write_time();
+            if (!hasShaderIncludeFiles_ || writeTime > latestShaderIncludeWriteTime_) {
+                latestShaderIncludeWriteTime_ = writeTime;
             }
+            hasShaderIncludeFiles_ = true;
         }
     }
-
-    return false;
-}
 }
 
 std::unique_ptr<DirectXCommon> DirectXCommon::instance_ = nullptr;
@@ -116,29 +183,66 @@ void DirectXCommon::Initialize(WinApp* winApp)
     // NULLチェック
     assert(winApp);
     winApp_ = winApp;
+    {
+        StartupTimingScope startupScope("DX.ShaderIncludeScan");
+        RefreshShaderIncludeWriteTime();
+    }
     // ここに初期化処理を書いていく
     // デバイス初期化
-    InitializeDevice();
+    {
+        StartupTimingScope startupScope("DX.Device");
+        InitializeDevice();
+    }
     // コマンド初期化
-    InitializeCommand();
+    {
+        StartupTimingScope startupScope("DX.Command");
+        InitializeCommand();
+    }
     // スワップチェーン初期化
-    InitializeSwapChain();
+    {
+        StartupTimingScope startupScope("DX.SwapChain");
+        InitializeSwapChain();
+    }
     // 深度バッファ初期化
-    InitializeDepthBuffer();
+    {
+        StartupTimingScope startupScope("DX.DepthBuffer");
+        InitializeDepthBuffer();
+    }
     // ディスクリプタヒープ初期化
-    InitializeDescriptorHeaps();
+    {
+        StartupTimingScope startupScope("DX.DescriptorHeaps");
+        InitializeDescriptorHeaps();
+    }
     // RTVの初期化
-    InitializeRenderTargetView();
+    {
+        StartupTimingScope startupScope("DX.RTV");
+        InitializeRenderTargetView();
+    }
     // DSVの初期化
-    InitializeDepthStencilView();
+    {
+        StartupTimingScope startupScope("DX.DSV");
+        InitializeDepthStencilView();
+    }
     // フェンスの初期化
-    InitializeFence();
+    {
+        StartupTimingScope startupScope("DX.Fence");
+        InitializeFence();
+    }
     // ビューポート矩形初期化
-    InitializeViewport();
+    {
+        StartupTimingScope startupScope("DX.Viewport");
+        InitializeViewport();
+    }
     // シザーの初期化
-    InitializeScissorRect();
+    {
+        StartupTimingScope startupScope("DX.Scissor");
+        InitializeScissorRect();
+    }
     // DXCコンパイラの生成
-    InitializeDxcCompiler();
+    {
+        StartupTimingScope startupScope("DX.DxcCompiler");
+        InitializeDxcCompiler();
+    }
     // IMGUI初期化
     /* InitializeImGui();*/
 }
@@ -160,6 +264,18 @@ void DirectXCommon::Initialize(WinApp* winApp)
 void DirectXCommon::InitializeDevice()
 {
     HRESULT hr;
+    if (IsGpuShutdownDiagnosticsEnabled()) {
+        Microsoft::WRL::ComPtr<ID3D12DeviceRemovedExtendedDataSettings> dredSettings;
+        const HRESULT dredResult = D3D12GetDebugInterface(IID_PPV_ARGS(&dredSettings));
+        if (SUCCEEDED(dredResult)) {
+            dredSettings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+            dredSettings->SetPageFaultEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
+            Logger::Log("[D3D12DRED] Opt-in breadcrumbs and page fault reporting enabled");
+        } else {
+            Logger::Warning(std::format("[D3D12DRED] Settings unavailable hr=0x{:08X}",
+                static_cast<uint32_t>(dredResult)));
+        }
+    }
     // デバッグレイヤーをONにする
 #ifdef _DEBUG
 
@@ -175,9 +291,15 @@ void DirectXCommon::InitializeDevice()
    
 
     #ifdef _DEBUG
-    hr = CreateDXGIFactory2(DXGI_CREATE_FACTORY_DEBUG, IID_PPV_ARGS(dxgiFactory.GetAddressOf()));
+    {
+        StartupTimingScope startupScope("DX.Device.Factory");
+        hr = CreateDXGIFactory2(DXGI_CREATE_FACTORY_DEBUG, IID_PPV_ARGS(dxgiFactory.GetAddressOf()));
+    }
 #else
-    hr = CreateDXGIFactory2(0, IID_PPV_ARGS(dxgiFactory.GetAddressOf()));
+    {
+        StartupTimingScope startupScope("DX.Device.Factory");
+        hr = CreateDXGIFactory2(0, IID_PPV_ARGS(dxgiFactory.GetAddressOf()));
+    }
 #endif
     // 初期化の根本的な部分でエラーが出た場合はプログラムが間違っているか、どうにもできない場合が多いのでassertにしておく
     assert(SUCCEEDED(hr));
@@ -212,7 +334,10 @@ void DirectXCommon::InitializeDevice()
     // 高い順に生成できるか試していく
     for (size_t i = 0; i < _countof(featureLevels); ++i) {
         // 採用したアダプターでデバイスを生成
-        hr = D3D12CreateDevice(useAdapter.Get(), featureLevels[i], IID_PPV_ARGS(&device));
+        {
+            StartupTimingScope startupScope("DX.Device.Create");
+            hr = D3D12CreateDevice(useAdapter.Get(), featureLevels[i], IID_PPV_ARGS(&device));
+        }
         // 指定した昨日レベルでデバイスは生成できたか確認
         if (SUCCEEDED(hr)) {
             // 生成できたのでログ出力を行ってループを抜ける
@@ -290,8 +415,8 @@ void DirectXCommon::InitializeSwapChain()
 
     // スワップチェーンを生成する
 
-    swapChainDesc.Width = WinApp::kClientWidth; // 画面の幅。ウィンドウのクライアント領域を同じものんにしておく
-    swapChainDesc.Height = WinApp::kClientHeight; // 画面の高さ。ウィンドウのクライアント領域を同じものにしておく
+    swapChainDesc.Width = WinApp::GetInstance()->GetRenderWidth(); // 画面の幅。ウィンドウのクライアント領域を同じものんにしておく
+    swapChainDesc.Height = WinApp::GetInstance()->GetRenderHeight(); // 画面の高さ。ウィンドウのクライアント領域を同じものにしておく
     swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM; // 色の形式
     swapChainDesc.SampleDesc.Count = 1; // マルチサンプルしない
     swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; // 描画のターゲットとしてりようする
@@ -300,6 +425,7 @@ void DirectXCommon::InitializeSwapChain()
     // コマンドキュー,ウィンドウバンドル、設定を渡して生成する
     hr = dxgiFactory->CreateSwapChainForHwnd(commandQueue.Get(), winApp_->GetHwnd(), &swapChainDesc, nullptr, nullptr, reinterpret_cast<IDXGISwapChain1**>(swapChain.GetAddressOf())); // com.Get,OF
     assert(SUCCEEDED(hr));
+    dxgiFactory->MakeWindowAssociation(winApp_->GetHwnd(), DXGI_MWA_NO_ALT_ENTER);
 }
 #pragma endregion
 #pragma region
@@ -309,8 +435,8 @@ void DirectXCommon::InitializeDepthBuffer()
 
     // === 生成するResourceの設定 ===
     D3D12_RESOURCE_DESC resourceDesc {};
-    resourceDesc.Width = WinApp::kClientWidth;
-    resourceDesc.Height = WinApp::kClientHeight;
+    resourceDesc.Width = WinApp::GetInstance()->GetRenderWidth();
+    resourceDesc.Height = WinApp::GetInstance()->GetRenderHeight();
     resourceDesc.MipLevels = 1;
     resourceDesc.DepthOrArraySize = 1;
     resourceDesc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
@@ -454,8 +580,8 @@ void DirectXCommon::InitializeFence()
 void DirectXCommon::InitializeViewport()
 {
     // クライアント領域のサイズと一緒にして画面全体に表示する
-    viewport.Width = WinApp::kClientWidth;
-    viewport.Height = WinApp::kClientHeight;
+    viewport.Width = static_cast<float>(WinApp::GetInstance()->GetRenderWidth());
+    viewport.Height = static_cast<float>(WinApp::GetInstance()->GetRenderHeight());
     viewport.TopLeftX = 0;
     viewport.TopLeftY = 0;
     viewport.MinDepth = 0.0f;
@@ -467,9 +593,9 @@ void DirectXCommon::InitializeScissorRect()
 {
     // 基本的にビューポートと同じ矩形が構成されるようにする
     scissorRect.left = 0;
-    scissorRect.right = WinApp::kClientWidth;
+    scissorRect.right = WinApp::GetInstance()->GetRenderWidth();
     scissorRect.top = 0;
-    scissorRect.bottom = WinApp::kClientHeight;
+    scissorRect.bottom = WinApp::GetInstance()->GetRenderHeight();
 }
 #pragma endregion
 #pragma region
@@ -489,6 +615,7 @@ void DirectXCommon::InitializeDxcCompiler()
 // 描画前処理
 void DirectXCommon::PreDraw()
 {
+    isCommandListPristine_ = false;
     // これから書き込むバックバッファの番号を取得
     UINT backBufferIndex = swapChain->GetCurrentBackBufferIndex();
     // リソースバリアで書き込み可能に変更
@@ -522,6 +649,7 @@ void DirectXCommon::PreDraw()
 // 描画後処理
 void DirectXCommon::PostDraw()
  {
+    StartupTimingScope startupScope("Frame.PresentAndWait");
 
     // これから書き込むバックバッファの番号を取得
     UINT backBufferIndex = swapChain->GetCurrentBackBufferIndex();
@@ -544,17 +672,13 @@ void DirectXCommon::PostDraw()
     ID3D12CommandList* commandLists[] = { commandList.Get() };
     commandQueue->ExecuteCommandLists(_countof(commandLists), commandLists); // GPUに命令を送る
     // GPU画面の交換を通知
-    swapChain->Present(1, 0);
-    assert(SUCCEEDED(hr));
-    // フェンスの値を更新
-    fenceValue++;
-    // コマンドキューにシグナルを送る
-    commandQueue->Signal(fence.Get(), fenceValue);
-    // コマンド完了待ち
-    if (fence->GetCompletedValue() < fenceValue) {
-
-        fence->SetEventOnCompletion(fenceValue, fenceEvent);
-        WaitForSingleObject(fenceEvent, INFINITE);
+    { FpsScope scope("Wait.Present"); hr = swapChain->Present(1, 0); }
+    if (FAILED(hr)) {
+        LogGpuFailure("Present", hr);
+    }
+    const bool isGpuComplete = SignalAndWaitForGpu(true);
+    if (FAILED(hr) || !isGpuComplete) {
+        throw std::runtime_error("Direct3D frame submission failed");
     }
     // コマンドアロケータ―のリセット
     hr = commandAllocator->Reset();
@@ -562,10 +686,12 @@ void DirectXCommon::PostDraw()
     // コマンドリストのリセット
     hr = commandList->Reset(commandAllocator.Get(), nullptr);
     assert(SUCCEEDED(hr));
+    isCommandListPristine_ = SUCCEEDED(hr);
 }
 
 void DirectXCommon::SetBackBufferRenderTarget(D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle)
 {
+    isCommandListPristine_ = false;
     UINT backBufferIndex = swapChain->GetCurrentBackBufferIndex();
 
     commandList->OMSetRenderTargets(1, &rtvHandles[backBufferIndex], false, &dsvHandle);
@@ -584,10 +710,15 @@ ID3D12Resource* DirectXCommon::GetCurrentBackBuffer() const
 }
 #pragma endregion
 #pragma region
-Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::LoadCompiledShader(const std::wstring& hlslPath)
+Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::LoadCompiledShader(const std::wstring& hlslPath, bool shouldRecompile)
 {
+    FpsScope fpsScope("Resource.ShaderLoad");
+    StartupTimingScope startupScope("Resource.ShaderLoad");
     const std::filesystem::path sourcePath(hlslPath);
     const std::filesystem::path compiledPath = MakeCompiledShaderPath(sourcePath);
+    static const bool shouldTraceShaderLoads =
+        std::wstring_view(GetCommandLineW()).find(L"--trace-stage-shader-loads") != std::wstring_view::npos;
+    const bool shouldTrace = shouldTraceShaderLoads && FpsMonitor::GetInstance().GetContext() == "stage01";
 
     if (compiledPath.empty()) {
         const std::string message =
@@ -605,7 +736,11 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::LoadCompiledShader(const std::ws
         throw std::runtime_error(message);
     }
 
-    if (IsShaderCacheOutdated(sourcePath, compiledPath)) {
+    if (shouldRecompile || IsShaderCacheOutdated(sourcePath, compiledPath)) {
+        if (shouldTrace) {
+            Logger::Log(std::format("[StageShader] frame={} action=compile path={}",
+                TimeManager::GetInstance()->GetFrameCount(), sourcePath.generic_string()));
+        }
         return CompileShaderAndSaveCache(sourcePath, compiledPath);
     }
 
@@ -629,6 +764,10 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::LoadCompiledShader(const std::ws
         Logger::Error(message);
         throw std::runtime_error(message);
     }
+    if (shouldTrace) {
+        Logger::Log(std::format("[StageShader] frame={} action=load path={}",
+            TimeManager::GetInstance()->GetFrameCount(), sourcePath.generic_string()));
+    }
 
 #ifdef _DEBUG
     Logger::Log(
@@ -642,6 +781,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderAndSaveCache(
     const std::filesystem::path& sourcePath,
     const std::filesystem::path& compiledPath)
 {
+    StartupTimingScope startupScope("Resource.ShaderCompile");
     const std::wstring shaderProfile = GetShaderProfile(sourcePath);
     if (shaderProfile.empty()) {
         const std::string message =
@@ -663,9 +803,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderAndSaveCache(
 
     const std::wstring absoluteIncludeDirectory =
         std::filesystem::absolute(sourcePath).parent_path().wstring();
-    const wchar_t* arguments[] = {
-        L"-E",
-        L"main",
+    std::vector<const wchar_t*> arguments = {
         L"-T",
         shaderProfile.c_str(),
         L"-O3",
@@ -673,6 +811,10 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderAndSaveCache(
         L"-I",
         absoluteIncludeDirectory.c_str(),
     };
+    if (shaderProfile != L"lib_6_3") {
+        arguments.push_back(L"-E");
+        arguments.push_back(L"main");
+    }
 
     DxcBuffer sourceBuffer {};
     sourceBuffer.Ptr = sourceBlob->GetBufferPointer();
@@ -682,8 +824,8 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShaderAndSaveCache(
     Microsoft::WRL::ComPtr<IDxcResult> compileResult;
     hr = dxcCompiler->Compile(
         &sourceBuffer,
-        arguments,
-        _countof(arguments),
+        arguments.data(),
+        static_cast<UINT32>(arguments.size()),
         dxcIncludeHandler.Get(),
         IID_PPV_ARGS(&compileResult));
     if (FAILED(hr) || !compileResult) {
@@ -786,7 +928,27 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::CreateBufferResource(size_
         &uploadHeapProperties, D3D12_HEAP_FLAG_NONE, &bufferDesc,
         D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
         IID_PPV_ARGS(&bufferResource));
-    assert(SUCCEEDED(hr));
+    if (FAILED(hr) || !bufferResource) {
+        const HRESULT removedReason = device->GetDeviceRemovedReason();
+        const std::string message = std::format(
+            "CreateBufferResource failed: bytes={}, HRESULT=0x{:08X}, deviceRemovedReason=0x{:08X}",
+            sizeInBytes, static_cast<unsigned int>(hr), static_cast<unsigned int>(removedReason));
+        Logger::Error(message);
+        Microsoft::WRL::ComPtr<ID3D12InfoQueue> queue;
+        if (SUCCEEDED(device.As(&queue))) {
+            const UINT64 count = queue->GetNumStoredMessagesAllowedByRetrievalFilter();
+            const UINT64 first = count > 16 ? count - 16 : 0;
+            for (UINT64 index = first; index < count; ++index) {
+                SIZE_T length = 0;
+                if (FAILED(queue->GetMessage(index, nullptr, &length)) || length == 0) continue;
+                std::vector<unsigned char> storage(length);
+                auto* gpuMessage = reinterpret_cast<D3D12_MESSAGE*>(storage.data());
+                if (SUCCEEDED(queue->GetMessage(index, gpuMessage, &length))) Logger::Error(gpuMessage->pDescription);
+            }
+        }
+        Logger::Flush();
+        throw std::runtime_error(message);
+    }
 
     return bufferResource;
 }
@@ -826,6 +988,7 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::CreateTextureResource(Micr
 [[nodiscard]]
 Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::UploadTextureData(Microsoft::WRL::ComPtr<ID3D12Resource> texture, const DirectX::ScratchImage& mipImages)
 {
+    isCommandListPristine_ = false;
     std::vector<D3D12_SUBRESOURCE_DATA> subresources;
     DirectX::PrepareUpload(device.Get(), mipImages.GetImages(), mipImages.GetImageCount(), mipImages.GetMetadata(), subresources);
 
@@ -868,17 +1031,118 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::UploadTextureData(Microsof
 // }
 // #pragma endregion
 
-void DirectXCommon::WaitForGPU()
+bool DirectXCommon::WaitForGPU()
 {
-    // フェンス値を更新してシグナル送信
-    fenceValue++;
-    commandQueue->Signal(fence.Get(), fenceValue);
+    StartupTimingScope startupScope("DX.WaitForGPU");
+    return SignalAndWaitForGpu(false);
+}
 
-    // GPUが完了していないなら待機
-    if (fence->GetCompletedValue() < fenceValue) {
-        fence->SetEventOnCompletion(fenceValue, fenceEvent);
-        WaitForSingleObject(fenceEvent, INFINITE);
+bool DirectXCommon::SignalAndWaitForGpu(bool shouldProfileWait)
+{
+    fenceValue++;
+    const HRESULT signalResult = commandQueue->Signal(fence.Get(), fenceValue);
+    if (FAILED(signalResult)) {
+        LogGpuFailure("CommandQueue.Signal", signalResult);
+        return false;
     }
+
+    UINT64 completedValue = fence->GetCompletedValue();
+    if (completedValue == UINT64_MAX) {
+        LogGpuFailure("Fence.GetCompletedValue", DXGI_ERROR_DEVICE_REMOVED);
+        return false;
+    }
+    if (completedValue >= fenceValue) { return true; }
+
+    std::optional<FpsScope> waitScope;
+    if (shouldProfileWait) { waitScope.emplace("Wait.GpuFence"); }
+    const HRESULT eventResult = fence->SetEventOnCompletion(fenceValue, fenceEvent);
+    if (FAILED(eventResult)) {
+        LogGpuFailure("Fence.SetEventOnCompletion", eventResult);
+        return false;
+    }
+    const DWORD waitResult = WaitForSingleObject(fenceEvent, INFINITE);
+    if (waitResult != WAIT_OBJECT_0) {
+        DWORD error = ERROR_GEN_FAILURE;
+        if (waitResult == WAIT_FAILED) { error = GetLastError(); }
+        LogGpuFailure("Fence.WaitForSingleObject", HRESULT_FROM_WIN32(error));
+        return false;
+    }
+    completedValue = fence->GetCompletedValue();
+    if (completedValue == UINT64_MAX) {
+        LogGpuFailure("Fence.GetCompletedValue after wait", DXGI_ERROR_DEVICE_REMOVED);
+        return false;
+    }
+    if (completedValue < fenceValue) {
+        LogGpuFailure("Fence signaled before target value", E_FAIL);
+        return false;
+    }
+    return true;
+}
+
+bool DirectXCommon::IsGpuShutdownDiagnosticsEnabled()
+{
+    static const bool isEnabled =
+        std::wstring_view(GetCommandLineW()).find(L"--diagnose-gpu-shutdown") != std::wstring_view::npos;
+    return isEnabled;
+}
+
+void DirectXCommon::LogShutdownGpuStatus(std::string_view phase)
+{
+    if (!IsGpuShutdownDiagnosticsEnabled() || !device) { return; }
+    const HRESULT result = device->GetDeviceRemovedReason();
+    if (fence) {
+        const uint64_t completedFenceValue = fence->GetCompletedValue();
+        Logger::Log(std::format(
+            "[D3D12Shutdown] phase={} removedReason=0x{:08X} fenceTarget={} fenceCompleted={}",
+            phase, static_cast<uint32_t>(result), fenceValue, completedFenceValue));
+    } else {
+        Logger::Log(std::format("[D3D12Shutdown] phase={} removedReason=0x{:08X} fence=unavailable",
+            phase, static_cast<uint32_t>(result)));
+    }
+    Logger::Flush();
+    if (FAILED(result)) { LogGpuFailure(phase, result); }
+}
+
+void DirectXCommon::LogGpuFailure(std::string_view operation, HRESULT result)
+{
+    const HRESULT removedReason = device->GetDeviceRemovedReason();
+    Logger::Error(std::format("[D3D12Failure] operation={} hr=0x{:08X} removedReason=0x{:08X} fenceTarget={}",
+        operation, static_cast<uint32_t>(result), static_cast<uint32_t>(removedReason), fenceValue));
+    Logger::Flush();
+    if (FAILED(removedReason) && IsGpuShutdownDiagnosticsEnabled() && !hasLoggedDeviceRemoval_) {
+        hasLoggedDeviceRemoval_ = true;
+        LogDeviceRemovalDetails(device.Get());
+        Logger::Flush();
+    }
+}
+bool DirectXCommon::ResizeDisplayTargets()
+{
+    const UINT renderWidth = static_cast<UINT>(winApp_->GetRenderWidth());
+    const UINT renderHeight = static_cast<UINT>(winApp_->GetRenderHeight());
+    if (swapChainDesc.Width == renderWidth && swapChainDesc.Height == renderHeight) {
+        return true;
+    }
+    // Called before scene update, with no commands referencing the old targets.
+    WaitForGPU();
+    for (auto& backBuffer : swapChainResources) {
+        backBuffer.Reset();
+    }
+    const HRESULT result = swapChain->ResizeBuffers(kSwapChainBufferCount, renderWidth, renderHeight,
+        swapChainDesc.Format, swapChainDesc.Flags);
+    if (FAILED(result)) {
+        InitializeRenderTargetView();
+        Logger::Log("Display resize failed; keeping the previous resolution");
+        return false;
+    }
+    swapChainDesc.Width = renderWidth;
+    swapChainDesc.Height = renderHeight;
+    InitializeRenderTargetView();
+    depthStencilResource.Reset();
+    InitializeDepthBuffer();
+    InitializeDepthStencilView();
+    InitializeViewport();
+    InitializeScissorRect();
+    return true;
 }
 D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::GetRTVHandle(uint32_t index) const
 {

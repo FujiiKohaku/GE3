@@ -25,7 +25,7 @@
     <ClCompile>
       <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
-      <AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\externals;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)..;$(ProjectDir)..\externals;$(ProjectDir)..\externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
@@ -33,6 +33,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="IceJellyfishCollisionTests.cpp" />
+    <ClCompile Include="..\App\Game\Boss\IceJellyfish\IceJellyfishCollision.cpp" />
     <ClCompile Include="..\Engine\Math\MathStruct.cpp" />
     <ClCompile Include="..\Engine\Math\MatrixMath.cpp" />
     <ClCompile Include="..\Engine\Math\Collision.cpp" />

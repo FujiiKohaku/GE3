@@ -1,5 +1,4 @@
-#include "App/Game/Player/Movement/PlayerRollController.h"
-#include "App/Game/Player/Movement/PlayerSteeringController.h"
+#include "Tests/PlayerTestAccess.h"
 #include <cassert>
 #include <cmath>
 
@@ -9,90 +8,91 @@ bool IsNear(float actual, float expected)
     return std::abs(actual - expected) < 0.0001f;
 }
 
-void TestRollDurationAndCooldown()
-{
-    PlayerRollController roll;
-    EulerTransform transform{};
-    roll.Update(transform, true, false);
-    assert(!roll.IsRolling());
-    roll.Update(transform, true, false);
-    assert(roll.IsRolling());
-    roll.Update(transform, false, false);
-    assert(transform.rotate.z > 0.0f);
-    for (int frameIndex = 0; frameIndex < 28; ++frameIndex) {
-        roll.Update(transform, false, false);
-    }
-    assert(roll.IsRolling());
-    roll.Update(transform, false, false);
-    assert(!roll.IsRolling());
-    assert(transform.rotate.z == 0.0f);
-    roll.Update(transform, false, true);
-    roll.Update(transform, false, true);
-    assert(!roll.IsRolling());
-    for (int frameIndex = 0; frameIndex < 58; ++frameIndex) {
-        roll.Update(transform, false, false);
-    }
-    roll.Update(transform, false, true);
-    roll.Update(transform, false, true);
-    assert(roll.IsRolling());
-    roll.Update(transform, false, false);
-    assert(transform.rotate.z < 0.0f);
-    roll.Stop();
-    assert(!roll.IsRolling());
-}
-
-void TestRollTapExpiry()
-{
-    PlayerRollController roll;
-    EulerTransform transform{};
-    roll.Update(transform, true, false);
-    for (int frameIndex = 0; frameIndex < 15; ++frameIndex) {
-        roll.Update(transform, false, false);
-    }
-    roll.Update(transform, true, false);
-    assert(!roll.IsRolling());
-}
-
 void TestSteeringDeadZoneAndReset()
 {
-    PlayerSteeringController steering;
+    Player steering;
     const Vector2 screenSizePixels{ 1280.0f, 720.0f };
-    steering.Update({ 650.0f, 360.0f }, screenSizePixels, false, 1.0f / 60.0f);
-    assert(steering.GetSteeringInput().x == 0.0f);
-    steering.Update({ 1280.0f, 0.0f }, screenSizePixels, false, 1.0f / 60.0f);
-    assert(IsNear(steering.GetSteeringInput().x, 0.20f));
-    assert(IsNear(steering.GetSteeringInput().y, 0.20f));
-    steering.Update({ 640.0f, 360.0f }, { 0.0f, 720.0f }, false, 1.0f / 60.0f);
-    assert(IsNear(steering.GetSteeringInput().x, 0.20f));
-    steering.Reset();
-    assert(steering.GetSteeringInput().x == 0.0f);
-    assert(steering.GetSteeringInput().y == 0.0f);
+    PlayerTestAccess::UpdateSteering(steering, { 650.0f, 360.0f }, screenSizePixels, false, 1.0f / 60.0f);
+    assert(steering.GetStarFoxSteeringInput().x == 0.0f);
+    PlayerTestAccess::UpdateSteering(steering, { 1280.0f, 0.0f }, screenSizePixels, false, 1.0f / 60.0f);
+    assert(IsNear(steering.GetStarFoxSteeringInput().x, 1.0f));
+    assert(IsNear(steering.GetStarFoxSteeringInput().y, 1.0f));
+    PlayerTestAccess::UpdateSteering(steering, { 640.0f, 360.0f }, { 0.0f, 720.0f }, false, 1.0f / 60.0f);
+    assert(IsNear(steering.GetStarFoxSteeringInput().x, 1.0f));
+    PlayerTestAccess::ResetSteering(steering);
+    assert(steering.GetStarFoxSteeringInput().x == 0.0f);
+    assert(steering.GetStarFoxSteeringInput().y == 0.0f);
 }
 
 void TestAllRangeSteeringTimeStep()
 {
-    PlayerSteeringController fullStep;
-    PlayerSteeringController halfStep;
+    Player fullStep;
+    Player halfStep;
     const Vector2 aimPosition{ 1280.0f, 360.0f };
     const Vector2 screenSizePixels{ 1280.0f, 720.0f };
-    fullStep.Update(aimPosition, screenSizePixels, true, 1.0f / 60.0f);
-    halfStep.Update(aimPosition, screenSizePixels, true, 1.0f / 120.0f);
-    halfStep.Update(aimPosition, screenSizePixels, true, 1.0f / 120.0f);
-    assert(IsNear(fullStep.GetSteeringInput().x, halfStep.GetSteeringInput().x));
-    const float previousInput = fullStep.GetSteeringInput().x;
-    fullStep.Update(aimPosition, screenSizePixels, true, 0.0f);
-    assert(fullStep.GetSteeringInput().x == previousInput);
+    PlayerTestAccess::UpdateSteering(fullStep, aimPosition, screenSizePixels, true, 1.0f / 60.0f);
+    PlayerTestAccess::UpdateSteering(halfStep, aimPosition, screenSizePixels, true, 1.0f / 120.0f);
+    PlayerTestAccess::UpdateSteering(halfStep, aimPosition, screenSizePixels, true, 1.0f / 120.0f);
+    assert(IsNear(fullStep.GetStarFoxSteeringInput().x, halfStep.GetStarFoxSteeringInput().x));
+    const float previousInput = fullStep.GetStarFoxSteeringInput().x;
+    PlayerTestAccess::UpdateSteering(fullStep, aimPosition, screenSizePixels, true, 0.0f);
+    assert(fullStep.GetStarFoxSteeringInput().x == previousInput);
     fullStep.SetMouseSensitivity(0.0f);
     assert(fullStep.GetMouseSensitivity() == 0.5f);
     fullStep.SetMouseSensitivity(100.0f);
     assert(fullStep.GetMouseSensitivity() == 2.0f);
 }
+
+void TestGamepadSteeringIndependentOfMouse()
+{
+    const bool modes[] = { false, true };
+    for (bool allRange : modes) {
+        Player padLowMouse;
+        Player padHighMouse;
+        padLowMouse.SetMouseSensitivity(0.5f);
+        padHighMouse.SetMouseSensitivity(2.0f);
+        const Vector2 aim{ 1120.0f, 90.0f };
+        const Vector2 size{ 1280.0f, 720.0f };
+        PlayerTestAccess::UpdateSteering(padLowMouse, aim, size, allRange, 1.0f / 60.0f, true);
+        PlayerTestAccess::UpdateSteering(padHighMouse, aim, size, allRange, 1.0f / 60.0f, true);
+        assert(IsNear(padLowMouse.GetStarFoxSteeringInput().x, 0.75f));
+        assert(IsNear(padLowMouse.GetStarFoxSteeringInput().y, 0.75f));
+        assert(IsNear(padLowMouse.GetStarFoxSteeringInput().x, padHighMouse.GetStarFoxSteeringInput().x));
+        assert(IsNear(padLowMouse.GetStarFoxSteeringInput().y, padHighMouse.GetStarFoxSteeringInput().y));
+        PlayerTestAccess::ResetSteering(padLowMouse);
+        PlayerTestAccess::UpdateSteering(padLowMouse, { 644.0f, 356.0f }, size, allRange, 1.0f / 60.0f, true);
+        assert(padLowMouse.GetStarFoxSteeringInput().x > 0.0f);
+        assert(padLowMouse.GetStarFoxSteeringInput().y > 0.0f);
+    }
+}
+
+void TestGamepadImmediateFollowAndReversal()
+{
+    const bool modes[] = { false, true };
+    const int frameRates[] = { 30, 60, 120 };
+    for (bool allRange : modes) {
+        for (int framesPerSecond : frameRates) {
+            Player steering;
+            const float dt = 1.0f / static_cast<float>(framesPerSecond);
+            const Vector2 size{ 1280.0f, 720.0f };
+            PlayerTestAccess::UpdateSteering(steering, { 1120.0f, 90.0f }, size, allRange, dt, true);
+            assert(IsNear(steering.GetStarFoxSteeringInput().x, 0.75f));
+            assert(IsNear(steering.GetStarFoxSteeringInput().y, 0.75f));
+            PlayerTestAccess::UpdateSteering(steering, { 160.0f, 630.0f }, size, allRange, dt, true);
+            assert(IsNear(steering.GetStarFoxSteeringInput().x, -0.75f));
+            assert(IsNear(steering.GetStarFoxSteeringInput().y, -0.75f));
+            PlayerTestAccess::UpdateSteering(steering, { 640.0f, 360.0f }, size, allRange, dt, true);
+            assert(steering.GetStarFoxSteeringInput().x == 0.0f);
+            assert(steering.GetStarFoxSteeringInput().y == 0.0f);
+        }
+    }
+}
 }
 
 int main()
 {
-    TestRollDurationAndCooldown();
-    TestRollTapExpiry();
     TestSteeringDeadZoneAndReset();
     TestAllRangeSteeringTimeStep();
+    TestGamepadSteeringIndependentOfMouse();
+    TestGamepadImmediateFollowAndReversal();
 }

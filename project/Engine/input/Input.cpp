@@ -1,14 +1,16 @@
 #include "Input.h"
+#include "Engine/Logger/Logger.h"
 #include <cassert>
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "xinput.lib")
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
+#include <sstream>
 std::unique_ptr<Input> Input::instance_ = nullptr;
-
 
 Input* Input::GetInstance()
 {
@@ -16,6 +18,13 @@ Input* Input::GetInstance()
         instance_ = std::make_unique<Input>(ConstructorKey());
     }
     return instance_.get();
+}
+
+void Input::SetGamepadAimSensitivity(float sensitivity)
+{
+    if (std::isfinite(sensitivity)) {
+        gamepadAimSensitivity_ = std::clamp(sensitivity, 0.5f, 2.0f);
+    }
 }
 
 bool Input::Initialize(WinApp* winApp)
@@ -68,6 +77,10 @@ void Input::Update()
     memcpy(preKeys_, keys_, sizeof(keys_));
     preMouseState_ = mouseState_;
     preGamepadState_ = gamepadState_;
+    const DWORD previousGamepadIndex = gamepadIndex_;
+    activeGamepadDisconnected_ = false;
+    std::memset(keys_, 0, sizeof(keys_));
+    mouseState_ = {};
 
     HRESULT result;
 
@@ -89,9 +102,12 @@ void Input::Update()
 
     XINPUT_STATE nextGamepadState = {};
     DWORD nextGamepadIndex = XUSER_MAX_COUNT;
+    std::array<DWORD, XUSER_MAX_COUNT> gamepadPollResults;
+    gamepadPollResults.fill(ERROR_NOT_READY);
 
     for (DWORD index = 0; index < XUSER_MAX_COUNT; ++index) {
-        if (XInputGetState(index, &nextGamepadState) == ERROR_SUCCESS) {
+        gamepadPollResults[index] = XInputGetState(index, &nextGamepadState);
+        if (gamepadPollResults[index] == ERROR_SUCCESS) {
             nextGamepadIndex = index;
             break;
         }
@@ -103,11 +119,122 @@ void Input::Update()
         gamepadIndex_ = XUSER_MAX_COUNT;
     } else {
         if (gamepadIndex_ != nextGamepadIndex) {
-            preGamepadState_ = {};
+            preGamepadState_ = nextGamepadState;
+            gamepadButtonsReady_ = false;
         }
         gamepadState_ = nextGamepadState;
         gamepadIndex_ = nextGamepadIndex;
     }
+
+    activeGamepadDisconnected_ = isUsingGamepad_ &&
+        previousGamepadIndex < XUSER_MAX_COUNT && previousGamepadIndex != gamepadIndex_;
+    if (!isGamepadConnected_) {
+        gamepadButtonsReady_ = false;
+        isUsingGamepad_ = false;
+    } else if (gamepadState_.Gamepad.wButtons == 0 &&
+        gamepadState_.Gamepad.bRightTrigger <= XINPUT_GAMEPAD_TRIGGER_THRESHOLD &&
+        gamepadState_.Gamepad.bLeftTrigger <= XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
+        // 接続直後に押されていたボタンは、一度離すまで受け付けない。
+        gamepadButtonsReady_ = true;
+    }
+
+    const bool isForeground = GetForegroundWindow() == winApp_->GetHwnd();
+    if (isForeground_ && !isForeground) {
+        ++focusLossCount_;
+    }
+    isForeground_ = isForeground;
+    if (!isForeground) {
+        std::memset(keys_, 0, sizeof(keys_));
+        mouseState_ = {};
+        gamepadState_ = {};
+        gamepadButtonsReady_ = false;
+        LogGamepadDiagnostics(nextGamepadState, gamepadPollResults.data(), isForeground);
+        return;
+    }
+
+    // IMEなどのキー状態でパッド操作を解除しないよう、ゲームの操作キーだけを調べる。
+    constexpr BYTE kControlKeys[] = {
+        DIK_W, DIK_A, DIK_S, DIK_D,
+        DIK_SPACE, DIK_LSHIFT, DIK_LCONTROL, DIK_RCONTROL,
+        DIK_1, DIK_2, DIK_3, DIK_4,
+        DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT,
+        DIK_TAB, DIK_RETURN, DIK_ESCAPE, DIK_BACK,
+        DIK_LBRACKET, DIK_RBRACKET, DIK_R, DIK_T, DIK_C
+    };
+    bool hasKeyboardActivity = false;
+    for (const BYTE keyCode : kControlKeys) {
+        if (IsKeyPressed(keyCode)) {
+            hasKeyboardActivity = true;
+            break;
+        }
+    }
+    const bool gamepadActivity = gamepadButtonsReady_ &&
+        (gamepadState_.Gamepad.wButtons != 0 || IsGamepadRightTriggerPressed() ||
+         GetGamepadLeftStickX() != 0.0f || GetGamepadLeftStickY() != 0.0f);
+    const bool mouseActivity = mouseState_.lX != 0 || mouseState_.lY != 0 ||
+        mouseState_.lZ != 0 || IsMousePressed(MouseButton::Left) || IsMousePressed(MouseButton::Right);
+    if (hasKeyboardActivity) {
+        isUsingGamepad_ = false;
+    } else if (gamepadActivity) {
+        isUsingGamepad_ = true;
+    } else if (mouseActivity) {
+        isUsingGamepad_ = false;
+    }
+    LogGamepadDiagnostics(nextGamepadState, gamepadPollResults.data(), isForeground);
+}
+
+// 入力を変更せず、取得値と操作方式の判定を約1秒ごとに記録する。
+void Input::LogGamepadDiagnostics(const XINPUT_STATE& polledState, const DWORD* pollResults, bool isForeground)
+{
+    constexpr ULONGLONG kLogIntervalMs = 1000;
+    if (isGamepadConnected_) {
+        gamepadDiagnosticsPeakLeftX_ = (std::max)(gamepadDiagnosticsPeakLeftX_,
+            std::abs(static_cast<int>(polledState.Gamepad.sThumbLX)));
+        gamepadDiagnosticsPeakLeftY_ = (std::max)(gamepadDiagnosticsPeakLeftY_,
+            std::abs(static_cast<int>(polledState.Gamepad.sThumbLY)));
+    } else {
+        ++gamepadDiagnosticsDisconnectedFrames_;
+    }
+    const ULONGLONG currentTimeMs = GetTickCount64();
+    if (lastGamepadDiagnosticsTimeMs_ != 0 && currentTimeMs - lastGamepadDiagnosticsTimeMs_ < kLogIntervalMs) {
+        return;
+    }
+    lastGamepadDiagnosticsTimeMs_ = currentTimeMs;
+
+    std::ostringstream message;
+    message << std::boolalpha << "[GamepadDiagnostics] connected=" << isGamepadConnected_
+        << " slot=" << gamepadIndex_ << " foreground=" << isForeground
+        << " usingGamepad=" << isUsingGamepad_ << " buttonsReady=" << gamepadButtonsReady_
+        << " disconnectedFrames=" << gamepadDiagnosticsDisconnectedFrames_ << " pollResults=[";
+    for (DWORD index = 0; index < XUSER_MAX_COUNT; ++index) {
+        if (index != 0) { message << ','; }
+        if (index > gamepadIndex_) {
+            message << "notPolled";
+        } else {
+            message << pollResults[index];
+        }
+    }
+    message << "] packet=" << polledState.dwPacketNumber
+        << " rawLeft=(" << polledState.Gamepad.sThumbLX << ',' << polledState.Gamepad.sThumbLY << ')'
+        << " peakAbsLeft=(" << gamepadDiagnosticsPeakLeftX_ << ',' << gamepadDiagnosticsPeakLeftY_ << ')'
+        << " normalizedLeft=(" << GetGamepadLeftStickX() << ',' << GetGamepadLeftStickY() << ')'
+        << " rawRight=(" << polledState.Gamepad.sThumbRX << ',' << polledState.Gamepad.sThumbRY << ')'
+        << " buttons=" << polledState.Gamepad.wButtons
+        << " triggers=(" << static_cast<int>(polledState.Gamepad.bLeftTrigger)
+        << ',' << static_cast<int>(polledState.Gamepad.bRightTrigger) << ") keyboardScanCodes=[";
+    bool hasPressedKey = false;
+    for (int keyIndex = 0; keyIndex < 256; ++keyIndex) {
+        if ((keys_[keyIndex] & 0x80) == 0) { continue; }
+        if (hasPressedKey) { message << ','; }
+        message << keyIndex;
+        hasPressedKey = true;
+    }
+    message << "] mouseDelta=(" << mouseState_.lX << ',' << mouseState_.lY << ')';
+    Logger::Log(message.str());
+    Logger::Flush();
+    gamepadDiagnosticsPeakLeftX_ = 0;
+    gamepadDiagnosticsPeakLeftY_ = 0;
+    gamepadDiagnosticsDisconnectedFrames_ = 0;
 }
 
 bool Input::IsKeyPressed(BYTE keyCode) const
@@ -115,8 +242,9 @@ bool Input::IsKeyPressed(BYTE keyCode) const
     return (keys_[keyCode] & 0x80) != 0;
 }
 
-bool Input::IsMousePressed(int button) const
+bool Input::IsMousePressed(MouseButton mouseButton) const
 {
+    const int button = static_cast<int>(mouseButton);
     if (button < 0) {
         return false;
     }
@@ -135,8 +263,9 @@ bool Input::IsKeyTrigger(BYTE keyCode) const
 
     return isNowPressed && !wasPressed;
 }
-bool Input::IsMouseTrigger(int button) const
+bool Input::IsMouseTrigger(MouseButton mouseButton) const
 {
+    const int button = static_cast<int>(mouseButton);
     if (button < 0) {
         return false;
     }
@@ -190,7 +319,7 @@ bool Input::IsGamepadConnected() const
 
 bool Input::IsGamepadButtonPressed(WORD button) const
 {
-    return isGamepadConnected_ &&
+    return isGamepadConnected_ && gamepadButtonsReady_ &&
         (gamepadState_.Gamepad.wButtons & button) != 0;
 }
 
@@ -198,7 +327,19 @@ bool Input::IsGamepadButtonTrigger(WORD button) const
 {
     const bool isPressed = (gamepadState_.Gamepad.wButtons & button) != 0;
     const bool wasPressed = (preGamepadState_.Gamepad.wButtons & button) != 0;
-    return isGamepadConnected_ && isPressed && !wasPressed;
+    return isGamepadConnected_ && gamepadButtonsReady_ && isPressed && !wasPressed;
+}
+
+bool Input::IsGamepadRightTriggerPressed() const
+{
+    return isGamepadConnected_ && gamepadButtonsReady_ &&
+        gamepadState_.Gamepad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
+}
+
+bool Input::IsGamepadRightTriggerTrigger() const
+{
+    return IsGamepadRightTriggerPressed() &&
+        preGamepadState_.Gamepad.bRightTrigger <= XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
 }
 
 namespace {

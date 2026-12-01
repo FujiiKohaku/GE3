@@ -5,8 +5,11 @@
 #include "ModelManager.h"
 #include "SkinCluster.h"
 #include "SkinningObject3dManager.h"
+#include "Object3dManager.h"
 #include "Object3dRootParameter.h"
+#include "Engine/Raytracing/DxrRenderer.h"
 #include <cassert>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -61,6 +64,10 @@ void SkinningObject3d::Initialize(SkinningObject3dManager* skinningObject3DManag
     materialData_->normalMapStrength = 0.0f;
     materialData_->normalMapFlipY = 0.0f;
     materialData_->normalMapPadding = 0.0f;
+    materialData_->raytracingShadingVariant = 0;
+    materialData_->metallicRoughnessMapEnabled = 0;
+    materialData_->materialPadding = 0;
+    materialData_->alphaCutoff = 0.0f;
     materialData_->enableEnvironmentMap = false;
     materialData_->environmentCoefficient = 0.0f;
     // =====================================================
@@ -76,7 +83,7 @@ void SkinningObject3d::Initialize(SkinningObject3dManager* skinningObject3DManag
     assert(skinningInformationData_);
 
     skinningInformationData_->numVertices = vertexCount;
-    skinningInformationData_->numJoints = static_cast<uint32_t>(playAnimation_->GetSkeleton()->joints.size());
+    skinningInformationData_->numJoints = static_cast<uint32_t>(playAnimation_->GetSkeleton()->GetJoints().size());
     // ================================
     // Transform 初期値
     // ================================
@@ -171,13 +178,45 @@ void SkinningObject3d::Update()
 #pragma region
 void SkinningObject3d::Draw()
 {
+    if (shouldUseFrustumCulling_ && camera_ && !IsVisible(*camera_)) { return; }
     // Keep the frozen pose while applying the current debug camera.
     if (camera_) {
         transformationMatrixData->WVP = MatrixMath::Multiply(
             worldMatrix_, camera_->GetViewProjectionMatrix());
     }
     ID3D12GraphicsCommandList* commandList = skinningObject3dManager_->GetDxCommon()->GetCommandList();
-    skinningObject3dManager_->BindPipeline(pixelShaderPath_);
+    auto* dxrRenderer = DxrRenderer::GetActive();
+    bool isDxrEligible = dxrRenderer != nullptr && IsRaytracingEligible();
+    std::string drawPixelShaderPath = pixelShaderPath_;
+    if (isDxrEligible && dxrRenderer->ShouldCaptureReflections()) {
+        const std::string kMaterialRoot = "resources/Shaders/Object3D/";
+        const std::string kMaterials[] = {"Standard", "Toon"};
+        for (const auto& materialName : kMaterials) {
+            if (pixelShaderPath_ != kMaterialRoot + materialName + "/Render.PS.hlsl") { continue; }
+            std::string captureFolder = "Reflections";
+            if (shouldReceiveShadow_ && dxrRenderer->ShouldCaptureDirectionalShadows()) { captureFolder = "ReflectionsWithSun"; }
+            if (dxrRenderer->ShouldCaptureLocalShadows()) {
+                captureFolder = "LocalShadows";
+                if (shouldReceiveShadow_ && dxrRenderer->ShouldCaptureDirectionalShadows()) { captureFolder = "LocalShadowsWithSun"; }
+            }
+            drawPixelShaderPath = kMaterialRoot + "Raytracing/" + captureFolder + "/" + materialName + "/Render.PS.hlsl";
+            break;
+        }
+    }
+    else if (isDxrEligible && shouldReceiveShadow_ && dxrRenderer->ShouldCaptureDirectionalShadows()) {
+        const std::string kMaterialRoot = "resources/Shaders/Object3D/";
+        const std::string kSupportedMaterials[] = {"Standard", "Toon"};
+        for (const std::string& materialName : kSupportedMaterials) {
+            if (pixelShaderPath_ == kMaterialRoot + materialName + "/Render.PS.hlsl") {
+                drawPixelShaderPath = kMaterialRoot + "Raytracing/" + materialName + "/Render.PS.hlsl";
+                break;
+            }
+        }
+    }
+    skinningObject3dManager_->BindPipeline(drawPixelShaderPath);
+    commandList->SetGraphicsRootConstantBufferView(RootParameterIndex(Object3dRootParameter::RtLocalShadowSettings), Object3dManager::GetInstance()->GetRtLocalShadowConstantsAddress());
+    uint32_t shouldReceiveLocalShadow = 0; if (shouldReceiveShadow_) { shouldReceiveLocalShadow = 1; }
+    commandList->SetGraphicsRoot32BitConstant(RootParameterIndex(Object3dRootParameter::RtLocalShadowReceiver), shouldReceiveLocalShadow, 0);
 
     commandList->SetGraphicsRootConstantBufferView(
         RootParameterIndex(Object3dRootParameter::Material),
@@ -190,6 +229,8 @@ void SkinningObject3d::Draw()
     commandList->SetGraphicsRootDescriptorTable(
         RootParameterIndex(Object3dRootParameter::NormalTexture),
         TextureManager::GetInstance()->GetSrvHandleGPU(normalMapTextureKey_));
+    commandList->SetGraphicsRootDescriptorTable(RootParameterIndex(Object3dRootParameter::MetallicRoughnessTexture),
+        TextureManager::GetInstance()->GetSrvHandleGPU(metallicRoughnessTextureKey_));
     commandList->SetGraphicsRootDescriptorTable(
         RootParameterIndex(Object3dRootParameter::EnvironmentTexture),
         SkinningObject3dManager::GetInstance()->GetEnvironmentTexture());
@@ -225,6 +266,39 @@ void SkinningObject3d::Draw()
         vertexOffset += static_cast<uint32_t>(primitive.vertices.size());
     }
     QueueMotionVectors();
+    if (isDxrEligible && dxrRenderer->ShouldUseDrawSubmission()) { SubmitRaytracing(*dxrRenderer); }
+}
+
+bool SkinningObject3d::IsRaytracingEligible() const {
+    return isRaytracingEnabled_ && model_ && materialData_ && skinningObject3dManager_
+        && (materialData_->color.w >= 1.0f || materialData_->alphaCutoff > 0) && skinnedGeometryRevision_ != 0
+        && skinningObject3dManager_->GetBlendMode() == kBlendModeNone;
+}
+void SkinningObject3d::SubmitRaytracing(DxrRenderer& renderer) const {
+    if (!IsRaytracingEligible()) { return; }
+    auto bounds = TransformDxrSceneBounds(raytracingBounds_, worldMatrix_);
+    DxrMaterialTextures textures;
+    textures.normal = TextureManager::GetInstance()->GetSrvHandleGPU(normalMapTextureKey_);
+    textures.metallicRoughness = TextureManager::GetInstance()->GetSrvHandleGPU(metallicRoughnessTextureKey_);
+    renderer.QueueDeformed(this, *model_, worldMatrix_, *materialData_, skinnedVertexResource_.Get(),
+        skinnedGeometryRevision_, shouldCastShadow_, skinnedVertexState_, shouldReceiveShadow_, &bounds, &textures);
+}
+void SkinningObject3d::SetMetallicRoughnessMap(const std::string& filePath) {
+    if (!materialData_) { return; }
+    metallicRoughnessTextureKey_.clear(); materialData_->metallicRoughnessMapEnabled = 0;
+    if (!filePath.empty()) {
+        metallicRoughnessTextureKey_ = TextureManager::GetInstance()->LoadLinearTexture(filePath);
+        if (!metallicRoughnessTextureKey_.empty()) { materialData_->metallicRoughnessMapEnabled = 1; }
+    }
+}
+bool SkinningObject3d::SetRaytracingBounds(const DxrSceneBounds& localBounds) {
+    if (localBounds.radius == -1) { raytracingBounds_ = {}; return true; }
+    if (!IsValidDxrSceneBounds(localBounds)) { return false; }
+    raytracingBounds_ = localBounds; return true;
+}
+bool SkinningObject3d::IsVisible(const Camera& camera) const {
+    auto bounds = TransformDxrSceneBounds(raytracingBounds_, worldMatrix_);
+    return IsDxrSceneBoundsVisible(bounds, camera.GetUnjitteredViewProjectionMatrix());
 }
 
 void SkinningObject3d::QueueMotionVectors()
@@ -257,7 +331,8 @@ void SkinningObject3d::QueueMotionVectors()
         previousVertices.BufferLocation = previousSkinnedVertexResource_->GetGPUVirtualAddress() + sizeof(VertexData) * vertexOffset;
         renderer->Queue(currentVertices, previousVertices, primitive.ibView,
             static_cast<uint32_t>(primitive.vertices.size()), static_cast<uint32_t>(primitive.indices.size()),
-            worldMatrix_, *camera_, motionHistory_, L"", {});
+            worldMatrix_, *camera_, motionHistory_, L"", {}, false,
+            materialData_, TextureManager::GetInstance()->GetSrvHandleGPU(model_->GetMaterial(primitive.materialIndex).textureFilePath));
         vertexOffset += static_cast<uint32_t>(primitive.vertices.size());
     }
     renderer->QueueVertexHistoryCopy(skinnedVertexResource_.Get(), previousSkinnedVertexResource_.Get());
@@ -340,6 +415,8 @@ SkinningObject3d::~SkinningObject3d()
 }
 void SkinningObject3d::CreateSkinningResources()
 {
+    previousDxrPalette_.clear();
+    skinnedGeometryRevision_ = 0;
     previousSkinnedVertexResource_.Reset();
     ResetMotionHistory();
     assert(skinningObject3dManager_);
@@ -494,7 +571,7 @@ void SkinningObject3d::CreateSkinningResources()
     paletteSrvDesc.Format = DXGI_FORMAT_UNKNOWN;
     paletteSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
     paletteSrvDesc.Buffer.FirstElement = 0;
-    paletteSrvDesc.Buffer.NumElements = static_cast<UINT>(playAnimation_->GetSkeleton()->joints.size());
+    paletteSrvDesc.Buffer.NumElements = static_cast<UINT>(playAnimation_->GetSkeleton()->GetJoints().size());
     paletteSrvDesc.Buffer.StructureByteStride = sizeof(SkinCluster::WellForGPU);
     paletteSrvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
     paletteSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
@@ -589,6 +666,18 @@ void SkinningObject3d::DispatchSkinning()
 
     commandList->ResourceBarrier(1, &barrierAfter);
     skinnedVertexState_ = D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER;
+    // Compare the small joint palette rather than reading GPU vertices back to the CPU.
+    const auto& palette = skinClusterData_.mappedPalette;
+    bool hasPoseChanged = previousDxrPalette_.size() != palette.size();
+    if (!hasPoseChanged && !palette.empty()) {
+        hasPoseChanged = std::memcmp(previousDxrPalette_.data(), palette.data(),
+            palette.size_bytes()) != 0;
+    }
+    if (hasPoseChanged) {
+        previousDxrPalette_.assign(palette.begin(), palette.end());
+        ++skinnedGeometryRevision_;
+        if (skinnedGeometryRevision_ == 0) { ++skinnedGeometryRevision_; }
+    }
 }
 #pragma endregion
 
@@ -610,4 +699,10 @@ void SkinningObject3d::SetNormalMapStrength(float strength)
 {
     if (materialData_ == nullptr) { return; }
     materialData_->normalMapStrength = std::clamp(strength, 0.0f, 2.0f);
+}
+bool SkinningObject3d::SetAlphaCutoff(float alphaCutoff) {
+    if (!materialData_ || !std::isfinite(alphaCutoff) || alphaCutoff < 0 || alphaCutoff > 1) { return false; }
+    materialData_->alphaCutoff = alphaCutoff;
+    ResetMotionHistory();
+    return true;
 }

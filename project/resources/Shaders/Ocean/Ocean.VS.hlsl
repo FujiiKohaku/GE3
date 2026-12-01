@@ -1,64 +1,66 @@
 #include "Ocean.hlsli"
+#include "OceanWakeShape.hlsli"
 
 struct VertexInput
 {
     float4 position : POSITION0;
 };
 
-void AddGerstnerWave(
-    float2 basePosition,
-    float2 direction,
-    float waveNumber,
-    float amplitude,
-    float speed,
-    float steepness,
-    float time,
-    float phaseOffset,
-    inout float3 displacement,
-    inout float2 heightGradient)
-{
-    direction = normalize(direction);
-    float phase = dot(direction, basePosition) * waveNumber + time * speed + phaseOffset;
-    float sinePhase = sin(phase);
-    float cosinePhase = cos(phase);
-
-    displacement.xz += direction * (steepness * amplitude * cosinePhase);
-    displacement.y += amplitude * sinePhase;
-    heightGradient += direction * (amplitude * waveNumber * cosinePhase);
-}
+#define OCEAN_WAVE_VECTOR float3
+#define OCEAN_WAVE_MAKE(x, y, z) float3(x, y, z)
+#define OCEAN_WAVE_FLOOR(value) floor(value)
+#define OCEAN_WAVE_SQRT(value) sqrt(value)
+#define OCEAN_WAVE_SIN(value) sin(value)
+#define OCEAN_WAVE_COS(value) cos(value)
+#define OCEAN_WAVE_INLINE
+#include "OceanWaveShape.hlsli"
 
 OceanVertexOutput main(VertexInput input)
 {
     OceanVertexOutput output;
     float3 worldPosition = mul(input.position, gOcean.world).xyz;
+    float2 minimum = mul(float4(-0.5f, 0.0f, -0.5f, 1.0f), gOcean.world).xz;
+    float2 maximum = mul(float4(0.5f, 0.0f, 0.5f, 1.0f), gOcean.world).xz;
+    worldPosition.x = OceanFocusedCoordinate(input.position.x + 0.5f, minimum.x, maximum.x, gOcean.wakeMeta.y);
+    worldPosition.z = OceanFocusedCoordinate(input.position.z + 0.5f, minimum.y, maximum.y, gOcean.wakeMeta.z);
     float2 p = worldPosition.xz;
     float time = gOcean.cameraPositionAndTime.w;
     float amplitude = gOcean.waveParameters.x;
     float frequency = gOcean.waveParameters.y;
 
-    // Broad spatial modulation creates calm and rough patches without a hard
-    // boundary. The two incommensurate bands take a long distance to repeat.
-    float regionNoise = sin(p.x * 0.0041f + p.y * 0.0027f + time * 0.07f) * 0.5f +
-        sin(p.x * -0.0019f + p.y * 0.0053f - time * 0.045f) * 0.5f;
-    float localStrength = lerp(0.58f, 1.22f, regionNoise * 0.5f + 0.5f);
-
     float3 displacement = 0.0f;
-    float2 gradient = 0.0f;
-    AddGerstnerWave(p, float2(0.98f, 0.18f), frequency * 0.61f,
-        amplitude * 0.36f * localStrength, 0.56f, 0.72f, time, 0.4f, displacement, gradient);
-    AddGerstnerWave(p, float2(-0.24f, 0.97f), frequency * 0.89f,
-        amplitude * 0.27f * localStrength, 0.77f, 0.66f, time, 2.1f, displacement, gradient);
-    AddGerstnerWave(p, float2(0.63f, 0.78f), frequency * 1.31f,
-        amplitude * 0.19f * localStrength, 1.03f, 0.58f, time, 4.7f, displacement, gradient);
-    AddGerstnerWave(p, float2(-0.91f, 0.42f), frequency * 1.86f,
-        amplitude * 0.115f * localStrength, 1.39f, 0.48f, time, 1.3f, displacement, gradient);
-    AddGerstnerWave(p, float2(0.15f, -0.99f), frequency * 2.63f,
-        amplitude * 0.065f * localStrength, 1.82f, 0.36f, time, 5.6f, displacement, gradient);
+    float3 tangentX = float3(1.0f, 0.0f, 0.0f);
+    float3 tangentZ = float3(0.0f, 0.0f, 1.0f);
+#define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase) \
+    { \
+        OceanWaveSample wave = EvaluateOceanWave(p.x, p.y, time, amplitude, frequency, dx, dz, f, a, speed, steepness, phase); \
+        displacement += wave.displacement; \
+        tangentX += wave.derivativeX; \
+        tangentZ += wave.derivativeZ; \
+    }
+#include "OceanWaveLayers.hlsli"
+#undef OCEAN_WAVE
 
     worldPosition += displacement;
+    float3 wake = 0.0f;
+    [loop]
+    for (uint i = 0; i < (uint)gOcean.wakeMeta.x; ++i) {
+        OceanWakePoint stamp = gOcean.wakes[i];
+        float2 delta = worldPosition.xz - stamp.positionTimeStrength.xy;
+        wake += EvaluateOceanWakeProfile(delta.x, delta.y, time - stamp.positionTimeStrength.z,
+            stamp.positionTimeStrength.w, stamp.directionSize.z, stamp.directionSize.x, stamp.directionSize.y,
+            stamp.directionSize.w);
+    }
+    wake = LimitOceanWake(wake);
+    worldPosition.y += wake.y;
+    tangentX.y += dot(wake.xz, tangentX.xz);
+    tangentZ.y += dot(wake.xz, tangentZ.xz);
+    float3 surfaceNormal = normalize(cross(tangentZ, tangentX));
+    float2 gradient = -surfaceNormal.xz / max(surfaceNormal.y, 0.001f);
     output.position = mul(float4(worldPosition, 1.0f), gOcean.viewProjection);
     output.worldPosition = worldPosition;
-    output.normal = normalize(float3(-gradient.x, 1.0f, -gradient.y));
-    output.waveData = float2(displacement.y / max(amplitude * localStrength, 0.0001f), length(gradient));
+    output.normal = surfaceNormal;
+    output.waveData = float2(displacement.y / max(amplitude, 0.0001f), length(gradient));
+    output.wakeData = float2(wake.y, length(wake.xz));
     return output;
 }

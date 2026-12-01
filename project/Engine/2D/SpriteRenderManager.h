@@ -27,6 +27,7 @@ public:
     void Initialize(DirectXCommon* dxCommon);
     void PreDraw();
     void BindPipeline(const SpriteGraphicsPipelineDesc& desc);
+    void WarmUpPipeline(const SpriteGraphicsPipelineDesc& desc);
     ~SpriteRenderManager();
 
 private:

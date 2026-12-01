@@ -33,8 +33,11 @@ sample shadows.
 ShadowMapRenderer creates a 2048-square R32_TYPELESS resource, D32_FLOAT DSV and
 R32_FLOAT SRV. A separate depth-only root signature/PSO uses world matrices as
 root constants and a shared light view/projection CBV. It does not overwrite the
-camera transform CBV. Mesh DrawDepth binds geometry without texture/material
-root bindings. The light map transitions from shader resource to depth write and
+camera transform CBV. Opaque Mesh DrawDepth binds geometry without texture/material
+root bindings. Alpha-masked Object3d uses a separate pixel shader, material CBV and
+per-primitive texture binding with the same UV transform/cutoff as regular rendering
+and DXR (see [alpha masks](../Raytracing/AlphaMasks.md)). Custom depth deformation
+does not yet support masks. The light map transitions from shader resource to depth write and
 back before regular offscreen rendering restores the viewport and targets.
 
 ShadowCamera fits a rotation-stable sphere around the camera frustum up to the
@@ -80,7 +83,7 @@ MSBuild project/Tests/Projects/ShadowMapTests.vcxproj /m /p:Configuration=Releas
 
 Run `generated/outputs/Release/ShadowMapTests.exe` with working directory `project`.
 It exports ON/OFF/CastShadow-OFF/ReceiveShadow-OFF PNGs under
-`runtime/captures/ShadowMapTests`, compares actual GPU pixels and checks D3D12 warnings
+`generated/Captures/ShadowMapTests`, compares actual GPU pixels and checks D3D12 warnings
 and errors when the debug layer is available. `--stage` follows the normal
 Title -> Loading -> Stage03 path, renders the actual game scene with shadows
 ON/OFF, exports PNGs and checks D3D12 errors. This is a separate validation binary;
@@ -96,7 +99,7 @@ the shadow ON/OFF comparison and requires a visible pixel difference.
 
 ## Dynamic actors
 
-Player, normal enemies, pirate mid-boss, FearWorm segments, AngerBlock parts,
+Player, normal enemies, FearWorm segments,
 and opaque IceJellyfish core/crystals/pillars cast shadows through the same
 culled depth pass. Destroyed parts and player blink visibility follow normal
 rendering. Toon and Standard receivers select shadow-aware materials while

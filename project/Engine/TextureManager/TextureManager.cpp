@@ -1,7 +1,10 @@
+#include "Engine/Debug/Profiler/StartupTiming.h"
+#include "Engine/Debug/Profiler/FpsMonitor.h"
 #include "TextureManager.h"
 #include <chrono>
 #include <cstring>
 #include <format>
+#include <stdexcept>
 
 std::unique_ptr<TextureManager> TextureManager::instance = nullptr;
 
@@ -52,6 +55,8 @@ void TextureManager::Initialize(DirectXCommon* dxCommon, SrvManager* srvManager)
 //=================================================================
 void TextureManager::LoadTexture(const std::string& filePath)
 {
+    FpsScope fpsScope("Resource.TextureLoad");
+    StartupTimingScope startupScope("Resource.TextureLoad");
 
     if (filePath.empty()) {
         return;
@@ -63,7 +68,7 @@ void TextureManager::LoadTexture(const std::string& filePath)
     }
 
 
-    assert(srvManager_->CanAllocate());
+    if (!srvManager_->CanAllocate()) { throw std::runtime_error("Texture descriptor capacity exceeded"); }
 
 
     DirectX::ScratchImage image {};
@@ -78,8 +83,7 @@ void TextureManager::LoadTexture(const std::string& filePath)
     }
     if (FAILED(hr)) {
         Logger::Error(std::format("Texture load failed: {}, HRESULT:{}", filePath, static_cast<unsigned long>(hr)));
-        assert(false);
-        return;
+        throw std::runtime_error("Texture load failed: " + filePath);
     }
 
     RegisterTexture(filePath, image);
@@ -88,6 +92,7 @@ void TextureManager::LoadTexture(const std::string& filePath)
 // Normal maps contain vectors: neither decoding nor mip filtering applies sRGB gamma.
 std::string TextureManager::LoadLinearTexture(const std::string& filePath)
 {
+    StartupTimingScope startupScope("Resource.LinearTextureLoad");
     if (filePath.empty()) { return {}; }
     const std::string key = filePath + "#linear";
     if (textureDatas.contains(key)) { return key; }
@@ -142,6 +147,7 @@ void TextureManager::LoadTextureFromBGRA(
     size_t width,
     size_t height)
 {
+    StartupTimingScope startupScope("Resource.BgraTextureLoad");
     if (textureKey.empty() || data == nullptr || width == 0 || height == 0) {
         return;
     }
@@ -247,13 +253,19 @@ void TextureManager::UpdateTextureFromBGRA(
 
 void TextureManager::RegisterTexture(const std::string& textureKey, DirectX::ScratchImage& image)
 {
-    assert(srvManager_ != nullptr);
-    assert(srvManager_->CanAllocate());
+    StartupTimingScope startupScope("Resource.TextureRegister");
+    if (srvManager_ == nullptr || !srvManager_->CanAllocate()) { throw std::runtime_error("Texture descriptor capacity exceeded"); }
 
     DirectX::ScratchImage mipImages {};
     if (DirectX::IsCompressed(image.GetMetadata().format)) {
         mipImages = std::move(image);
     } else {
+        StartupTimingScope mipScope("Resource.TextureMipmaps");
+        const char* detailedMipName = "Resource.OtherTextureMipmaps";
+        if (textureKey.starts_with("__font_atlas__/")) {
+            detailedMipName = "Font.AtlasMipmaps";
+        }
+        StartupTimingScope detailedMipScope(detailedMipName);
         DirectX::TEX_FILTER_FLAGS filter = DirectX::TEX_FILTER_DEFAULT;
         if (DirectX::IsSRGB(image.GetMetadata().format)) { filter = DirectX::TEX_FILTER_SRGB; }
         HRESULT hr = DirectX::GenerateMipMaps(
@@ -265,17 +277,19 @@ void TextureManager::RegisterTexture(const std::string& textureKey, DirectX::Scr
             mipImages);
         if (FAILED(hr)) {
             Logger::Error(std::format("Texture mipmap generation failed: {}, HRESULT:{}", textureKey, static_cast<unsigned long>(hr)));
-            assert(false);
-            return;
+            throw std::runtime_error("Texture mipmap generation failed: " + textureKey);
         }
     }
 
     TextureData& textureData = textureDatas[textureKey];
     textureData.metadata = mipImages.GetMetadata();
-    textureData.resource = dxCommon_->CreateTextureResource(dxCommon_->GetDevice(), textureData.metadata);
-    Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource =
-        dxCommon_->UploadTextureData(textureData.resource, mipImages);
-    pendingUploadResources_.push_back(std::move(intermediateResource));
+    {
+        StartupTimingScope resourceScope("Resource.TextureCreateAndUpload");
+        textureData.resource = dxCommon_->CreateTextureResource(dxCommon_->GetDevice(), textureData.metadata);
+        Microsoft::WRL::ComPtr<ID3D12Resource> intermediateResource =
+            dxCommon_->UploadTextureData(textureData.resource, mipImages);
+        pendingUploadResources_.push_back(std::move(intermediateResource));
+    }
 
     textureData.srvIndex = srvManager_->Allocate();
     textureData.srvHandleCPU = srvManager_->GetCPUDescriptorHandle(textureData.srvIndex);
@@ -302,6 +316,8 @@ void TextureManager::RegisterTexture(const std::string& textureKey, DirectX::Scr
 
 void TextureManager::FlushUploads()
 {
+    FpsScope fpsScope("Resource.TextureUpload");
+    StartupTimingScope startupScope("Resource.TextureFlush");
     if (pendingUploadResources_.empty()) {
         return;
     }

@@ -1,39 +1,26 @@
+// 現在と次のシーンを管理し、シーン切替と描画・ポストエフェクト設定の受け渡しを行う。
 #include "App/Scene/Common/SceneManager.h"
 #include <cassert>
+#include "Engine/Debug/Profiler/FpsMonitor.h"
 #include <cmath>
 #include "Engine/Light/LightManager.h"
 #include "Engine/Time/TimeManager.h"
-#include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
+#include "Engine/PostEffect/Volumetric/FogVolumeManager.h"
 
-namespace {
-bool ChangeScene(
-    std::unique_ptr<BaseScene>& scene,
-    std::unique_ptr<BaseScene>& nextScene,
-    std::unique_ptr<BaseScene>& retiredScene)
-{
-    if (!nextScene) {
-        return false;
-    }
-
-    if (scene) {
-        retiredScene = std::move(scene);
-    }
-
-    scene = std::move(nextScene);
-    scene->Initialize();
-    return true;
-}
-}
-
-
+// 予約されたシーンへの切替と、現在のシーンの更新を行う。
 void SceneManager::Update()
 {
     if (retiredScene_) {
-        retiredScene_->Finalize();
         retiredScene_.reset();
     }
 
     if (nextScene_) {
+        FpsScope fpsScope("Scene.SwitchAndInitialize");
+        if (scene_) {
+            // 共有設定の解除は次シーンの初期化前に済ませ、本体の破棄だけを遅延する。
+            scene_->Finalize();
+            retiredScene_ = std::move(scene_);
+        }
         auto* lights = LightManager::GetInstance();
         if (lights->IsInitialized()) {
             lights->ClearDynamicPointLights();
@@ -44,7 +31,7 @@ void SceneManager::Update()
             lights->SetSpotLightShadowEnabled(0, false);
         }
         SetSceneExposure(1.0f);
-        if (volumetricLightRenderer_ != nullptr) { volumetricLightRenderer_->ResetLocalFog(); }
+        if (fogVolumeManager_ != nullptr) { fogVolumeManager_->Reset(); }
         RemovePostEffect(PostEffectType::ArchiveAtmosphere);
         radialBlurSettings_ = {};
         effectParameters_.clear();
@@ -52,8 +39,8 @@ void SceneManager::Update()
         sceneClearColor_ = { 0.4f, 0.7f, 1.0f, 1.0f };
         sceneFogColor_ = { 0.58f, 0.80f, 0.96f, 1.0f };
         SetSceneDistanceFog({ 380.0f, 720.0f, 1.0f, 1.2f });
-    }
-    if (ChangeScene(scene_, nextScene_, retiredScene_)) {
+        scene_ = std::move(nextScene_);
+        scene_->Initialize();
         ++sceneRevision_;
         pageReveal_.InitializeIfRequested();
     }
@@ -65,10 +52,10 @@ void SceneManager::Update()
 
 }
 
+// 保持しているシーンを終了し、シーン固有のリソースを解放する。
 void SceneManager::Finalize()
 {
     if (retiredScene_) {
-        retiredScene_->Finalize();
         retiredScene_.reset();
     }
 
@@ -78,29 +65,42 @@ void SceneManager::Finalize()
     }
 }
 
+// 画面に重ねるスプライトや文字を描画する。
 void SceneManager::Draw2D()
 {
+    FpsScope fpsScope("Render.UI");
     // 実行中シーンの2D描画
     if (scene_) {
         scene_->Draw2D();
     }
     pageReveal_.Draw();
 }
+// 現在表示するモデルや追加パーツを描画する。
 void SceneManager::Draw3D()
 {
+    FpsScope fpsScope("Render.Scene3D");
     // 実行中シーンの3D描画
     if (scene_) {
         scene_->Draw3D();
     }
 }
 
+// 描画対象をレイトレーシング用のシーンへ登録する。
+bool SceneManager::SubmitRaytracingScene(DxrRenderer& renderer) {
+    if (!scene_) { return false; }
+    return scene_->SubmitRaytracingScene(renderer);
+}
+
+// このシーンで使用するパーティクルを描画する。
 void SceneManager::DrawParticle()
 {
+    FpsScope fpsScope("Render.Particles");
     if (scene_) {
         scene_->DrawParticle();
     }
 }
 
+// 開発用の画面に内部状態や調整項目を表示する。
 void SceneManager::DrawImGui()
 {
     // 実行中シーンのImGui描画
@@ -126,6 +126,7 @@ PostEffectType SceneManager::GetPostEffectType() const
     return postEffectType_;
 }
 
+// 画面効果をチェーンへ追加し、同じ種類がある場合の扱いを調整する。
 void SceneManager::AddPostEffect(
     PostEffectType type,
     PostEffectStage stage)
@@ -148,6 +149,7 @@ void SceneManager::AddPostEffect(
     }
 }
 
+// 指定した種類の画面効果を適用対象から外す。
 void SceneManager::RemovePostEffect(PostEffectType type)
 {
     for (std::vector<PostEffectInfo>::iterator iterator = postEffects_.begin(); iterator != postEffects_.end(); ++iterator) {
@@ -170,12 +172,14 @@ void SceneManager::ClearPostEffects()
     postEffects_.clear();
     postEffectType_ = PostEffectType::Copy;
 }
+// 画面効果を探し、その設定値を参照する。見つからない場合はnullptrを返す。
 const Vector3* SceneManager::FindPostEffectParameters(PostEffectType type) const
 {
     const auto parameters = effectParameters_.find(type);
     if (parameters == effectParameters_.end()) { return nullptr; }
     return &parameters->second;
 }
+// 放射状ブラーの設定を検証し、適用できる場合だけ変更する。
 bool SceneManager::SetRadialBlurSettings(const RadialBlurSettings& settings)
 {
     if (!std::isfinite(settings.width) || !std::isfinite(settings.impulseStrength) ||
@@ -184,12 +188,14 @@ bool SceneManager::SetRadialBlurSettings(const RadialBlurSettings& settings)
     radialBlurSettings_ = settings;
     return true;
 }
+// シーン全体の霧や空気感に関する設定をまとめて適用する。
 void SceneManager::ApplyAtmospherePreset(const AtmospherePreset& preset)
 {
     SetSceneExposure(preset.exposure);
     SetSceneDistanceFog(preset.distanceFog);
     if (preset.shouldApplyFogColor) { SetSceneFogColor(preset.fogColor); }
 }
+// 渡された一覧で画面効果の適用順と設定を更新する。
 void SceneManager::ApplyPostEffectChain(const std::vector<PostEffectInfo>& effects)
 {
     postEffects_ = effects;
@@ -222,8 +228,10 @@ const Vector2& SceneManager::GetPostEffectCenter() const
     return postEffectCenter_;
 }
 
+// カメラ揺れの強さを設定し、許可された値に収める。
 void SceneManager::SetCameraShakeStrength(float strength)
 {
+    if (!std::isfinite(strength)) { return; }
     cameraShakeStrength_ = strength;
     if (cameraShakeStrength_ < 0.0f) {
         cameraShakeStrength_ = 0.0f;
@@ -239,8 +247,10 @@ float SceneManager::GetCameraShakeStrength() const
     return cameraShakeStrength_;
 }
 
+// 現在のシーンに、影を落とす物体の描画を依頼する。
 void SceneManager::DrawShadow(ShadowMapRenderer& renderer)
 {
+    FpsScope fpsScope("Render.ShadowGeometry");
     if (scene_) { scene_->DrawShadow(renderer); }
 }
 ShadowSettings SceneManager::GetShadowSettings() const
@@ -249,6 +259,7 @@ ShadowSettings SceneManager::GetShadowSettings() const
     return {};
 }
 
+// 現在のシーンを表示するときの露出を設定する。
 void SceneManager::SetSceneExposure(float exposure) {
     if (!std::isfinite(exposure) || exposure < 0.1f || exposure > 4.0f) { return; }
     sceneExposure_ = exposure;

@@ -1,3 +1,7 @@
+#include "Engine/Debug/Profiler/StartupTiming.h"
+#include "Engine/Debug/Profiler/FpsMonitor.h"
+#include "Engine/Logger/Logger.h"
+#include "Engine/Time/TimeManager.h"
 #include "Object3dManager.h"
 #include "Object3dRootParameter.h"
 #include "Engine/Light/LightManager.h"
@@ -6,10 +10,22 @@
 #include "Engine/Shadow/ShadowMapRenderer.h"
 #include "Engine/Shadow/LocalShadowRenderer.h"
 #include "Engine/SrvManager/SrvManager.h"
+#include "Engine/Raytracing/DxrRenderer.h"
+#include "Object3d.h"
+#include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <format>
+#include <string_view>
 
 namespace {
 constexpr const char* kDefaultObject3dPixelShader =
     "resources/Shaders/Object3D/Unlit/Render.PS.hlsl";
+constexpr const char* kPlayerShieldPixelShader =
+    "resources/Shaders/Object3D/PlayerShield/Render.PS.hlsl";
+constexpr const char* kTransparentPlayerShieldPixelShader =
+    "resources/Shaders/Object3D/Transparent/PlayerShield.PS.hlsl";
 
 std::string MakePipelineKey(const std::string& pixelShaderPath, BlendMode blendMode,
     bool transparent, bool transparentDepthWrite, const std::string& vertexShaderPath)
@@ -38,9 +54,103 @@ Object3dManager* Object3dManager::GetInstance()
     }
     return instance_.get();
 }
+
+const std::string& Object3dManager::GetTransparentShader(const std::string& shader) const
+{
+    static const std::unordered_map<std::string, std::string> shaders {
+        { "resources/Shaders/Object3D/FearWormEntrySurface/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/FearWormEntrySurface.PS.hlsl" },
+        { "resources/Shaders/Object3D/FearWormBeam/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/FearWormBeam.PS.hlsl" },
+        { "resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/Danmaku.PS.hlsl" },
+        { "resources/Shaders/Object3D/PlayerBullet/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/PlayerBullet.PS.hlsl" },
+        { kPlayerShieldPixelShader, kTransparentPlayerShieldPixelShader },
+        { "resources/Shaders/Object3D/AssaultBullet/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/AssaultBullet.PS.hlsl" },
+        { "resources/Shaders/Object3D/Unlit/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/Unlit.PS.hlsl" }
+    };
+    auto found = shaders.find(shader);
+    return found == shaders.end() ? shader : found->second;
+}
+
+void Object3dManager::BeginTransparentCollection()
+{
+    transparentDraws_.Clear();
+    opaqueFogDraws_.clear();
+    hasOpaqueFogExclusion_ = false;
+    transparentCollectionActive_ = true;
+    transparentCompositionActive_ = false;
+}
+
+bool Object3dManager::QueueTransparent(Object3d& object)
+{
+    if (!transparentCollectionActive_ || !object.transparent_ || object.transparentDepthWrite_ ||
+        !object.camera_ || !object.model_ || GetTransparentShader(object.pixelShaderPath_) == object.pixelShaderPath_) return false;
+    const Vector3 position { object.worldMatrix_.m[3][0], object.worldMatrix_.m[3][1], object.worldMatrix_.m[3][2] };
+    const float depth = MatrixMath::Transform(position, object.camera_->GetViewMatrix()).z;
+    return transparentDraws_.Add(&object, depth);
+}
+
+void Object3dManager::CancelTransparentDraw(Object3d* object)
+{
+    transparentDraws_.Remove(object);
+    std::erase(opaqueFogDraws_, object);
+}
+
+bool Object3dManager::QueueOpaqueFogMask(Object3d& object)
+{
+    if (!transparentCollectionActive_ || object.transparent_ || !object.camera_ || !object.model_) return false;
+    if (std::find(opaqueFogDraws_.begin(), opaqueFogDraws_.end(), &object) == opaqueFogDraws_.end())
+        opaqueFogDraws_.push_back(&object);
+    hasOpaqueFogExclusion_ |= !object.fogEnabled_;
+    return true;
+}
+
+void Object3dManager::DrawOpaqueFogMask()
+{
+    if (hasOpaqueFogExclusion_) {
+        PreDraw();
+        opaqueFogMaskActive_ = true;
+        // EQUAL depth preserves visibility; submission order resolves coplanar surfaces.
+        for (auto* object : opaqueFogDraws_) object->Draw();
+        opaqueFogMaskActive_ = false;
+    }
+    opaqueFogDraws_.clear();
+    hasOpaqueFogExclusion_ = false;
+}
+
+void Object3dManager::BindObjectFog(bool enabled)
+{
+    dxCommon_->GetCommandList()->SetGraphicsRoot32BitConstant(kObjectFogFlagsRootIndex,
+        opaqueFogMaskActive_ ? (enabled ? 1u : 0u) : (enabled ? activeFogFlags_ : 0u), 0);
+}
+
+void Object3dManager::DrawTransparent(D3D12_GPU_VIRTUAL_ADDRESS fogConstants, bool distanceFogEnabled,
+    const VolumetricLightRenderer& volume)
+{
+    transparentCollectionActive_ = false;
+    if (transparentDraws_.Empty()) return;
+    // PreDraw binds the regular four-target pipeline; switch composition mode afterwards.
+    PreDraw();
+    transparentCompositionActive_ = true;
+    auto* command = dxCommon_->GetCommandList();
+    command->SetGraphicsRootConstantBufferView(kFogConstantsRootIndex, fogConstants);
+    const bool volumeEnabled = volume.HasObjectFogData();
+    command->SetGraphicsRootConstantBufferView(kVolumeConstantsRootIndex,
+        volumeEnabled ? volume.GetObjectFogConstants() : disabledVolumeConstants_->GetGPUVirtualAddress());
+    auto shadow = volume.GetObjectFogShadow();
+    auto localShadow = volume.GetObjectFogLocalShadow();
+    if (shadow.ptr == 0) shadow = SrvManager::GetInstance()->GetGPUDescriptorHandle(nullShadowSrv_);
+    if (localShadow.ptr == 0) localShadow = SrvManager::GetInstance()->GetGPUDescriptorHandle(nullLocalShadowSrv_);
+    command->SetGraphicsRootDescriptorTable(kVolumeShadowRootIndex, shadow);
+    command->SetGraphicsRootDescriptorTable(kVolumeLocalShadowRootIndex, localShadow);
+    activeFogFlags_ = (distanceFogEnabled ? 1u : 0u) | (volumeEnabled ? 2u : 0u);
+    for (const auto& draw : transparentDraws_.Sorted()) draw.object->Draw();
+    transparentDraws_.Clear();
+    transparentCompositionActive_ = false;
+    activeFogFlags_ = 0;
+}
 #pragma region
 void Object3dManager::Initialize(DirectXCommon* dxCommon)
 {
+    StartupTimingScope startupScope("Title.ObjectManager");
     if (dxCommon_ != nullptr) {
         return;
     }
@@ -58,6 +168,15 @@ void Object3dManager::Initialize(DirectXCommon* dxCommon)
     LocalShadowConstants* disabledLocal = nullptr;
     disabledLocalShadowConstants_->Map(0, nullptr, reinterpret_cast<void**>(&disabledLocal));
     *disabledLocal = {};
+    disabledRtLocalShadowConstants_ = dxCommon_->CreateBufferResource(sizeof(DxrLocalShadowParameters));
+    disabledVolumeConstants_ = dxCommon_->CreateBufferResource(4096);
+    void* disabledVolume = nullptr;
+    disabledVolumeConstants_->Map(0, nullptr, &disabledVolume);
+    std::memset(disabledVolume, 0, 4096);
+    disabledVolumeConstants_->Unmap(0, nullptr);
+    DxrLocalShadowParameters* disabledRtLocal = nullptr;
+    disabledRtLocalShadowConstants_->Map(0, nullptr, reinterpret_cast<void**>(&disabledRtLocal));
+    *disabledRtLocal = {};
     nullLocalShadowSrv_ = SrvManager::GetInstance()->Allocate();
     D3D12_SHADER_RESOURCE_VIEW_DESC localNullDesc {};
     localNullDesc.Format = DXGI_FORMAT_R32_FLOAT;
@@ -103,6 +222,7 @@ void Object3dManager::SetNormalPSO()
 void Object3dManager::ReloadMaterialPipelines()
 {
     dxCommon_->WaitForGPU();
+    dxCommon_->RefreshShaderIncludeWriteTime();
     materialPipelineCache_.clear();
 }
 
@@ -120,15 +240,47 @@ void Object3dManager::BindPipeline(const std::string& pixelShaderPath, bool tran
     if (transparent) {
         blendMode = kBlendModeNormal;
     }
-    const std::string key = MakePipelineKey(
-        pixelShaderPath, blendMode, transparent, transparentDepthWrite, vertexShaderPath);
+    MaterialPass pass = MaterialPass::Scene;
+    if (opaqueFogMaskActive_) {
+        pass = MaterialPass::OpaqueFogMask;
+    } else if (transparentCompositionActive_) {
+        pass = MaterialPass::TransparentComposition;
+    }
+    dxCommon_->GetCommandList()->SetPipelineState(GetOrCreateMaterialPipeline(
+        pixelShaderPath, blendMode, transparent, transparentDepthWrite, vertexShaderPath, pass));
+}
+
+void Object3dManager::WarmUpMaterialPipeline(const std::string& pixelShaderPath,
+    bool isTransparent, MaterialPass pass)
+{
+    GetOrCreateMaterialPipeline(
+        pixelShaderPath, kBlendModeNormal, isTransparent, false, kDefaultMaterialVertexShader, pass);
+}
+
+ID3D12PipelineState* Object3dManager::GetOrCreateMaterialPipeline(
+    const std::string& pixelShaderPath, BlendMode blendMode, bool isTransparent,
+    bool isTransparentDepthWrite, const std::string& vertexShaderPath, MaterialPass pass)
+{
+    std::string key = MakePipelineKey(
+        pixelShaderPath, blendMode, isTransparent, isTransparentDepthWrite, vertexShaderPath);
+    if (pass == MaterialPass::TransparentComposition) {
+        key += "#fog-composition";
+    } else if (pass == MaterialPass::OpaqueFogMask) {
+        key += "#fog-mask";
+    }
     auto found = materialPipelineCache_.find(key);
     if (found == materialPipelineCache_.end()) {
+        static const bool shouldTraceShaderLoads =
+            std::wstring_view(GetCommandLineW()).find(L"--trace-stage-shader-loads") != std::wstring_view::npos;
+        if (shouldTraceShaderLoads && FpsMonitor::GetInstance().GetContext() == "stage01") {
+            Logger::Log(std::format("[StageObjectPipeline] frame={} key={}",
+                TimeManager::GetInstance()->GetFrameCount(), key));
+        }
         auto pipeline = CreateMaterialPipeline(
-            pixelShaderPath, blendMode, transparent, transparentDepthWrite, vertexShaderPath);
+            pixelShaderPath, blendMode, isTransparent, isTransparentDepthWrite, vertexShaderPath, pass);
         found = materialPipelineCache_.emplace(key, std::move(pipeline)).first;
     }
-    dxCommon_->GetCommandList()->SetPipelineState(found->second.Get());
+    return found->second.Get();
 }
 #pragma endregion
 #pragma region
@@ -138,7 +290,7 @@ void Object3dManager::CreateRootSignature()
 
     // ====== RootParameterの設宁E======
     D3D12_ROOT_PARAMETER rootParameters[
-        kLocalShadowTextureRootIndex + 1] = {};
+        kVolumeLocalShadowRootIndex + 1] = {};
 
 
     auto& materialParameter = rootParameters[
@@ -220,6 +372,14 @@ void Object3dManager::CreateRootSignature()
     normalParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
     normalParameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     normalParameter.DescriptorTable = { 1, &normalRange };
+    D3D12_DESCRIPTOR_RANGE metallicRoughnessRange {};
+    metallicRoughnessRange.BaseShaderRegister = 5;
+    metallicRoughnessRange.NumDescriptors = 1;
+    metallicRoughnessRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+    auto& metallicRoughnessParameter = rootParameters[RootParameterIndex(Object3dRootParameter::MetallicRoughnessTexture)];
+    metallicRoughnessParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    metallicRoughnessParameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    metallicRoughnessParameter.DescriptorTable = {1, &metallicRoughnessRange};
 
 
     auto& vertexShaderParameters = rootParameters[kVertexShaderParametersRootIndex];
@@ -227,6 +387,12 @@ void Object3dManager::CreateRootSignature()
     vertexShaderParameters.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
     vertexShaderParameters.Constants.ShaderRegister = 1;
     vertexShaderParameters.Constants.Num32BitValues = 4;
+    auto& rtLocalSettings = rootParameters[RootParameterIndex(Object3dRootParameter::RtLocalShadowSettings)];
+    rtLocalSettings.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+    rtLocalSettings.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL; rtLocalSettings.Descriptor.ShaderRegister = 9;
+    auto& rtLocalReceiver = rootParameters[RootParameterIndex(Object3dRootParameter::RtLocalShadowReceiver)];
+    rtLocalReceiver.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+    rtLocalReceiver.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL; rtLocalReceiver.Constants = {10, 0, 1};
     auto& shadowConstants = rootParameters[kShadowConstantsRootIndex];
     shadowConstants.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     shadowConstants.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
@@ -256,6 +422,32 @@ void Object3dManager::CreateRootSignature()
     localTexture.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
     localTexture.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     localTexture.DescriptorTable = { 1, &localRange };
+    auto& fog = rootParameters[kFogConstantsRootIndex];
+    fog.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+    fog.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    fog.Descriptor.ShaderRegister = 11;
+    auto& volume = rootParameters[kVolumeConstantsRootIndex];
+    volume.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+    volume.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    volume.Descriptor.ShaderRegister = 12;
+    auto& fogFlags = rootParameters[kObjectFogFlagsRootIndex];
+    fogFlags.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+    fogFlags.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    fogFlags.Constants = { 13, 0, 1 };
+    D3D12_DESCRIPTOR_RANGE volumeShadowRange {};
+    volumeShadowRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+    volumeShadowRange.BaseShaderRegister = 6;
+    volumeShadowRange.NumDescriptors = 1;
+    auto& volumeShadow = rootParameters[kVolumeShadowRootIndex];
+    volumeShadow.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    volumeShadow.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    volumeShadow.DescriptorTable = { 1, &volumeShadowRange };
+    D3D12_DESCRIPTOR_RANGE volumeLocalRange = volumeShadowRange;
+    volumeLocalRange.BaseShaderRegister = 7;
+    auto& volumeLocal = rootParameters[kVolumeLocalShadowRootIndex];
+    volumeLocal.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    volumeLocal.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    volumeLocal.DescriptorTable = { 1, &volumeLocalRange };
     // ====== Sampler設宁E======
     D3D12_STATIC_SAMPLER_DESC staticSampler = {};
     staticSampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
@@ -302,6 +494,7 @@ void Object3dManager::CreateRootSignature()
 #pragma region
 void Object3dManager::CreateGraphicsPipeline()
 {
+    StartupTimingScope startupScope("Pipeline.ObjectBase");
 
 
     D3D12_INPUT_ELEMENT_DESC inputElementDescs[3] = {};
@@ -389,8 +582,9 @@ void Object3dManager::CreateGraphicsPipeline()
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState> Object3dManager::CreateMaterialPipeline(
     const std::string& pixelShaderPath, BlendMode blendMode, bool transparent,
-    bool transparentDepthWrite, const std::string& vertexShaderPath)
+    bool transparentDepthWrite, const std::string& vertexShaderPath, MaterialPass pass)
 {
+    StartupTimingScope startupScope("Pipeline.ObjectMaterial");
     D3D12_INPUT_ELEMENT_DESC inputElementDescs[3] = {};
     inputElementDescs[0].SemanticName = "POSITION";
     inputElementDescs[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
@@ -405,6 +599,9 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> Object3dManager::CreateMaterialPipel
     D3D12_RASTERIZER_DESC rasterizerDesc {};
     rasterizerDesc.CullMode = D3D12_CULL_MODE_BACK;
     rasterizerDesc.FillMode = D3D12_FILL_MODE_SOLID;
+    if (pixelShaderPath == kPlayerShieldPixelShader || pixelShaderPath == kTransparentPlayerShieldPixelShader) {
+        rasterizerDesc.CullMode = D3D12_CULL_MODE_NONE;
+    }
 
     D3D12_DEPTH_STENCIL_DESC depthStencilDesc {};
     depthStencilDesc.DepthEnable = TRUE;
@@ -452,6 +649,36 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> Object3dManager::CreateMaterialPipel
     desc.RTVFormats[1] = DXGI_FORMAT_R16G16B16A16_FLOAT;
     desc.RTVFormats[2] = DXGI_FORMAT_R16G16B16A16_FLOAT;
     desc.RTVFormats[3] = DXGI_FORMAT_R8G8B8A8_UNORM;
+    if (pixelShaderPath.find("/Raytracing/") != std::string::npos) {
+        desc.NumRenderTargets = 5;
+        desc.RTVFormats[4] = DXGI_FORMAT_R32G32B32A32_FLOAT;
+        if (pixelShaderPath.find("/Reflections") != std::string::npos || pixelShaderPath.find("/LocalShadows") != std::string::npos) {
+            desc.NumRenderTargets = 7;
+            desc.RTVFormats[5] = DXGI_FORMAT_R16G16B16A16_FLOAT;
+            desc.RTVFormats[6] = DXGI_FORMAT_R32G32B32A32_FLOAT;
+            for (uint32_t index = 5; index < 7; ++index) {
+                desc.BlendState.RenderTarget[index].BlendEnable = FALSE;
+                desc.BlendState.RenderTarget[index].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+            }
+        }
+        if (pixelShaderPath.find("/LocalShadows") != std::string::npos) {
+            desc.NumRenderTargets = 8; desc.RTVFormats[7] = DXGI_FORMAT_R16G16B16A16_FLOAT;
+            desc.BlendState.RenderTarget[7].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+        }
+        desc.BlendState.RenderTarget[4].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+    }
+    if (pass == MaterialPass::TransparentComposition) {
+        desc.NumRenderTargets = 1;
+        for (uint32_t target = 1; target < 8; ++target) desc.RTVFormats[target] = DXGI_FORMAT_UNKNOWN;
+    }
+    if (pass == MaterialPass::OpaqueFogMask) {
+        desc.NumRenderTargets = 1;
+        desc.RTVFormats[0] = DXGI_FORMAT_R8_UNORM;
+        for (uint32_t target = 1; target < 8; ++target) desc.RTVFormats[target] = DXGI_FORMAT_UNKNOWN;
+        desc.BlendState = CreateBlendDesc(kBlendModeNone);
+        desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+        desc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_EQUAL;
+    }
     desc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
     desc.SampleDesc.Count = 1;
     desc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
@@ -488,6 +715,11 @@ Object3dManager::~Object3dManager()
     if (nullShadowSrv_ != 0xffffffffu) { SrvManager::GetInstance()->Free(nullShadowSrv_); }
 }
 
+D3D12_GPU_VIRTUAL_ADDRESS Object3dManager::GetRtLocalShadowConstantsAddress() const {
+    auto* scene = DxrRenderer::GetActive();
+    if (scene && scene->GetLocalShadowConstantsAddress() != 0) { return scene->GetLocalShadowConstantsAddress(); }
+    return disabledRtLocalShadowConstants_->GetGPUVirtualAddress();
+}
 void Object3dManager::BindShadowResources(bool receiveShadow,
     uint32_t constantsIndex, uint32_t textureIndex, uint32_t receiverIndex)
 {

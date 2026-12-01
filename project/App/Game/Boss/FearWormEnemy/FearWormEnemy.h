@@ -1,34 +1,50 @@
+// 頭と胴体が連なるボス。水面からの登場、移動、各種攻撃、部位破壊と死亡演出を扱う。
 #pragma once
 
-#include "App/Game/Boss/StageBoss.h"
-
+#include "App/Game/Boss/Common/BaseBoss.h"
+#include "App/Game/Boss/Common/BossPartHitScale.h"
+#include "Wait/FearWormWaitState.h"
+#include "Entry/FearWormEntryState.h"
+#include "Battle/FearWormBattleState.h"
+#include "Dead/FearWormDeadState.h"
+#include <array>
 class Model;
 class Object3d;
 class Player;
+class OceanSurface;
+class TrackingEnemyBullet;
 
-class FearWormEnemy : public StageBoss {
+class FearWormEnemy : public BaseBoss {
 public:
+
+    // ボスの大まかな状態を表す列挙型。各状態はFearWormState派生クラスで処理される。
     enum class BossState {
         Wait,    // プレイヤーを待つ待機状態
-        Entry,   // 登場演出状態 (Lerpによるスライドイン)
+        Entry,   // 水面の予兆から順に飛び出す登場演出
         Battle,  // 通常戦闘状態 (行動切り替えと攻撃)
         Dead     // 撃破演出状態
     };
 
+    FearWormEnemy();
+
+    // 敵としての共通状態、連結部位とビームなどの攻撃用リソースを準備する。
     void Initialize(
         Model* model,
         Model* bulletModel,
         Player* player);
 
-    
+    // ボスの状態を進め、連結部位と描画オブジェクトを現在の位置へ追従させる。
     void Update() override;
+    void UpdateOceanInteraction(OceanSurface& oceanSurface, float deltaTimeSeconds);
 
     // 生存中の各部位とボスが発射した弾を描画する。
     void Draw() override;
+    void SubmitRaytracing(DxrRenderer& renderer) override;
     void DrawShadow(ShadowMapRenderer& renderer) override;
 
     // 撃破演出が完了してシーン遷移可能かを返す。
     bool IsDeathSequenceFinished() const override;
+    float GetDeathCameraShakeStrength() const;
 
     // 頭部をボスの代表位置として返す。
     Vector3 GetPosition() const override;
@@ -49,235 +65,176 @@ public:
     void OnCollisionPartGuarded(int32_t partIndex, const Vector3& position) override;
 
     // 現在の状態を取得する
-    BossState GetBossState() const { return state_; }
-    bool IsMadModeActive() const override { return isMadModeActive_; }
-    bool IsBeamHittingPlayer() const override { return isBeamHittingPlayer_; }
+    BossState GetBossState() const;
+    bool HasBreachedSurface() const { return entryState_.HasBreachedSurface(); }
+    void SetEntryWaterHeight(float waterHeight) { entryState_.SetWaterHeight(waterHeight); }
+    bool IsMadModeActive() const override { return battleState_.IsMadModeActive(); }
+    bool IsBeamHittingPlayer() const override { return battleState_.IsBeamHittingPlayer(); }
+    bool DidStartIntimidationThisFrame() const { return battleState_.beamActionState_.DidStartIntimidationThisFrame(); }
 
     // HP割合のGetter
     float GetHeadHpFraction() const override;
+    // 胴体の残りHPをまとめて割合で返し、ボスのHP表示に使う。
     float GetBodyHpFraction() const override;
 
+    // 攻撃に渡す情報は値として公開し、部位や描画オブジェクトは公開しない。
+    bool HasAttackTarget() const { return player_ != nullptr; }
+    Vector3 GetAttackTargetPosition() const;
+    // 戦闘中の移動と登場終点に使うレール基準の位置。
+    Vector3 GetBattleMovementOrigin() const;
+    size_t GetAttackSegmentCount() const { return segments_.size(); }
+    bool IsAttackSegmentAlive(size_t index) const;
+    Vector3 GetAttackSegmentPosition(size_t index) const;
+    float GetAttackMovementSpeedRate() const { return MovementSpeedRate(); }
+    bool HasAttackBodyParts() const { return HasAliveBodyParts(); }
+    void FollowAttackDepth(float targetZ, float speedRate);
+    void CheckAttackBeamCollision(FearWormBeam& beam) const;
+    void SetMissileTarget(TrackingEnemyBullet& bullet) const;
+    void SpawnAttackBullet(std::unique_ptr<EnemyBullet> bullet);
+
 private:
-    enum class MovementPattern {
-        Orbit, 
-        Coil,
-        Weave,
-        Drift,
-        Line,
-        Spiral,
-    };
+    friend class FearWormWaitState;
+    friend class FearWormEntryState;
+    friend class FearWormJumOutState;
+    friend class FearWormWaitForBodyState;
+    friend class FearWormBattleState;
+
+    friend class FearWormDeadState;
+
+    friend bool RunBeamStateTests();
+    friend bool RunFearWormMovementTests();
+    friend bool RunFearWormEntryTests();
+    friend bool RunFearWormStateTests();
+    friend bool RunFearWormBattleActionTests();
+
+    // 基本設定
+    static constexpr float kHeadHp = 40.0f;
+    static constexpr float kBaseMoveSpeed = 0.10f;
+    float moveSpeed_ = kBaseMoveSpeed;
+
+    static constexpr float kMaximumMovementSpeedAdd = 0.45f;
+
+    // 部位のHP・外見・被弾演出
+    static constexpr int32_t kWormSegmentCount = 10;
+    static constexpr float kBodyHp = 12.0f;
+    static constexpr float kBodyScale = 2.45f;
+    static constexpr float kHeadScale = 3.45f;
+    static constexpr float kTailScale = 2.15f;
+    static constexpr float kCollisionRadiusScale = 0.90f;
+    static constexpr Vector4 kHeadColor = { 0.30f, 0.88f, 1.0f, 1.0f };
+    static constexpr Vector4 kVulnerableHeadColor = { 1.0f, 0.18f, 0.04f, 1.0f };
+    static constexpr Vector4 kBodyColor = { 0.78f, 0.20f, 1.0f, 1.0f };
+    static constexpr Vector4 kHitFlashColor = { 1.0f, 0.95f, 0.35f, 1.0f };
+    static constexpr float kBodyPulseFrequency = 5.5f;
+    static constexpr float kBodyPulseAmplitude = 0.08f;
+    static constexpr float kSegmentRotationOffset = 0.35f;
+    static constexpr float kDamageHitFlashDuration = 0.10f;
+    static constexpr float kGuardHitFlashDuration = 0.08f;
+    static constexpr float kMinimumHealth = 0.0001f;
+
+    using FearWormMovementType = FearWormBattleState::FearWormMovementType;
+    using FearWormMovementContext = FearWormBattleState::FearWormMovementContext;
 
     struct Segment {
+        Vector3 previousOceanPosition_{};
+        Vector3 lastOceanWakePosition_{};
+        Vector3 oceanWakeDirection_{0.0f, 0.0f, 1.0f};
+        Vector3 oceanVelocity_{};
+        float oceanWakeStrength_ = 0.0f;
+        Vector3 pendingOceanImpactPosition_{};
+        float pendingOceanImpactStrength_ = 0.0f;
+        float pendingOceanImpactScale_ = 1.0f;
+        float pendingOceanImpactAgeSeconds_ = 0.0f;
+        float previousOceanOffset_ = 0.0f;
+        float oceanWakeElapsedSeconds_ = 0.0f;
+        bool hasOceanPosition_ = false;
+        bool isOceanImpactArmed_ = false;
         std::unique_ptr<Object3d> object;
         Vector3 position = { 0.0f, 0.0f, 0.0f };
         Vector3 scale = { 1.0f, 1.0f, 1.0f };
         float hp = 1.0f;
         float radius = 1.0f;
         float hitFlashTimer = 0.0f;
+        BossPartHitScale hitScale_;
         bool isHead = false;
         bool isAlive = true;
     };
 
-    // 頭部、胴体、尻尾の各セグメントを生成する。
-    void InitializeSegments(Model* model);
-
-    // 各状態の更新関数
-    void UpdateWait();
-    void UpdateEntry();
-    void UpdateBattle();
-
-    // 生存している胴体を1つ前の部位から一定距離に配置する。
-    void UpdateSegments();
-
-    // 渦巻き移動と弾幕用
-    Vector3 SpiralTargetPosition(const Vector3& playerPosition) const;
-    void UpdateSpiralBarrage();
-    void FireDirectionalBullet(const Vector3& position, const Vector3& direction);
-
-    // 各セグメントの色、拡縮、回転、座標を描画用オブジェクトへ反映する。
-    void UpdateSegmentObjects();
-
-    // ボスが発射した全弾を更新する。
-
-    // 寿命切れまたは命中済みの弾をリストから削除する。
-
-    // プレイヤーを基準に登場開始位置を計算する。
-    Vector3 EntryStartPosition(const Vector3& playerPosition) const;
-
-    // プレイヤー周辺を旋回する目標位置を計算する。
-    Vector3 OrbitTargetPosition(const Vector3& playerPosition) const;
-
-    // プレイヤー周辺を巻くように動く目標位置を計算する。
-    Vector3 CoilTargetPosition(const Vector3& playerPosition) const;
-
-    // 上下左右へ波打つ目標位置を計算する。
-    Vector3 WeaveTargetPosition(const Vector3& playerPosition) const;
-
-    // 緩やかに漂う目標位置を計算する。
-    Vector3 DriftTargetPosition(const Vector3& playerPosition) const;
-
-    // 現在選択中の移動パターンに対応する目標位置を返す。
-    Vector3 MovementTargetPosition(const Vector3& playerPosition) const;
-
-    // 経過時間に応じて次の移動パターンへ切り替える。
-    void UpdateMovementPattern(float movementSpeedRate);
-
-    // ボス戦開始時の登場位置と状態のセットアップを行う。
-    void SetupEntryPosition(const Vector3& playerPosition);
-
-    // 通常弾とチャージ攻撃の発射タイミングを更新する。
-    void Attack() override;
-
-    // 指定位置からプレイヤー方向へ通常弾を発射する。
-    void FireBullet(const Vector3& position);
-
-    // 指定部位から追尾ミサイルを1発撃ち上げる。
-    void FireSingleMissile(size_t segmentIndex);
-
-    // チャージ、連射、クールダウンの状態を更新する。
-    void UpdateHeadChargeAttack(float attackSpeedRate);
-
-    // 頭部のチャージ攻撃を開始する。
-    void StartHeadChargeAttack();
-
-    // チャージ攻撃を終了してクールダウンへ移行する。
-    void FinishHeadChargeAttack();
-
-    // 頭部の照準方向をプレイヤー方向へ滑らかに追従させる。
-    void UpdateHeadAimDirection();
-
-    // チャージ済みの強化弾を発射する。
-    void FireChargedBullet();
-
-    // 頭部位置と照準方向から弾の発射位置を計算する。
-    Vector3 HeadMuzzlePosition() const;
-
-    // 照準方向から頭部モデルの回転角を計算する。
-    Vector3 HeadLookRotation() const;
-
-    // 胴体が破壊された位置に破壊エフェクトを再生する。
-    void PlayBodyBreakEffect(const Vector3& position);
-
-    // 頭部で攻撃を防いだ位置にガードエフェクトを再生する。
-    void PlayHeadGuardEffect(const Vector3& position);
-
-    // 全胴体破壊後に頭部が弱点化したことを示すエフェクトを再生する。
-    void PlayHeadVulnerableEffect(const Vector3& position);
-
-    // 尻尾側から順に部位を爆発させる撃破演出を更新する。
-    void UpdateDeathSequence();
-
-    // 全部位の現在HPからボス全体の残りHP割合を計算する。
-    float HealthRate() const;
-
-    // 残りHPに応じた移動・攻撃速度の倍率を計算する。
-    float MovementSpeedRate() const;
-
-    // 生存している胴体部位が1つでもあるかを返す。
-    bool HasAliveBodyParts() const;
-
-    // 部位番号がセグメント配列の有効範囲内かを返す。
-    bool IsValidSegmentIndex(int32_t partIndex) const;
-
-    // 撃破直後に弾と攻撃状態を停止し、撃破演出を開始する。
+    // Updateの入口と状態の選択。
+    void ResetForInitialize();
+    void UpdateState();
+    // 現在の状態を終了し、切替先の開始処理を実行する。
+    void ChangeState(BossState state);
+    // 撃破後の演出へ切り替え、通常の戦闘処理を終える。
     void OnDeath() override;
 
-    // 各状態（フェーズ）の目的地を計算するヘルパー関数
-    Vector3 FallbackTarget();                                      // プレイヤー不在時の目的地
-    Vector3 EntryTarget(const Vector3& playerPosition);             // 登場演出中の目的地
-    Vector3 BattleTarget(const Vector3& playerPosition, float rate);// 戦闘中の目的地
+    // 移動の種類に対応する軌道計算を選ぶ。
+    static Vector3 CalculateFearWormTarget(FearWormMovementType type, const FearWormMovementContext& context,
+        float actionElapsedSeconds = 0.0f, float spiralAngleRadians = 0.0f);
+    // 頭から後ろへ順に追従位置を計算し、胴体がつながってうねる形を作る。
+    void UpdateSegments();
+    // 状態や残りHPに応じた移動速度の倍率を返す。
+    float MovementSpeedRate() const;
 
-    // ビーム攻撃用メンバー関数
-    enum class BeamState {
-        Wait,    // 次のビームまでの待機（クールダウン）
-        Charge,  // 発射前の予兆（マズルフラッシュと強めの追従）
-        Fire,    // ビーム発射（3秒照射、弱めの追従、当たり判定）
-        FadeOut  // 照射終了（ビーム細小化フェード）
-    };
+    // 頭が照準方向を向くように描画用の回転角を計算する。
+    Vector3 HeadLookRotation() const;
+
+    // 部位の生成、描画、当たり判定、HP。
+    void InitializeSegments(Model* model);
+    void InitializeHeadHpGear();
+    void DrawHeadHpGear();
+    // 計算済みの部位位置と向きを、描画用のオブジェクトへ反映する。
+    void UpdateSegmentObjects();
+    // 胴体が破壊された位置に、破片や爆発の演出を出す。
+    void PlayBodyBreakEffect(const Vector3& position);
+    // 頭が攻撃を防いだ位置へ、ガードのエフェクトを出す。
+    void PlayHeadGuardEffect(const Vector3& position);
+    // 頭の弱点に命中した位置へ、ダメージのエフェクトを出す。
+    void PlayHeadVulnerableEffect(const Vector3& position);
+    // 残りHPの割合を求め、速度や攻撃の変化に使う。
+    float HealthRate() const;
+    // 生き残っている胴体部位があるかを確認する。
+    bool HasAliveBodyParts() const;
+    bool IsHeadVulnerable() const;
+    // 部位番号が配列の有効範囲内かを確認し、範囲外アクセスを防ぐ。
+    bool IsValidSegmentIndex(int32_t partIndex) const;
+
+    // 待機 → チャージ → 発射 → 終了。
     void InitializeBeam();
-    void UpdateBeamAttack();
+    // 現在のビーム状態に必要な溜め演出や光線を描画する。
     void DrawBeam();
-    void CheckBeamCollision();
 
+    // 各ボスが自分専用の状態オブジェクトを持つ。
+    FearWormWaitState waitState_;
+    FearWormEntryState entryState_;
+    FearWormBattleState battleState_;
+    FearWormDeadState deadState_;
 
+    BossState state_ = BossState::Wait;
+    FearWormState* currentState_ = nullptr;
     Player* player_ = nullptr;
-    Model* bulletModel_ = nullptr;
 
     std::vector<Segment> segments_;
-
-    Vector3 startPosition_ = { 0.0f, 0.0f, 0.0f };
+    std::array<Model*, 5> headPoseModels_ {};
+    std::unique_ptr<Object3d> headEye_;
+    static constexpr size_t kHeadHpGearSegmentCount = 24;
+    static constexpr float kHeadHpGearFlashDurationSeconds = 0.22f;
+    std::unique_ptr<Object3d> headHpGearFrame_;
+    std::array<std::unique_ptr<Object3d>, kHeadHpGearSegmentCount> headHpGearSegments_;
+    std::array<std::unique_ptr<Object3d>, kHeadHpGearSegmentCount> headShieldGearSegments_;
+    std::array<float, kHeadHpGearSegmentCount> headHpGearFlashSeconds_ {};
+    std::array<float, kHeadHpGearSegmentCount> headShieldGearFlashSeconds_ {};
+    Vector3 headForward_ { 0.0f, 0.0f, 1.0f };
+    float headOpenAmount_ = 0.0f;
+    float headHitScale_ = 1.0f;
+    int headPoseIndex_ = 0;
+    float oceanWakeCooldownSeconds_ = 0.0f;
+    size_t nextOceanSegment_ = 0;
 
     float moveTime_ = 0.0f;
     float segmentSpacing_ = 5.0f;
-    float bulletSpeed_ = 1.05f;
-    float activationLeadDistance_ = 160.0f;
-    float parallelForwardOffset_ = 52.0f;
-    float enterTimer_ = 0.0f;
-    float enterDuration_ = 1.20f;
-    float orbitAngle_ = 0.0f;
-    float movementPatternTimer_ = 0.0f;
-    float movementPatternDuration_ = 3.40f;
-
-    int32_t fireTimer_ = 0;
-    int32_t fireInterval_ = 22;
-    int32_t fireSegmentIndex_ = 0;
-    int32_t headChargeShotCount_ = 0;
-
-    float headChargeTimer_ = 0.0f;
-    float headChargeShotTimer_ = 0.0f;
-    float headChargeCooldownTimer_ = 0.0f;
-    float headChargeEffectTimer_ = 0.0f;
-    Vector3 headAimDirection_ = { 0.0f, 0.0f, 0.0f };
+    float parallelForwardOffset_ = 102.0f;
 
     bool vulnerableEffectPlayed_ = false;
-    bool isHeadChargeActive_ = false;
-    bool isHeadChargeFiring_ = false;
-    bool isDeathSequenceFinished_ = false;
-    float deathSequenceTimer_ = 0.0f;
-    int32_t nextDeathSegmentIndex_ = -1;
-    MovementPattern movementPattern_ = MovementPattern::Orbit; 
-    BossState state_ = BossState::Wait;
 
-    // 追尾ミサイル攻撃用のタイマー・フラグ
-    float missileAttackTimer_ = 0.0f;
-    bool isMissileAttackActive_ = false;
-    float missilePhaseTimer_ = 0.0f;
-    bool hasFiredMissiles_ = false;
-
-    // 時間差ミサイル発射用
-    bool isFiringMissilesSequence_ = false;
-    float missileFireTimer_ = 0.0f;
-    int32_t missileShotCount_ = 0;
-    std::vector<size_t> missileTargetIndices_;
-
-    // Lineパターンへの遷移補間用
-    float lineTransitionTimer_ = 0.0f;
-
-    // 渦巻き・弾幕パラメータ
-    float spiralAngle_ = 0.0f;
-    float barrageAngle_ = 0.0f;
-    int32_t barrageFireTimer_ = 0;
-
-    // 発狂モード制限時間用
-    float madModeTimer_ = 0.0f;
-    bool isMadModeActive_ = false;
-    bool isMadModeFinished_ = false;
-
-    // 死亡演出（落下）用のパラメータ
-    Vector3 deathVelocity_ = { 0.0f, 0.0f, 0.0f };      // 落下速度ベクトル
-    Vector3 deathRotation_ = { 0.0f, 0.0f, 0.0f };      // 落下中の回転速度ベクトル
-    Vector3 currentDeathRotation_ = { 0.0f, 0.0f, 0.0f };// 現在の回転角
-
-    // ビーム攻撃用メンバー変数
-    std::unique_ptr<Object3d> beamPlane_;
-    BeamState beamState_ = BeamState::Wait;
-    float beamTimer_ = 0.0f;
-    float beamUVScrollOffset_ = 0.0f;
-    float beamCurrentLength_ = 0.0f;
-    float beamCurrentWidth_ = 0.0f;
-    float beamRotateTheta_ = 0.0f;
-    bool isBeamHittingPlayer_ = false;
-    float beamEffectTimer_ = 0.0f;
-    int32_t beamHitEffectFrameCount_ = 0;
 };
-

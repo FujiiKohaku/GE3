@@ -5,6 +5,54 @@
 
 struct LevelData {
 
+    struct DashEnemySpawnData {
+        float activationDistance = 160.0f;
+        float forwardOffset = 100.0f;
+        float entrySeconds = 0.5f;
+        float trackingSeconds = 0.55f;
+        float lockSeconds = 0.45f;
+        float dashSpeed = 220.0f;
+        float dashDistance = 160.0f;
+        float recoverySeconds = 0.65f;
+        float exitSeconds = 0.4f;
+        float hp = 30.0f;
+        int damage = 2;
+    };
+
+    struct StrafeEnemySpawnData {
+        bool isEnteringFromLeft = false;
+        float activationDistance = 120.0f;
+        float durationSeconds = 4.0f;
+        float forwardOffset = 90.0f;
+        float offsetX = 0.0f;
+        float offsetY = 4.0f;
+        float sideDistance = 80.0f;
+        int shotCount = 3;
+        float fireStartProgress = 0.25f;
+        float fireEndProgress = 0.75f;
+    };
+
+    struct PaceEnemySpawnData {
+        bool isEnteringFromLeft = false;
+        float activationDistance = 120.0f;
+        float entryDurationSeconds = 1.5f;
+        float holdDurationSeconds = 6.0f;
+        float exitDurationSeconds = 1.5f;
+        float forwardOffset = 100.0f;
+        float offsetX = 0.0f;
+        float offsetY = 0.0f;
+        float swayAmplitude = 12.0f;
+        float swayPeriodSeconds = 4.0f;
+        float sideTravelDistance = 80.0f;
+    };
+
+    struct LoopEnemySpawnData {
+        int count = 1;
+        bool isEnteringFromLeft = false;
+        float spawnIntervalSeconds = 0.6f;
+        float activationDistance = 120.0f;
+    };
+
     struct ObjectData {
 
         std::string name;
@@ -16,6 +64,11 @@ struct LevelData {
         Vector3 scale;
 
         bool disabled = false;
+        int enemyLevel = 2;
+        LoopEnemySpawnData loopEnemy;
+        PaceEnemySpawnData paceEnemy;
+        StrafeEnemySpawnData strafeEnemy;
+        DashEnemySpawnData dashEnemy;
         
         struct ScoreItemData {
             bool exists = false;
@@ -27,7 +80,11 @@ struct LevelData {
             std::string type;
             Vector3 center;
             Vector3 size;
+            // サイズ・中心は拡大率適用済み。trueなら中心のオフセットもモデルと回転する。
+            bool rotateOffset = false;
         } collider;
+        // Additional boxes use the same scaled offsets/sizes and rotateOffset option as collider.
+        std::vector<ColliderData> colliders;
 
         struct TriggerData {
             bool exists = false;
@@ -92,6 +149,11 @@ struct LevelData {
 
     struct EnemySpawnData {
         std::string fileName;
+        int enemyLevel = 2;
+        LoopEnemySpawnData loopEnemy;
+        PaceEnemySpawnData paceEnemy;
+        StrafeEnemySpawnData strafeEnemy;
+        DashEnemySpawnData dashEnemy;
         Vector3 translation;
         Vector3 rotation;
     };

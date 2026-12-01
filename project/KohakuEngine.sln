@@ -16,6 +16,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "imgui", "externals\imgui\im
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ModelPreview", "Tools\ModelPreview\ModelPreview.vcxproj", "{AAF76E07-733C-48E4-B9D3-63A7D49E493F}"
 EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "EffectEditor", "Tools\EffectEditor\EffectEditor.vcxproj", "{267CEC41-53CF-4FDB-A78F-121227DC79BC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64

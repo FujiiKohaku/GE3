@@ -1,4 +1,6 @@
 #pragma once
+#include "Engine/math/SettingsEdit.h"
+#include "Engine/math/ValueValidation.h"
 
 #include "Engine/DirectXCommon/DirectXCommon.h"
 #include <array>
@@ -7,6 +9,7 @@
 #include <wrl.h>
 
 class BloomRenderer {
+    friend class PostEffectManager;
 public:
     struct BloomParameter {
         int32_t isEnabled;
@@ -16,11 +19,12 @@ public:
 
         float intensity;
         int32_t blurDirection;
-        float padding0;
-        float padding1;
+        float softKnee;
+        float maxRadiance;
     };
 
     void Initialize(DirectXCommon* dxCommon);
+    void ResizeDisplayTargets();
     void Update();
     void DrawImGui();
     void Generate(D3D12_GPU_DESCRIPTOR_HANDLE sceneColorHandle);
@@ -28,7 +32,10 @@ public:
 
     bool IsEnabled() const;
     const BloomParameter* GetBloomParameter() const { return parameterData_; }
-    BloomParameter* GetEditableBloomParameter() { return parameterData_; }
+
+    bool SetBloomParameter(const BloomParameter& value);
+    SettingsEdit<BloomParameter> BeginParameterEdit();
+    static bool IsValidParameter(const BloomParameter& value);
 
 private:
     class RenderTarget {
@@ -53,7 +60,7 @@ private:
         D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle_ {};
         D3D12_CPU_DESCRIPTOR_HANDLE srvHandleCPU_ {};
         D3D12_GPU_DESCRIPTOR_HANDLE srvHandleGPU_ {};
-        uint32_t srvIndex_ = 0;
+        uint32_t srvIndex_ = UINT_MAX;
         uint32_t width_ = 1;
         uint32_t height_ = 1;
         D3D12_RESOURCE_STATES currentState_ = D3D12_RESOURCE_STATE_RENDER_TARGET;

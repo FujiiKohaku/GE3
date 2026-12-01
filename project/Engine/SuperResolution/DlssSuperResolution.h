@@ -10,6 +10,7 @@ struct SuperResolutionHistoryInputs {
     uintptr_t cameraId = 0;
     uint64_t cameraHistoryId = 0;
     uint64_t sceneRevision = 0;
+    uint64_t radianceRevision = 0;
 };
 
 // Borrowed native-resolution inputs, all PIXEL_SHADER_RESOURCE.
@@ -26,6 +27,7 @@ class DlssSuperResolution {
 public:
     ~DlssSuperResolution();
     void Initialize();
+    void ResizeDisplayTargets();
     void SetEnabled(bool isEnabled) { isEnabled_ = isEnabled; }
     bool IsEnabled() const { return isEnabled_; }
     bool IsAvailable() const { return isAvailable_; }

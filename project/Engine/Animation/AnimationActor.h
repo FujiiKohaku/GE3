@@ -1,11 +1,13 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 
 #include "Animation.h"
 #include "AnimationLoder.h"
 #include "PlayAnimation.h"
+#include <optional>
 
 #include "Engine/3D/SkinningObject3d.h"
 #include "Engine/3D/SkinningObject3dManager.h"
@@ -14,9 +16,9 @@
 
 class AnimationActor {
 public:
-    void Initialize(const std::string& modelName);
+    void Initialize(const std::string& modelName, std::optional<Animation> preparedAnimation = std::nullopt);
 
-    void Update(float deltaTime);
+    void Update(float deltaTime, const std::function<void(Skeleton&)>& adjustPose = {});
     void Draw();
 
     void SetTranslate(const Vector3& translate);
@@ -25,7 +27,8 @@ public:
     void SetSkeletonDebugVisible(bool visible);
 
     SkinningObject3d* GetObject();
-    Skeleton* GetSkeleton();
+    const Skeleton* GetSkeleton() const;
+    bool ApplySkeletonPose(const Skeleton& pose) { return skeleton_.ApplyPose(pose); }
     PlayAnimation* GetPlayAnimation();
 
 private:

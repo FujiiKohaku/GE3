@@ -11,6 +11,7 @@
     "pcf_radius": 1.0
   },
   "name": "BLOCK CANYON",
+  "objective": "障害物と敵の攻撃を避け、峡谷の終点へ到達せよ",
   "description": "The first real challenge: follow a winding canyon rail.",
   "layout": "resources/Stages/Stage02/layout.json",
   "rail": {
@@ -43,7 +44,7 @@
     ]
   },
   "boss": {
-    "type": "AngerBlock",
+    "type": "None",
     "spawn_distance": 3500.0,
     "position": [84.0, 33.0, 3242.0],
     "rail_auto_extension": false,

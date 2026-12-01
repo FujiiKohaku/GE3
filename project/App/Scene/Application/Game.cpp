@@ -1,17 +1,25 @@
+#include "Engine/Debug/Profiler/StartupTiming.h"
+// エンジン機能とシーンを起動し、毎フレームの入力・更新・描画と終了時の解放を統括する。
 #include "App/Scene/Application/Game.h"
 #include "Engine/Debug/Profiler/Profiler.h"
 #include "Engine/Debug/Profiler/BootProfiler.h"
 #include "Engine/Debug/Profiler/ProfilerScope.h"
+#include "Engine/Debug/Profiler/FpsMonitor.h"
 #include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
 #include "Engine/PostEffect/PostEffectManager.h"
-#include "App/Scene/Title/TitleScene.h"
+#include "App/Scene/Title/TitleScene/TitleScene.h"
+#if defined(_DEBUG)
+#include "Tests/ObjectFogVerificationScene.h"
+#endif
 #include "Engine/audio/SoundManager.h"
 #include "Engine/Screenshot/ScreenshotManager.h"
+#include "Engine/Capture/GifRecordingManager.h"
 
 #include <format>
 
 namespace {
+// 前回のフレームからの経過時間を計測し、初期化処理の所要時間をログに出力する。
 void CheckInitializeTime(const char* name, std::chrono::steady_clock::time_point& prevTime)
 {
     auto nowTime = std::chrono::steady_clock::now();
@@ -22,7 +30,9 @@ void CheckInitializeTime(const char* name, std::chrono::steady_clock::time_point
     prevTime = nowTime;
 }
 
-BootProfiler* GetBootProfilerForGame()
+
+// BootProfilerの取得。Profilerが未初期化の場合はダミーを返す。
+    BootProfiler* GetBootProfilerForGame()
 {
     BootProfiler* bootProfiler =
         Profiler::GetInstance()->GetBootProfiler();
@@ -62,36 +72,71 @@ uint64_t GetCurrentProcessCpuTime()
 #endif
 }
 
-void Game::Initialize()
+// ウィンドウ・描画・入力・音声・シーンなど、アプリ全体で使う機能を準備する。
+void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
 {
     auto prevTime = std::chrono::steady_clock::now();
     Logger::Log("Game Initialize Start");
-    ShowCursor(FALSE); // カーソルを消す
+    auto& fpsMonitor = FpsMonitor::GetInstance();
+    fpsMonitor.Initialize(FpsMonitor::Config {});
+    fpsMonitor.LoadConfig("resources/Config/FpsMonitor.json");
+    Logger::Log(std::format("[FpsMonitor] enabled={} threshold={:.1f}fps lowDuration={:.1f}s cooldown={:.1f}s",
+        fpsMonitor.IsEnabled(), fpsMonitor.GetConfig().thresholdFps,
+        fpsMonitor.GetConfig().lowFpsSeconds, fpsMonitor.GetConfig().cooldownSeconds));
     SetUnhandledExceptionFilter(Utility::ExportDump);
 
     // Profilerの初期化とBoot計測開始
-    Profiler::GetInstance()->Initialize();
+    {
+        StartupTimingScope startupScope("Game.Profiler");
+        Profiler::GetInstance()->Initialize();
+    }
     GetBootProfilerForGame()->Begin("Engine Initialize");
 
+    // 音声の準備を先に開始し、ウィンドウや描画機能の初期化と並行させる。
+    GetBootProfilerForGame()->Begin("Audio");
+    {
+        StartupTimingScope startupScope("Game.Audio");
+        SoundManager::GetInstance()->Initialize();
+    }
+    GetBootProfilerForGame()->End("Audio");
+
     GetBootProfilerForGame()->Begin("Window");
-    WinApp::GetInstance()->initialize();
+    {
+        StartupTimingScope startupScope("Game.Window");
+        WinApp* window = WinApp::GetInstance();
+        window->initialize();
+        window->SetCursorVisible(false);
+        if (shouldStartFullscreen && !window->SetBorderlessFullscreen(true)) {
+            Logger::Warning("Could not start in borderless fullscreen");
+        }
+    }
     GetBootProfilerForGame()->End("Window");
 
-    LockCursorToWindow();
+    if (showWindow) {
+        ShowMainWindow();
+    }
 
     CheckInitializeTime("WinApp", prevTime);
 
     GetBootProfilerForGame()->Begin("DirectX");
-    DirectXCommon::GetInstance()->Initialize(WinApp::GetInstance());
-    WinApp::GetInstance()->Show();
+    {
+        StartupTimingScope startupScope("Game.DirectX");
+        DirectXCommon::GetInstance()->Initialize(WinApp::GetInstance());
+    }
     GetBootProfilerForGame()->End("DirectX");
     CheckInitializeTime("DirectXCommon", prevTime);
 
-    SrvManager::GetInstance()->Initialize(DirectXCommon::GetInstance());
+    {
+        StartupTimingScope startupScope("Game.SrvManager");
+        SrvManager::GetInstance()->Initialize(DirectXCommon::GetInstance());
+    }
     CheckInitializeTime("SrvManager", prevTime);
 
     GetBootProfilerForGame()->Begin("Texture");
-    TextureManager::GetInstance()->Initialize(DirectXCommon::GetInstance(), SrvManager::GetInstance());
+    {
+        StartupTimingScope startupScope("Game.TextureManager");
+        TextureManager::GetInstance()->Initialize(DirectXCommon::GetInstance(), SrvManager::GetInstance());
+    }
     GetBootProfilerForGame()->End("Texture");
     CheckInitializeTime("TextureManager", prevTime);
 
@@ -101,50 +146,87 @@ void Game::Initialize()
         WinApp::GetInstance(),
         DirectXCommon::GetInstance(),
         SrvManager::GetInstance());
+    WinApp::GetInstance()->SetCursorVisible(false);
     GetBootProfilerForGame()->End("ImGui");
     CheckInitializeTime("ImGuiManager", prevTime);
 #endif
 
-    SpriteManager::GetInstance()->Initialize(DirectXCommon::GetInstance());
+    {
+        StartupTimingScope startupScope("Game.SpriteManager");
+        SpriteManager::GetInstance()->Initialize(DirectXCommon::GetInstance());
+    }
     CheckInitializeTime("SpriteManager", prevTime);
 
-    TextRenderer::GetInstance()->Initialize(DirectXCommon::GetInstance());
+    {
+        StartupTimingScope startupScope("Game.TextRenderer");
+        TextRenderer::GetInstance()->Initialize(DirectXCommon::GetInstance());
+    }
     CheckInitializeTime("TextRenderer", prevTime);
 
     GetBootProfilerForGame()->Begin("Model");
-    ModelManager::GetInstance()->Initialize(DirectXCommon::GetInstance());
+    {
+        StartupTimingScope startupScope("Game.ModelManager");
+        ModelManager::GetInstance()->Initialize(DirectXCommon::GetInstance());
+    }
     GetBootProfilerForGame()->End("Model");
     CheckInitializeTime("ModelManager", prevTime);
 
     // Shader初期化ダミー計測 (DirectXCommon等に含まれるが要件定義のため)
     GetBootProfilerForGame()->Begin("Shader");
-    modelCommon_.Initialize(DirectXCommon::GetInstance());
+    {
+        StartupTimingScope startupScope("Game.ModelCommon");
+        modelCommon_.Initialize(DirectXCommon::GetInstance());
+    }
     GetBootProfilerForGame()->End("Shader");
 
-    Input::GetInstance()->Initialize(WinApp::GetInstance());
+    {
+        StartupTimingScope startupScope("Game.Input");
+        Input::GetInstance()->Initialize(WinApp::GetInstance());
+    }
 
     Logger::Log("Load Default Textures");
-    TextureManager::GetInstance()->LoadTexture("resources/Textures/white.png");
+    {
+        StartupTimingScope startupScope("Game.DefaultTexture");
+        TextureManager::GetInstance()->LoadTexture("resources/Textures/white.png");
+    }
 
     // エフェクトのシェーダーとパイプラインはゲーム起動時に一度だけ作成する。
     // 使用するカメラは各シーンのInitializeで設定する。
     GetBootProfilerForGame()->Begin("Scene");
-    SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
+    {
+        StartupTimingScope startupScope("Game.ScheduleTitle");
+        SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
+    }
     GetBootProfilerForGame()->End("Scene");
 
     renderer_ = std::make_unique<Renderer>();
-    renderer_->Initialize();
+    {
+        StartupTimingScope startupScope("Game.Renderer");
+        renderer_->Initialize();
+    }
+    SceneManager::GetInstance()->SetRenderer(renderer_.get());
+    SceneManager::GetInstance()->SetFogVolumeManager(renderer_->GetPostEffectManager()->GetFogVolumeManager());
     SceneManager::GetInstance()->SetVolumetricLightRenderer(renderer_->GetPostEffectManager()->GetVolumetricLightRenderer());
-    ScreenshotManager::GetInstance()->Initialize(
-        DirectXCommon::GetInstance(),
-        WinApp::GetInstance());
+#if defined(_DEBUG)
+    if (std::wstring(GetCommandLineW()).find(L"--verify-object-fog") != std::wstring::npos) {
+        SceneManager::GetInstance()->SetNextScene(std::make_unique<ObjectFogVerificationScene>(renderer_.get()));
+        showDebugUI_ = false;
+    }
+#endif
+    {
+        StartupTimingScope startupScope("Game.Screenshot");
+        ScreenshotManager::GetInstance()->Initialize(
+            DirectXCommon::GetInstance(),
+            WinApp::GetInstance());
+    }
+    {
+        StartupTimingScope startupScope("Game.GifRecorder");
+        GifRecordingManager::GetInstance()->Initialize(
+            DirectXCommon::GetInstance(),WinApp::GetInstance());
+    }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     renderer_->GetPostEffectManager()->RegisterDevelopmentPanel();
 #endif
-
-    GetBootProfilerForGame()->Begin("Audio");
-    SoundManager::GetInstance()->Initialize();
-    GetBootProfilerForGame()->End("Audio");
 
     // Boot計測完了
     GetBootProfilerForGame()->End("Engine Initialize");
@@ -154,7 +236,10 @@ void Game::Initialize()
     InitializePerformanceLog();
 #endif
 
-    TimeManager::GetInstance()->Initialize();
+    {
+        StartupTimingScope startupScope("Game.TimeManager");
+        TimeManager::GetInstance()->Initialize();
+    }
 
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     if (!DevelopmentWebPanel::GetInstance().Start()) {
@@ -165,10 +250,14 @@ void Game::Initialize()
     Logger::Log("Game Initialize End");
 }
 
+// 入力と各管理機能を更新し、現在のシーンを一フレーム進める。
 void Game::Update()
 {
+    FpsMonitor::GetInstance().BeginFrame();
+    FpsScope frameScope("Game.Update");
+    if (IsIconic(WinApp::GetInstance()->GetHwnd())) { FpsMonitor::GetInstance().SkipFrame(); }
     TimeManager::GetInstance()->Update();
-    SoundManager::GetInstance()->Update();
+    { FpsScope scope("Audio.Update"); SoundManager::GetInstance()->Update(); }
 
     // フレーム全体の開始
     Profiler::GetInstance()->BeginFrame();
@@ -178,9 +267,29 @@ void Game::Update()
     UpdatePerformanceLog();
 #endif
 
-    Input::GetInstance()->Update();
+    { FpsScope scope("Input.Update"); Input::GetInstance()->Update(); }
+
+    if (Input::GetInstance()->IsKeyTrigger(DIK_F11)) {
+        if (!renderer_->ToggleFullscreen()) {
+            Logger::Log("F11 display switch failed");
+        }
+        WinApp* window = WinApp::GetInstance();
+        window->SetCursorVisible(window->IsCursorVisible());
+    }
 
     ScreenshotManager::GetInstance()->Update();
+    GifRecordingManager::GetInstance()->Update();
+    const bool gifShiftHeld = Input::GetInstance()->IsKeyPressed(DIK_LSHIFT) ||
+        Input::GetInstance()->IsKeyPressed(DIK_RSHIFT);
+    if (!gifShiftHeld && Input::GetInstance()->IsKeyTrigger(DIK_F7)) {
+        GifRecordingManager::GetInstance()->ChangeRecordingDuration(-1);
+    }
+    if (Input::GetInstance()->IsKeyTrigger(DIK_F8)) {
+        GifRecordingManager::GetInstance()->ChangeRecordingDuration(1);
+    }
+    if (Input::GetInstance()->IsKeyTrigger(DIK_F9)) {
+        GifRecordingManager::GetInstance()->ToggleRecording();
+    }
     if (Input::GetInstance()->IsKeyTrigger(DIK_F12)) {
         bool savePng = false;
         if (Input::GetInstance()->IsKeyPressed(DIK_LSHIFT) ||
@@ -195,19 +304,7 @@ void Game::Update()
 #endif
 
     if (Input::GetInstance()->IsKeyTrigger(DIK_F2)) {
-
         isMouseCursorVisible_ = !isMouseCursorVisible_;
-
-        if (isMouseCursorVisible_) {
-
-            ShowCursor(TRUE);
-            UnlockCursor();
-
-        } else {
-
-            ShowCursor(FALSE);
-            LockCursorToWindow();
-        }
     }
 
     if (Input::GetInstance()->IsKeyTrigger(DIK_F10)) {
@@ -219,10 +316,14 @@ void Game::Update()
 #endif
     }
 
-    if (Input::GetInstance()->IsKeyTrigger(DIK_ESCAPE)) {
+    if (Input::GetInstance()->IsKeyTrigger(DIK_ESCAPE) && !SceneManager::GetInstance()->IsPauseMenuOpen()) {
         Logger::Log("Escape exit confirmation opened");
+        FpsMonitor::GetInstance().SkipFrame();
+        WinApp* window = WinApp::GetInstance();
+        const bool wasCursorVisible = window->IsCursorVisible();
+        window->SetCursorVisible(true);
         const int result = MessageBoxW(
-            WinApp::GetInstance()->GetHwnd(),
+            window->GetHwnd(),
             L"本当にゲームを終了しますか？",
             L"終了確認",
             MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2);
@@ -230,6 +331,7 @@ void Game::Update()
             Logger::Log("Exit confirmed");
             endRequest_ = true;
         } else {
+            window->SetCursorVisible(wasCursorVisible);
             Logger::Log("Exit canceled");
         }
         Profiler::GetInstance()->EndFrame();
@@ -242,14 +344,19 @@ void Game::Update()
 
     {
         ProfilerScope scope("SceneUpdate");
+        FpsScope fpsScope("Scene.Update");
         SceneManager::GetInstance()->Update();
     }
     
+    const bool shouldShowCursor = isMouseCursorVisible_ || SceneManager::GetInstance()->IsPauseMenuOpen();
+    WinApp* window = WinApp::GetInstance();
+    if (shouldShowCursor != window->IsCursorVisible()) { window->SetCursorVisible(shouldShowCursor); }
+
     DebugRenderer::GetInstance()->Update();
     
 #ifdef USE_IMGUI
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
-    // The game's TAB pause menu still uses ImGui; gameplay controls are in the browser.
+    // Pause controls use the game's own UI in every configuration.
     SceneManager::GetInstance()->DrawImGui();
 #else
     if (showDebugUI_) {
@@ -260,6 +367,7 @@ void Game::Update()
     
     {
         ProfilerScope scope("Renderer");
+        FpsScope fpsScope("Render.Update");
         renderer_->Update();
     }
     
@@ -278,30 +386,48 @@ void Game::Update()
     Profiler::GetInstance()->EndFrame();
 }
 
+// 描画処理を実行し、更新済みのゲーム画面を表示する。
 void Game::Draw()
 {
-    renderer_->Draw(SceneManager::GetInstance());
+    auto& monitor = FpsMonitor::GetInstance();
+    {
+        FpsScope scope("Game.Draw");
+        renderer_->Draw(SceneManager::GetInstance());
+    }
+    monitor.SetGpuFrame(renderer_->GetFrameGpuTimeMs(), renderer_->HasGpuTimingSample());
+    monitor.SetGpuDetail("DLAA", renderer_->GetDlaaGpuTimeMs(), renderer_->HasDlaaTimingSample());
+    monitor.SetCounter("ActiveEffects", EffectManager::GetInstance()->GetActiveEffects().size());
+    monitor.EndFrame();
 }
 
+// シーンやエンジン機能を終了し、確保したリソースを解放する。
 void Game::Finalize()
 {
+    WinApp::GetInstance()->SetCursorVisible(true);
     Logger::Log("Game Finalize Start");
+    auto* dxCommon = DirectXCommon::GetInstance();
+    dxCommon->LogShutdownGpuStatus("before_scene_finalize");
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     DevelopmentWebPanel::GetInstance().Stop();
 #endif
    
-    UnlockCursor(); // カーソルをウィンドウに固定解除
-    ShowCursor(TRUE);
     SceneManager::GetInstance()->Finalize();
+    dxCommon->LogShutdownGpuStatus("after_scene_finalize");
     CollisionManager::Finalize();
     // EffectManagerの共通リソースはゲーム終了時にだけ破棄する。
     EffectManager::Finalize();
+    dxCommon->LogShutdownGpuStatus("after_effect_finalize");
 #ifdef USE_IMGUI
     ImGuiManager::Finalize();
 #endif
+    SceneManager::GetInstance()->SetFogVolumeManager(nullptr);
     SceneManager::GetInstance()->SetVolumetricLightRenderer(nullptr);
+    SceneManager::GetInstance()->SetRenderer(nullptr);
+    dxCommon->LogShutdownGpuStatus("before_renderer_finalize");
     renderer_.reset();
+    dxCommon->LogShutdownGpuStatus("after_renderer_finalize");
 
+    GifRecordingManager::Finalize();
     ScreenshotManager::Finalize();
 
     SkinningObject3dManager::GetInstance()->Finalize();
@@ -310,7 +436,9 @@ void Game::Finalize()
     TextRenderer::Finalize();
     FontManager::Finalize();
     SpriteManager::GetInstance()->Finalize();
+    dxCommon->LogShutdownGpuStatus("before_model_finalize");
     ModelManager::GetInstance()->Finalize();
+    dxCommon->LogShutdownGpuStatus("after_model_finalize");
     SkyBoxManager::GetInstance()->Finalize();
     LightManager::GetInstance()->Finalize();
     TextureManager::GetInstance()->Finalize();
@@ -318,7 +446,7 @@ void Game::Finalize()
 
     SoundManager::GetInstance()->Finalize();
 
-    DirectXCommon::GetInstance()->Finalize();
+    dxCommon->Finalize();
 
     WinApp::FinalizeInstance();
 
@@ -329,6 +457,7 @@ void Game::Finalize()
 }
 
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
+// 性能計測ログを記録するための出力先と開始状態を準備する。
 void Game::InitializePerformanceLog()
 {
     SYSTEM_INFO systemInfo {};
@@ -343,19 +472,18 @@ void Game::InitializePerformanceLog()
     performanceLogFrameCount_ = 0;
 }
 
+// フレームの計測値を集計し、一定の間隔で性能ログへ書き出す。
 void Game::UpdatePerformanceLog()
 {
     performanceLogFrameCount_++;
 
     const std::chrono::steady_clock::time_point now =
         std::chrono::steady_clock::now();
-    const double frameTimeMs =
-        std::chrono::duration<double, std::milli>(
-            now - performanceFrameStartTime_).count();
     performanceFrameStartTime_ = now;
 
     EffectManager* effectManager = EffectManager::GetInstance();
-    effectManager->ReportAndResetFramePerformance(frameTimeMs);
+    // Counters still reset each frame; incident output is rate-limited by FpsMonitor.
+    effectManager->ReportAndResetFramePerformance(0.0);
 
     const double elapsedSeconds =
         std::chrono::duration<double>(now - performanceLogStartTime_).count();
@@ -406,34 +534,10 @@ void Game::UpdatePerformanceLog()
 }
 #endif
 
-void Game::LockCursorToWindow()
+void Game::ShowMainWindow()
 {
-    HWND hwnd = WinApp::GetInstance()->GetHwnd();
-
-    RECT clientRect;
-    GetClientRect(hwnd, &clientRect);
-
-    POINT leftTop;
-    leftTop.x = clientRect.left;
-    leftTop.y = clientRect.top;
-
-    POINT rightBottom;
-    rightBottom.x = clientRect.right;
-    rightBottom.y = clientRect.bottom;
-
-    ClientToScreen(hwnd, &leftTop);
-    ClientToScreen(hwnd, &rightBottom);
-
-    RECT clipRect;
-    clipRect.left = leftTop.x;
-    clipRect.top = leftTop.y;
-    clipRect.right = rightBottom.x;
-    clipRect.bottom = rightBottom.y;
-
-    ClipCursor(&clipRect);
-}
-
-void Game::UnlockCursor()
-{
-    ClipCursor(nullptr);
+    StartupTimingScope startupScope("Game.ShowWindow");
+    WinApp* window = WinApp::GetInstance();
+    window->Show();
+    window->SetCursorVisible(window->IsCursorVisible());
 }

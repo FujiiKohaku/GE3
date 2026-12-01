@@ -1,4 +1,6 @@
 #pragma once
+#include "Engine/math/SettingsEdit.h"
+#include "Engine/math/ValueValidation.h"
 #include "Engine/DirectXCommon/DirectXCommon.h"
 #include "Engine/math/EngineStruct.h"
 #include "PostEffectType.h"
@@ -8,6 +10,7 @@
 #include <wrl.h>
 
 class CopyImageRenderer {
+    friend class PostEffectManager;
 public:
     struct PostEffectParameter {
         float grayScaleStrength;
@@ -95,6 +98,7 @@ public:
         Vector4 atmosphereSettings;
         Vector4 screenSunDirection;
         Vector4 screenSunColor;
+        Vector4 colorFinishSettings;
     };
     void Initialize(DirectXCommon* dxCommon);
     void Draw(
@@ -104,15 +108,25 @@ public:
 
     void SetPostEffectType(PostEffectType postEffectType);
     void SetOutputFormat(DXGI_FORMAT format) { outputFormat_ = format; }
+    void WarmUpPipeline(PostEffectType type, DXGI_FORMAT outputFormat);
 
+    void SetExposureTextureHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) { exposureTextureHandle_ = handle; }
     void SetIndirectTextureHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) { indirectTextureHandle_ = handle; }
+    void SetObjectFogMask(D3D12_GPU_DESCRIPTOR_HANDLE handle) { objectFogMaskHandle_ = handle; }
     void SetMaskTextureHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle);
-    PostEffectParameter& GetPostEffectParameter();
+    const PostEffectParameter& GetPostEffectParameter() const;
+
+    bool SetPostEffectParameter(const PostEffectParameter& value);
+    SettingsEdit<PostEffectParameter> BeginParameterEdit();
+    static bool IsValidParameter(const PostEffectParameter& value);
 
 private:
+    D3D12_GPU_DESCRIPTOR_HANDLE objectFogMaskHandle_ {};
     void CreateRootSignature();
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(const std::wstring& pixelShaderPath);
-    Microsoft::WRL::ComPtr<ID3D12PipelineState> GetOrCreateGraphicsPipeline(PostEffectType type);
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateGraphicsPipeline(
+        const std::wstring& pixelShaderPath, DXGI_FORMAT outputFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB);
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> GetOrCreateGraphicsPipeline(
+        PostEffectType type, DXGI_FORMAT outputFormat);
     const wchar_t* GetPixelShaderPath(PostEffectType type) const;
     void CreatePostEffectParameterResource();
 
@@ -130,6 +144,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> drawParameterResource_;
     unsigned char* drawParameterData_ = nullptr;
     // マスクテクスチャのGPUディスクリプタハンドル
+    D3D12_GPU_DESCRIPTOR_HANDLE exposureTextureHandle_ {};
     D3D12_GPU_DESCRIPTOR_HANDLE indirectTextureHandle_ {};
     D3D12_GPU_DESCRIPTOR_HANDLE maskTextureHandle_ {};
 };

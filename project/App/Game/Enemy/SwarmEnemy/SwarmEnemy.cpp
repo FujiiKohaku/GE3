@@ -1,6 +1,8 @@
+// 編隊内の担当位置へ移動する敵。編隊の形・進行・射撃を個体ごとに計算する。
 #include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
+#include "App/Game/Enemy/EnemyShootingRange.h"
 
-#include "App/Game/Enemy/Bullet/SwarmPulseBullet.h"
+#include "App/Game/Enemy/Bullet/Types/SwarmPulseBullet.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/math/MathStruct.h"
@@ -9,7 +11,6 @@
 #include <numbers>
 
 namespace {
-constexpr int32_t kSwarmMemberCount = 18;
 constexpr float kSwarmExitX = 40.0f;
 constexpr float kSwarmBulletSpeed = 1.15f;
 constexpr float kFadeOutDuration = 0.70f;
@@ -17,6 +18,7 @@ constexpr float kAttackIntervalBase = 0.90f;
 constexpr int32_t kMaximumShots = 2;
 }
 
+// 編隊の基準位置・個体番号・進行方向などを記録し、群れの一体として配置する。
 void SwarmEnemy::Initialize(
     Model* model,
     Model* bulletModel,
@@ -24,7 +26,8 @@ void SwarmEnemy::Initialize(
     const std::shared_ptr<SwarmGroupState>& groupState,
     SwarmFormationType formationType,
     int32_t slotIndex,
-    int32_t travelDirection)
+    int32_t travelDirection,
+    float baseHeight)
 {
     BaseEnemy::Initialize(model);
 
@@ -34,7 +37,12 @@ void SwarmEnemy::Initialize(
     formationType_ = formationType;
     slotIndex_ = slotIndex;
     travelDirection_ = travelDirection;
-    hp_ = 1.0f;
+    baseHeight_ = baseHeight;
+    if (player_ != nullptr) {
+        previousPlayerPositionZ_ = player_->GetTranslate().z;
+        forwardPositionZ_ = previousPlayerPositionZ_ + forwardDistance_;
+    }
+    SetHealth(1.0f);
     transform_.scale = { 0.58f, 0.58f, 0.58f };
     attackTimer_ =
         0.35f +
@@ -50,17 +58,7 @@ void SwarmEnemy::Initialize(
         object_->SetScale(transform_.scale);
         object_->SetEnableLighting(false);
 
-        baseColor_ = { 0.20f, 0.95f, 1.0f, 1.0f };
-        if (formationType_ == SwarmFormationType::Glyph ||
-            formationType_ == SwarmFormationType::Arrow) {
-            baseColor_ = { 1.0f, 0.25f, 0.82f, 1.0f };
-        }
-        if (formationType_ == SwarmFormationType::Diamond) {
-            baseColor_ = { 1.0f, 0.82f, 0.18f, 1.0f };
-        }
-        if (formationType_ == SwarmFormationType::Wave) {
-            baseColor_ = { 0.35f, 1.0f, 0.30f, 1.0f };
-        }
+        baseColor_ = GetFormationColor(formationType_);
         object_->SetColor(baseColor_);
     }
 
@@ -73,11 +71,13 @@ void SwarmEnemy::Initialize(
     }
 }
 
+// 編隊内の移動と射撃を、基底クラスの更新経路で進める。
 void SwarmEnemy::Update()
 {
     BaseEnemy::Update();
 }
 
+// 見た目に対応する現在の位置と半径を、当たり判定として書き出す。
 void SwarmEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     if (isFading_) {
@@ -91,6 +91,7 @@ void SwarmEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
     parts.push_back(part);
 }
 
+// 編隊の移動と個体ごとの揺れを合成し、担当位置へ追従させる。
 void SwarmEnemy::Move()
 {
     if (player_ == nullptr) {
@@ -123,10 +124,16 @@ void SwarmEnemy::Move()
     centerX += static_cast<float>(travelDirection_) * crossingSpeed_ * moveTime_;
 
     Vector3 formationOffset = CalculateFormationOffset();
+    // 敵はプレイヤー更新前に動くため、直前の移動に使った倍率を参照する。
+    // 通常の進行分だけ追従し、ブーストで縮めた距離は解除後も維持する。
+    const float playerPositionZ = player_->GetTranslate().z;
+    const float playerMovementZ = playerPositionZ - previousPlayerPositionZ_;
+    forwardPositionZ_ += playerMovementZ / player_->GetForwardSpeedMultiplier();
+    previousPlayerPositionZ_ = playerPositionZ;
     transform_.translate.x = centerX + formationOffset.x;
     transform_.translate.y = baseHeight_ + formationOffset.y;
     transform_.translate.z =
-        player_->GetTranslate().z + forwardDistance_ + formationOffset.z;
+        forwardPositionZ_ + formationOffset.z;
     transform_.rotate.z =
         std::sin(moveTime_ * 4.0f + static_cast<float>(slotIndex_) * 0.25f) * 0.28f;
 
@@ -144,9 +151,18 @@ void SwarmEnemy::Move()
     }
 }
 
+// 外見を変更し、群れの表示に必要な設定を反映する。
+void SwarmEnemy::SetAppearance(Model* model)
+{
+    BaseEnemy::SetAppearance(model);
+    // フェードアウト中も、隊形の色で氷のテクスチャを上書きしない。
+    baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+}
+
+// 編隊の進行状態や発射間隔を調べ、移動しながら撃つ弾を生成する。
 void SwarmEnemy::Attack()
 {
-    if (isDead_) {
+    if (IsDead()) {
         return;
     }
     if (isFading_) {
@@ -155,42 +171,46 @@ void SwarmEnemy::Attack()
     if (player_ == nullptr || bulletModel_ == nullptr) {
         return;
     }
+    const Vector3 toEnemy = transform_.translate - player_->GetTranslate();
+    if (!IsEnemyAhead(toEnemy, player_->GetFlightForward()) || !(Vector3Length(toEnemy) <= kEnemyShootingRange)) {
+        return;
+    }
     if (shotsFired_ >= kMaximumShots) {
         return;
     }
 
-    attackTimer_ -= TimeManager::GetInstance()->GetDeltaTime();
+    const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
+    if (deltaTimeSeconds <= 0.0f) {
+        return;
+    }
+    attackTimer_ -= deltaTimeSeconds;
     if (attackTimer_ > 0.0f) {
         return;
     }
 
     FireMovingBullet();
     shotsFired_ += 1;
-    attackTimer_ =
+    const float intervalSeconds =
         kAttackIntervalBase +
         static_cast<float>(slotIndex_ % 4) * 0.12f;
+    // 発射は1更新1回に制限し、周期の端数だけを次へ引き継ぐ。
+    attackTimer_ = intervalSeconds - std::fmod(-attackTimer_, intervalSeconds);
 }
 
+// 群れの一体を撃破した際の演出を開始する。
 void SwarmEnemy::OnDeath()
 {
     if (!groupState_) {
         return;
     }
 
-    groupState_->activeCount -= 1;
-    if (groupState_->activeCount < 0) {
-        groupState_->activeCount = 0;
-    }
+    groupState_->RecordRemoval(escaped_);
+    if (escaped_) { return; }
 
-    if (escaped_) {
-        groupState_->escapedCount += 1;
-        return;
-    }
-
-    groupState_->defeatedCount += 1;
-    EffectManager::GetInstance()->PlayEffect("HitEffect", transform_.translate);
+    BaseEnemy::OnDeath();
 }
 
+// 群れの進行方向などをもとに、揺れながら飛ぶ弾を発射する。
 void SwarmEnemy::FireMovingBullet()
 {
     if (player_ == nullptr) {
@@ -226,32 +246,20 @@ void SwarmEnemy::FireMovingBullet()
     EffectManager::GetInstance()->PlayEffect("WormShotFlash", transform_.translate);
 }
 
+// 現在の編隊形状における、この個体の相対位置を求める。
 Vector3 SwarmEnemy::CalculateFormationOffset() const
 {
-    if (formationType_ == SwarmFormationType::Wall) {
-        return CalculateWallOffset();
-    }
-    if (formationType_ == SwarmFormationType::Glyph) {
-        return CalculateGlyphOffset();
-    }
-    if (formationType_ == SwarmFormationType::Diamond) {
-        return CalculateDiamondOffset();
-    }
-    if (formationType_ == SwarmFormationType::Wave) {
-        return CalculateWaveOffset();
-    }
-    if (formationType_ == SwarmFormationType::Arrow) {
-        return CalculateArrowOffset();
-    }
-    return CalculateSpiralOffset();
+    const FormationContext context { slotIndex_, travelDirection_, moveTime_ };
+    return CalculateFormationOffset(formationType_, context);
 }
 
-Vector3 SwarmEnemy::CalculateSpiralOffset() const
+// 個体番号を角度へ割り当て、渦状の編隊内の位置を求める。
+Vector3 SwarmEnemy::CalculateSpiralOffset(const FormationContext& context)
 {
     float slotRate =
-        static_cast<float>(slotIndex_) / static_cast<float>(kSwarmMemberCount);
+        static_cast<float>(context.slotIndex) / static_cast<float>(kSwarmMemberCount);
     float angle = slotRate * std::numbers::pi_v<float> * 2.0f;
-    angle += moveTime_ * 2.4f;
+    angle += context.elapsedSeconds * 2.4f;
 
     Vector3 offset {};
     offset.x = std::cos(angle) * 4.5f;
@@ -260,34 +268,36 @@ Vector3 SwarmEnemy::CalculateSpiralOffset() const
     return offset;
 }
 
-Vector3 SwarmEnemy::CalculateWallOffset() const
+// 個体を行と列へ割り当て、壁状の編隊内の位置を求める。
+Vector3 SwarmEnemy::CalculateWallOffset(const FormationContext& context)
 {
     constexpr int32_t kColumnCount = 6;
-    int32_t column = slotIndex_ % kColumnCount;
-    int32_t row = slotIndex_ / kColumnCount;
+    int32_t column = context.slotIndex % kColumnCount;
+    int32_t row = context.slotIndex / kColumnCount;
 
     Vector3 offset {};
     offset.x = (static_cast<float>(column) - 2.5f) * 2.5f;
     offset.y = (static_cast<float>(row) - 1.0f) * 6.0f;
     offset.z =
-        std::sin(moveTime_ * 3.0f + static_cast<float>(column) * 0.5f) * 1.2f;
+        std::sin(context.elapsedSeconds * 3.0f + static_cast<float>(column) * 0.5f) * 1.2f;
     return offset;
 }
 
-Vector3 SwarmEnemy::CalculateGlyphOffset() const
+// 文字や記号を形作る編隊内の位置を求める。
+Vector3 SwarmEnemy::CalculateGlyphOffset(const FormationContext& context)
 {
     constexpr int32_t kLeftBranchCount = 9;
     Vector3 offset {};
     float branchRate = 0.0f;
 
-    if (slotIndex_ < kLeftBranchCount) {
+    if (context.slotIndex < kLeftBranchCount) {
         branchRate =
-            static_cast<float>(slotIndex_) /
+            static_cast<float>(context.slotIndex) /
             static_cast<float>(kLeftBranchCount - 1);
         offset.x = -9.0f + branchRate * 9.0f;
         offset.y = 8.0f - branchRate * 14.0f;
     } else {
-        int32_t rightIndex = slotIndex_ - kLeftBranchCount;
+        int32_t rightIndex = context.slotIndex - kLeftBranchCount;
         branchRate =
             static_cast<float>(rightIndex) /
             static_cast<float>(kSwarmMemberCount - kLeftBranchCount - 1);
@@ -296,38 +306,39 @@ Vector3 SwarmEnemy::CalculateGlyphOffset() const
     }
 
     offset.y +=
-        std::sin(moveTime_ * 3.2f + static_cast<float>(slotIndex_) * 0.35f) *
+        std::sin(context.elapsedSeconds * 3.2f + static_cast<float>(context.slotIndex) * 0.35f) *
         0.45f;
     offset.z =
-        std::cos(moveTime_ * 2.0f + static_cast<float>(slotIndex_) * 0.22f) *
+        std::cos(context.elapsedSeconds * 2.0f + static_cast<float>(context.slotIndex) * 0.22f) *
         1.3f;
     return offset;
 }
 
-Vector3 SwarmEnemy::CalculateDiamondOffset() const
+// 菱形に広がる編隊内の位置を求める。
+Vector3 SwarmEnemy::CalculateDiamondOffset(const FormationContext& context)
 {
     int32_t row = 0;
-    int32_t indexInRow = slotIndex_;
+    int32_t indexInRow = context.slotIndex;
     int32_t rowCount = 2;
 
-    if (slotIndex_ >= 2 && slotIndex_ < 6) {
+    if (context.slotIndex >= 2 && context.slotIndex < 6) {
         row = 1;
-        indexInRow = slotIndex_ - 2;
+        indexInRow = context.slotIndex - 2;
         rowCount = 4;
     }
-    if (slotIndex_ >= 6 && slotIndex_ < 12) {
+    if (context.slotIndex >= 6 && context.slotIndex < 12) {
         row = 2;
-        indexInRow = slotIndex_ - 6;
+        indexInRow = context.slotIndex - 6;
         rowCount = 6;
     }
-    if (slotIndex_ >= 12 && slotIndex_ < 16) {
+    if (context.slotIndex >= 12 && context.slotIndex < 16) {
         row = 3;
-        indexInRow = slotIndex_ - 12;
+        indexInRow = context.slotIndex - 12;
         rowCount = 4;
     }
-    if (slotIndex_ >= 16) {
+    if (context.slotIndex >= 16) {
         row = 4;
-        indexInRow = slotIndex_ - 16;
+        indexInRow = context.slotIndex - 16;
         rowCount = 2;
     }
 
@@ -338,19 +349,20 @@ Vector3 SwarmEnemy::CalculateDiamondOffset() const
         2.6f;
     offset.y = 8.0f - static_cast<float>(row) * 4.0f;
     offset.z =
-        std::sin(moveTime_ * 2.4f + static_cast<float>(row) * 0.6f) *
+        std::sin(context.elapsedSeconds * 2.4f + static_cast<float>(row) * 0.6f) *
         0.8f;
     return offset;
 }
 
-Vector3 SwarmEnemy::CalculateWaveOffset() const
+// 波状に並ぶ編隊内の位置を求める。
+Vector3 SwarmEnemy::CalculateWaveOffset(const FormationContext& context)
 {
     float slotCenter =
-        static_cast<float>(slotIndex_) -
+        static_cast<float>(context.slotIndex) -
         static_cast<float>(kSwarmMemberCount - 1) * 0.5f;
     float wavePhase =
-        static_cast<float>(slotIndex_) * 0.72f +
-        moveTime_ * 2.8f;
+        static_cast<float>(context.slotIndex) * 0.72f +
+        context.elapsedSeconds * 2.8f;
 
     Vector3 offset {};
     offset.x = slotCenter * 1.45f;
@@ -359,14 +371,15 @@ Vector3 SwarmEnemy::CalculateWaveOffset() const
     return offset;
 }
 
-Vector3 SwarmEnemy::CalculateArrowOffset() const
+// 矢印状に並ぶ編隊内の位置を求める。
+Vector3 SwarmEnemy::CalculateArrowOffset(const FormationContext& context)
 {
     constexpr int32_t kWingCount = 9;
-    int32_t wingIndex = slotIndex_;
+    int32_t wingIndex = context.slotIndex;
     float verticalDirection = 1.0f;
 
-    if (slotIndex_ >= kWingCount) {
-        wingIndex = slotIndex_ - kWingCount;
+    if (context.slotIndex >= kWingCount) {
+        wingIndex = context.slotIndex - kWingCount;
         verticalDirection = -1.0f;
     }
 
@@ -376,14 +389,42 @@ Vector3 SwarmEnemy::CalculateArrowOffset() const
 
     Vector3 offset {};
     offset.x =
-        static_cast<float>(travelDirection_) *
+        static_cast<float>(context.travelDirection) *
         (-10.0f + wingRate * 13.0f);
     offset.y = verticalDirection * (8.0f - wingRate * 8.0f);
     offset.y +=
-        std::sin(moveTime_ * 3.0f + static_cast<float>(slotIndex_) * 0.3f) *
+        std::sin(context.elapsedSeconds * 3.0f + static_cast<float>(context.slotIndex) * 0.3f) *
         0.35f;
     offset.z =
-        std::cos(moveTime_ * 2.2f + static_cast<float>(slotIndex_) * 0.2f) *
+        std::cos(context.elapsedSeconds * 2.2f + static_cast<float>(context.slotIndex) * 0.2f) *
         1.1f;
     return offset;
+}
+
+// 現在の編隊形状における、この個体の相対位置を求める。
+Vector3 SwarmEnemy::CalculateFormationOffset(SwarmFormationType type, const FormationContext& context)
+{
+    switch (type) {
+    case SwarmFormationType::Wall: return CalculateWallOffset(context);
+    case SwarmFormationType::Glyph: return CalculateGlyphOffset(context);
+    case SwarmFormationType::Diamond: return CalculateDiamondOffset(context);
+    case SwarmFormationType::Wave: return CalculateWaveOffset(context);
+    case SwarmFormationType::Arrow: return CalculateArrowOffset(context);
+    case SwarmFormationType::Spiral:
+    default: return CalculateSpiralOffset(context);
+    }
+}
+
+// 編隊の種類に対応する表示色を返す。
+Vector4 SwarmEnemy::GetFormationColor(SwarmFormationType type)
+{
+    switch (type) {
+    case SwarmFormationType::Glyph:
+    case SwarmFormationType::Arrow: return { 1.0f, 0.25f, 0.82f, 1.0f };
+    case SwarmFormationType::Diamond: return { 1.0f, 0.82f, 0.18f, 1.0f };
+    case SwarmFormationType::Wave: return { 0.35f, 1.0f, 0.30f, 1.0f };
+    case SwarmFormationType::Wall:
+    case SwarmFormationType::Spiral:
+    default: return { 0.20f, 0.95f, 1.0f, 1.0f };
+    }
 }
