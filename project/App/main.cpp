@@ -578,8 +578,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
         std::wstring(GetCommandLineW()).find(L"--verify-open-ocean") != std::wstring::npos;
     const bool isVerifyingUnderwaterAtmosphere =
         std::wstring(GetCommandLineW()).find(L"--verify-underwater-atmosphere") != std::wstring::npos;
-    const bool isVerifyingAnemone =
-        std::wstring(GetCommandLineW()).find(L"--verify-anemone") != std::wstring::npos;
     const bool isVerifyingDash =
         std::wstring(GetCommandLineW()).find(L"--verify-dash-enemy") != std::wstring::npos;
     const bool isVerifyingFullscreen =
@@ -590,10 +588,9 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
         std::wstring(GetCommandLineW()).find(L"--verify-coil-performance") != std::wstring::npos;
     int verificationFrameLimit = 300;
     if (isVerifyingLoopEnemy) { verificationFrameLimit = 900; }
-    if (isVerifyingAnemone) { verificationFrameLimit = 360; }
     if (isVerifyingDash) { verificationFrameLimit = 480; }
     if (isVerifyingCoilPerformance) { verificationFrameLimit = 1200; }
-    const bool verifyOceanTransition = isVerifyingOpenOcean || isVerifyingCoilPerformance || isVerifyingDash || isVerifyingAnemone || isVerifyingUnderwaterAtmosphere || isVerifyingFullscreen || isVerifyingLoopEnemy ||
+    const bool verifyOceanTransition = isVerifyingOpenOcean || isVerifyingCoilPerformance || isVerifyingDash || isVerifyingUnderwaterAtmosphere || isVerifyingFullscreen || isVerifyingLoopEnemy ||
         std::wstring(GetCommandLineW()).find(L"--verify-ocean-transition") != std::wstring::npos;
     int oceanVerificationFrame = 0;
 
@@ -690,10 +687,6 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
             }
             if (isVerifyingLoopEnemy && (oceanVerificationFrame == 320 || oceanVerificationFrame == 440 || oceanVerificationFrame == 560)) {
                 ScreenshotManager::GetInstance()->RequestCapture(true, false);
-            }
-            if (isVerifyingAnemone && (oceanVerificationFrame == 180 || oceanVerificationFrame == 240 || oceanVerificationFrame == 300)) {
-                ScreenshotManager::GetInstance()->RequestCapture(true, false);
-                Logger::Log("[AnemoneSmoke] Capture enemy and fan bullets");
             }
             if (isVerifyingCoilPerformance && (oceanVerificationFrame == 620 || oceanVerificationFrame == 750)) {
                 ScreenshotManager::GetInstance()->RequestCapture(true, false);

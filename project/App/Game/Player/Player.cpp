@@ -587,11 +587,11 @@ void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTime
         return;
     }
 
-    constexpr float kInitialFallSpeedPerSecond = 1.5f;
-    constexpr float kFallAccelerationPerSecondSquared = 18.0f;
-    constexpr float kFinalForwardSpeedRatio = 0.45f;
-    constexpr float kPitchBlendSeconds = 0.3f;
-    constexpr float kDivePitchRadians = 75.0f * std::numbers::pi_v<float> / 180.0f;
+    constexpr float kInitialFallSpeedPerSecond = 0.65f;
+    constexpr float kFallAccelerationPerSecondSquared = 2.0f;
+    constexpr float kFinalForwardSpeedRatio = 0.70f;
+    constexpr float kPitchBlendSeconds = 0.70f;
+    constexpr float kDivePitchRadians = 25.0f * std::numbers::pi_v<float> / 180.0f;
     const float previousTimeSeconds = deathTimerSeconds_;
     deathTimerSeconds_ = (std::min)(previousTimeSeconds + deltaTimeSeconds, kDeathFallDurationSeconds);
     const float stepSeconds = deathTimerSeconds_ - previousTimeSeconds;

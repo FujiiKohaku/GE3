@@ -211,7 +211,6 @@ private:
     void SpawnPaceEnemy(const Vector3& position, const Vector3& rotation,
         const LevelData::PaceEnemySpawnData& settings, int enemyLevel);
     void SpawnTurretEnemy(const Vector3& position, const Vector3& rotation, int enemyLevel);
-    void SpawnAnemoneEnemy(const Vector3& position, const Vector3& rotation);
     void SpawnDashEnemy(const Vector3& position, const LevelData::DashEnemySpawnData& settings);
     void SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
         const LevelData::StrafeEnemySpawnData& settings, int enemyLevel);

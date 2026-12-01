@@ -12,18 +12,36 @@
 #include <format>
 
 namespace {
+Microsoft::WRL::ComPtr<ID3D12Resource> CreateMeshBufferWithLog(DirectXCommon& dxCommon,
+    std::string_view modelPath, size_t primitiveIndex, std::string_view bufferType, size_t sizeBytes)
+{
+    if (!DirectXCommon::IsGpuShutdownDiagnosticsEnabled()) {
+        return dxCommon.CreateBufferResource(sizeBytes);
+    }
+
+    Logger::Log(std::format("[ModelBufferCreate] begin path={} primitive={} buffer={} bytes={}",
+        modelPath, primitiveIndex, bufferType, sizeBytes));
+    Logger::Flush();
+    auto resource = dxCommon.CreateBufferResource(sizeBytes);
+    Logger::Log(std::format("[ModelBufferCreate] end path={} primitive={} buffer={} bytes={} resource={}",
+        modelPath, primitiveIndex, bufferType, sizeBytes, static_cast<const void*>(resource.Get())));
+    Logger::Flush();
+    return resource;
+}
+
 void ReleaseMeshBufferWithLog(Microsoft::WRL::ComPtr<ID3D12Resource>& resource,
     std::string_view modelPath, size_t primitiveIndex, std::string_view bufferType,
-    size_t sizeBytes)
+    size_t sizeBytes, D3D12_GPU_VIRTUAL_ADDRESS gpuAddress)
 {
     if (!resource) { return; }
 
-    Logger::Log(std::format("[ModelBufferShutdown] begin path={} primitive={} buffer={} bytes={}",
-        modelPath, primitiveIndex, bufferType, sizeBytes));
+    Logger::Log(std::format(
+        "[ModelBufferShutdown] begin path={} primitive={} buffer={} bytes={} resource={} gpuAddress=0x{:016X}",
+        modelPath, primitiveIndex, bufferType, sizeBytes, static_cast<const void*>(resource.Get()), gpuAddress));
     Logger::Flush();
-    resource.Reset();
-    Logger::Log(std::format("[ModelBufferShutdown] end path={} primitive={} buffer={}",
-        modelPath, primitiveIndex, bufferType));
+    const unsigned long remainingReferenceCount = resource.Reset();
+    Logger::Log(std::format("[ModelBufferShutdown] end path={} primitive={} buffer={} remainingReferences={}",
+        modelPath, primitiveIndex, bufferType, remainingReferenceCount));
     Logger::Flush();
 }
 }
@@ -37,7 +55,7 @@ void Model::Initialize(ModelCommon* modelCommon,const std::string& directorypath
     StartupTimingScope startupScope("Resource.ModelInitialize");
     modelCommon_ = modelCommon;
     modelData_ = Object3d::LoadModeFile(directorypath, filename);
-    CreateMeshResources();
+    CreateMeshResources(filename);
 }
 
 void Model::Initialize(ModelCommon* modelCommon, const ModelData& modelData)
@@ -46,10 +64,10 @@ void Model::Initialize(ModelCommon* modelCommon, const ModelData& modelData)
     StartupTimingScope startupScope("Resource.ModelInitialize");
     modelCommon_ = modelCommon;
     modelData_ = modelData;
-    CreateMeshResources();
+    CreateMeshResources("<generated>");
 }
 
-void Model::CreateMeshResources()
+void Model::CreateMeshResources(std::string_view modelPath)
 {
     StartupTimingScope startupScope("Resource.ModelMeshUpload");
     Vector3 minimum { FLT_MAX, FLT_MAX, FLT_MAX };
@@ -68,34 +86,37 @@ void Model::CreateMeshResources()
     boundsRadius_ = Vector3Length(maximum - minimum) * 0.5f;
     auto* dx = modelCommon_->GetDxCommon();
 
-    for (MeshPrimitive& primitive : modelData_.primitives) {
+    for (size_t primitiveIndex = 0; primitiveIndex < modelData_.primitives.size(); ++primitiveIndex) {
+        MeshPrimitive& primitive = modelData_.primitives[primitiveIndex];
         assert(!primitive.vertices.empty());
 
         // ===== Vertex Buffer =====
-        primitive.vertexResource = dx->CreateBufferResource(sizeof(VertexData) * primitive.vertices.size());
+        const size_t vertexSizeBytes = sizeof(VertexData) * primitive.vertices.size();
+        primitive.vertexResource = CreateMeshBufferWithLog(
+            *dx, modelPath, primitiveIndex, "vertex", vertexSizeBytes);
 
         primitive.vertexResource->SetName(L"MeshPrimitive::VertexBuffer");
 
         VertexData* vtx = nullptr;
         primitive.vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&vtx));
-        std::memcpy(vtx,
-            primitive.vertices.data(),
-            sizeof(VertexData) * primitive.vertices.size());
+        std::memcpy(vtx, primitive.vertices.data(), vertexSizeBytes);
 
         primitive.vbView.BufferLocation = primitive.vertexResource->GetGPUVirtualAddress();
-        primitive.vbView.SizeInBytes = UINT(sizeof(VertexData) * primitive.vertices.size());
+        primitive.vbView.SizeInBytes = UINT(vertexSizeBytes);
         primitive.vbView.StrideInBytes = sizeof(VertexData);
 
         // ===== Index Buffer=====
         if (!primitive.indices.empty()) {
-            primitive.indexResource = dx->CreateBufferResource(sizeof(uint32_t) * primitive.indices.size());
+            const size_t indexSizeBytes = sizeof(uint32_t) * primitive.indices.size();
+            primitive.indexResource = CreateMeshBufferWithLog(
+                *dx, modelPath, primitiveIndex, "index", indexSizeBytes);
 
             uint32_t* idx = nullptr;
             primitive.indexResource->Map(0, nullptr, reinterpret_cast<void**>(&idx));
-            std::memcpy(idx,primitive.indices.data(),sizeof(uint32_t) * primitive.indices.size());
+            std::memcpy(idx, primitive.indices.data(), indexSizeBytes);
 
             primitive.ibView.BufferLocation = primitive.indexResource->GetGPUVirtualAddress();
-            primitive.ibView.SizeInBytes = UINT(sizeof(uint32_t) * primitive.indices.size());
+            primitive.ibView.SizeInBytes = UINT(indexSizeBytes);
             primitive.ibView.Format = DXGI_FORMAT_R32_UINT;
         }
     }
@@ -118,9 +139,9 @@ void Model::ReleaseMeshBuffersForShutdownDiagnostics(std::string_view modelPath)
         MeshPrimitive& primitive = modelData_.primitives[primitiveIndex];
         // MeshPrimitiveの通常のメンバー破棄順に合わせる。
         ReleaseMeshBufferWithLog(primitive.indexResource, modelPath, primitiveIndex, "index",
-            primitive.indices.size() * sizeof(uint32_t));
+            primitive.indices.size() * sizeof(uint32_t), primitive.ibView.BufferLocation);
         ReleaseMeshBufferWithLog(primitive.vertexResource, modelPath, primitiveIndex, "vertex",
-            primitive.vertices.size() * sizeof(VertexData));
+            primitive.vertices.size() * sizeof(VertexData), primitive.vbView.BufferLocation);
     }
 }
 

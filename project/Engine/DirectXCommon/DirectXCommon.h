@@ -66,7 +66,7 @@ public:
 
     static D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(const Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>& descriptorHeap, uint32_t descriptorSize, uint32_t index);
 
-    void WaitForGPU();
+    bool WaitForGPU();
     static bool IsGpuShutdownDiagnosticsEnabled();
     void LogShutdownGpuStatus(std::string_view phase);
     bool ResizeDisplayTargets();

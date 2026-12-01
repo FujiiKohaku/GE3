@@ -3080,7 +3080,12 @@ void EffectManager::Finalize()
     }
 
     if (instance_->dxCommon_) {
-        instance_->dxCommon_->WaitForGPU();
+        const bool isGpuWaitSuccessful = instance_->dxCommon_->WaitForGPU();
+        if (DirectXCommon::IsGpuShutdownDiagnosticsEnabled()) {
+            Logger::Log(std::format("[EffectShutdown] operation=WaitForGPU isSuccessful={}",
+                isGpuWaitSuccessful));
+            Logger::Flush();
+        }
     }
 
     for (ActiveEffect& activeEffect : instance_->activeEffects_) {

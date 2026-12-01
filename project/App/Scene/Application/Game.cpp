@@ -412,16 +412,20 @@ void Game::Finalize()
 #endif
    
     SceneManager::GetInstance()->Finalize();
+    dxCommon->LogShutdownGpuStatus("after_scene_finalize");
     CollisionManager::Finalize();
     // EffectManagerの共通リソースはゲーム終了時にだけ破棄する。
     EffectManager::Finalize();
+    dxCommon->LogShutdownGpuStatus("after_effect_finalize");
 #ifdef USE_IMGUI
     ImGuiManager::Finalize();
 #endif
     SceneManager::GetInstance()->SetFogVolumeManager(nullptr);
     SceneManager::GetInstance()->SetVolumetricLightRenderer(nullptr);
     SceneManager::GetInstance()->SetRenderer(nullptr);
+    dxCommon->LogShutdownGpuStatus("before_renderer_finalize");
     renderer_.reset();
+    dxCommon->LogShutdownGpuStatus("after_renderer_finalize");
 
     GifRecordingManager::Finalize();
     ScreenshotManager::Finalize();

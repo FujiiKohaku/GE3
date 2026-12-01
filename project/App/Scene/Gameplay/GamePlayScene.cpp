@@ -11,7 +11,6 @@
 #include "App/Game/Enemy/LoopEnemy/LoopEnemy.h"
 #include "App/Game/Enemy/PaceEnemy/PaceEnemy.h"
 #include "App/Game/Enemy/TurretEnemy/TurretEnemy.h"
-#include "App/Game/Enemy/AnemoneEnemy/AnemoneEnemy.h"
 #include "App/Game/Enemy/DashEnemy/DashEnemy.h"
 #include "App/Game/Enemy/StrafeEnemy/StrafeEnemy.h"
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
@@ -199,7 +198,6 @@ constexpr const char* kFlightModelPath = "Characters/AI_Android/AI_Android_Game_
 constexpr const char* kTurretModelPaths[] = {
     "Enemy/Turret/TurretBase.obj", "Enemy/Turret/TurretYaw.obj", "Enemy/Turret/TurretBarrel.obj",
 };
-constexpr const char* kAnemoneModelPath = "Enemy/Anemone/AnemoneOpen.obj";
 constexpr const char* kRecoveryItemModelPath = "Debug/Samples/AnimatedCube/AnimatedCube.gltf";
 constexpr const char* kFearWormModelPath = "Debug/Sphere/sphere.obj";
 constexpr const char* kStage01ModelPreloadPaths[] = {
@@ -569,10 +567,6 @@ void GamePlayScene::BeginLoadingResources()
                 if (queuedModelPaths.insert(path).second) {
                     loadingAssets_.push_back({ LoadingAssetType::Model, path });
                 }
-            }
-        } else if (object.type == "EnemySpawn" && object.fileName == "AnemoneEnemy") {
-            if (queuedModelPaths.insert(kAnemoneModelPath).second) {
-                loadingAssets_.push_back({ LoadingAssetType::Model, kAnemoneModelPath });
             }
         }
     }
@@ -1406,18 +1400,6 @@ void GamePlayScene::Initialize()
         Logger::Log("[DashSmoke] Started near DASHENEMY");
     }
     if (stageId_ == "stage01" &&
-        std::wstring(GetCommandLineW()).find(L"--verify-anemone") != std::wstring::npos) {
-        railBranch_.Update(0.0f, 2170.0f, -1.0f, true);
-        railDistance_ = 2170.0f;
-        const Vector3 position = GetRailPosition(railDistance_);
-        player_->SetRailFrame(position, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 });
-        player_->SetTranslate(position);
-        debugCameraController_->SetDebugMode(true);
-        camera_->LookAt({ 0.0f, -83.0f, 2170.0f }, { -25.0f, -99.0f, 2280.0f });
-        camera_->Update();
-        Logger::Log("[AnemoneSmoke] Started underwater near the first anemone");
-    }
-    if (stageId_ == "stage01" &&
         std::wstring(GetCommandLineW()).find(L"--verify-underwater-atmosphere") != std::wstring::npos) {
         debugCameraController_->SetDebugMode(true);
         camera_->LookAt({ 12.0f, -77.0f, 2020.0f }, { 0.0f, -83.0f, 2180.0f });
@@ -1685,9 +1667,11 @@ void GamePlayScene::Update()
         if (player_->IsDeathExplosionReady()) {
             if (!playerDeathExplosionPlayed_) {
                 playerDeathExplosionPlayed_ = true;
-                EffectManager::GetInstance()->PlayEffect(
-                    "Explosion",
-                    player_->GetTranslate());
+                const Vector3 explosionPosition = player_->GetTranslate();
+                auto* effectManager = EffectManager::GetInstance();
+                effectManager->PlayEffect("ExplosionSmoke", explosionPosition);
+                effectManager->PlayEffect("ExplosionFlame", explosionPosition);
+                effectManager->PlayEffect("ExplosionSparks", explosionPosition);
                 cameraShakeTime_ = kUpdateCameraShakeTimeDefault;
                 cameraShakeDuration_ = kUpdateCameraShakeDurationDefault;
                 cameraShakeStrength_ = 0.018f;
@@ -5037,17 +5021,6 @@ void GamePlayScene::SpawnDashEnemy(const Vector3& position, const LevelData::Das
     enemies_.push_back(std::move(enemy));
 }
 
-void GamePlayScene::SpawnAnemoneEnemy(const Vector3& position, const Vector3& rotation)
-{
-    Model* model = ModelManager::GetInstance()->Load(kAnemoneModelPath);
-    auto enemy = std::make_unique<AnemoneEnemy>();
-    enemy->Initialize(model, enemyBulletModel_, player_.get(), stageSettings_.floorHeight);
-    enemy->SetPosition(position);
-    // このモデルの口は+Z向き。プレイヤーが近づく-Z側に向ける。
-    enemy->SetRotate(rotation + Vector3 { 0.0f, std::numbers::pi_v<float>, 0.0f });
-    enemies_.push_back(std::move(enemy));
-}
-
 void GamePlayScene::SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
     const LevelData::StrafeEnemySpawnData& settings, int enemyLevel)
 {
@@ -5072,8 +5045,6 @@ void GamePlayScene::LoadEnemyPopData(const LevelData& levelData)
             SpawnPaceEnemy(enemyData.translation, enemyData.rotation, enemyData.paceEnemy, enemyData.enemyLevel);
         } else if (enemyData.fileName == "TurretEnemy") {
             SpawnTurretEnemy(enemyData.translation, enemyData.rotation, enemyData.enemyLevel);
-        } else if (enemyData.fileName == "AnemoneEnemy") {
-            SpawnAnemoneEnemy(enemyData.translation, enemyData.rotation);
         } else if (enemyData.fileName == "DASHENEMY") {
             SpawnDashEnemy(enemyData.translation, enemyData.dashEnemy);
         } else if (enemyData.fileName == "StrafeEnemy") {
@@ -5323,8 +5294,6 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
                 SpawnPaceEnemy(objData.translation, objData.rotation, objData.paceEnemy, objData.enemyLevel);
             } else if (objData.fileName == "TurretEnemy") {
                 SpawnTurretEnemy(objData.translation, objData.rotation, objData.enemyLevel);
-            } else if (objData.fileName == "AnemoneEnemy") {
-                SpawnAnemoneEnemy(objData.translation, objData.rotation);
             } else if (objData.fileName == "DASHENEMY") {
                 SpawnDashEnemy(objData.translation, objData.dashEnemy);
             } else if (objData.fileName == "StrafeEnemy") {

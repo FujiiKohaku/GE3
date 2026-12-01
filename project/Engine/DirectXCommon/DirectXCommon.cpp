@@ -1031,10 +1031,10 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::UploadTextureData(Microsof
 // }
 // #pragma endregion
 
-void DirectXCommon::WaitForGPU()
+bool DirectXCommon::WaitForGPU()
 {
     StartupTimingScope startupScope("DX.WaitForGPU");
-    SignalAndWaitForGpu(false);
+    return SignalAndWaitForGpu(false);
 }
 
 bool DirectXCommon::SignalAndWaitForGpu(bool shouldProfileWait)
@@ -1090,8 +1090,15 @@ void DirectXCommon::LogShutdownGpuStatus(std::string_view phase)
 {
     if (!IsGpuShutdownDiagnosticsEnabled() || !device) { return; }
     const HRESULT result = device->GetDeviceRemovedReason();
-    Logger::Log(std::format("[D3D12Shutdown] phase={} removedReason=0x{:08X}",
-        phase, static_cast<uint32_t>(result)));
+    if (fence) {
+        const uint64_t completedFenceValue = fence->GetCompletedValue();
+        Logger::Log(std::format(
+            "[D3D12Shutdown] phase={} removedReason=0x{:08X} fenceTarget={} fenceCompleted={}",
+            phase, static_cast<uint32_t>(result), fenceValue, completedFenceValue));
+    } else {
+        Logger::Log(std::format("[D3D12Shutdown] phase={} removedReason=0x{:08X} fence=unavailable",
+            phase, static_cast<uint32_t>(result)));
+    }
     Logger::Flush();
     if (FAILED(result)) { LogGpuFailure(phase, result); }
 }

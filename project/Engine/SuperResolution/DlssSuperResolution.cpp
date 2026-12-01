@@ -6,10 +6,19 @@
 
 #include "externals/DLSS/include/nvsdk_ngx_helpers.h"
 #include <filesystem>
+#include <format>
 #include <stdexcept>
 
 namespace {
 constexpr D3D12_RESOURCE_STATES kShaderRead = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+void LogNgxShutdownResult(std::string_view operation, NVSDK_NGX_Result result)
+{
+    if (!DirectXCommon::IsGpuShutdownDiagnosticsEnabled()) { return; }
+    Logger::Log(std::format("[NGXShutdown] operation={} result=0x{:08X} isSuccessful={}",
+        operation, static_cast<uint32_t>(result), NVSDK_NGX_SUCCEED(result) != 0));
+    Logger::Flush();
+}
+
 void CheckSuperResolution(HRESULT result) {
     if (FAILED(result)) { throw std::runtime_error("Super resolution resource/pipeline creation failed"); }
 }
@@ -46,12 +55,26 @@ DlssSuperResolution::~DlssSuperResolution() {
     if (isInitialized_) {
         Logger::Log("DLSS: releasing NGX resources"); Logger::Flush();
         auto* dx = DirectXCommon::GetInstance();
-        dx->WaitForGPU();
-        if (feature_ != nullptr) { NVSDK_NGX_D3D12_ReleaseFeature(feature_); }
-        if (parameters_ != nullptr) { NVSDK_NGX_D3D12_DestroyParameters(parameters_); }
+        dx->LogShutdownGpuStatus("before_ngx_gpu_wait");
+        const bool isGpuWaitSuccessful = dx->WaitForGPU();
+        if (DirectXCommon::IsGpuShutdownDiagnosticsEnabled()) {
+            Logger::Log(std::format("[NGXShutdown] operation=WaitForGPU isSuccessful={}", isGpuWaitSuccessful));
+            Logger::Flush();
+            dx->LogShutdownGpuStatus("after_ngx_gpu_wait");
+        }
+        if (feature_ != nullptr) {
+            const NVSDK_NGX_Result result = NVSDK_NGX_D3D12_ReleaseFeature(feature_);
+            LogNgxShutdownResult("ReleaseFeature", result);
+        }
+        if (parameters_ != nullptr) {
+            const NVSDK_NGX_Result result = NVSDK_NGX_D3D12_DestroyParameters(parameters_);
+            LogNgxShutdownResult("DestroyParameters", result);
+        }
         Logger::Log("DLSS: shutting down NGX"); Logger::Flush();
-        NVSDK_NGX_D3D12_Shutdown1(dx->GetDevice());
+        const NVSDK_NGX_Result result = NVSDK_NGX_D3D12_Shutdown1(dx->GetDevice());
+        LogNgxShutdownResult("Shutdown1", result);
         Logger::Log("DLSS: NGX shutdown complete"); Logger::Flush();
+        dx->LogShutdownGpuStatus("after_ngx_shutdown");
     }
     auto* srvManager = SrvManager::GetInstance();
     if (outputSrvIndex_ != UINT_MAX) { srvManager->Free(outputSrvIndex_); }

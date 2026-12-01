@@ -43,7 +43,7 @@ public:
 private:
     friend class ModelManager;
 
-    void CreateMeshResources();
+    void CreateMeshResources(std::string_view modelPath);
     void ReleaseMeshBuffersForShutdownDiagnostics(std::string_view modelPath);
     Vector3 boundsCenter_ {};
     float boundsRadius_ = 0.0f;

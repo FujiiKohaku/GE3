@@ -1,7 +1,5 @@
 #include "App/Game/Collision/GameplayCollisionSystem.h"
 #include "App/Game/Enemy/BaseEnemy.h"
-#include "App/Game/Enemy/AnemoneEnemy/AnemoneEnemy.h"
-#include "App/Game/Enemy/AnemoneEnemy/AnemoneShotPattern.h"
 #include "App/Game/Enemy/PaceEnemy/PaceEnemy.h"
 #include "App/Game/Enemy/StrafeEnemy/StrafeEnemy.h"
 #include "App/Game/Enemy/TurretEnemy/TurretEnemyAim.h"
@@ -80,65 +78,6 @@ public:
     Vector3 GetLaunchVelocity() const { return velocity_; }
     Vector3 GetDisplayScale() const { return transform_.scale; }
 };
-
-struct AnemoneEnemyTestAccess {
-    static void Configure(AnemoneEnemy& enemy, Player& player) {
-        enemy.player_ = &player;
-        enemy.transform_.translate = { -25, -116, 2280 };
-        enemy.transform_.scale = { 3.5f, 3.5f, 3.5f };
-        enemy.transform_.rotate = { 0, 3.14159265f, 0 };
-    }
-    static bool Advance(AnemoneEnemy& enemy, float delta) { return enemy.AdvanceShotCycle(delta); }
-};
-
-bool RunAnemoneAttackTests()
-{
-    using namespace AnemoneShotPattern;
-    const Vector3 muzzle { 0, -100, 100 }, target { 0, -85, 0 }, velocity { 0, 0, 0.8f };
-    const auto fan = CalculateDirections(muzzle, target, velocity);
-    for (const auto& direction : fan) {
-        if (std::abs(Vector3Length(direction) - 1.0f) > 0.0001f) { return false; }
-    }
-    if (std::abs(fan[0].x + fan[4].x) > 0.0001f || std::abs(fan[1].x + fan[3].x) > 0.0001f ||
-        std::abs(fan[2].x) > 0.0001f || fan[2].y <= 0 || fan[2].z >= 0) { return false; }
-    const float frames = (target.z - muzzle.z) / (fan[2].z * kBulletSpeed - velocity.z);
-    if (frames <= 0 || Vector3Length(muzzle + fan[2] * (frames * kBulletSpeed) -
-        (target + velocity * frames)) > 0.001f) { return false; }
-    const auto verticalFan = CalculateDirections({}, { 0, 10, 0 }, {});
-    for (const auto& direction : verticalFan) {
-        if (!std::isfinite(direction.x) || std::abs(Vector3Length(direction) - 1.0f) > 0.0001f) { return false; }
-    }
-    if (!IsTargetInRange(muzzle, target, { 0, 0, 1 }, -30.0f) ||
-        IsTargetInRange(muzzle, { 0, -20, 0 }, { 0, 0, 1 }, -30.0f) ||
-        IsTargetInRange(muzzle, { 0, -85, 101 }, { 0, 0, 1 }, -30.0f) ||
-        IsTargetInRange(muzzle, { 0, -85, -200 }, { 0, 0, 1 }, -30.0f)) { return false; }
-    for (int fps : { 30, 60, 120 }) {
-        Player player;
-        PlayerTestAccess::Transform(player).translate = { 0, -85, 2150 };
-        AnemoneEnemy enemy;
-        AnemoneEnemyTestAccess::Configure(enemy, player);
-        int volleys = 0;
-        for (int frame = 0; frame < fps * 6; ++frame) {
-            if (AnemoneEnemyTestAccess::Advance(enemy, 1.0f / fps)) { ++volleys; }
-        }
-        if (volleys != 3 || AnemoneEnemyTestAccess::Advance(enemy, 0) ||
-            AnemoneEnemyTestAccess::Advance(enemy, std::numeric_limits<float>::quiet_NaN())) { return false; }
-        PlayerTestAccess::Transform(player).translate.y = -20;
-        if (AnemoneEnemyTestAccess::Advance(enemy, 10.0f)) { return false; }
-    }
-    LevelDataLoader loader;
-    std::string path = "resources/Scenes/stage01.json";
-    if (!std::filesystem::exists(path)) { path = "project/" + path; }
-    const auto level = loader.Load(path);
-    int count = 0;
-    for (const auto& enemy : level.enemies) {
-        if (enemy.fileName == "AnemoneEnemy") {
-            if (enemy.translation.y > -100 || enemy.translation.z < 2200 || enemy.translation.z > 3500) { return false; }
-            ++count;
-        }
-    }
-    return count == 3;
-}
 
 class ObstacleTestEnemyBullet : public EnemyBullet {
 public:
@@ -731,8 +670,6 @@ bool RunGameplayCollisionTests()
     std::puts("PASS: shared OBB/AABB bounds, unchanged setters, moved/rotated colliders and raycasts");
     if (!RunDashEnemyTests()) { std::puts("FAILED: DASHENEMY motion or collision"); return false; }
     std::puts("PASS: DASHENEMY locked path, frame timing, moving target hits and obstacle stops");
-    if (!RunAnemoneAttackTests()) { std::puts("FAILED: anemone placement, underwater gate, intercept or fan timing"); return false; }
-    std::puts("PASS: 3 anemone spawns, five-shot fan, predictive aim and 30/60/120 FPS timing");
     if (!RunUnderwaterColliderTests()) { std::puts("FAILED: underwater collider coverage, openings or rotating offsets"); return false; }
     std::puts("PASS: 42 underwater props, open arch/rib/rotor passages, solid parts and rotating offsets");
     if (!RunStrafeEnemyCollisionTests()) { std::puts("FAILED: StrafeEnemy inactive state or box bounds"); return false; }
