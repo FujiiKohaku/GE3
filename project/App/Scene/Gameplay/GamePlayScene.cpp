@@ -223,6 +223,9 @@ constexpr float kUpdatePlayerDeathCameraLookTargetDefault = 0.15f;
 constexpr float kUpdateCameraShakeTimeDefault = 0.45f;
 constexpr float kUpdateCameraShakeDurationDefault = 0.45f;
 constexpr float kUpdatePlayerDeathAfterExplosionTimerThreshold = 0.8f;
+// Stage 1の大遺跡入口はレール距離約6221。入口の外側で演出を終える。
+constexpr float kRuinsEntryStartDistance = 6058.0f;
+constexpr float kRuinsEntryEndDistance = 6198.0f;
 constexpr float kUpdateFloorObjTranslateZ = 0.5f;
 constexpr float kUpdateFloorObjScaleX = 1000.0f;
 constexpr float kClearCameraMoveSeconds = 0.9f;
@@ -1406,6 +1409,20 @@ void GamePlayScene::Initialize()
         camera_->Update();
         Logger::Log("[UnderwaterSmoke] Fixed underwater verification camera");
     }
+    if (stageId_ == "stage01" &&
+        std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos) {
+        railDistance_ = kRuinsEntryStartDistance - 24.0f;
+        const Vector3 position = GetRailPosition(railDistance_);
+        const Vector3 forward = CalculateRailForward(railDistance_, position);
+        Vector3 right {};
+        Vector3 up {};
+        CalculateRailBasis(forward, right, up);
+        player_->SetRotate({ 0.0f, -std::atan2(forward.x, forward.z), 0.0f });
+        player_->SetRailFrame(position, right, up, forward);
+        player_->SetTranslate(position);
+        UpdatePlayerRailHeightRange(railDistance_);
+        Logger::Log("[RuinsEntrySmoke] Started before the grand temple");
+    }
     if (!stageSettings_.allRangeMode && !debugCameraController_->GetDebugMode()) {
         // 初回の機体更新が、ステージと無関係な初期カメラで画面内補正しないようにする。
         const Vector3 position = GetRailPosition(railDistance_);
@@ -1703,6 +1720,7 @@ void GamePlayScene::Update()
             player_->SetTranslate(GetRailPosition(railDistance_));
         }
     }
+    if (stageId_ == "stage01" && UpdateRuinsEntry(input)) { return; }
     UpdateStageObjectiveBanner();
     // レール自体の更新
     rail_->Update();
@@ -2371,6 +2389,7 @@ void GamePlayScene::UpdatePlayerRailHeightRange(float distance)
 void GamePlayScene::WarpToSurfaceExit()
 {
     if (stageId_ != "stage01" || !stageSettings_.railBranch.isEnabled || player_ == nullptr) { return; }
+    isRuinsEntryActive_ = false;
     railBranch_.Initialize(stageSettings_.railBranch);
     ruinsBranch_.Initialize(stageSettings_.ruinsBranch);
     railDistance_ = stageSettings_.railBranch.endDistance;
@@ -2478,6 +2497,80 @@ void GamePlayScene::UpdatePlayerTransform(
     playerPosition += railRight * railOffset.x;
     playerPosition += railUp * railOffset.y;
     player_->SetTranslate(playerPosition);
+}
+
+// 大遺跡の手前で、既存の進路に沿いながら機体を縦の弧で飛ばす。
+bool GamePlayScene::UpdateRuinsEntry(Input* input)
+{
+    if (railDistance_ < kRuinsEntryStartDistance || railDistance_ >= kRuinsEntryEndDistance ||
+        !ruinsBranch_.IsActive(railDistance_) || debugCameraController_->GetDebugMode()) {
+        isRuinsEntryActive_ = false;
+        return false;
+    }
+
+    if (!isRuinsEntryActive_) {
+        isRuinsEntryActive_ = true;
+        ruinsEntryStartOffset_ = player_->GetRailOffset();
+        hasOceanPlayerPosition_ = false;
+        hasOceanWakeForward_ = false;
+        if (oceanSurface_) { oceanSurface_->EndInteraction(); }
+        Logger::Log("[RuinsEntry] Vertical approach started");
+    }
+
+    const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
+    const float previousDistance = railDistance_;
+    railDistance_ = (std::min)(previousDistance + railSpeed_ * GameTiming::CalculateReferenceStep(deltaTimeSeconds),
+        kRuinsEntryEndDistance);
+    const float entryLength = kRuinsEntryEndDistance - kRuinsEntryStartDistance;
+    const float progress = (railDistance_ - kRuinsEntryStartDistance) / entryLength;
+    const Vector3 railPosition = GetRailPosition(railDistance_);
+    const Vector3 forward = CalculateRailForward(railDistance_, railPosition);
+    Vector3 right {};
+    Vector3 up {};
+    CalculateRailBasis(forward, right, up);
+
+    constexpr float kArcHeight = 26.0f;
+    const float centeredProgress = progress * progress * (3.0f - 2.0f * progress);
+    const Vector3 railOffset = ruinsEntryStartOffset_ * (1.0f - centeredProgress);
+    const float arcPhase = progress * std::numbers::pi_v<float>;
+    const float arcHeight = kArcHeight * std::sin(arcPhase) * std::sin(arcPhase);
+    const float verticalSlope = (kArcHeight * std::numbers::pi_v<float> * std::sin(2.0f * arcPhase) -
+        6.0f * progress * (1.0f - progress) * ruinsEntryStartOffset_.y) / entryLength;
+    const Vector3 flightDirection = forward + up * verticalSlope;
+    player_->SetRotate({
+        -std::atan2(flightDirection.y, std::hypot(flightDirection.x, flightDirection.z)),
+        -std::atan2(forward.x, forward.z), 0.0f
+    });
+    player_->SetTranslate(railPosition + right * railOffset.x + up * (railOffset.y + arcHeight));
+
+    static const bool shouldCaptureRuinsEntry =
+        std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos;
+    const float captureDistance = kRuinsEntryStartDistance + entryLength * 0.45f;
+    if (shouldCaptureRuinsEntry && previousDistance < captureDistance && railDistance_ >= captureDistance) {
+        Logger::Log("[RuinsEntrySmoke] Capture the vertical arc");
+        ScreenshotManager::GetInstance()->RequestCapture(true, false);
+    }
+    if (railDistance_ >= kRuinsEntryEndDistance) {
+        player_->ResetRailMovementForWarp();
+        player_->SetRailFrame(railPosition, right, up, forward);
+        UpdatePlayerRailHeightRange(railDistance_);
+        player_->BlockFireUntilRelease();
+        Logger::Log("[RuinsEntry] Player and camera joined the rail before the entrance");
+        if (shouldCaptureRuinsEntry) {
+            Logger::Log("[RuinsEntrySmoke] Capture the camera handoff");
+            ScreenshotManager::GetInstance()->RequestCapture(true, false);
+        }
+    }
+
+    UpdateCamera(railPosition, forward, right, up, railDistance_, input);
+    skyBox_->Update(camera_.get());
+    if (oceanSurface_) { oceanSurface_->Update(deltaTimeSeconds); }
+    auto* effectManager = EffectManager::GetInstance();
+    const Vector3 exhaustDirection = player_->GetEngineExhaustDirection();
+    effectManager->SetEffectDirection(playerJetHandle_, exhaustDirection);
+    effectManager->SetEffectDirection(playerJetSparkHandle_, exhaustDirection);
+    effectManager->Update();
+    return true;
 }
 
 // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
@@ -2625,8 +2718,23 @@ void GamePlayScene::UpdateCamera(
             hasCameraFollowState_ = true;
         }
 
-        // cameraを行列再計算のためにLookAt設定
-        camera_->LookAt(smoothedCameraPosition_, smoothedLookAheadPosition_);
+        if (isRuinsEntryActive_) {
+            const float progress = (nextRailDistance - kRuinsEntryStartDistance) /
+                (kRuinsEntryEndDistance - kRuinsEntryStartDistance);
+            const float slideIn = std::clamp(progress / 0.25f, 0.0f, 1.0f);
+            const float slideOut = std::clamp((progress - 0.52f) / 0.48f, 0.0f, 1.0f);
+            const float sideBlend = slideIn * slideIn * (3.0f - 2.0f * slideIn) *
+                (1.0f - slideOut * slideOut * (3.0f - 2.0f * slideOut));
+            const Vector3 playerPosition = player_->GetTranslate();
+            const Vector3 sideEye = playerPosition + railRight * 30.0f + railUp * 8.0f - forward * 24.0f;
+            const Vector3 sideTarget = playerPosition + forward * 16.0f;
+            constexpr float kRuinsEntryFovYRadians = 0.76f;
+            camera_->SetFovY(std::lerp(renderFovY, kRuinsEntryFovYRadians, sideBlend));
+            camera_->LookAt(Lerp(smoothedCameraPosition_, sideEye, sideBlend),
+                Lerp(smoothedLookAheadPosition_, sideTarget, sideBlend));
+        } else {
+            camera_->LookAt(smoothedCameraPosition_, smoothedLookAheadPosition_);
+        }
     } else {
         hasCameraFollowState_ = false;
     }
@@ -3337,6 +3445,7 @@ void GamePlayScene::UpdateClearPresentation()
 
 void GamePlayScene::Draw2D()
 {
+    if (isRuinsEntryActive_ && !isPaused_) { return; }
     SpriteManager::GetInstance()->PreDraw();
     if (clearPresentationStarted_) {
         if (clearFadeSprite_) clearFadeSprite_->Draw();

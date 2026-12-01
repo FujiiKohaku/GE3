@@ -767,7 +767,7 @@ void TitleScene::InitializeInterface()
 
     logoText_ = std::make_unique<Text>();
     logoText_->Initialize(kDefaultFont);
-    logoText_->SetText("KOHAKU ENGINE");
+    logoText_->SetText("OVERFLOW");
     logoText_->SetPosition(kInitializeInterfaceLogoTextPosition);
     logoText_->SetFontSize(70.0f);
     logoText_->SetLetterSpacing(2.0f);

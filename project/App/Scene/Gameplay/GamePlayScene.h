@@ -250,6 +250,7 @@ private:
     void WarpToSurfaceExit();
     // レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
     void UpdatePlayerTransform(const Vector3& currentPosition, const Vector3& railRight, const Vector3& railUp, const Vector3& forward);
+    bool UpdateRuinsEntry(Input* input);
     // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
     void UpdateCamera(const Vector3& currentPosition, const Vector3& forward, const Vector3& railRight, const Vector3& railUp, float nextRailDistance, Input* input);
     // 減速の開始と継続に合わせて、視点や機体の反応を調整する。
@@ -455,6 +456,8 @@ private:
     float brakeCameraKickRemainingSeconds_ = 0.0f;
     float normalFovY_ = 0.45f;
     float currentFovY_ = 0.45f;
+    bool isRuinsEntryActive_ = false;
+    Vector3 ruinsEntryStartOffset_ {};
     float fovLerpRate_ = 0.1f;
     float cameraFollowLerpRate_ = 0.2f;
     float cameraForwardLerpRate_ = 0.2f;
