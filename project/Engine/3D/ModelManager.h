@@ -17,6 +17,8 @@ public:
     static void Finalize();
 
     Model* Load(const std::string& filepath);
+    Model* CreateDynamicModel(const std::string& name, const ModelData& modelData);
+    static void ReleaseDynamicModel(Model* model);
 
     Model* CreatePlane(const std::string& texturePath = "", float tilingX = 1.0f, float tilingY = 1.0f);
 
@@ -46,9 +48,11 @@ public:
     ModelManager(const ModelManager&) = delete;
 
 private:
+    static void ReleaseModelWithLog(const std::string& path, std::unique_ptr<Model>& model, bool logBuffers);
     static std::unique_ptr<ModelManager> instance_;
 
     ModelManager& operator=(const ModelManager&) = delete;
     std::unordered_map<std::string, std::unique_ptr<Model>> models_;
     std::unique_ptr<ModelCommon> modelCommon_;
+    size_t nextDynamicModelId_ = 0;
 };

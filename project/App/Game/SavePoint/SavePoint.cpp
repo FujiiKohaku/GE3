@@ -3,6 +3,8 @@
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
+#include "Engine/2D/Sprite.h"
+#include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/Text.h"
 #include "Engine/Winapp/WinApp.h"
 #include <algorithm>
@@ -14,10 +16,34 @@ constexpr float kBoundaryHeight = 2.75f;
 constexpr float kBoundaryCenterHeight = 1.42f;
 constexpr float kBoundaryOpacity = 0.225f;
 constexpr float kBoundaryOpacityAmplitude = 0.025f;
-constexpr float kArrivalDurationSeconds = 2.5f;
+constexpr float kArrivalDurationSeconds = 1.55f;
+constexpr float kArrivalFadeSeconds = 0.35f;
 constexpr float kBoundaryFadeSeconds = 0.65f;
 constexpr float kPreviewDistance = 1800.0f;
 constexpr float kBehindDistance = 140.0f;
+
+struct ArrivalPanelPart {
+    Vector2 offset;
+    Vector2 size;
+    float rotation;
+    Vector4 color;
+};
+
+constexpr Vector4 kPanelColor { 0.025f, 0.075f, 0.15f, 0.88f };
+constexpr Vector4 kAccentColor { 0.25f, 0.91f, 1.0f, 0.90f };
+constexpr float kDiagonal = 0.785398f;
+constexpr ArrivalPanelPart kArrivalPanelParts[] = {
+    {{   0.0f,  0.0f }, { 800.0f, 84.0f }, 0.0f, kPanelColor},
+    {{  10.0f,-42.0f }, { 780.0f,  2.0f }, 0.0f, kAccentColor},
+    {{ -10.0f, 42.0f }, { 780.0f,  2.0f }, 0.0f, kAccentColor},
+    {{-390.0f,-32.0f }, {  28.3f,  2.0f }, -kDiagonal, kAccentColor},
+    {{ 390.0f, 32.0f }, {  28.3f,  2.0f }, -kDiagonal, kAccentColor},
+    {{-288.0f,  0.0f }, {   1.0f, 44.0f }, 0.0f, {0.25f, 0.91f, 1.0f, 0.45f}},
+    {{-338.0f,  0.0f }, {  36.0f, 36.0f }, kDiagonal, kAccentColor},
+    {{-338.0f,  0.0f }, {  31.0f, 31.0f }, kDiagonal, {0.025f, 0.075f, 0.15f, 1.0f}},
+    {{-344.0f,  3.0f }, {  10.0f,  4.0f }, kDiagonal, kAccentColor},
+    {{-334.0f,  0.0f }, {  21.0f,  4.0f }, -kDiagonal, kAccentColor},
+};
 }
 
 SavePoint::SavePoint() = default;
@@ -63,9 +89,16 @@ void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& pla
     arrivalText_->Initialize("resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
     arrivalText_->SetText("チェックポイント到達");
     arrivalText_->SetAnchorPoint({ 0.5f, 0.5f });
-    arrivalText_->SetFontSize(30.0f);
-    arrivalText_->SetOutlineWidth(2.0f);
+    arrivalText_->SetFontSize(54.0f);
     arrivalText_->Update();
+    arrivalPanel_.clear();
+    for (const auto& part : kArrivalPanelParts) {
+        auto sprite = std::make_unique<Sprite>();
+        sprite->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
+        sprite->SetAnchorPoint({ 0.5f, 0.5f });
+        sprite->SetRotation(part.rotation);
+        arrivalPanel_.push_back(std::move(sprite));
+    }
 }
 
 bool SavePoint::IsPassageCrossed(const SavePointSettings& settings,
@@ -116,10 +149,31 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
     glow_->SetColor({ glowStrength, glowStrength, glowStrength, 1.0f });
     boundary_->SetColor({ 0.08f, 0.8f, 1.0f, boundaryAlpha });
     if (arrivalRemainingSeconds_ > 0.0f) {
-        const float textAlpha = (std::min)(1.0f, arrivalRemainingSeconds_ / 0.4f);
-        arrivalText_->SetPosition({ static_cast<float>(WinApp::GetInstance()->GetClientWidth()) * 0.5f,
-            static_cast<float>(WinApp::GetInstance()->GetClientHeight()) * 0.23f });
-        arrivalText_->SetColor({ 0.6f, 1.0f, 1.0f, textAlpha });
+        const float width = static_cast<float>(WinApp::GetInstance()->GetClientWidth());
+        const float height = static_cast<float>(WinApp::GetInstance()->GetClientHeight());
+        const float hudScale = 0.88f * (std::min)(width / 1920.0f, height / 1080.0f);
+        const Vector2 center { width * 0.5f, height * 0.39f };
+        const float opacity = (std::min)(1.0f, arrivalRemainingSeconds_ / kArrivalFadeSeconds);
+        const float flash = (std::max)(0.0f, 1.0f -
+            (kArrivalDurationSeconds - arrivalRemainingSeconds_) / 0.18f);
+        for (size_t i = 0; i < arrivalPanel_.size(); ++i) {
+            const auto& part = kArrivalPanelParts[i];
+            auto& sprite = arrivalPanel_[i];
+            Vector4 color = part.color;
+            color.w *= opacity;
+            if (part.color.w == kAccentColor.w) {
+                color.x += (1.0f - color.x) * flash;
+                color.y += (1.0f - color.y) * flash;
+            }
+            sprite->SetColor(color);
+            sprite->SetPosition({ center.x + part.offset.x * hudScale, center.y + part.offset.y * hudScale });
+            sprite->SetSize({ part.size.x * hudScale, part.size.y * hudScale });
+            sprite->Update();
+        }
+        arrivalText_->SetPosition({ center.x + 24.0f * hudScale, center.y });
+        const float fontSize = 54.0f * hudScale;
+        if (arrivalText_->GetFontSize() != fontSize) { arrivalText_->SetFontSize(fontSize); }
+        arrivalText_->SetColor({ 1.0f, 1.0f, 1.0f, opacity });
         arrivalText_->Update();
     }
     return hasJustActivated;
@@ -135,6 +189,12 @@ void SavePoint::Draw3D()
     if (!hasActivated_ || arrivalRemainingSeconds_ > kArrivalDurationSeconds - kBoundaryFadeSeconds) {
         boundary_->Draw();
     }
+}
+
+void SavePoint::DrawArrivalPanel()
+{
+    if (arrivalRemainingSeconds_ <= 0.0f) { return; }
+    for (const auto& sprite : arrivalPanel_) { sprite->Draw(); }
 }
 
 void SavePoint::Draw2D()

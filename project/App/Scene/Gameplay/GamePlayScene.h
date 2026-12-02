@@ -203,7 +203,7 @@ private:
     std::string slowestLoadingAsset_;
     bool hasLoadedStageSettings_ = false;
     bool hasPreparedEnemyBulletTrails_ = false;
-    bool isResourcePreloadEnabled_ = true;
+    bool isResourcePreloadEnabled_ = false;
 
     // 配置データの種類に応じてモデル・障害物・トリガーなどを生成する。
     void CreateLevelObjects(const LevelData& levelData);

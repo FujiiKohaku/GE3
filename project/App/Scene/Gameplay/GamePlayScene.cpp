@@ -224,6 +224,7 @@ constexpr float kUpdateCameraShakeTimeDefault = 0.45f;
 constexpr float kUpdateCameraShakeDurationDefault = 0.45f;
 constexpr float kUpdatePlayerDeathAfterExplosionTimerThreshold = 0.8f;
 // Stage 1の大遺跡入口はレール距離約6221。入口の外側で演出を終える。
+constexpr float kRuinsEntryCameraStartDistance = 5980.0f;
 constexpr float kRuinsEntryStartDistance = 6058.0f;
 constexpr float kRuinsEntryEndDistance = 6198.0f;
 constexpr float kUpdateFloorObjTranslateZ = 0.5f;
@@ -1377,8 +1378,8 @@ void GamePlayScene::Initialize()
         const Vector3 scale = reusedBullet->GetObject3d()->GetScale();
         if (reusedBullet.get() != originalBullet || !reusedBullet->IsAlive() ||
             reusedBullet->GetDamage() != 1 || reusedBullet->GetCollisionRadius() != 1.5f ||
-            !reusedBullet->IsFogEnabled() || std::abs(scale.x - 0.3f) > 0.0001f ||
-            std::abs(scale.y - 0.3f) > 0.0001f || std::abs(scale.z - 0.3f) > 0.0001f) {
+            !reusedBullet->IsFogEnabled() || std::abs(scale.x - 0.70f) > 0.0001f ||
+            std::abs(scale.y - 0.70f) > 0.0001f || std::abs(scale.z - 0.70f) > 0.0001f) {
             throw std::runtime_error("Normal enemy bullet pool reuse verification failed");
         }
         Logger::Log("[CoilPerformance] PASS: normal bullet recycled and reset");
@@ -1411,7 +1412,7 @@ void GamePlayScene::Initialize()
     }
     if (stageId_ == "stage01" &&
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos) {
-        railDistance_ = kRuinsEntryStartDistance - 24.0f;
+        railDistance_ = kRuinsEntryCameraStartDistance - 12.0f;
         const Vector3 position = GetRailPosition(railDistance_);
         const Vector3 forward = CalculateRailForward(railDistance_, position);
         Vector3 right {};
@@ -2514,7 +2515,7 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
         hasOceanPlayerPosition_ = false;
         hasOceanWakeForward_ = false;
         if (oceanSurface_) { oceanSurface_->EndInteraction(); }
-        Logger::Log("[RuinsEntry] Vertical approach started");
+        Logger::Log("[RuinsEntry] Vertical loop approach started");
     }
 
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -2529,25 +2530,39 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
     Vector3 up {};
     CalculateRailBasis(forward, right, up);
 
-    constexpr float kArcHeight = 26.0f;
+    constexpr float kLoopRadius = 18.0f;
+    constexpr float kLoopStart = 0.12f;
+    constexpr float kLoopEnd = 0.84f;
+    constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
     const float centeredProgress = progress * progress * (3.0f - 2.0f * progress);
     const Vector3 railOffset = ruinsEntryStartOffset_ * (1.0f - centeredProgress);
-    const float arcPhase = progress * std::numbers::pi_v<float>;
-    const float arcHeight = kArcHeight * std::sin(arcPhase) * std::sin(arcPhase);
-    const float verticalSlope = (kArcHeight * std::numbers::pi_v<float> * std::sin(2.0f * arcPhase) -
-        6.0f * progress * (1.0f - progress) * ruinsEntryStartOffset_.y) / entryLength;
-    const Vector3 flightDirection = forward + up * verticalSlope;
-    player_->SetRotate({
-        -std::atan2(flightDirection.y, std::hypot(flightDirection.x, flightDirection.z)),
+    const float loopProgress = std::clamp((progress - kLoopStart) / (kLoopEnd - kLoopStart), 0.0f, 1.0f);
+    // 頂点を後ろにずらして上りを長めに取り、下りに勢いをつける。
+    constexpr float kDescentBias = 0.45f;
+    const float easedProgress = loopProgress * std::lerp(1.0f - kDescentBias, 1.0f, loopProgress);
+    const float easedRate = 1.0f - kDescentBias + 2.0f * kDescentBias * loopProgress;
+    const float phase = kFullTurn * easedProgress * easedProgress * (3.0f - 2.0f * easedProgress);
+    const float phaseRate = kFullTurn * 6.0f * easedProgress * (1.0f - easedProgress) * easedRate /
+        ((kLoopEnd - kLoopStart) * entryLength);
+    const float loopForward = kLoopRadius * std::sin(phase);
+    const float loopHeight = kLoopRadius * (1.0f - std::cos(phase));
+    const float forwardSlope = 1.0f + kLoopRadius * std::cos(phase) * phaseRate;
+    const float verticalSlope = kLoopRadius * std::sin(phase) * phaseRate -
+        6.0f * progress * (1.0f - progress) * ruinsEntryStartOffset_.y / entryLength;
+    const float railPitch = std::atan2(forward.y, std::hypot(forward.x, forward.z));
+    const Vector3 rotation {
+        -railPitch - std::atan2(verticalSlope, forwardSlope),
         -std::atan2(forward.x, forward.z), 0.0f
-    });
-    player_->SetTranslate(railPosition + right * railOffset.x + up * (railOffset.y + arcHeight));
+    };
+    const Vector3 position = railPosition + forward * loopForward + right * railOffset.x +
+        up * (railOffset.y + loopHeight);
+    player_->SetCinematicPose(position, rotation);
 
     static const bool shouldCaptureRuinsEntry =
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos;
-    const float captureDistance = kRuinsEntryStartDistance + entryLength * 0.45f;
+    const float captureDistance = kRuinsEntryStartDistance + entryLength * 0.56f;
     if (shouldCaptureRuinsEntry && previousDistance < captureDistance && railDistance_ >= captureDistance) {
-        Logger::Log("[RuinsEntrySmoke] Capture the vertical arc");
+        Logger::Log("[RuinsEntrySmoke] Capture the top of the vertical loop");
         ScreenshotManager::GetInstance()->RequestCapture(true, false);
     }
     if (railDistance_ >= kRuinsEntryEndDistance) {
@@ -2718,16 +2733,19 @@ void GamePlayScene::UpdateCamera(
             hasCameraFollowState_ = true;
         }
 
-        if (isRuinsEntryActive_) {
-            const float progress = (nextRailDistance - kRuinsEntryStartDistance) /
-                (kRuinsEntryEndDistance - kRuinsEntryStartDistance);
-            const float slideIn = std::clamp(progress / 0.25f, 0.0f, 1.0f);
-            const float slideOut = std::clamp((progress - 0.52f) / 0.48f, 0.0f, 1.0f);
+        if (stageId_ == "stage01" && nextRailDistance > kRuinsEntryCameraStartDistance &&
+            nextRailDistance < kRuinsEntryEndDistance && ruinsBranch_.IsActive(nextRailDistance)) {
+            constexpr float kCameraPullbackEnd = 6080.0f;
+            constexpr float kCameraReturnStart = 6148.0f;
+            const float slideIn = std::clamp((nextRailDistance - kRuinsEntryCameraStartDistance) /
+                (kCameraPullbackEnd - kRuinsEntryCameraStartDistance), 0.0f, 1.0f);
+            const float slideOut = std::clamp((nextRailDistance - kCameraReturnStart) /
+                (kRuinsEntryEndDistance - kCameraReturnStart), 0.0f, 1.0f);
             const float sideBlend = slideIn * slideIn * (3.0f - 2.0f * slideIn) *
                 (1.0f - slideOut * slideOut * (3.0f - 2.0f * slideOut));
-            const Vector3 playerPosition = player_->GetTranslate();
-            const Vector3 sideEye = playerPosition + railRight * 30.0f + railUp * 8.0f - forward * 24.0f;
-            const Vector3 sideTarget = playerPosition + forward * 16.0f;
+            // ループ中の機体を追い回さず、軌道全体を見せる。
+            const Vector3 sideEye = currentPosition + railRight * 49.0f + railUp * 23.0f - forward * 38.0f;
+            const Vector3 sideTarget = currentPosition + railUp * 19.0f + forward * 8.0f;
             constexpr float kRuinsEntryFovYRadians = 0.76f;
             camera_->SetFovY(std::lerp(renderFovY, kRuinsEntryFovYRadians, sideBlend));
             camera_->LookAt(Lerp(smoothedCameraPosition_, sideEye, sideBlend),
@@ -3516,6 +3534,9 @@ void GamePlayScene::Draw2D()
         }
     } else {
         // 通常プレイ中のテキスト描画
+        for (const auto& savePoint : savePoints_) {
+            savePoint->DrawArrivalPanel();
+        }
         TextRenderer::GetInstance()->PreDraw();
         for (std::unique_ptr<SavePoint>& savePoint : savePoints_) {
             savePoint->Draw2D();

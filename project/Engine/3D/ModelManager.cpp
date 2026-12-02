@@ -4,6 +4,7 @@
 #include "Engine/DirectXCommon/DirectXCommon.h"
 #include "Engine/Logger/Logger.h"
 #include "Engine/math/MatrixMath.h"
+#include <algorithm>
 #include <cmath>
 #include <cassert>
 #include <filesystem>
@@ -12,6 +13,8 @@
 #include <utility>
 
 namespace {
+constexpr std::string_view kDynamicModelPrefix = "Dynamic/";
+
 const char* kPrimitivePlanePrefix = "Primitive/Plane/";
 const char* kDefaultPlaneTexture = "resources/Textures/BaseColor_Cube.png";
 
@@ -172,24 +175,60 @@ void ModelManager::Initialize(DirectXCommon* dxCommon)
     modelCommon_->Initialize(dxCommon);
 }
 
+void ModelManager::ReleaseModelWithLog(const std::string& path, std::unique_ptr<Model>& model, bool logBuffers)
+{
+    Logger::Log(std::format("[ModelShutdown] begin path={} primitives={}",
+        path, model->GetModelData().primitives.size()));
+    Logger::Flush();
+    if (logBuffers) {
+        model->ReleaseMeshBuffersForShutdownDiagnostics(path);
+    }
+    model.reset();
+    Logger::Log(std::format("[ModelShutdown] end path={}", path));
+    Logger::Flush();
+}
+
 void ModelManager::Finalize()
 {
-    if (instance_ && DirectXCommon::IsGpuShutdownDiagnosticsEnabled()) {
+    if (instance_) {
+        const bool logBuffers = DirectXCommon::IsGpuShutdownDiagnosticsEnabled();
         auto& models = instance_->models_;
         Logger::Log(std::format("[ModelShutdown] count={}", models.size()));
         Logger::Flush();
         for (auto& [path, model] : models) {
             if (!model) { continue; }
-            Logger::Log(std::format("[ModelShutdown] begin path={} primitives={}",
-                path, model->GetModelData().primitives.size()));
-            Logger::Flush();
-            model->ReleaseMeshBuffersForShutdownDiagnostics(path);
-            model.reset();
-            Logger::Log(std::format("[ModelShutdown] end path={}", path));
-            Logger::Flush();
+            ReleaseModelWithLog(path, model, logBuffers || path.starts_with(kDynamicModelPrefix));
         }
     }
     instance_.reset();
+}
+
+Model* ModelManager::CreateDynamicModel(const std::string& name, const ModelData& modelData)
+{
+    const auto key = std::format("{}{}#{}", kDynamicModelPrefix, name, nextDynamicModelId_++);
+    auto model = std::make_unique<Model>();
+    model->Initialize(modelCommon_.get(), modelData);
+    return models_.emplace(key, std::move(model)).first->second.get();
+}
+
+void ModelManager::ReleaseDynamicModel(Model* model)
+{
+    if (!instance_ || !model) { return; }
+    auto& models = instance_->models_;
+    const auto entry = std::find_if(models.begin(), models.end(), [model](const auto& entry) {
+        return entry.second.get() == model && entry.first.starts_with(kDynamicModelPrefix);
+    });
+    if (entry == models.end()) { return; }
+
+    Logger::Log(std::format("[ModelShutdown] waiting for GPU path={}", entry->first));
+    Logger::Flush();
+    if (!instance_->modelCommon_->GetDxCommon()->WaitForGPU()) {
+        Logger::Warning(std::format("[ModelShutdown] GPU wait failed, retaining path={}", entry->first));
+        Logger::Flush();
+        return;
+    }
+    ReleaseModelWithLog(entry->first, entry->second, true);
+    models.erase(entry);
 }
 
 Model* ModelManager::Load(const std::string& filepath)

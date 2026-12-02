@@ -817,6 +817,17 @@ void Player::SetRotate(const Vector3& rotate)
     SynchronizeOrientation();
 }
 
+void Player::SetCinematicPose(const Vector3& translate, const Vector3& rotate)
+{
+    SetRotate(rotate);
+    transform_.translate = translate;
+    SynchronizePosition();
+    if (object_ != nullptr) {
+        ApplyTransform(false);
+        object_->Update();
+    }
+}
+
 Vector3 Player::GetAutomaticWorldVelocity() const
 {
     if (IsDead()) {
@@ -887,7 +898,7 @@ void Player::SubmitRaytracing(DxrRenderer& renderer) {
 }
 
 // 機体の位置・回転・拡大率を描画オブジェクトへ反映する。
-void Player::ApplyTransform()
+void Player::ApplyTransform(bool useFlightVisualAssist)
 {
     object_->SetScale(transform_.scale);
     object_->SetRotate(transform_.rotate);
@@ -897,10 +908,10 @@ void Player::ApplyTransform()
         constexpr float kCruiseHipHeight = 1.02f;
         const Vector3 visualScale = transform_.scale * kFlightVisualScale;
         Vector3 visualRotation = transform_.rotate;
-        if (IsAlive()) {
-            visualRotation.x = CalculateFlightVisualPitch(visualRotation.x);
+        if (useFlightVisualAssist) {
+            if (IsAlive()) { visualRotation.x = CalculateFlightVisualPitch(visualRotation.x); }
+            visualRotation.z += flightVisualBank_;
         }
-        visualRotation.z += flightVisualBank_;
         const Matrix4x4 visualTransform = MatrixMath::MakeAffineMatrix(
             visualScale, visualRotation, transform_.translate);
         flightVisual_->SetScale(visualScale);

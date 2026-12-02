@@ -592,7 +592,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
     if (isVerifyingLoopEnemy) { verificationFrameLimit = 900; }
     if (isVerifyingDash) { verificationFrameLimit = 480; }
     if (isVerifyingCoilPerformance) { verificationFrameLimit = 1200; }
-    if (isVerifyingRuinsEntry) { verificationFrameLimit = 420; }
+    if (isVerifyingRuinsEntry) { verificationFrameLimit = 550; }
     const bool verifyOceanTransition = isVerifyingOpenOcean || isVerifyingCoilPerformance || isVerifyingDash || isVerifyingUnderwaterAtmosphere || isVerifyingFullscreen || isVerifyingLoopEnemy ||
         isVerifyingRuinsEntry ||
         std::wstring(GetCommandLineW()).find(L"--verify-ocean-transition") != std::wstring::npos;

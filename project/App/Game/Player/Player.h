@@ -206,6 +206,7 @@ public:
     const Vector3& GetScale() const { return transform_.scale; }
     // 使用クラス：GamePlayScene。位置を変更し、移動側の基準位置と描画姿勢にも反映する。
     void SetTranslate(const Vector3& translate);
+    void SetCinematicPose(const Vector3& translate, const Vector3& rotate);
     // 使用クラス：GamePlayScene。ロール中のZ回転を保ち、全方向飛行の内部姿勢も同期する。
     void SetRotate(const Vector3& rotate);
     // 機体の拡大率を設定する。描画オブジェクトへの反映は次のApplyTransformで行う。
@@ -407,7 +408,7 @@ private:
     PlayerShield shield_;
 
     // 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。
-    void ApplyTransform();
+    void ApplyTransform(bool useFlightVisualAssist = true);
 
     std::unique_ptr<Object3d> object_;
     std::unique_ptr<AnimationActor> flightVisual_;

@@ -1,12 +1,12 @@
 #include "ElectricGate.h"
 
 #include "Engine/3D/Model.h"
-#include "Engine/3D/ModelCommon.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/CollisionManager/CollisionManager.h"
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 namespace {
 constexpr size_t kMainSegmentCount = 18;
@@ -28,11 +28,23 @@ float CalculateJitter(float pointIndex, float shapeIndex, float arcIndex)
 }
 
 ElectricGate::ElectricGate() = default;
-ElectricGate::~ElectricGate() = default;
+ElectricGate::~ElectricGate()
+{
+    ReleaseDischargeModel();
+}
+
+void ElectricGate::ReleaseDischargeModel()
+{
+    discharge_.reset();
+    dischargeVertices_ = nullptr;
+    ModelManager::ReleaseDynamicModel(dischargeModel_);
+    dischargeModel_ = nullptr;
+}
 
 void ElectricGate::Initialize(const Vector3& position, float yawRadians, float scale,
     const ElectricGateCycleSettings& cycleSettings)
 {
+    ReleaseDischargeModel();
     cycle_ = ElectricGateCycle{};
     cycle_.Initialize(cycleSettings);
     position_ = position;
@@ -73,15 +85,16 @@ void ElectricGate::Initialize(const Vector3& position, float yawRadians, float s
     }
     modelData.primitives.push_back(std::move(primitive));
     modelData.materials.push_back({ "resources/Textures/white.png" });
-    modelCommon_ = std::make_unique<ModelCommon>();
-    modelCommon_->Initialize(DirectXCommon::GetInstance());
-    dischargeModel_ = std::make_unique<Model>();
-    dischargeModel_->Initialize(modelCommon_.get(), modelData);
-    dischargeModel_->GetModelData().primitives[0].vertexResource->Map(
-        0, nullptr, reinterpret_cast<void**>(&dischargeVertices_));
+    dischargeModel_ = ModelManager::GetInstance()->CreateDynamicModel("ElectricGate/Discharge", modelData);
+    void* mappedVertices = nullptr;
+    if (FAILED(dischargeModel_->GetModelData().primitives[0].vertexResource->Map(0, nullptr, &mappedVertices))) {
+        ReleaseDischargeModel();
+        throw std::runtime_error("Failed to map the electric gate discharge vertex buffer");
+    }
+    dischargeVertices_ = static_cast<VertexData*>(mappedVertices);
     discharge_ = std::make_unique<Object3d>();
     discharge_->Initialize(Object3dManager::GetInstance());
-    discharge_->SetModel(dischargeModel_.get());
+    discharge_->SetModel(dischargeModel_);
     discharge_->SetScale({ scale, scale, scale });
     discharge_->SetTranslate(position);
     discharge_->SetRotate({ 0.0f, yawRadians, 0.0f });
