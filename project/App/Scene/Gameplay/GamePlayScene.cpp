@@ -1987,7 +1987,7 @@ void GamePlayScene::Update()
     // レティクル（AimSprite）のスクリーン位置更新
     const Vector2 aimUiPosition = WinApp::GetInstance()->ClientToUi(player_->GetAimScreenPosition());
     isNearAimVisible_ = false;
-    if (player_->IsUsingDirectGamepadControl() && !player_->IsDead()) {
+    if (!player_->IsDead()) {
         const Vector3 nearAimPoint = player_->GetNearAimPoint(*camera_);
         const Vector3 nearViewPosition = MatrixMath::Transform(nearAimPoint, camera_->GetViewMatrix());
         if (std::isfinite(nearViewPosition.z) && nearViewPosition.z > camera_->GetNearClip()) {
@@ -3477,7 +3477,7 @@ void GamePlayScene::Draw2D()
         } else {
             overheatGaugeSprite_->Draw();
         }
-        if (isNearAimVisible_ && player_->IsUsingDirectGamepadControl() && !player_->IsDead()) {
+        if (isNearAimVisible_ && !player_->IsDead()) {
             nearAimSprite_->Draw();
         }
         std::vector<Vector3> homingLockPositions;
