@@ -5,7 +5,6 @@
 #include <memory>
 
 class Model;
-class ModelCommon;
 class Object3d;
 
 // 周期的に上下2段の放電を切り替えるゲート。
@@ -26,6 +25,7 @@ public:
         const ElectricGateCycle* cycle = nullptr);
 
 private:
+    void ReleaseDischargeModel();
     void UpdateDischarge();
     void UpdateEmitterColor();
     void WriteSegment(const Vector3& start, const Vector3& end, float width, size_t segmentIndex);
@@ -35,8 +35,7 @@ private:
     float elapsedSeconds_ = 0.0f;
     bool isVisible_ = false;
     ElectricGateCycle cycle_;
-    std::unique_ptr<ModelCommon> modelCommon_;
-    std::unique_ptr<Model> dischargeModel_;
+    Model* dischargeModel_ = nullptr;
     std::unique_ptr<Object3d> body_;
     std::unique_ptr<Object3d> emitters_;
     std::unique_ptr<Object3d> discharge_;

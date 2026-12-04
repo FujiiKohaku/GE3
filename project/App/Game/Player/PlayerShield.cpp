@@ -10,6 +10,20 @@
 #include <random>
 
 namespace {
+constexpr float kMinShardSpeed = 9.0f;
+constexpr float kMaxShardSpeed = 26.0f;
+constexpr float kMaxShardSpin = 16.0f;
+constexpr float kMinShardLifetimeSeconds = 0.32f;
+constexpr Vector3 kShardColor { 0.46f, 1.35f, 1.95f };
+constexpr float kActivationBrightnessBoost = 0.6f;
+constexpr int kLowDurabilityHits = 1;
+constexpr float kLowDurabilityBrightness = 0.75f;
+constexpr float kLowDurabilityPulseAmplitude = 0.25f;
+constexpr float kLowDurabilityPulseRadiansPerSecond = 12.566371f;
+constexpr float kBreakFlashShaderStart = -1.0f;
+constexpr size_t kBreakFlashShaderRow = 0;
+constexpr size_t kImpactTimeShaderColumn = 3;
+
 constexpr Vector3 kFrontDirection { 0.0f, 0.0f, 1.0f };
 constexpr Vector3 kShieldColor { 0.45f, 0.65f, 1.8f };
 constexpr float kActivationFlashSeconds = 0.18f;
@@ -164,9 +178,9 @@ void PlayerShield::ConsumeHit(const Vector3& playerPosition)
         static thread_local std::mt19937 random(std::random_device{}());
         std::uniform_real_distribution<float> angle(0.0f, 2.0f * std::numbers::pi_v<float>);
         std::uniform_real_distribution<float> height(-1.0f, 1.0f);
-        std::uniform_real_distribution<float> speed(9.0f, 26.0f);
-        std::uniform_real_distribution<float> spin(-16.0f, 16.0f);
-        std::uniform_real_distribution<float> lifetime(0.32f, kBreakDurationSeconds);
+        std::uniform_real_distribution<float> speed(kMinShardSpeed, kMaxShardSpeed);
+        std::uniform_real_distribution<float> spin(-kMaxShardSpin, kMaxShardSpin);
+        std::uniform_real_distribution<float> lifetime(kMinShardLifetimeSeconds, kBreakDurationSeconds);
         for (BreakShard& shard : breakShards_) {
             const float azimuth = angle(random);
             const float y = height(random);
@@ -188,7 +202,8 @@ void PlayerShield::Draw(const Vector3& playerPosition)
     if (breakRemainingSeconds_ > 0.0f) {
         const float age = kBreakDurationSeconds - breakRemainingSeconds_;
         if (age < kBreakFlashSeconds) {
-            impactParameters.m[0][3] = -1.0f - age / kBreakFlashSeconds;
+            impactParameters.m[kBreakFlashShaderRow][kImpactTimeShaderColumn] =
+                kBreakFlashShaderStart - age / kBreakFlashSeconds;
             shell_->SetUvTransform(impactParameters);
             shell_->SetCustomWorldMatrix(MatrixMath::MakeAffineMatrix(
                 Vector3 { -kRadius, kRadius, kRadius }, Vector3 {}, breakPosition_));
@@ -200,7 +215,7 @@ void PlayerShield::Draw(const Vector3& playerPosition)
             const float fade = 1.0f - std::clamp(
                 (age - kShardFadeStartSeconds) / (shard.lifetime - kShardFadeStartSeconds), 0.0f, 1.0f);
             const Vector3 position = breakPosition_ + shard.direction * (kRadius + shard.speed * age);
-            shard.object->SetColor({ 0.46f, 1.35f, 1.95f, fade });
+            shard.object->SetColor({ kShardColor.x, kShardColor.y, kShardColor.z, fade });
             shard.object->SetCustomWorldMatrix(MatrixMath::MakeAffineMatrix(
                 Vector3 { 1.0f, 1.0f, 1.0f }, shard.rotation + shard.spin * age, position));
             shard.object->Update();
@@ -215,7 +230,7 @@ void PlayerShield::Draw(const Vector3& playerPosition)
         impactParameters.m[index][0] = impact.direction_.x;
         impactParameters.m[index][1] = impact.direction_.y;
         impactParameters.m[index][2] = impact.direction_.z;
-        impactParameters.m[index][3] = impact.remainingSeconds_ / kImpactDurationSeconds;
+        impactParameters.m[index][kImpactTimeShaderColumn] = impact.remainingSeconds_ / kImpactDurationSeconds;
         hasVisibleImpact = hasVisibleImpact || impact.remainingSeconds_ > 0.0f;
     }
     if (fadeSeconds_ <= 0.0f && !hasVisibleImpact) { return; }
@@ -223,9 +238,10 @@ void PlayerShield::Draw(const Vector3& playerPosition)
     shell_->SetUvTransform(impactParameters);
 
     const float activation = (std::max)(0.0f, 1.0f - activeSeconds_ / kActivationFlashSeconds);
-    float brightness = 1.0f + 0.6f * activation;
-    if (isActive_ && remainingHits_ == 1) {
-        brightness *= 0.75f + 0.25f * std::cos(activeSeconds_ * 12.566371f);
+    float brightness = 1.0f + kActivationBrightnessBoost * activation;
+    if (isActive_ && remainingHits_ == kLowDurabilityHits) {
+        brightness *= kLowDurabilityBrightness + kLowDurabilityPulseAmplitude *
+            std::cos(activeSeconds_ * kLowDurabilityPulseRadiansPerSecond);
     }
     shell_->SetColor({ kShieldColor.x * brightness, kShieldColor.y * brightness,
         kShieldColor.z * brightness, fadeSeconds_ / kFadeDurationSeconds });

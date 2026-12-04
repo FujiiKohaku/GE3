@@ -314,7 +314,7 @@ public:
     bool HasAlignedAimHud() const
     {
         const Vector2 expectedPosition = WinApp::GetInstance()->ClientToUi(player_->GetAimScreenPosition());
-        const Vector2 actualPosition = aimSprite_->GetPosition();
+        const Vector2 actualPosition = playerHud_.aimSprite_->GetPosition();
         return std::abs(expectedPosition.x - actualPosition.x) < 0.01f && std::abs(expectedPosition.y - actualPosition.y) < 0.01f;
     }
     void SetShadowEnabled(bool enabled) { enabled_ = enabled; }

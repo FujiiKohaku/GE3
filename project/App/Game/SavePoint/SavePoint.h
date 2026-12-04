@@ -1,9 +1,11 @@
 #pragma once
 
 #include "Engine/math/EngineStruct.h"
+#include <vector>
 #include <memory>
 
 class Object3d;
+class Sprite;
 class Text;
 
 struct SavePointSettings {
@@ -21,6 +23,7 @@ public:
     void Initialize(const SavePointSettings& settings, const Vector3& playerPosition);
     bool Update(const Vector3& playerPosition, float deltaTimeSeconds);
     void Draw3D();
+    void DrawArrivalPanel();
     // TextRenderer::PreDraw後に呼ぶ。
     void Draw2D();
     bool HasActivated() const { return hasActivated_; }
@@ -34,6 +37,7 @@ private:
     std::unique_ptr<Object3d> glow_;
     std::unique_ptr<Object3d> boundary_;
     std::unique_ptr<Text> arrivalText_;
+    std::vector<std::unique_ptr<Sprite>> arrivalPanel_;
     float animationTimeSeconds_ = 0.0f;
     float arrivalRemainingSeconds_ = 0.0f;
     bool hasActivated_ = false;

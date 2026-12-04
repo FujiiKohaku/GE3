@@ -21,7 +21,7 @@ void NormalEnemyBullet::Initialize(Model* model)
     SetEnableLighting(false);
     SetPixelShaderPath("resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl");
     SetTransparent(true);
-    SetTransparentDepthWrite(false);
+    SetTransparentDepthWrite(true);
     SetCastShadow(false);
     SetColor(kNormalEnemyBulletColor);
 }
@@ -35,7 +35,7 @@ void NormalEnemyBullet::ResetForReuse(Model* model)
     SetEnableLighting(false);
     SetPixelShaderPath("resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl");
     SetTransparent(true);
-    SetTransparentDepthWrite(false);
+    SetTransparentDepthWrite(true);
     SetCastShadow(false);
     SetColor(kNormalEnemyBulletColor);
     SetTranslate({});

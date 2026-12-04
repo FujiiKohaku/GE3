@@ -7,6 +7,7 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/3D/OceanInteraction.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
+#include "App/Game/UI/HudFrame.h"
 #include "App/Game/Enemy/MoveEnemy/MoveEnemy.h"
 #include "App/Game/Enemy/LoopEnemy/LoopEnemy.h"
 #include "App/Game/Enemy/PaceEnemy/PaceEnemy.h"
@@ -67,7 +68,6 @@ const std::string kRailBranchMergeStatus = "海上ルートに合流しました
 // Named tuning values; keep literals and their types unchanged.
 constexpr Vector3 kInitializeCameraTranslate = { 0.0f, 3.0f, -30.0f };
 constexpr Vector3 kInitializeAimCameraTranslate = { 0.0f, 3.0f, -30.0f };
-constexpr Vector4 kInitializeMarkerColor = { 1.0f, 0.15f, 0.05f, 0.95f };
 constexpr Vector4 kInitializePauseMenuPanelSpriteColor = { 0.06f, 0.06f, 0.09f, 0.92f };
 constexpr Vector4 kInitializePauseResumeBtnSpriteColor = { 0.18f, 0.45f, 0.75f, 0.90f };
 constexpr Vector4 kInitializePauseRetryBtnSpriteColor = { 0.18f, 0.45f, 0.75f, 0.90f };
@@ -119,8 +119,6 @@ constexpr float kTutorialTargetSlotCenterFraction = 0.5f;
 constexpr float kTutorialTargetSpacing = 10.0f;
 constexpr float kTutorialTargetSwayFrequency = 0.65f;
 constexpr float kTutorialTargetSwayAmplitude = 4.0f;
-constexpr float kHudCornerThickness = 6.0f;
-constexpr float kInitializeHudFrameYOffset = 6.0f;
 constexpr float kFallbackFirstSwarmDistance = 260.0f;
 constexpr float kFallbackSecondSwarmDistance = 620.0f;
 constexpr float kFallbackThirdSwarmDistance = 980.0f;
@@ -141,8 +139,6 @@ constexpr float kBossSpotLightCosAngle = 0.72f;
 constexpr float kBossPointLightIntensity = 0.45f;
 constexpr float kBossPointLightRadius = 180.0f;
 constexpr float kBossPointLightDecay = 2.0f;
-constexpr float kInitializeAimSpritePositionX = 2.0f;
-constexpr float kInitializeAimSpritePositionY = 2.0f;
 constexpr float kInitializePauseMenuPanelSpritePositionX = 2.0f;
 constexpr float kInitializePauseMenuPanelSpritePositionY = 2.0f;
 constexpr float kPauseResumeHorizontalCenterDivisor = 2.0f;
@@ -177,16 +173,6 @@ constexpr float kPauseSensitivityVerticalCenterDivisor = 2.0f;
 constexpr float kPauseSensitivityRowOffset = 140.0f;
 constexpr int kInitializeTextPositionX = 2;
 constexpr int kInitializeTextPositionY = 2;
-constexpr float kHudFrameLeftInset = 20.0f;
-constexpr float kHudFrameBottomInset = 20.0f;
-constexpr float kOverheatFrameWidth = 288.0f;
-constexpr float kOverheatFrameHeight = 84.0f;
-constexpr float kInitializeWeaponHudBgSpritePositionX = 24.0f;
-constexpr float kInitializeWeaponHudBgSpritePositionY = 24.0f;
-constexpr float kInitializeWeaponHudLabelTextPositionX = 98.0f;
-constexpr float kInitializeWeaponHudLabelTextPositionY = 92.0f;
-constexpr float kInitializeWeaponHudNameTextPositionX = 98.0f;
-constexpr float kInitializeWeaponHudNameTextPositionY = 68.0f;
 constexpr float kInitializeGetFlightForwardMultiplier = 60.0f;
 constexpr float kInitializeSideOffsetOffset = 8.0f;
 constexpr float kInitializeSideOffsetDefault = 8.0f;
@@ -224,6 +210,7 @@ constexpr float kUpdateCameraShakeTimeDefault = 0.45f;
 constexpr float kUpdateCameraShakeDurationDefault = 0.45f;
 constexpr float kUpdatePlayerDeathAfterExplosionTimerThreshold = 0.8f;
 // Stage 1の大遺跡入口はレール距離約6221。入口の外側で演出を終える。
+constexpr float kRuinsEntryCameraStartDistance = 5980.0f;
 constexpr float kRuinsEntryStartDistance = 6058.0f;
 constexpr float kRuinsEntryEndDistance = 6198.0f;
 constexpr float kUpdateFloorObjTranslateZ = 0.5f;
@@ -235,7 +222,6 @@ constexpr float kUpdateTutorialGateDistanceOffset = 150.0f;
 constexpr float kUpdateObjectTranslateZ = 3400.0f;
 constexpr float kUpdateForwardMultiplier = 20.0f;
 constexpr float kForwardDebugLineWidth = 3.0f;
-constexpr float kUpdateHpRatioThreshold = 0.45f;
 constexpr float kUpdateDistanceThreshold = 40.0f;
 constexpr float kUpdateStrengthThreshold = 0.04f;
 constexpr float kUpdateSprayPositionYOffset = 0.12f;
@@ -392,79 +378,9 @@ Player::ControlMode gControlMode = Player::ControlMode::Controller;
 float gMouseSensitivity = 1.0f;
 
 // 機能色。ゲーム内エフェクトとHUDで同じ意味に同じ色を使う。
-constexpr Vector4 kPlayerActionCyan { 0.325f, 0.847f, 0.910f, 1.0f };
-constexpr Vector4 kPlayerHpGreen { 0.240f, 0.840f, 0.350f, 1.0f };
 constexpr Vector4 kDangerVermilion { 1.000f, 0.353f, 0.239f, 1.0f };
 constexpr Vector4 kRecoveryMint { 0.475f, 0.902f, 0.702f, 1.0f };
-constexpr Vector4 kHudIvory { 0.910f, 0.870f, 0.750f, 1.0f };
-constexpr Vector4 kHudBrass { 0.714f, 0.541f, 0.290f, 1.0f };
-constexpr Vector4 kHudPanel { 0.025f, 0.055f, 0.100f, 0.84f };
 
-std::unique_ptr<Sprite> CreatePlayerGauge(float rotation, const Vector4& color, const char* pixelShader)
-{
-    auto gauge = std::make_unique<Sprite>();
-    gauge->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    gauge->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-        pixelShader);
-    gauge->SetSize({ 144.0f, 144.0f });
-    gauge->SetAnchorPoint({ 0.5f, 0.5f });
-    gauge->SetRotation(rotation);
-    gauge->SetColor(color);
-    gauge->SetEffectThreshold(1.0f);
-    gauge->Update();
-    return gauge;
-}
-
-void AddHudFramePart(
-    std::vector<std::unique_ptr<Sprite>>& sprites,
-    const Vector2& position,
-    const Vector2& size,
-    const Vector4& color)
-{
-    auto sprite = std::make_unique<Sprite>();
-    sprite->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    sprite->SetAnchorPoint({ 0.0f, 0.0f });
-    sprite->SetPosition(position);
-    sprite->SetSize(size);
-    sprite->SetColor(color);
-    sprite->Update();
-    sprites.push_back(std::move(sprite));
-}
-
-void InitializeHudFrame(std::vector<std::unique_ptr<Sprite>>& sprites,
-    const Vector2& position,
-    const Vector2& size,
-    const Vector2& anchor,
-    const Vector4& accentColor)
-{
-    sprites.clear();
-    const Vector2 topLeft {
-        position.x - size.x * anchor.x,
-        position.y - size.y * anchor.y
-    };
-    constexpr float kBorder = 3.0f;
-    constexpr float kCornerLength = 28.0f;
-
-    AddHudFramePart(sprites, topLeft, size, kHudPanel);
-    AddHudFramePart(sprites, topLeft, { size.x, kBorder }, kHudIvory);
-    AddHudFramePart(sprites, { topLeft.x, topLeft.y + size.y - kBorder }, { size.x, kBorder }, kHudIvory);
-    AddHudFramePart(sprites, topLeft, { kBorder, size.y }, kHudIvory);
-    AddHudFramePart(sprites, { topLeft.x + size.x - kBorder, topLeft.y }, { kBorder, size.y }, kHudIvory);
-    AddHudFramePart(sprites, topLeft, { kCornerLength, kHudCornerThickness }, accentColor);
-    AddHudFramePart(
-        sprites,
-        { topLeft.x + size.x - kCornerLength, topLeft.y + size.y - kInitializeHudFrameYOffset },
-        { kCornerLength, kHudCornerThickness },
-        accentColor);
-}
-
-void DrawHudFrame(const std::vector<std::unique_ptr<Sprite>>& sprites)
-{
-    for (const std::unique_ptr<Sprite>& sprite : sprites) {
-        sprite->Draw();
-    }
-}
 
 }
 
@@ -895,64 +811,7 @@ void GamePlayScene::Initialize()
     /*testSprite_ = std::make_unique<Sprite>();
     testSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/uvChecker.png");*/
 
-    Logger::Log("GamePlayScene::Initialize: Allocating aimSprite");
-    aimSprite_ = std::make_unique<Sprite>();
-    previousMissileReloadRatio_ = 1.0f;
-    wasHomingReloadSelected_ = false;
-    missileReadyFlashRemainingSeconds_ = 0.0f;
-    Logger::Log("GamePlayScene::Initialize: Initializing aimSprite");
-    aimSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
-    aimSprite_->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-        "resources/Shaders/Sprite/WeaponReticle/Sprite.PS.hlsl");
-    Logger::Log("GamePlayScene::Initialize: Setting aimSprite size");
-    aimSprite_->SetSize(PlayerReticleController::kReticleSizeUi);
-    Logger::Log("GamePlayScene::Initialize: Setting aimSprite anchor");
-    aimSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    Logger::Log("GamePlayScene::Initialize: Setting aimSprite position");
-    aimSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kInitializeAimSpritePositionX, WinApp::GetInstance()->kClientHeight / kInitializeAimSpritePositionY });
-    Logger::Log("GamePlayScene::Initialize: Updating aimSprite");
-    aimSprite_->Update();
-    // 遠方の武器照準とは別に、近距離の射線を四隅の枠で表示する。
-    nearAimSprite_ = std::make_unique<Sprite>();
-    nearAimSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
-    nearAimSprite_->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-        "resources/Shaders/Sprite/NearReticle/Sprite.PS.hlsl");
-    constexpr Vector2 kNearReticleSizeUi { 144.0f, 144.0f };
-    nearAimSprite_->SetSize(kNearReticleSizeUi);
-    nearAimSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    nearAimSprite_->Update();
-    isNearAimVisible_ = false;
-    overheatGaugeSprite_ = std::make_unique<Sprite>();
-    wasReticleOverheated_ = false;
-    overheatReadyFlashRemainingSeconds_ = 0.0f;
-    overheatGaugeSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
-    overheatGaugeSprite_->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-        "resources/Shaders/Sprite/Overheat/Sprite.PS.hlsl");
-    overheatGaugeSprite_->SetSize({ 96.0f, 96.0f });
-    overheatGaugeSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    overheatGaugeSprite_->SetEffectThreshold(0.0f);
-    overheatGaugeSprite_->SetEffectStrength(0.0f);
-    overheatGaugeSprite_->SetPosition(aimSprite_->GetPosition());
-    overheatGaugeSprite_->Update();
-
-    constexpr size_t kHomingMarkerCount = 6;
-    homingLockSprites_.reserve(kHomingMarkerCount);
-    for (size_t index = 0; index < kHomingMarkerCount; ++index) {
-        auto marker = std::make_unique<Sprite>();
-        marker->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
-        marker->SetShaderPaths(
-            "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-            "resources/Shaders/Sprite/WeaponReticle/Sprite.PS.hlsl");
-        marker->SetEffectStrength(2.0f);
-        marker->SetSize({ 84.0f, 84.0f });
-        marker->SetAnchorPoint({ 0.5f, 0.5f });
-        marker->SetColor(kInitializeMarkerColor);
-        marker->Update();
-        homingLockSprites_.push_back(std::move(marker));
-    }
+    playerHud_.InitializeReticles();
 
     // ホワイトPNG (resources/Textures/white.png) を使用した縦長ポーズUIスプライトの初期化
     TextureManager::GetInstance()->LoadTexture("resources/Textures/white.png");
@@ -1081,38 +940,7 @@ void GamePlayScene::Initialize()
         text->Update();
     }
 
-    // 画面左下に表示する現在武器HUD
-    InitializeHudFrame(
-        weaponHudFrameSprites_,
-        { kHudFrameLeftInset, WinApp::GetInstance()->kClientHeight - kHudFrameBottomInset },
-        { kOverheatFrameWidth, kOverheatFrameHeight },
-        { 0.0f, 1.0f },
-        kPlayerActionCyan);
-    weaponHudBgSprite_ = std::make_unique<Sprite>();
-    weaponHudBgSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    weaponHudBgSprite_->SetSize({ 280.0f, 76.0f });
-    weaponHudBgSprite_->SetAnchorPoint({ 0.0f, 1.0f });
-    weaponHudBgSprite_->SetPosition({ kInitializeWeaponHudBgSpritePositionX, WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudBgSpritePositionY });
-    weaponHudBgSprite_->SetColor(kHudPanel);
-    weaponHudBgSprite_->Update();
-
-    weaponHudLabelText_ = std::make_unique<Text>();
-    weaponHudLabelText_->Initialize(kDefaultFont);
-    weaponHudLabelText_->SetText("WEAPON");
-    weaponHudLabelText_->SetPosition({ kInitializeWeaponHudLabelTextPositionX, WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudLabelTextPositionY });
-    weaponHudLabelText_->SetFontSize(16.0f);
-    weaponHudLabelText_->SetColor(kPlayerActionCyan);
-    weaponHudLabelText_->Update();
-
-    weaponHudNameText_ = std::make_unique<Text>();
-    weaponHudNameText_->Initialize(kWeaponFont);
-    weaponHudNameText_->SetText("アサルト");
-    weaponHudNameText_->SetPosition({ kInitializeWeaponHudNameTextPositionX, WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudNameTextPositionY });
-    weaponHudNameText_->SetFontSize(22.0f);
-    weaponHudNameText_->SetMaxWidth(198.0f);
-    weaponHudNameText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-    weaponHudNameText_->SetOutlineWidth(1.0f);
-    weaponHudNameText_->Update();
+    playerHud_.InitializeWeaponPanel(kDefaultFont, kWeaponFont);
     if (stageSettings_.railBranch.isEnabled) {
         railBranchUpperText_ = std::make_unique<Text>();
         railBranchUpperText_->Initialize(kDefaultFont);
@@ -1145,13 +973,13 @@ void GamePlayScene::Initialize()
     }
 
     score_ = 0;
-    InitializeHudFrame(
-        scoreHudFrameSprites_, { 20.0f, 20.0f }, { 244.0f, 76.0f }, { 0.0f, 0.0f }, kPlayerActionCyan);
+    HudFrame::Initialize(
+        scoreHudFrameSprites_, { 20.0f, 20.0f }, { 244.0f, 76.0f }, { 0.0f, 0.0f }, HudFrame::kPlayerActionCyan);
     scoreHudBgSprite_ = std::make_unique<Sprite>();
     scoreHudBgSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
     scoreHudBgSprite_->SetSize({ 240.0f, 72.0f });
     scoreHudBgSprite_->SetPosition(kInitializeScoreHudBgSpritePosition);
-    scoreHudBgSprite_->SetColor(kHudPanel);
+    scoreHudBgSprite_->SetColor(HudFrame::kHudPanel);
     scoreHudBgSprite_->Update();
 
     scoreHudLabelText_ = std::make_unique<Text>();
@@ -1159,7 +987,7 @@ void GamePlayScene::Initialize()
     scoreHudLabelText_->SetText("SCORE");
     scoreHudLabelText_->SetPosition(kInitializeScoreHudLabelTextPosition);
     scoreHudLabelText_->SetFontSize(16.0f);
-    scoreHudLabelText_->SetColor(kPlayerActionCyan);
+    scoreHudLabelText_->SetColor(HudFrame::kPlayerActionCyan);
     scoreHudLabelText_->Update();
 
     scoreHudValueText_ = std::make_unique<Text>();
@@ -1171,12 +999,7 @@ void GamePlayScene::Initialize()
     scoreHudValueText_->SetOutlineWidth(1.0f);
     scoreHudValueText_->Update();
 
-    constexpr float kGaugeRotation = std::numbers::pi_v<float> / 2.0f;
-    playerHpArcSprite_ = CreatePlayerGauge(kGaugeRotation, kPlayerHpGreen,
-        "resources/Shaders/Sprite/PlayerHpArc/PlayerHpArc.PS.hlsl");
-    playerShieldPipsSprite_ = CreatePlayerGauge(0.0f, kPlayerActionCyan,
-        "resources/Shaders/Sprite/PlayerShieldPips/PlayerShieldPips.PS.hlsl");
-    arePlayerGaugesVisible_ = false;
+    playerHud_.InitializeGauges();
 
     Logger::Log("GamePlayScene::Initialize: Allocating skyBox");
     skyBox_ = std::make_unique<SkyBox>();
@@ -1198,10 +1021,8 @@ void GamePlayScene::Initialize()
     player_->SetDebugCameraController(debugCameraController_.get());
     player_->SetControlMode(gControlMode);
     player_->SetMouseSensitivity(gMouseSensitivity);
-    InitializeWeaponIcons();
+    playerHud_.InitializePlayerState(*player_, kWeaponFont);
     lastPlayerHp_ = player_->GetCurrentHp();
-    lastShieldRatio_ = player_->GetShieldRatio();
-    shieldPipFlashSeconds_ = 0.0f;
     damageFlashRemainingSeconds_ = 0.0f;
     electricGateShockRemainingSeconds_ = 0.0f;
     lowHpPulseElapsedSeconds_ = 0.0f;
@@ -1265,13 +1086,7 @@ void GamePlayScene::Initialize()
     if (stageId_ == "stage03") {
         EffectManager::GetInstance()->AttachEffect("IceMotes", player_.get());
     }
-    playerJetHandle_ = EffectManager::GetInstance()->AttachEffect(
-        "Jet", std::bind(&Player::GetEngineExhaustPosition, player_.get()));
-    playerJetSparkHandle_ = EffectManager::GetInstance()->AttachEffect(
-        "JetSpark", std::bind(&Player::GetEngineExhaustPosition, player_.get()));
-    const Vector3 exhaustDirection = player_->GetEngineExhaustDirection();
-    EffectManager::GetInstance()->SetEffectDirection(playerJetHandle_, exhaustDirection);
-    EffectManager::GetInstance()->SetEffectDirection(playerJetSparkHandle_, exhaustDirection);
+    player_->StartEngineEffects();
     wasPlayerBraking_ = false;
     brakeReactionStrength_ = 0.0f;
     brakeFovStrength_ = 0.0f;
@@ -1376,8 +1191,8 @@ void GamePlayScene::Initialize()
         const Vector3 scale = reusedBullet->GetObject3d()->GetScale();
         if (reusedBullet.get() != originalBullet || !reusedBullet->IsAlive() ||
             reusedBullet->GetDamage() != 1 || reusedBullet->GetCollisionRadius() != 1.5f ||
-            !reusedBullet->IsFogEnabled() || std::abs(scale.x - 0.3f) > 0.0001f ||
-            std::abs(scale.y - 0.3f) > 0.0001f || std::abs(scale.z - 0.3f) > 0.0001f) {
+            !reusedBullet->IsFogEnabled() || std::abs(scale.x - 0.70f) > 0.0001f ||
+            std::abs(scale.y - 0.70f) > 0.0001f || std::abs(scale.z - 0.70f) > 0.0001f) {
             throw std::runtime_error("Normal enemy bullet pool reuse verification failed");
         }
         Logger::Log("[CoilPerformance] PASS: normal bullet recycled and reset");
@@ -1410,7 +1225,7 @@ void GamePlayScene::Initialize()
     }
     if (stageId_ == "stage01" &&
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos) {
-        railDistance_ = kRuinsEntryStartDistance - 24.0f;
+        railDistance_ = kRuinsEntryCameraStartDistance - 12.0f;
         const Vector3 position = GetRailPosition(railDistance_);
         const Vector3 forward = CalculateRailForward(railDistance_, position);
         Vector3 right {};
@@ -1650,8 +1465,8 @@ void GamePlayScene::Update()
 
     // HPが尽きた後は通常のゲーム進行を止め、落下と爆発だけを更新する。
     if (player_ && player_->IsDead()) {
-        arePlayerGaugesVisible_ = false;
-        StopPlayerEngineEffects();
+        playerHud_.HideGauges();
+        player_->StopEngineEffects();
         player_->Update();
 
         // 落下するPlayerとの距離を保ちながら、カメラも滑らかに追従する。
@@ -1940,14 +1755,7 @@ void GamePlayScene::Update()
         kForwardDebugLineWidth);
 #endif
 
-    const Vector3 exhaustDirection = player_->GetEngineExhaustDirection();
-    EffectManager::GetInstance()->SetEffectDirection(playerJetHandle_, exhaustDirection);
-    EffectManager::GetInstance()->SetEffectDirection(playerJetSparkHandle_, exhaustDirection);
-
-    const float jetSpeed = 4.0f * (1.0f - 0.65f * brakeReactionStrength_);
-    const float sparkSpeed = 10.0f * (1.0f - 0.55f * brakeReactionStrength_);
-    EffectManager::GetInstance()->SetEffectVelocity(playerJetHandle_, { 0.0f, 0.0f, -jetSpeed });
-    EffectManager::GetInstance()->SetEffectVelocity(playerJetSparkHandle_, { 0.0f, 0.0f, -sparkSpeed });
+    player_->UpdateEngineEffects(brakeReactionStrength_);
     ConfigureGameplayPostEffects();
 
     // ペイントポストエフェクトのタイマー更新（時間経過で垂れて落ちる）
@@ -1980,77 +1788,8 @@ void GamePlayScene::Update()
 
     UpdateWaterDropEffect();
 
-    UpdateWeaponIcons();
-
-    // レティクル（AimSprite）のスクリーン位置更新
-    const Vector2 aimUiPosition = WinApp::GetInstance()->ClientToUi(player_->GetAimScreenPosition());
-    isNearAimVisible_ = false;
-    if (player_->IsUsingDirectGamepadControl() && !player_->IsDead()) {
-        const Vector3 nearAimPoint = player_->GetNearAimPoint(*camera_);
-        const Vector3 nearViewPosition = MatrixMath::Transform(nearAimPoint, camera_->GetViewMatrix());
-        if (std::isfinite(nearViewPosition.z) && nearViewPosition.z > camera_->GetNearClip()) {
-            const Vector2 nearScreenPosition = camera_->WorldToScreen(nearAimPoint);
-            if (std::isfinite(nearScreenPosition.x) && std::isfinite(nearScreenPosition.y) &&
-                nearScreenPosition.x >= 0.0f && nearScreenPosition.y >= 0.0f &&
-                nearScreenPosition.x <= static_cast<float>(WinApp::GetInstance()->GetClientWidth()) &&
-                nearScreenPosition.y <= static_cast<float>(WinApp::GetInstance()->GetClientHeight())) {
-                nearAimSprite_->SetPosition(WinApp::GetInstance()->ClientToUi(nearScreenPosition));
-                nearAimSprite_->Update();
-                isNearAimVisible_ = true;
-            }
-        }
-    }
-    float reticleMode = 0.0f;
-    if (player_->IsHomingMissileSelected()) {
-        reticleMode = 1.0f;
-    }
-    aimSprite_->SetEffectStrength(reticleMode);
-    constexpr float kMissileReadyFlashDurationSeconds = 0.22f;
-    const float missileReloadRatio = player_->GetMissileReloadRatio();
-    const bool isHomingReloadSelected = player_->IsHomingMissileSelected();
-    const bool hasReloadWeaponChanged = isHomingReloadSelected != wasHomingReloadSelected_;
-    missileReadyFlashRemainingSeconds_ = (std::max)(0.0f,
-        missileReadyFlashRemainingSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
-    if (hasReloadWeaponChanged || missileReloadRatio < 1.0f) {
-        missileReadyFlashRemainingSeconds_ = 0.0f;
-    } else if (previousMissileReloadRatio_ < 1.0f) {
-        missileReadyFlashRemainingSeconds_ = kMissileReadyFlashDurationSeconds;
-    }
-    previousMissileReloadRatio_ = missileReloadRatio;
-    wasHomingReloadSelected_ = isHomingReloadSelected;
-    aimSprite_->SetEffectThreshold(missileReloadRatio);
-    aimSprite_->SetEffectPhase(missileReadyFlashRemainingSeconds_ / kMissileReadyFlashDurationSeconds);
-    aimSprite_->SetPosition(aimUiPosition);
-    aimSprite_->Update();
-    overheatGaugeSprite_->SetPosition(aimUiPosition);
-    overheatGaugeSprite_->SetEffectThreshold(player_->GetHeatRatio());
-    constexpr float kOverheatReadyFlashDurationSeconds = 0.22f;
-    const bool isWeaponOverheated = player_->IsOverheated();
-    overheatReadyFlashRemainingSeconds_ = (std::max)(0.0f,
-        overheatReadyFlashRemainingSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
-    if (isWeaponOverheated) {
-        overheatReadyFlashRemainingSeconds_ = 0.0f;
-    } else if (wasReticleOverheated_) {
-        overheatReadyFlashRemainingSeconds_ = kOverheatReadyFlashDurationSeconds;
-    }
-    wasReticleOverheated_ = isWeaponOverheated;
-    overheatGaugeSprite_->SetEffectPhase(
-        overheatReadyFlashRemainingSeconds_ / kOverheatReadyFlashDurationSeconds);
-    float overheatStrength = 0.0f;
-    if (isWeaponOverheated) {
-        overheatStrength = 1.0f;
-    }
-    overheatGaugeSprite_->SetEffectStrength(overheatStrength);
-    overheatGaugeSprite_->Update();
-    std::vector<Vector3> homingLockPositions;
-    player_->GetHomingLockPositions(homingLockPositions);
-    const size_t markerCount =
-        (std::min)(homingLockPositions.size(), homingLockSprites_.size());
-    for (size_t index = 0; index < markerCount; ++index) {
-        homingLockSprites_[index]->SetPosition(
-            WinApp::GetInstance()->ClientToUi(camera_->WorldToScreen(homingLockPositions[index])));
-        homingLockSprites_[index]->Update();
-    }
+    playerHud_.UpdateWeaponIcons(*player_, *camera_, GetActiveBoss() && GetActiveBoss()->IsDead());
+    playerHud_.UpdateReticles(*player_, *camera_);
 
     // スカイボックスの更新
     skyBox_->Update(camera_.get());
@@ -2129,7 +1868,7 @@ void GamePlayScene::Update()
 
     // コリジョン判定の実行
     CheckCollision(previousPlayerPosition);
-    UpdatePlayerGauges();
+    playerHud_.UpdateGauges(*player_, *camera_);
     if (isDashVerification_) {
         for (const auto& enemy : enemies_) {
             const auto* dash = dynamic_cast<const DashEnemy*>(enemy.get());
@@ -2446,56 +2185,13 @@ void GamePlayScene::UpdatePlayerTransform(
     
     // レール移動の前に確定した加減速を使い、ここでは残量を再更新しない。
     player_->Update(true);
-    if (weaponHudNameText_) {
-        weaponHudNameText_->SetText(player_->GetCurrentWeaponDisplayName());
-        weaponHudNameText_->Update();
-    }
+    playerHud_.UpdateWeaponName(*player_);
 
     if (stageSettings_.allRangeMode) {
         return;
     }
 
-    // 進行方向に合わせてプレイヤーの回転を適用
-    if (forward.x != 0.0f || forward.y != 0.0f || forward.z != 0.0f) {
-        float horizontalLength = std::sqrt(forward.x * forward.x + forward.z * forward.z);
-        Vector3 playerRotate {};
-        playerRotate.x = -std::atan2(forward.y, horizontalLength);
-        playerRotate.y = -std::atan2(forward.x, forward.z);
-        playerRotate.z = 0.0f;
-
-        if (player_->GetControlMode() == Player::ControlMode::Controller || Input::GetInstance()->IsUsingGamepad()) {
-            const float screenWidth = static_cast<float>(
-                WinApp::GetInstance()->GetClientWidth());
-            const float screenHeight = static_cast<float>(
-                WinApp::GetInstance()->GetClientHeight());
-            if (screenWidth > 0.0f && screenHeight > 0.0f) {
-                const Vector2& steering =
-                    player_->GetStarFoxSteeringInput();
-                float aimX = steering.x;
-                float aimY = steering.y;
-
-                // 照準へ機首を向け、左右移動によるバンクは加えない。
-                constexpr float kMaxAimYaw = 0.42f;
-                constexpr float kMaxAimPitch = 0.34f;
-                if (player_->IsUsingDirectGamepadControl()) {
-                    const Vector2& directAim = player_->GetDirectGamepadAimInput();
-                    playerRotate.y -= directAim.x * Player::kDirectAimYawRadians;
-                    playerRotate.x += directAim.y * Player::kDirectAimPitchRadians;
-                } else {
-                    playerRotate.y -= aimX * kMaxAimYaw;
-                    playerRotate.x += aimY * kMaxAimPitch;
-                }
-            }
-        }
-        player_->SetRotate(playerRotate);
-    }
-
-    // プレイヤーのキーボード移動オフセットを考慮した最新のワールド座標を確定・適用
-    Vector3 railOffset = player_->GetRailOffset();
-    Vector3 playerPosition = currentPosition;
-    playerPosition += railRight * railOffset.x;
-    playerPosition += railUp * railOffset.y;
-    player_->SetTranslate(playerPosition);
+    player_->ApplyRailPose(currentPosition, railRight, railUp, forward);
 }
 
 // 大遺跡の手前で、既存の進路に沿いながら機体を縦の弧で飛ばす。
@@ -2513,7 +2209,7 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
         hasOceanPlayerPosition_ = false;
         hasOceanWakeForward_ = false;
         if (oceanSurface_) { oceanSurface_->EndInteraction(); }
-        Logger::Log("[RuinsEntry] Vertical approach started");
+        Logger::Log("[RuinsEntry] Vertical loop approach started");
     }
 
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -2528,25 +2224,39 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
     Vector3 up {};
     CalculateRailBasis(forward, right, up);
 
-    constexpr float kArcHeight = 26.0f;
+    constexpr float kLoopRadius = 18.0f;
+    constexpr float kLoopStart = 0.12f;
+    constexpr float kLoopEnd = 0.84f;
+    constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
     const float centeredProgress = progress * progress * (3.0f - 2.0f * progress);
     const Vector3 railOffset = ruinsEntryStartOffset_ * (1.0f - centeredProgress);
-    const float arcPhase = progress * std::numbers::pi_v<float>;
-    const float arcHeight = kArcHeight * std::sin(arcPhase) * std::sin(arcPhase);
-    const float verticalSlope = (kArcHeight * std::numbers::pi_v<float> * std::sin(2.0f * arcPhase) -
-        6.0f * progress * (1.0f - progress) * ruinsEntryStartOffset_.y) / entryLength;
-    const Vector3 flightDirection = forward + up * verticalSlope;
-    player_->SetRotate({
-        -std::atan2(flightDirection.y, std::hypot(flightDirection.x, flightDirection.z)),
+    const float loopProgress = std::clamp((progress - kLoopStart) / (kLoopEnd - kLoopStart), 0.0f, 1.0f);
+    // 頂点を後ろにずらして上りを長めに取り、下りに勢いをつける。
+    constexpr float kDescentBias = 0.45f;
+    const float easedProgress = loopProgress * std::lerp(1.0f - kDescentBias, 1.0f, loopProgress);
+    const float easedRate = 1.0f - kDescentBias + 2.0f * kDescentBias * loopProgress;
+    const float phase = kFullTurn * easedProgress * easedProgress * (3.0f - 2.0f * easedProgress);
+    const float phaseRate = kFullTurn * 6.0f * easedProgress * (1.0f - easedProgress) * easedRate /
+        ((kLoopEnd - kLoopStart) * entryLength);
+    const float loopForward = kLoopRadius * std::sin(phase);
+    const float loopHeight = kLoopRadius * (1.0f - std::cos(phase));
+    const float forwardSlope = 1.0f + kLoopRadius * std::cos(phase) * phaseRate;
+    const float verticalSlope = kLoopRadius * std::sin(phase) * phaseRate -
+        6.0f * progress * (1.0f - progress) * ruinsEntryStartOffset_.y / entryLength;
+    const float railPitch = std::atan2(forward.y, std::hypot(forward.x, forward.z));
+    const Vector3 rotation {
+        -railPitch - std::atan2(verticalSlope, forwardSlope),
         -std::atan2(forward.x, forward.z), 0.0f
-    });
-    player_->SetTranslate(railPosition + right * railOffset.x + up * (railOffset.y + arcHeight));
+    };
+    const Vector3 position = railPosition + forward * loopForward + right * railOffset.x +
+        up * (railOffset.y + loopHeight);
+    player_->SetCinematicPose(position, rotation);
 
     static const bool shouldCaptureRuinsEntry =
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos;
-    const float captureDistance = kRuinsEntryStartDistance + entryLength * 0.45f;
+    const float captureDistance = kRuinsEntryStartDistance + entryLength * 0.56f;
     if (shouldCaptureRuinsEntry && previousDistance < captureDistance && railDistance_ >= captureDistance) {
-        Logger::Log("[RuinsEntrySmoke] Capture the vertical arc");
+        Logger::Log("[RuinsEntrySmoke] Capture the top of the vertical loop");
         ScreenshotManager::GetInstance()->RequestCapture(true, false);
     }
     if (railDistance_ >= kRuinsEntryEndDistance) {
@@ -2564,11 +2274,8 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
     UpdateCamera(railPosition, forward, right, up, railDistance_, input);
     skyBox_->Update(camera_.get());
     if (oceanSurface_) { oceanSurface_->Update(deltaTimeSeconds); }
-    auto* effectManager = EffectManager::GetInstance();
-    const Vector3 exhaustDirection = player_->GetEngineExhaustDirection();
-    effectManager->SetEffectDirection(playerJetHandle_, exhaustDirection);
-    effectManager->SetEffectDirection(playerJetSparkHandle_, exhaustDirection);
-    effectManager->Update();
+    player_->UpdateEngineEffectDirection();
+    EffectManager::GetInstance()->Update();
     return true;
 }
 
@@ -2717,16 +2424,19 @@ void GamePlayScene::UpdateCamera(
             hasCameraFollowState_ = true;
         }
 
-        if (isRuinsEntryActive_) {
-            const float progress = (nextRailDistance - kRuinsEntryStartDistance) /
-                (kRuinsEntryEndDistance - kRuinsEntryStartDistance);
-            const float slideIn = std::clamp(progress / 0.25f, 0.0f, 1.0f);
-            const float slideOut = std::clamp((progress - 0.52f) / 0.48f, 0.0f, 1.0f);
+        if (stageId_ == "stage01" && nextRailDistance > kRuinsEntryCameraStartDistance &&
+            nextRailDistance < kRuinsEntryEndDistance && ruinsBranch_.IsActive(nextRailDistance)) {
+            constexpr float kCameraPullbackEnd = 6080.0f;
+            constexpr float kCameraReturnStart = 6148.0f;
+            const float slideIn = std::clamp((nextRailDistance - kRuinsEntryCameraStartDistance) /
+                (kCameraPullbackEnd - kRuinsEntryCameraStartDistance), 0.0f, 1.0f);
+            const float slideOut = std::clamp((nextRailDistance - kCameraReturnStart) /
+                (kRuinsEntryEndDistance - kCameraReturnStart), 0.0f, 1.0f);
             const float sideBlend = slideIn * slideIn * (3.0f - 2.0f * slideIn) *
                 (1.0f - slideOut * slideOut * (3.0f - 2.0f * slideOut));
-            const Vector3 playerPosition = player_->GetTranslate();
-            const Vector3 sideEye = playerPosition + railRight * 30.0f + railUp * 8.0f - forward * 24.0f;
-            const Vector3 sideTarget = playerPosition + forward * 16.0f;
+            // ループ中の機体を追い回さず、軌道全体を見せる。
+            const Vector3 sideEye = currentPosition + railRight * 49.0f + railUp * 23.0f - forward * 38.0f;
+            const Vector3 sideTarget = currentPosition + railUp * 19.0f + forward * 8.0f;
             constexpr float kRuinsEntryFovYRadians = 0.76f;
             camera_->SetFovY(std::lerp(renderFovY, kRuinsEntryFovYRadians, sideBlend));
             camera_->LookAt(Lerp(smoothedCameraPosition_, sideEye, sideBlend),
@@ -3159,7 +2869,7 @@ void GamePlayScene::InitializeStageObjectiveBanner()
     stageObjectiveAccentSprite_ = std::make_unique<Sprite>();
     stageObjectiveAccentSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
     stageObjectiveAccentSprite_->SetSize({ 700.0f, 3.0f });
-    stageObjectiveAccentSprite_->SetColor(kPlayerActionCyan);
+    stageObjectiveAccentSprite_->SetColor(HudFrame::kPlayerActionCyan);
     stageObjectiveAccentSprite_->SetPosition({ 0.0f, -128.0f });
     stageObjectiveAccentSprite_->Update();
 
@@ -3170,7 +2880,7 @@ void GamePlayScene::InitializeStageObjectiveBanner()
     stageObjectiveLabelText_->SetText("MISSION OBJECTIVE  /  " + stageName);
     stageObjectiveLabelText_->SetFontSize(16.0f);
     stageObjectiveLabelText_->SetMaxWidth(652.0f);
-    stageObjectiveLabelText_->SetColor(kPlayerActionCyan);
+    stageObjectiveLabelText_->SetColor(HudFrame::kPlayerActionCyan);
     stageObjectiveLabelText_->Update();
 
     std::string objective = stageSettings_.objective;
@@ -3230,152 +2940,6 @@ void GamePlayScene::UpdateStageObjectiveBanner()
     isStageObjectiveVisible_ = true;
 }
 
-void GamePlayScene::InitializeWeaponIcons()
-{
-    previousWeaponIconIndex_ = 0;
-    weaponSwitchRemainingSeconds_ = 0.0f;
-    weaponSwitchHorizontalOffsetPixels_ = 0.0f;
-    isWeaponSwitchPlacementPending_ = false;
-    isWeaponSwitchVisible_ = false;
-    weaponHudIconSprite_ = std::make_unique<Sprite>();
-    weaponSwitchIconSprite_ = std::make_unique<Sprite>();
-    Sprite* iconSprites[] = { weaponHudIconSprite_.get(), weaponSwitchIconSprite_.get() };
-    for (Sprite* iconSprite : iconSprites) {
-        iconSprite->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-        iconSprite->SetShaderPaths(
-            "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-            "resources/Shaders/Sprite/WeaponIcon/Sprite.PS.hlsl");
-        iconSprite->SetAnchorPoint({ 0.5f, 0.5f });
-        iconSprite->SetSize({ 64.0f, 64.0f });
-        iconSprite->SetEffectThreshold(0.0f);
-        iconSprite->Update();
-    }
-    weaponHudIconSprite_->SetSize({ 52.0f, 52.0f });
-    weaponHudIconSprite_->SetPosition({ 60.0f, WinApp::GetInstance()->kClientHeight - 62.0f });
-    weaponHudIconSprite_->Update();
-    weaponSwitchNameText_ = std::make_unique<Text>();
-    weaponSwitchNameText_->Initialize(kWeaponFont);
-    weaponSwitchNameText_->SetText(player_->GetCurrentWeaponDisplayName());
-    weaponSwitchNameText_->SetFontSize(18.0f);
-    weaponSwitchNameText_->SetAnchorPoint({ 0.5f, 0.0f });
-    weaponSwitchNameText_->SetOutlineWidth(2.0f);
-    weaponSwitchNameText_->Update();
-}
-
-void GamePlayScene::UpdateWeaponIcons()
-{
-    isWeaponSwitchVisible_ = false;
-    if (!player_ || !camera_ || !weaponHudIconSprite_ || !weaponSwitchIconSprite_ ||
-        !weaponSwitchNameText_) { return; }
-
-    constexpr float kDisplayDurationSeconds = 0.8f;
-    constexpr float kFadeDurationSeconds = 0.2f;
-    constexpr float kPopDurationSeconds = 0.12f;
-    int weaponIconIndex = 0;
-    if (player_->IsMissileSelected()) {
-        weaponIconIndex = 1;
-    } else if (player_->IsHomingMissileSelected()) {
-        weaponIconIndex = 2;
-    }
-    weaponHudIconSprite_->SetEffectThreshold(static_cast<float>(weaponIconIndex));
-    weaponHudIconSprite_->Update();
-    weaponSwitchRemainingSeconds_ = (std::max)(0.0f,
-        weaponSwitchRemainingSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
-    if (weaponIconIndex != previousWeaponIconIndex_) {
-        previousWeaponIconIndex_ = weaponIconIndex;
-        weaponSwitchRemainingSeconds_ = kDisplayDurationSeconds;
-        weaponSwitchHorizontalOffsetPixels_ = 0.0f;
-        isWeaponSwitchPlacementPending_ = true;
-        weaponSwitchNameText_->SetText(player_->GetCurrentWeaponDisplayName());
-    }
-    if (player_->IsDead() || (GetActiveBoss() && GetActiveBoss()->IsDead())) {
-        weaponSwitchRemainingSeconds_ = 0.0f;
-        return;
-    }
-    if (weaponSwitchRemainingSeconds_ <= 0.0f) { return; }
-
-    const Vector3 playerPosition = player_->GetTranslate();
-    const Vector3 viewPosition = MatrixMath::Transform(playerPosition, camera_->GetViewMatrix());
-    if (viewPosition.z <= camera_->GetNearClip() || viewPosition.z >= camera_->GetFarClip()) { return; }
-    const Vector2 playerUiPosition = WinApp::GetInstance()->ClientToUi(camera_->WorldToScreen(playerPosition));
-    const float uiWidth = static_cast<float>(WinApp::kClientWidth);
-    const float uiHeight = static_cast<float>(WinApp::kClientHeight);
-    Vector2 iconPosition{ playerUiPosition.x + weaponSwitchHorizontalOffsetPixels_, playerUiPosition.y - 126.0f };
-    iconPosition.x = std::clamp(iconPosition.x, 100.0f, uiWidth - 100.0f);
-    iconPosition.y = std::clamp(iconPosition.y, 48.0f, uiHeight - 70.0f);
-    if (isWeaponSwitchPlacementPending_) {
-        const Vector2 aimPosition = WinApp::GetInstance()->ClientToUi(player_->GetAimScreenPosition());
-        if (std::abs(iconPosition.x - aimPosition.x) < 100.0f &&
-            std::abs(iconPosition.y - aimPosition.y) < 90.0f) {
-            if (aimPosition.x < uiWidth * 0.5f) {
-                iconPosition.x = aimPosition.x + 108.0f;
-            } else {
-                iconPosition.x = aimPosition.x - 108.0f;
-            }
-            iconPosition.x = std::clamp(iconPosition.x, 100.0f, uiWidth - 100.0f);
-        }
-        weaponSwitchHorizontalOffsetPixels_ = iconPosition.x - playerUiPosition.x;
-        isWeaponSwitchPlacementPending_ = false;
-    }
-    const float alpha = std::clamp(weaponSwitchRemainingSeconds_ / kFadeDurationSeconds, 0.0f, 1.0f);
-    const float popRatio = std::clamp(
-        (kDisplayDurationSeconds - weaponSwitchRemainingSeconds_) / kPopDurationSeconds, 0.0f, 1.0f);
-    const float iconSizePixels = 64.0f * (1.0f + 0.14f * (1.0f - popRatio));
-    weaponSwitchIconSprite_->SetEffectThreshold(static_cast<float>(weaponIconIndex));
-    weaponSwitchIconSprite_->SetPosition(iconPosition);
-    weaponSwitchIconSprite_->SetSize({ iconSizePixels, iconSizePixels });
-    weaponSwitchIconSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
-    weaponSwitchIconSprite_->Update();
-    weaponSwitchNameText_->SetPosition({ iconPosition.x, iconPosition.y + 40.0f });
-    weaponSwitchNameText_->SetColor({ 0.95f, 0.97f, 1.0f, alpha });
-    weaponSwitchNameText_->SetOutlineColor({ 0.0f, 0.0f, 0.0f, alpha });
-    weaponSwitchNameText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.6f * alpha });
-    weaponSwitchNameText_->Update();
-    isWeaponSwitchVisible_ = true;
-}
-
-void GamePlayScene::UpdatePlayerGauges()
-{
-    arePlayerGaugesVisible_ = false;
-    if (!player_ || !camera_ || !playerHpArcSprite_ || !playerShieldPipsSprite_ || player_->IsDead()) { return; }
-
-    const Vector3 playerPosition = player_->GetTranslate();
-    const Vector3 viewPosition = MatrixMath::Transform(playerPosition, camera_->GetViewMatrix());
-    if (viewPosition.z <= camera_->GetNearClip() || viewPosition.z >= camera_->GetFarClip()) { return; }
-
-    const Vector2 uiPosition = WinApp::GetInstance()->ClientToUi(camera_->WorldToScreen(playerPosition));
-    float hpRatio = 0.0f;
-    const int maxHp = player_->GetMaxHp();
-    if (maxHp > 0) {
-        hpRatio = std::clamp(static_cast<float>(player_->GetCurrentHp()) / static_cast<float>(maxHp), 0.0f, 1.0f);
-    }
-
-    Vector4 hpColor = kPlayerHpGreen;
-    if (player_->GetCurrentHp() <= kLowHpWarningThreshold) {
-        hpColor = kDangerVermilion;
-    } else if (hpRatio < kUpdateHpRatioThreshold) {
-        hpColor = kHudBrass;
-    }
-    playerHpArcSprite_->SetPosition(uiPosition);
-    playerHpArcSprite_->SetColor(hpColor);
-    playerHpArcSprite_->SetEffectThreshold(hpRatio);
-    playerHpArcSprite_->Update();
-    constexpr float kShieldPipFlashDuration = 0.16f;
-    shieldPipFlashSeconds_ = (std::max)(0.0f,
-        shieldPipFlashSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
-    const float shieldRatio = player_->GetShieldRatio();
-    if (shieldRatio < lastShieldRatio_) {
-        shieldPipFlashSeconds_ = kShieldPipFlashDuration;
-        playerShieldPipsSprite_->SetEffectDirection({ shieldRatio, lastShieldRatio_ });
-    }
-    lastShieldRatio_ = shieldRatio;
-    playerShieldPipsSprite_->SetPosition(uiPosition);
-    playerShieldPipsSprite_->SetEffectThreshold(player_->GetShieldDisplayRatio());
-    playerShieldPipsSprite_->SetEffectStrength(shieldPipFlashSeconds_ / kShieldPipFlashDuration);
-    playerShieldPipsSprite_->Update();
-    arePlayerGaugesVisible_ = true;
-}
-
 // 照準・HP・得点・通信パネルなど、画面に重ねる情報を描画する。
 void GamePlayScene::UpdateClearPresentation()
 {
@@ -3390,7 +2954,7 @@ void GamePlayScene::UpdateClearPresentation()
             Vector3Length(player_->GetTranslate() - clearCameraStartPosition_);
         clearCameraStartFov_ = camera_->GetFovY();
         ResetGameplayPostEffects();
-        StopPlayerEngineEffects();
+        if (player_) { player_->StopEngineEffects(); }
         clearFadeSprite_ = std::make_unique<Sprite>();
         clearFadeSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
         clearFadeSprite_->SetPosition({ 0.0f, 0.0f });
@@ -3452,37 +3016,13 @@ void GamePlayScene::Draw2D()
     }
     // testSprite_->Draw();
     if (GetActiveBoss() == nullptr || !GetActiveBoss()->IsDead()) {
-        // 遠方の武器照準を先に描き、近距離の枠を手前に重ねる。
-        if (player_->IsMissileSelected() || player_->IsHomingMissileSelected()) {
-            aimSprite_->Draw();
-        } else {
-            overheatGaugeSprite_->Draw();
-        }
-        if (isNearAimVisible_ && player_->IsUsingDirectGamepadControl() && !player_->IsDead()) {
-            nearAimSprite_->Draw();
-        }
-        std::vector<Vector3> homingLockPositions;
-        player_->GetHomingLockPositions(homingLockPositions);
-        const size_t markerCount =
-            (std::min)(homingLockPositions.size(), homingLockSprites_.size());
-        for (size_t index = 0; index < markerCount; ++index) {
-            homingLockSprites_[index]->Draw();
-        }
+        playerHud_.DrawReticles(*player_);
     }
 
     // 全HUDは同じ濃紺パネル・アイボリー罫線・機能色アクセントを使う。
-    DrawHudFrame(scoreHudFrameSprites_);
+    HudFrame::Draw(scoreHudFrameSprites_);
     if (scoreHudBgSprite_) scoreHudBgSprite_->Draw();
-    DrawHudFrame(weaponHudFrameSprites_);
-    if (weaponHudBgSprite_) weaponHudBgSprite_->Draw();
-    if (!isPaused_ && weaponHudIconSprite_) weaponHudIconSprite_->Draw();
-    if (arePlayerGaugesVisible_) {
-        playerHpArcSprite_->Draw();
-        playerShieldPipsSprite_->Draw();
-    }
-    if (!isPaused_ && isWeaponSwitchVisible_) {
-        weaponSwitchIconSprite_->Draw();
-    }
+    playerHud_.DrawSprites(isPaused_);
     const bool shouldDrawStageObjective = !isPaused_ && isStageObjectiveVisible_ &&
         player_ && !player_->IsDead();
     if (shouldDrawStageObjective) {
@@ -3515,6 +3055,9 @@ void GamePlayScene::Draw2D()
         }
     } else {
         // 通常プレイ中のテキスト描画
+        for (const auto& savePoint : savePoints_) {
+            savePoint->DrawArrivalPanel();
+        }
         TextRenderer::GetInstance()->PreDraw();
         for (std::unique_ptr<SavePoint>& savePoint : savePoints_) {
             savePoint->Draw2D();
@@ -3523,9 +3066,7 @@ void GamePlayScene::Draw2D()
             stageObjectiveLabelText_->Draw();
             stageObjectiveText_->Draw();
         }
-        if (weaponHudLabelText_) weaponHudLabelText_->Draw();
-        if (weaponHudNameText_) weaponHudNameText_->Draw();
-        if (isWeaponSwitchVisible_) weaponSwitchNameText_->Draw();
+        playerHud_.DrawText();
         if (railBranch_.IsPreviewVisible(railDistance_) && player_->GetCurrentHp() > 0) {
             if (railBranchUpperText_) railBranchUpperText_->Draw();
             if (railBranchLowerText_) railBranchLowerText_->Draw();
@@ -4672,10 +4213,9 @@ void GamePlayScene::Finalize()
 
     // シーン内で再生していたエフェクトだけを停止する。
     // シェーダーやパイプラインは次回のゲームシーンで再利用する。
+    if (player_) { player_->StopEngineEffects(); }
     EffectManager::GetInstance()->StopAllEffects();
     EffectManager::GetInstance()->SetCamera(nullptr);
-    playerJetHandle_ = kInvalidEffectHandle;
-    playerJetSparkHandle_ = kInvalidEffectHandle;
 
     // SoundManager::GetInstance()->SoundUnload(&bgm);
 }
@@ -4962,23 +4502,6 @@ void GamePlayScene::UpdateCameraShakePostEffect()
         cameraShakeStrength_ = 0.0f;
         sceneManager->RemovePostEffect(PostEffectType::CameraShake);
     }
-}
-
-// 機体に追従している噴射エフェクトを停止し、参照を解除する。
-void GamePlayScene::StopPlayerEngineEffects()
-{
-    EffectManager* effectManager = EffectManager::GetInstance();
-
-    if (playerJetHandle_ != kInvalidEffectHandle) {
-        effectManager->StopEffect(playerJetHandle_);
-        playerJetHandle_ = kInvalidEffectHandle;
-    }
-
-    if (playerJetSparkHandle_ != kInvalidEffectHandle) {
-        effectManager->StopEffect(playerJetSparkHandle_);
-        playerJetSparkHandle_ = kInvalidEffectHandle;
-    }
-
 }
 
 // レールの進行距離を確認し、未出現の群れ編隊を必要なタイミングで出す。

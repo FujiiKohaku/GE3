@@ -15,7 +15,7 @@ void TurretEnemyBullet::Initialize(Model* model)
     SetEnableLighting(false);
     SetPixelShaderPath("resources/Shaders/Object3D/TurretBullet/Render.PS.hlsl");
     SetTransparent(true);
-    SetTransparentDepthWrite(false);
+    SetTransparentDepthWrite(true);
     SetCastShadow(false);
     SetColor({ 0.65f, 0.12f, 1.0f, 1.0f });
     trailStyle_ = { { 0.65f, 0.20f, 1.0f, 0.65f }, 16.0f, 0.38f };

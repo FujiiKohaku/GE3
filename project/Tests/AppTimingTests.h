@@ -6,6 +6,7 @@
 #include "App/Game/Enemy/MoveEnemy/MoveEnemy.h"
 #include "App/Game/Enemy/Bullet/Types/SwarmPulseBullet.h"
 #include "App/Game/Player/Player.h"
+#include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
 #include "FearWormTimingTests.h"
 #include <array>
 #include <cmath>

@@ -358,31 +358,31 @@ void TestPlayerInputOperations()
     InputTestAccess::Set(input, {}, {}, false);
     InputTestAccess::SetKeyPressed(input, DIK_W, true);
     InputTestAccess::SetKeyPressed(input, DIK_D, true);
-    Vector2 steering = PlayerInput::ReadKeyboardSteering(input);
+    Vector2 steering = PlayerTestAccess::ReadKeyboardSteering(input);
     assert(steering.x == 1.0f && steering.y == 1.0f);
     InputTestAccess::SetKeyPressed(input, DIK_A, true);
-    steering = PlayerInput::ReadKeyboardSteering(input);
+    steering = PlayerTestAccess::ReadKeyboardSteering(input);
     assert(steering.x == 0.0f);
     InputTestAccess::SetKeyPressed(input, DIK_W, false);
     InputTestAccess::SetKeyPressed(input, DIK_D, false);
     InputTestAccess::SetKeyPressed(input, DIK_A, false);
 
     InputTestAccess::SetKeyPressed(input, DIK_LSHIFT, true);
-    assert(PlayerInput::ReadFlightActions(input, true).shouldActivateShield);
+    assert(PlayerTestAccess::ReadFlightActions(input, true).shouldActivateShield);
     InputTestAccess::SetKeyPressed(input, DIK_LSHIFT, false);
     InputTestAccess::SetMousePressed(input, 1, true);
-    assert(PlayerInput::ReadFlightActions(input, true).shouldActivateShield);
+    assert(PlayerTestAccess::ReadFlightActions(input, true).shouldActivateShield);
     InputTestAccess::SetMousePressed(input, 1, false);
 
     XINPUT_GAMEPAD pad{};
     pad.wButtons = XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_X | XINPUT_GAMEPAD_Y;
     InputTestAccess::Set(input, pad);
-    const PlayerInput::FlightActionInput flightInput = PlayerInput::ReadFlightActions(input, true);
+    const auto flightInput = PlayerTestAccess::ReadFlightActions(input, true);
     assert(flightInput.isBraking && flightInput.shouldActivateShield);
     PlayerMovement movement;
     movement.UpdateBrake(flightInput.isBraking);
     assert(IsNear(movement.GetForwardSpeedMultiplier(), 0.5f));
-    const PlayerInput::FlightActionInput disabledInput = PlayerInput::ReadFlightActions(input, false);
+    const auto disabledInput = PlayerTestAccess::ReadFlightActions(input, false);
     assert(!disabledInput.isBraking && !disabledInput.shouldActivateShield);
 
     InputTestAccess::Set(input, {}, {}, false);
@@ -432,13 +432,13 @@ int main(int argumentCount, char** arguments)
     TestRailFrameAndAreaForce();
     TestAllRangeAndControls();
     TestMovementWithoutBank();
-    TestShieldDurationAndRecharge();
     if (argumentCount == 2 && std::strcmp(arguments[1], "--movement-input-only") == 0) {
         TestIndependentAllRangeMovement();
         TestPlayerInputOperations();
         std::puts("PASS: movement input, flight without bank or roll, and frame rates");
         return 0;
     }
+    TestShieldDurationAndRecharge();
     TestScreenConstraintWithCamera();
     TestIndependentAllRangeMovement();
     TestMovementRailMinimumHeight();

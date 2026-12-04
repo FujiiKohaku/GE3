@@ -1,9 +1,9 @@
 #include "App/Game/Player/PlayerWeaponController.h"
 #include "App/Game/Player/Player.h"
-#include "Engine/Effect/EffectManager.h"
+#include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
+#include "App/Game/Player/PlayerBullet/NormalBullet.h"
 #include <cmath>
 #include "App/Game/Common/CombatTarget.h"
-#include "App/Game/Common/GameTiming.h"
 #include "Engine/Time/TimeManager.h"
 #include "App/Game/Enemy/BaseEnemy.h"
 #include <algorithm>
@@ -19,48 +19,12 @@
 #include "Engine/3D/Object3dManager.h"
 #include <cassert>
 
-// PlayerBullet
-// プレイヤー弾に共通する敵への命中処理を定義し、敵弾とは別の型として扱う。
-
-// 弾種固有の命中演出を追加するための共通の呼び出し口。標準では何も行わない。
-void PlayerBullet::OnHitEnemy(const Vector3& position)
-{
-}
-
-// NormalBullet
-// プレイヤーの通常弾の描画設定と、敵への命中時のエフェクトを扱う。
-// 通常弾の色・シェーダー・霧や影の設定を適用し、機体から見やすい弾にする。
-void NormalBullet::Initialize(Model* model)
-{
-	// ここでは、BaseBulletのInitialize関数を呼び出して、モデルの設定やオブジェクトの初期化を行います。
-	BaseBullet::Initialize(model);
-	SetEnableLighting(false);
-	SetColor({ 0.12f, 0.48f, 1.0f, 1.0f });
-	SetPixelShaderPath("resources/Shaders/Object3D/AssaultBullet/Render.PS.hlsl");
-	SetFogEnabled(false);
-	SetTransparent(true);
-	SetTransparentDepthWrite(false);
-	SetCastShadow(false);
-	constexpr Vector3 kAssaultTracerScale { 0.36f, 0.36f, 0.50f };
-	transform_.scale = kAssaultTracerScale;
-	transform_.rotate = { 0.0f, 0.0f, 0.0f };
-	transform_.translate = { 0.0f, 0.0f, 0.0f };
-}
-
-void NormalBullet::AlignToFlight(const Vector3& velocity)
-{
-	const float horizontalSpeed = std::hypot(velocity.x, velocity.z);
-	transform_.rotate = {
-		-std::atan2(velocity.y, horizontalSpeed),
-		-std::atan2(velocity.x, velocity.z),
-		0.0f
-	};
-}
-
-// 共通の移動と寿命処理を使い、通常弾を進める。
-void NormalBullet::Update()
-{
-	BaseBullet::Update();
+namespace {
+constexpr float kCooldownToleranceSeconds = 0.000001f;
+constexpr float kAssaultMuzzleLateralOffset = 1.25f;
+#ifdef _DEBUG
+constexpr float kAimDebugLineWidth = 3.0f;
+#endif
 }
 
 // 武器切替・冷却・ミサイル間隔を更新し、選択中の武器へ射撃入力を渡す。
@@ -71,7 +35,7 @@ void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 		UpdateWeaponSwitch(input);
 	}
 	const float dt = TimeManager::GetInstance()->GetDeltaTime();
-	UpdateCooldowns(dt);//ミサイルとホーミングミサイルのクールダウン処理
+	UpdateCooldowns(dt);
 
 	// ホーミングを選択中か
 	const bool isHoming = currentWeapon_ == kWeaponHomingMissile;
@@ -98,9 +62,6 @@ void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 	switch (currentWeapon_) {
 	case kWeaponAssault:
 		UpdateAssaultInput(dt, fireInput.isHeld, fireInput.isTriggered);
-		break;
-	case kWeaponMissileBullet:
-		UpdateMissileInput(fireInput.isTriggered);
 		break;
 	case kWeaponHomingMissile:
 		UpdateHomingInput(fireInput.isHeld);
@@ -134,14 +95,6 @@ void PlayerWeaponController::UpdateAssaultInput(float deltaTimeSeconds, bool isF
 	}
 }
 
-// ミサイルはボタンを押した瞬間に発射を要求する。
-void PlayerWeaponController::UpdateMissileInput(bool isTriggered)
-{
-	if (isTriggered) {
-		FireBullet(*camera_);
-	}
-}
-
 // ホーミングは押している間にロックし、離した瞬間に発射する。
 void PlayerWeaponController::UpdateHomingInput(bool isFireHeld)
 {
@@ -155,245 +108,6 @@ void PlayerWeaponController::UpdateHomingInput(bool isFireHeld)
 	}
 }
 
-// 通常弾の命中位置へヒットエフェクトを出す。
-void NormalBullet::OnHitEnemy(const Vector3& position)
-{
-	EffectManager::GetInstance()->PlayEffect("NormalBulletHit",position);
-
-	EffectManager::GetInstance()->PlayEffect("NormalBulletImpactFlash",position);
-}
-
-// MissileBullet
-// ミサイルの描画・威力と航跡エフェクトを扱う。消滅時には航跡も停止する。
-
-
-// ミサイルの見た目と威力を設定し、追従する航跡エフェクトを開始する。
-void MissileBullet::Initialize(Model* model)
-{
-	PlayerBullet::Initialize(model);
-	SetEnableLighting(false);
-	SetColor({ 0.12f, 0.48f, 1.0f, 1.0f });
-	SetPixelShaderPath("resources/Shaders/Object3D/PlayerBullet/Render.PS.hlsl");
-	SetFogEnabled(false);
-	SetTransparent(true);
-	SetTransparentDepthWrite(false);
-	SetCastShadow(false);
-
-	SetDamage(10);
-
-	transform_.scale = {
-		scale_,
-		scale_,
-		scale_
-	};
-
-	CreateTrailEffect();
-}
-
-// 移動と寿命を更新し、航跡を追従させる。消滅した場合は航跡を停止する。
-void MissileBullet::Update()
-{
-	PlayerBullet::Update();
-
-	UpdateTrailPosition();
-
-	if (!IsAlive()) {
-		StopTrailEffect();
-	}
-}
-
-// 本体の位置を設定し、航跡の追従先も同じ位置へ更新する。
-void MissileBullet::SetTranslate(const Vector3& translate)
-{
-	PlayerBullet::SetTranslate(translate);
-	UpdateTrailPosition();
-}
-
-// 弾を消滅扱いにし、その場に航跡だけが残り続けないよう停止する。
-void MissileBullet::SetDead()
-{
-	PlayerBullet::SetDead();
-
-	StopTrailEffect();
-}
-
-// 命中位置にミサイル用の演出を出す。
-void MissileBullet::OnHitEnemy(const Vector3& position)
-{
-	EffectManager::GetInstance()->PlayEffect(
-		"MissileExplosion",
-		position);
-	EffectManager::GetInstance()->PlayEffect(
-		"MissileExplosionParticles",
-		position);
-	EffectManager::GetInstance()->PlayEffect(
-		"MissileExplosionRing",
-		position);
-	EffectManager::GetInstance()->PlayEffect(
-		"MissileExplosionFlash",
-		position);
-}
-
-PlayerBulletExplosionSettings MissileBullet::GetExplosionSettingsFromConfig(const nlohmann::json& config)
-{
-	if (!config.is_object() || !config.contains("Particle") || !config.at("Particle").is_object() ||
-		!config.contains("Render") || !config.at("Render").is_object()) {
-		return {};
-	}
-	const auto& render = config.at("Render");
-	if (!render.contains("MeshType") || render.at("MeshType") != "Sphere") { return {}; }
-	if (render.contains("Type") && render.at("Type") != "Mesh") { return {}; }
-	const auto& particle = config.at("Particle");
-	if (!particle.contains("EndScale") || !particle.at("EndScale").is_number()) { return {}; }
-	const float radius = particle.at("EndScale").get<float>();
-	if (!std::isfinite(radius) || radius <= 0.0f) { return {}; }
-	return { radius, kExplosionDamage };
-}
-
-PlayerBulletExplosionSettings MissileBullet::GetExplosionSettings() const
-{
-	nlohmann::json config;
-	std::string error;
-	// 読み込まれていない演出の半径を推測して、見えない爆風を発生させない。
-	if (!EffectManager::GetInstance()->GetEffectConfig("MissileExplosion", config, error)) { return {}; }
-	return GetExplosionSettingsFromConfig(config);
-}
-
-// ミサイルの位置を追いかけるループエフェクトを生成する。
-void MissileBullet::CreateTrailEffect()
-{
-	trailPosition_ = std::make_shared<Vector3>(transform_.translate);
-
-	UpdateTrailPosition();
-
-	std::shared_ptr<Vector3> trailPosition = trailPosition_;
-
-	trailEffectHandle_ = EffectManager::GetInstance()->AttachEffect(
-		"MissileTrail",
-		[trailPosition]() {
-			return *trailPosition;
-		});
-}
-
-// 弾の位置に航跡の発生位置を追従させる。
-void MissileBullet::UpdateTrailPosition()
-{
-	if (!trailPosition_) {
-		return;
-	}
-
-	Vector3 trailPosition = transform_.translate;
-
-	float velocityLength = std::sqrt(
-		velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
-
-	if (velocityLength > 0.001f) {
-		trailPosition.x -= velocity_.x / velocityLength * 2.0f;
-		trailPosition.y -= velocity_.y / velocityLength * 2.0f;
-		trailPosition.z -= velocity_.z / velocityLength * 2.0f;
-	}
-
-	*trailPosition_ = trailPosition;
-}
-
-// 再生中の航跡を停止し、エフェクトのハンドルを無効化する。
-void MissileBullet::StopTrailEffect()
-{
-	if (trailEffectHandle_ == kInvalidEffectHandle) {
-		return;
-	}
-
-	EffectManager::GetInstance()->StopEffect(
-		trailEffectHandle_);
-
-	trailEffectHandle_ = kInvalidEffectHandle;
-}
-
-// HomingMissileBullet
-// 生存しているロック対象へ進行方向を曲げ、目標を通り過ぎた回数も管理するミサイル。
-
-void HomingMissileBullet::OnHitEnemy(const Vector3& position)
-{
-	EffectManager::GetInstance()->PlayEffect("NormalBulletImpactFlash", position);
-}
-
-// ロック対象と候補一覧を記録する。候補一覧は弱参照で保持し、寿命を引き延ばさない。
-void HomingMissileBullet::SetTarget(CombatTarget* target, const std::shared_ptr<const std::vector<CombatTarget*>>& activeTargets)
-{
-	target_ = target;
-	activeTargets_ = activeTargets;
-	targetPassCount_ = 0;
-}
-
-// 対象の生存を確認して進行方向を曲げ、接近時の補正と通過回数によって追尾を制御する。
-void HomingMissileBullet::Move()
-{
-	const std::shared_ptr<const std::vector<CombatTarget*>> activeTargets = activeTargets_.lock();
-	const bool targetIsActive = activeTargets != nullptr &&
-		std::find(activeTargets->begin(), activeTargets->end(), target_) != activeTargets->end();
-
-	if (targetIsActive && target_ != nullptr && !target_->IsDead()) {
-		const Vector3 targetPosition = target_->GetPosition();
-		const Vector3 toTarget = targetPosition - transform_.translate;
-		const float distanceSquared = Dot(toTarget, toTarget);
-		if (distanceSquared > 0.0001f) {
-			const float speed = std::sqrt(Dot(velocity_, velocity_));
-			const Vector3 desiredVelocity = Normalize(toTarget) * speed;
-			const float frameScale = TimeManager::GetInstance()->GetDeltaTime() * 60.0f;
-			const float distance = std::sqrt(distanceSquared);
-			const float closeRatio = std::clamp(
-				1.0f - distance / kCloseHomingDistance,
-				0.0f,
-				1.0f);
-			const float steeringStrength =
-				homingStrength_ +
-				(kCloseHomingStrength - homingStrength_) * closeRatio;
-			const float blend = GameTiming::CalculateFollowBlend(steeringStrength, TimeManager::GetInstance()->GetDeltaTime());
-			velocity_ = Normalize(velocity_ * (1.0f - blend) + desiredVelocity * blend) * speed;
-
-			const Vector3 frameMovement = velocity_ * frameScale;
-			const Vector3 afterMoveToTarget = toTarget - frameMovement;
-			const bool passesTargetThisFrame =
-				Dot(toTarget, velocity_) > 0.0f &&
-				Dot(afterMoveToTarget, velocity_) <= 0.0f;
-			if (passesTargetThisFrame) {
-				const float movementSquared = Dot(frameMovement, frameMovement);
-				float closestDistanceSquared = distanceSquared;
-				if (movementSquared > 0.0001f) {
-					const float closestTime = std::clamp(
-						Dot(toTarget, frameMovement) / movementSquared,
-						0.0f,
-						1.0f);
-					const Vector3 closestOffset =
-						toTarget - frameMovement * closestTime;
-					closestDistanceSquared = Dot(closestOffset, closestOffset);
-				}
-
-				if (closestDistanceSquared <=
-					kTargetSnapDistance * kTargetSnapDistance) {
-					transform_.translate = targetPosition;
-					return;
-				}
-
-				++targetPassCount_;
-				if (targetPassCount_ >= kMaxTargetPassCount) {
-					SetDead();
-					return;
-				}
-			}
-		}
-	}
-	else {
-		target_ = nullptr;
-	}
-
-	MissileBullet::Move();
-}
-
-// PlayerWeaponController
-// 選択中の武器を切り替え、発射・発熱・ロックオンと生成済みのプレイヤー弾を管理する。
-
-
 
 // 前回の戦闘状態を破棄し、プレイヤー弾の表示に使うモデルを読み込む。
 void PlayerWeaponController::Initialize()
@@ -404,10 +118,6 @@ void PlayerWeaponController::Initialize()
 // クールダウンの残り時間を減らし、0未満になった場合は0に揃える。
 void PlayerWeaponController::UpdateCooldowns(float deltaTimeSeconds)
 {
-	missileCooldownRemainingSeconds_ -= deltaTimeSeconds;
-	if (missileCooldownRemainingSeconds_ < 0.0) {
-		missileCooldownRemainingSeconds_ = 0.0;
-	}
 	homingCooldownRemainingSeconds_ -= deltaTimeSeconds;
 	if (homingCooldownRemainingSeconds_ < 0.0) {
 		homingCooldownRemainingSeconds_ = 0.0;
@@ -417,13 +127,6 @@ void PlayerWeaponController::UpdateCooldowns(float deltaTimeSeconds)
 // 選択中の武器が発射可能かどうかを返す。クールダウン中はfalse。
 bool PlayerWeaponController::IsWeaponReady() const
 {
-	constexpr float kCooldownToleranceSeconds = 0.000001f;
-	if (currentWeapon_ == kWeaponMissileBullet) {
-		if (missileCooldownRemainingSeconds_ > kCooldownToleranceSeconds) {
-			return false;
-		}
-		return true;
-	}
 	if (currentWeapon_ == kWeaponHomingMissile) {
 		if (homingCooldownRemainingSeconds_ > kCooldownToleranceSeconds) {
 			return false;
@@ -436,16 +139,12 @@ bool PlayerWeaponController::IsWeaponReady() const
 // 発射後に、選択中の武器のクールダウンを開始する。
 void PlayerWeaponController::StartCooldown()
 {
-	if (currentWeapon_ == kWeaponMissileBullet) { missileCooldownRemainingSeconds_ = kMissileFireIntervalSeconds; }
 	if (currentWeapon_ == kWeaponHomingMissile) { homingCooldownRemainingSeconds_ = kHomingFireIntervalSeconds; }
 }
 
 float PlayerWeaponController::GetMissileReloadRatio() const
 {
 	if (IsWeaponReady()) { return 1.0f; }
-	if (currentWeapon_ == kWeaponMissileBullet) {
-		return std::clamp(static_cast<float>(1.0 - missileCooldownRemainingSeconds_ / kMissileFireIntervalSeconds), 0.0f, 1.0f);
-	}
 	return std::clamp(static_cast<float>(1.0 - homingCooldownRemainingSeconds_ / kHomingFireIntervalSeconds), 0.0f, 1.0f);
 }
 
@@ -462,7 +161,7 @@ int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered,
 	}
 	if (isHeld) {
 		assaultCooldownSeconds_ += deltaTimeSeconds;
-		while (assaultCooldownSeconds_ + 0.000001f >= kAssaultFireIntervalSeconds) {
+		while (assaultCooldownSeconds_ + kCooldownToleranceSeconds >= kAssaultFireIntervalSeconds) {
 			assaultCooldownSeconds_ = (std::max)(0.0f, assaultCooldownSeconds_ - kAssaultFireIntervalSeconds);
 			++requestedShotCount;
 		}
@@ -492,7 +191,6 @@ void PlayerWeaponController::ResetCombatState()
 	isFireBlocked_ = false;
 	currentWeapon_ = kWeaponAssault;
 	assaultCooldownSeconds_ = 0.0f;
-	missileCooldownRemainingSeconds_ = 0.0;
 	isNextAssaultShotLeft_ = true;
 	homingCooldownRemainingSeconds_ = 0.0;
 #ifdef _DEBUG
@@ -565,18 +263,21 @@ bool PlayerWeaponController::FireBullet(const Camera& activeCamera)
 	const bool isHoming = IsHomingMissileSelected();
 	if (isAssault && IsOverheated()) { return false; }
 	if (!IsWeaponReady()) { return false; }
-	if (isAssault) {
-		SoundManager::GetInstance()->Play("AssaultShot");
-	}
-	else {
+	if (isHoming) {
+		std::erase_if(lockedTargets_, [this](const CombatTarget* target) {
+			return target == nullptr ||
+				std::find(homingTargets_->begin(), homingTargets_->end(), target) == homingTargets_->end() ||
+				target->IsDead();
+		});
+		if (lockedTargets_.empty()) { return false; }
+
 		SoundManager::GetInstance()->Play("MissileShot");
-	}
-	if (isHoming && !lockedTargets_.empty()) {
 		for (CombatTarget* target : lockedTargets_) {
 			FireSingleBullet(activeCamera, target);
 		}
 	}
 	else {
+		SoundManager::GetInstance()->Play("AssaultShot");
 		FireSingleBullet(activeCamera, nullptr);
 	}
 	StartCooldown();
@@ -590,7 +291,7 @@ bool PlayerWeaponController::FireBullet(const Camera& activeCamera)
 void PlayerWeaponController::FireSingleBullet(const Camera& activeCamera, CombatTarget* homingTarget)
 {
 
-	float shotSpeed = bulletSpeed_;
+	float shotSpeed = kAssaultBulletSpeed;
 	std::unique_ptr<PlayerBullet> bullet;
 	NormalBullet* assaultBullet = nullptr;
 	if (currentWeapon_ == kWeaponAssault) {
@@ -600,15 +301,9 @@ void PlayerWeaponController::FireSingleBullet(const Camera& activeCamera, Combat
 		assaultBullet = normalBullet.get();
 		bullet = std::move(normalBullet);
 	}
-	else if (currentWeapon_ == kWeaponMissileBullet) {
-		auto missileBullet = std::make_unique<MissileBullet>();
-		shotSpeed = missileBullet->GetSpeed() / 60.0f;
-		missileBullet->Initialize(bulletModel_);
-		bullet = std::move(missileBullet);
-	}
 	else {
 		auto homingBullet = std::make_unique<HomingMissileBullet>();
-		shotSpeed = homingBullet->GetSpeed() / 60.0f;
+		shotSpeed = homingBullet->GetSpeed() / GameTiming::kReferenceFramesPerSecond;
 		homingBullet->Initialize(bulletModel_);
 		homingBullet->SetTarget(homingTarget, homingTargets_);
 		bullet = std::move(homingBullet);
@@ -663,7 +358,7 @@ void PlayerWeaponController::FireSingleBullet(const Camera& activeCamera, Combat
 Vector3 PlayerWeaponController::CalculateMuzzlePosition() const
 {
 	const Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
-	return MatrixMath::Transform({ 0.0f, bulletSpawnOffsetY_, bulletSpawnOffsetZ_ }, worldMatrix);
+	return MatrixMath::Transform({ 0.0f, kBulletSpawnOffsetY, kBulletSpawnOffsetZ }, worldMatrix);
 }
 
 Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
@@ -680,10 +375,10 @@ Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
 		}
 	}
 	Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
-	Vector3 localMuzzle = { 0.0f, bulletSpawnOffsetY_, bulletSpawnOffsetZ_ };
+	Vector3 localMuzzle = { 0.0f, kBulletSpawnOffsetY, kBulletSpawnOffsetZ };
 	if (currentWeapon_ == kWeaponAssault) {
 		// 羽の骨を持たないモデルでも左右交互に発射する。
-		localMuzzle.x = isNextAssaultShotLeft_ ? -1.25f : 1.25f;
+		localMuzzle.x = isNextAssaultShotLeft_ ? -kAssaultMuzzleLateralOffset : kAssaultMuzzleLateralOffset;
 	}
 	return MatrixMath::Transform(localMuzzle, worldMatrix);
 }
@@ -700,27 +395,20 @@ void PlayerWeaponController::UpdateWeaponSwitch(Input* input)
 	}
 
 	if (input->IsKeyTrigger(DIK_1)) currentWeapon_ = kWeaponAssault;
-	if (input->IsKeyTrigger(DIK_2)) currentWeapon_ = kWeaponMissileBullet;
 	if (input->IsKeyTrigger(DIK_3)) currentWeapon_ = kWeaponHomingMissile;
 }
 
 const char* PlayerWeaponController::GetCurrentWeaponName() const
 {
-	if (currentWeapon_ == kWeaponMissileBullet) { return "ミサイル"; }
 	if (currentWeapon_ == kWeaponHomingMissile) { return "ホーミングミサイル"; }
 	return "アサルト";
 }
-// 所有しているプレイヤー弾を一フレームずつ更新する。
+// 所有しているプレイヤー弾を更新し、命中や寿命で消滅した弾を取り除く。
 void PlayerWeaponController::UpdateBullets()
 {
 	for (std::unique_ptr<PlayerBullet>& bullet : bullets_) {
 		bullet->Update();
 	}
-}
-
-// 命中や寿命で消滅した弾を一覧から外し、所有していたオブジェクトを破棄する。
-void PlayerWeaponController::RemoveDeadBullets()
-{
 	std::erase_if(bullets_, [](const auto& bullet) {
 		return !bullet->IsAlive();
 	});
@@ -732,13 +420,13 @@ void PlayerWeaponController::DrawAimDebugLines()
 {
 	if (shouldDrawDebugLines_) {
 		// AimCameraから飛ぶRay (青)
-		DebugRenderer::GetInstance()->AddLine(debugAimRayOrigin_, debugAimPoint_, { 0.0f, 0.0f, 1.0f, 1.0f }, 3.0f);
+		DebugRenderer::GetInstance()->AddLine(debugAimRayOrigin_, debugAimPoint_, { 0.0f, 0.0f, 1.0f, 1.0f }, kAimDebugLineWidth);
 
 		// Playerのマズルから飛ぶ実際の弾の進行方向 (赤)
-		DebugRenderer::GetInstance()->AddLine(debugMuzzlePosition_, debugAimPoint_, { 1.0f, 0.0f, 0.0f, 1.0f }, 3.0f);
+		DebugRenderer::GetInstance()->AddLine(debugMuzzlePosition_, debugAimPoint_, { 1.0f, 0.0f, 0.0f, 1.0f }, kAimDebugLineWidth);
 
 		// 描画用Cameraから飛ぶRay (黄色 - デバッグ比較専用)
-		DebugRenderer::GetInstance()->AddLine(debugDrawRayOrigin_, debugDrawAimPoint_, { 1.0f, 1.0f, 0.0f, 1.0f }, 3.0f);
+		DebugRenderer::GetInstance()->AddLine(debugDrawRayOrigin_, debugDrawAimPoint_, { 1.0f, 1.0f, 0.0f, 1.0f }, kAimDebugLineWidth);
 	}
 }
 #endif
@@ -850,7 +538,7 @@ bool PlayerWeaponController::UpdateHomingFireInput(bool isFireHeld, bool isEnabl
 		lockedTargets_.clear();
 	}
 	UpdateHomingTargets(isFireHeld, camera, position, forward, aimPosition);
-	const bool shouldFire = !isFireHeld && wasHomingFireHeld_ && camera != nullptr;
+	const bool shouldFire = !isFireHeld && wasHomingFireHeld_ && camera != nullptr && !lockedTargets_.empty();
 	wasHomingFireHeld_ = isFireHeld;
 	return shouldFire;
 }

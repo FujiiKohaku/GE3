@@ -20,7 +20,7 @@ void SwarmPulseBullet::Initialize(Model* model)
     SetEnableLighting(false);
     SetPixelShaderPath("resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl");
     SetTransparent(true);
-    SetTransparentDepthWrite(false);
+    SetTransparentDepthWrite(true);
     SetCastShadow(false);
     SetColor({ 1.0f, 0.0f, 0.0f, 1.0f });
 }

@@ -102,6 +102,12 @@
       <UniqueIdentifier>{31A1888E-8B1B-4DAF-8F0D-79A38E5F6A7B}</UniqueIdentifier>
     </Filter>
     <Filter Include="Player\Aim"><UniqueIdentifier>{4192c86c-93ec-48a8-9aa1-e11a418e6839}</UniqueIdentifier></Filter>
+    <Filter Include="UI">
+      <UniqueIdentifier>{A2A33D27-21A0-4CA8-B21A-BDB2471F72B2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Player\PlayerBullet">
+      <UniqueIdentifier>{386F0D90-B250-4646-AE86-EE06F53295CC}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Player">
       <UniqueIdentifier>{0a321359-6667-4f8c-b0dc-d2d513976287}</UniqueIdentifier>
     </Filter>
@@ -809,9 +815,22 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="App\Game\Player\PlayerWeaponController.h"><Filter>Player</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerBullet\PlayerBullet.h"><Filter>Player\PlayerBullet</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerBullet\NormalBullet.h"><Filter>Player\PlayerBullet</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerBullet\HomingMissileBullet.h"><Filter>Player\PlayerBullet</Filter></ClInclude>
     <ClCompile Include="App\Game\Player\PlayerWeaponController.cpp"><Filter>Player</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerBullet\PlayerBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerBullet\NormalBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerBullet\HomingMissileBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\Aim\PlayerReticleController.h"><Filter>Player\Aim</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\HudFrame.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerHud.h"><Filter>Player</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerMovement.h"><Filter>Player</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerState.h"><Filter>Player</Filter></ClInclude>
     <ClCompile Include="App\Game\Player\Aim\PlayerReticleController.cpp"><Filter>Player\Aim</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerHud.cpp"><Filter>Player</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerMovement.cpp"><Filter>Player</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerState.cpp"><Filter>Player</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\Aim\PlayerShotPointCalculator.h"><Filter>Player\Aim</Filter></ClInclude>
     <ClCompile Include="App\Game\Player\Aim\PlayerShotPointCalculator.cpp"><Filter>Player\Aim</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\Player.h">

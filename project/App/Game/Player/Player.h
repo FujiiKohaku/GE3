@@ -6,158 +6,16 @@
 #include <array>
 #include "Engine/math/MathStruct.h"
 #include <cstdint>
-#include "App/Game/Stage/RailHeightRange.h"
+#include "App/Game/Player/PlayerMovement.h"
 #include "Engine/3D/Model.h"
+#include "Engine/Effect/EffectManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/Animation/AnimationActor.h"
 #include "Engine/debugcamera/DebugCameraController.h"
 
 #include "App/Game/Player/PlayerWeaponController.h"
 #include "App/Game/Player/PlayerShield.h"
-
-// PlayerMovement
-class Camera;
-
-// 操舵・飛行・レール上の自機位置を管理する。PlayerとStateには依存しない。
-class PlayerMovement {
-public:
-    void SetCamera(const Camera* camera) { camera_ = camera; }
-    const Vector3& GetRailOffset() const { return railOffset_; }
-    const Vector3& GetRailBasePosition() const { return railBasePosition_; }
-    const Vector3& GetFlightForward() const { return railForward_; }
-    const Vector3& GetRailRight() const { return railRight_; }
-    const Vector3& GetRailUp() const { return railUp_; }
-    bool IsAllRangeMode() const { return isAllRangeMode_; }
-    bool IsReturningToFlightArea() const { return isReturningToFlightArea_; }
-    float GetForwardSpeedMultiplier() const { return velocity_.z / normalMaxSpeed_; }
-    float GetMouseSensitivity() const { return mouseSensitivity_; }
-    const Vector2& GetSteeringInput() const { return steeringInput_; }
-    void SetSteeringInput(const Vector2& steering) { steeringInput_ = steering; }
-    Vector3 GetWorldVelocity() const { return railForward_ * velocity_.z; }
-    void SetRailMinimumHeight(float height) { railMinimumHeight_ = height; hasRailMinimumHeight_ = true; hasRailHeightRange_ = false; }
-    void SetRailHeightRange(const RailHeightRange& range) { railHeightRange_ = range; hasRailHeightRange_ = true; }
-    void ResetSteering() { steeringInput_ = {}; }
-    void UpdateMovement(EulerTransform& transform, const Vector2& steering, float railResponse,
-        float deltaTimeSeconds);
-    void InitializeMovement(const EulerTransform& transform);
-    void SynchronizePosition(const EulerTransform& transform);
-    void SynchronizeOrientation(const EulerTransform& transform);
-    void ApplyRailPosition(EulerTransform& transform);
-    Vector3 GetAutomaticMovementVelocity() const;
-    void SetRailFrame(const Vector3& railBasePosition,
-        const Vector3& railRight, const Vector3& railUp, const Vector3& railForward);
-    void ApplyRailAreaForce(const Vector3& force, float deltaTimeSeconds);
-    void UpdateBrake(bool isBraking);
-    void EnableAllRangeMode(const EulerTransform& transform, float areaRadius, float minHeight, float maxHeight);
-    void SetMouseSensitivity(float sensitivity);
-    void UpdateSteering(const Vector2& aimPosition, const Vector2& screenSizePixels,
-        bool isAllRangeMode, float deltaTimeSeconds, bool isGamepad);
-    Vector3 CalculateRailWorldPosition(const Vector3& railOffset) const;
-    Vector3 ClampRailOffsetToScreen(const Vector3& railOffset) const;
-
-private:
-    static constexpr float kRailSteeringSpeed = 0.2f;
-    void UpdateAllRangeMove(EulerTransform& transform, Vector2 steering, float deltaTimeSeconds);
-    void UpdateFlightOrientation(const Vector2& steering, float deltaTimeSeconds);
-    void UpdateFlightAreaReturn(const EulerTransform& transform, Vector2& steering, float deltaTimeSeconds);
-    void UpdateFlightHeight(const EulerTransform& transform, float deltaTimeSeconds);
-    void UpdateFlightPosition(EulerTransform& transform, float deltaTimeSeconds);
-    Vector2 CalculateScreenCorrection(const Vector3& railOffset) const;
-    void UpdateScreenBounds(const Vector3& worldPosition, float& minX, float& maxX, float& minY, float& maxY) const;
-    void EnforceHeightRange(Vector3& offset) const;
-    // カメラは外部所有。Playerから設定された参照を利用する。
-    const Camera* camera_ = nullptr;
-
-    bool isAllRangeMode_ = false;
-    bool isReturningToFlightArea_ = false;
-    float flightAreaRadius_ = 600.0f;
-    float flightMinHeight_ = 5.0f;
-    float flightMaxHeight_ = 180.0f;
-    float flightYaw_ = 0.0f;
-    float flightPitch_ = 0.0f;
-    float normalMaxSpeed_ = 0.5f;
-    Vector3 velocity_ = { 0.0f, 0.0f, 0.5f };
-    Vector3 railBasePosition_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 railRight_ = { 1.0f, 0.0f, 0.0f };
-    Vector3 railUp_ = { 0.0f, 1.0f, 0.0f };
-    Vector3 railForward_ = { 0.0f, 0.0f, 1.0f };
-    Vector3 railOffset_ = { 0.0f, 0.0f, 0.0f };
-
-    float mouseSensitivity_ = 1.0f; // 中央からの照準のずれに掛ける倍率。
-    Vector2 steeringInput_ = {}; // 補間済みの入力。Xは右向き、Yは上向きが正で、中央は0。
-
-    float railMoveLimitX_ = 20.0f;
-    float railMoveLimitY_ = 15.0f;
-    float railMinimumHeight_ = 0.0f;
-    bool hasRailMinimumHeight_ = false;
-    RailHeightRange railHeightRange_;
-    bool hasRailHeightRange_ = false;
-    // 画面端に残す余白。単位はピクセル。
-    float playerClampMarginX_ = 10.0f;
-    float playerClampMarginY_ = 10.0f;
-    // 補正判定に使う機体の半幅・半高さ。単位はワールド座標。
-    float playerBoundsHalfWidth_ = 1.5f;
-    float playerBoundsHalfHeight_ = 1.0f;
-
-};
-
-// PlayerInput
-class Input;
-
-// 入力機器の状態を、自機の操作に使う値へ変換する。PlayerとMovementは参照しない。
-class PlayerInput {
-public:
-    enum class ControlInputType { Keyboard, Mouse, Gamepad };
-
-    struct FlightActionInput {
-        bool isBraking = false;
-        bool shouldActivateShield = false;
-    };
-
-    static ControlInputType GetControlInputType(const Input& input, bool shouldUseMouse);
-    static Vector2 ReadMousePosition();
-    static Vector2 ReadKeyboardSteering(const Input& input);
-    static FlightActionInput ReadFlightActions(const Input& input, bool isEnabled);
-};
-
-// PlayerEntryState
-class Player;
-
-// Player固有の登場演出はまだないため、待ち時間を加えず戦闘へ進む。
-class PlayerEntryState {
-public:
-    void Update(Player& player);
-};
-
-// PlayerBattleState
-class Player;
-
-// 通常操作中の照準・移動・射撃の更新順序を管理する。
-class PlayerBattleState {
-public:
-    void Update(Player& player);
-};
-
-// PlayerDeadState
-class Player;
-
-// 死亡開始時の操作解除と、機体が前進しながら降下する演出を管理する。
-class PlayerDeadState {
-public:
-    void Enter(Player& player);
-    void Update(Player& player);
-    void UpdateAnimation(EulerTransform& transform, float deltaTimeSeconds);
-    bool IsExplosionReady() const { return isExplosionReady_; }
-    // 落下中は機体を表示し、爆発へ進める状態になったら非表示にする。
-    bool ShouldDraw() const { return !isExplosionReady_; }
-
-private:
-    float deathTimerSeconds_ = 0.0f;
-    float initialPitchRadians_ = 0.0f;
-    Vector3 forwardVelocityPerSecond_ {};
-    bool isExplosionReady_ = false;
-    static constexpr float kDeathFallDurationSeconds = 1.2f;
-};
+#include "App/Game/Player/PlayerState.h"
 
 // Player
 // Playerの姿勢と公開APIを保持し、登場・戦闘・死亡の更新を各Stateへ委譲する。
@@ -176,6 +34,7 @@ public:
     void UpdateAfterCamera(const Camera& activeCamera, float deltaTimeSeconds);
     enum class ControlMode { KeyboardAndMouse, Controller };
     Player() = default;
+    ~Player();
     // 武器管理がPlayerを参照するため、コピー・ムーブを禁止する。
     Player(const Player&) = delete;
     Player& operator=(const Player&) = delete;
@@ -206,6 +65,7 @@ public:
     const Vector3& GetScale() const { return transform_.scale; }
     // 使用クラス：GamePlayScene。位置を変更し、移動側の基準位置と描画姿勢にも反映する。
     void SetTranslate(const Vector3& translate);
+    void SetCinematicPose(const Vector3& translate, const Vector3& rotate);
     // 使用クラス：GamePlayScene。ロール中のZ回転を保ち、全方向飛行の内部姿勢も同期する。
     void SetRotate(const Vector3& rotate);
     // 機体の拡大率を設定する。描画オブジェクトへの反映は次のApplyTransformで行う。
@@ -213,6 +73,9 @@ public:
     // 使用クラス：GamePlayScene。コース上の基準位置と左右・上下・前方向を移動側へ渡す。
     void SetRailFrame(const Vector3& railBasePosition, const Vector3& railRight,
         const Vector3& railUp, const Vector3& railForward);
+    // 操作入力を反映したレール飛行時の機首の向きと機体位置を確定する。
+    void ApplyRailPose(const Vector3& railBasePosition, const Vector3& railRight,
+        const Vector3& railUp, const Vector3& forward);
     // ステージの外力をレール上の移動量へ反映する。
     void ApplyRailAreaForce(const Vector3& force);
     // 使用クラス：GamePlayScene。レール基準位置からの左右・上下の移動量を返す。
@@ -227,10 +90,10 @@ public:
     Vector3 GetAutomaticWorldVelocity() const;
     // 使用クラス：GamePlaySceneなど。カメラ配置やエフェクトに使う飛行方向を返す。
     const Vector3& GetFlightForward() const { return movement_.GetFlightForward(); }
-    // 使用クラス：GamePlayScene。噴射エフェクトを置く機体後方のワールド位置を返す。
-    Vector3 GetEngineExhaustPosition() const;
-    // 使用クラス：GamePlayScene。機体の回転に合わせた噴射方向を返す。
-    Vector3 GetEngineExhaustDirection() const;
+    void StartEngineEffects();
+    void UpdateEngineEffectDirection();
+    void UpdateEngineEffects(float brakeReactionStrength);
+    void StopEngineEffects();
 
     // 使用クラス：GamePlayScene。指定した飛行範囲で全方向飛行へ切り替える。
     void EnableAllRangeMode(float areaRadius, float minHeight, float maxHeight);
@@ -275,7 +138,6 @@ public:
     void GetHomingLockPositions(std::vector<Vector3>& positions) const { weaponController_.GetHomingLockPositions(positions); }
     // ホーミングミサイルが選択されているかを返す。
     bool IsHomingMissileSelected() const { return weaponController_.IsHomingMissileSelected(); }
-    bool IsMissileSelected() const { return weaponController_.IsMissileSelected(); }
     float GetMissileReloadRatio() const { return weaponController_.GetMissileReloadRatio(); }
     // 使用クラス：GamePlayScene。武器HUDに表示する名前を返す。
     const char* GetCurrentWeaponDisplayName() const { return weaponController_.GetCurrentWeaponName(); }
@@ -318,6 +180,11 @@ private:
     friend class PlayerBattleState;
     friend class PlayerDeadState;
 
+    Vector3 GetEngineExhaustPosition() const;
+    Vector3 GetEngineExhaustDirection() const;
+    EffectHandle jetHandle_ = kInvalidEffectHandle;
+    EffectHandle jetSparkHandle_ = kInvalidEffectHandle;
+
     enum class State { Entry, Battle, Dead };
     void ChangeState(State state);
     State state_ = State::Entry;
@@ -339,11 +206,17 @@ private:
     Vector3 GetAimRayOrigin() const { return shotPointCalculator_.GetAimRayOrigin(); }
 
     // 入力方式はパッドを優先し、その他は設定された操作方式を使う。
-    using ControlInputType = PlayerInput::ControlInputType;
+    enum class ControlInputType { Keyboard, Mouse, Gamepad };
     struct ControlInput {
         Vector2 steering;
         float railResponse;
     };
+    struct FlightActionInput {
+        bool isBraking = false;
+        bool shouldActivateShield = false;
+    };
+    static Vector2 ReadKeyboardSteering(const Input& input);
+    static FlightActionInput ReadFlightActions(const Input& input, bool isEnabled);
     // 使用中のパッドを優先し、パッドでなければ設定された操作方式を選ぶ。
     ControlInputType GetControlInputType(const Input& input) const;
     // 選択された操作方式に合わせて、マウスまたはパッドの照準を更新する。
@@ -407,7 +280,11 @@ private:
     PlayerShield shield_;
 
     // 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。
-    void ApplyTransform();
+    static float CalculateFlightVisualPitch(float pitchRadians);
+    void UpdateCruiseLimbPose(Skeleton& skeleton, float steering);
+    void UpdateWingFinPose(Skeleton& skeleton, float steering);
+    void SetExternalPosition(const Vector3& translate, bool useFlightVisualAssist);
+    void ApplyTransform(bool useFlightVisualAssist = true);
 
     std::unique_ptr<Object3d> object_;
     std::unique_ptr<AnimationActor> flightVisual_;
