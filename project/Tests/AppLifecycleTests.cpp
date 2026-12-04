@@ -1,5 +1,6 @@
 #include "App/Scene/Gameplay/GamePlayScene.h"
 #include "App/Game/Player/Player.h"
+#include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include "Engine/Time/TimeManager.h"
 #include "externals/json.hpp"

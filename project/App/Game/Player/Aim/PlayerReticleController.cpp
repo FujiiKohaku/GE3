@@ -1,5 +1,4 @@
 #include "App/Game/Player/Aim/PlayerReticleController.h"
-#include "App/Game/Player/Player.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Winapp/WinApp.h"
@@ -122,7 +121,11 @@ void PlayerReticleController::ClampAimScreenPosition()
 // デスクトップ上のマウス位置を、ゲームの描画領域の左上が原点の座標に変換する。
 void PlayerReticleController::UpdateMouseAim()
 {
-    aimScreenPosition_ = PlayerInput::ReadMousePosition();
+    const HWND windowHandle = WinApp::GetInstance()->GetHwnd();
+    POINT mousePosition = {};
+    GetCursorPos(&mousePosition);
+    ScreenToClient(windowHandle, &mousePosition);
+    aimScreenPosition_ = { static_cast<float>(mousePosition.x), static_cast<float>(mousePosition.y) };
 }
 
 // 機首の先など、指定された3D座標をレティクルの画面位置へ反映する。

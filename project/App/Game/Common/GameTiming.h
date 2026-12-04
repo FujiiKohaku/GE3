@@ -7,6 +7,8 @@
 // 60FPSで調整した追従率と周期を、ゲーム内の経過秒へ変換する。
 class GameTiming {
 public:
+    static constexpr float kReferenceFramesPerSecond = 60.0f;
+
     static float CalculateReferenceStep(float deltaTimeSeconds)
     {
         return (std::max)(deltaTimeSeconds, 0.0f) * kReferenceFramesPerSecond;
@@ -40,6 +42,5 @@ public:
     }
 
 private:
-    static constexpr float kReferenceFramesPerSecond = 60.0f;
     static constexpr double kTimeToleranceSeconds = 0.000001;
 };

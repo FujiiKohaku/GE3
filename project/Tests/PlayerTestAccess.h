@@ -21,6 +21,8 @@ struct PlayerTestAccess {
     static void UpdateMovement(Player& player, Input* input) { player.UpdateMovement(input); }
     static void StopMovement(Player& player) { player.StopMovement(); }
     static void UpdateFlightActions(Player& player, Input* input, bool isDebugMode) { player.UpdateFlightActions(input, isDebugMode); }
+    static Vector2 ReadKeyboardSteering(const Input& input) { return Player::ReadKeyboardSteering(input); }
+    static auto ReadFlightActions(const Input& input, bool isEnabled) { return Player::ReadFlightActions(input, isEnabled); }
     static void UpdateShield(Player& player, bool shouldActivate, float deltaTimeSeconds) { player.shield_.Update(shouldActivate, deltaTimeSeconds); }
     static void ApplyRailPosition(Player& player) { player.ApplyRailPosition(); }
     static void SynchronizePosition(Player& player) { player.SynchronizePosition(); }

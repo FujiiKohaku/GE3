@@ -13,6 +13,7 @@
 #include "App/Scene/Common/SceneManager.h"
 #include "Pause/BasePauseState.h"
 #include "App/Game/Camera/CameraPreferences.h"
+#include "App/Game/Player/PlayerHud.h"
 #include "Engine/2D/Text/Text.h"
 #include "Engine/2D/Text/TextRenderer.h"
 
@@ -269,11 +270,7 @@ private:
     // プレイ専用の画面効果を解除し、次の画面へ設定を残さないようにする。
     void ResetGameplayPostEffects();
     // 機体に追従している噴射エフェクトを停止し、参照を解除する。
-    void StopPlayerEngineEffects();
     // ボスの部位HPを表示用の割合へ変換し、HPバーの表示状態を更新する。
-    void UpdatePlayerGauges();
-    void InitializeWeaponIcons();
-    void UpdateWeaponIcons();
     void InitializeStageObjectiveBanner();
     void UpdateStageObjectiveBanner();
     // レールの進行距離を確認し、未出現の群れ編隊を必要なタイミングで出す。
@@ -377,34 +374,13 @@ private:
     // 2dオブジェクト
     // ------------------------------
     std::unique_ptr<Sprite> testSprite_;
-    std::unique_ptr<Sprite> aimSprite_;
-    std::unique_ptr<Sprite> nearAimSprite_;
-    bool isNearAimVisible_ = false;
-    float previousMissileReloadRatio_ = 1.0f;
-    bool wasHomingReloadSelected_ = false;
-    float missileReadyFlashRemainingSeconds_ = 0.0f;
-    std::unique_ptr<Sprite> overheatGaugeSprite_;
-    bool wasReticleOverheated_ = false;
-    float overheatReadyFlashRemainingSeconds_ = 0.0f;
-    std::vector<std::unique_ptr<Sprite>> homingLockSprites_;
-    std::unique_ptr<Sprite> weaponHudBgSprite_;
-    std::unique_ptr<Sprite> weaponHudIconSprite_;
-    std::unique_ptr<Sprite> weaponSwitchIconSprite_;
-    std::unique_ptr<Text> weaponSwitchNameText_;
-    int previousWeaponIconIndex_ = 0;
-    float weaponSwitchRemainingSeconds_ = 0.0f;
-    float weaponSwitchHorizontalOffsetPixels_ = 0.0f;
-    bool isWeaponSwitchPlacementPending_ = false;
-    bool isWeaponSwitchVisible_ = false;
+    PlayerHud playerHud_;
     std::unique_ptr<Sprite> stageObjectivePanelSprite_;
     std::unique_ptr<Sprite> stageObjectiveAccentSprite_;
     std::unique_ptr<Text> stageObjectiveLabelText_;
     std::unique_ptr<Text> stageObjectiveText_;
     float stageObjectiveElapsedSeconds_ = 0.0f;
     bool isStageObjectiveVisible_ = false;
-    std::vector<std::unique_ptr<Sprite>> weaponHudFrameSprites_;
-    std::unique_ptr<Text> weaponHudLabelText_;
-    std::unique_ptr<Text> weaponHudNameText_;
     uint32_t score_ = 0;
     std::unique_ptr<Sprite> scoreHudBgSprite_;
     std::vector<std::unique_ptr<Sprite>> scoreHudFrameSprites_;
@@ -447,8 +423,6 @@ private:
     float r = 0.0f;
 
     Vector3 cameraRotate_ = { 0.0f, 0.0f, 0.0f };
-    EffectHandle playerJetHandle_ = kInvalidEffectHandle;
-    EffectHandle playerJetSparkHandle_ = kInvalidEffectHandle;
     bool wasPlayerBraking_ = false;
     float brakeReactionStrength_ = 0.0f;
     float brakeFovStrength_ = 0.0f;
@@ -631,13 +605,6 @@ private:
     std::unique_ptr<Text> pauseSensitivityText_;
     std::array<std::unique_ptr<Sprite>, 8> pauseAdjustSprites_;
     std::array<std::unique_ptr<Text>, 8> pauseAdjustTexts_;
-
-    // 機体の左右に重ねる円弧ゲージ。
-    std::unique_ptr<Sprite> playerHpArcSprite_;
-    std::unique_ptr<Sprite> playerShieldPipsSprite_;
-    float lastShieldRatio_ = 1.0f;
-    float shieldPipFlashSeconds_ = 0.0f;
-    bool arePlayerGaugesVisible_ = false;
 
     uint32_t bossSpotLightHandle_ = 0xffffffffu;
     uint32_t bossPointLightHandle_ = 0xffffffffu;

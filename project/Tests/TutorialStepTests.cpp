@@ -112,7 +112,7 @@ void VerifyTutorialProgression()
     assert(tutorial.GetTitle().find("HEAT") != std::string::npos);
     assert(tutorial.LimitRailDistance(1000.0f) == 0.0f);
 
-    TutorialTestAccess::SelectStep(tutorial, 7, player);
+    TutorialTestAccess::SelectStep(tutorial, TutorialController::kStepCount - 1, player);
     assert(!tutorial.HasMovingTargets());
     tutorial.NotifyManualPauseOpened();
     tutorial.Update(input, player, 6.0f);
@@ -194,25 +194,23 @@ int main()
         steps[index]->Update(input, 0.5f);
         assert(steps[index]->IsAchieved());
     }
-    assert(steps[5]->GetData().practiceWeapon == "ミサイル");
-    assert(steps[6]->GetData().practiceWeapon == "ホーミングミサイル");
-    assert(steps[5]->GetData().keyboardInstruction.find("2秒") != std::string::npos);
-    assert(steps[6]->GetData().keyboardInstruction.find("4秒") != std::string::npos);
-    assert(steps[6]->GetData().gamepadInstruction.find("4秒") != std::string::npos);
-    for (int index = 5; index <= 6; ++index) {
-        input.weapon = "WrongWeapon"; input.defeatedTargets = 3;
-        steps[index]->Update(input, 0.1f);
-        assert(!steps[index]->IsAchieved());
-        input.weapon = steps[index]->GetData().practiceWeapon;
-        steps[index]->Update(input, 0.1f);
-        assert(steps[index]->IsAchieved());
-        steps[index]->Enter(input);
-        assert(!steps[index]->IsAchieved());
-    }
-    steps[7]->Update(input, 0.1f); assert(!steps[7]->IsAchieved());
-    steps[7]->NotifyManualPauseOpened(); steps[7]->Update(input, 0.1f);
-    assert(steps[7]->IsAchieved());
-    steps[7]->Enter(input); steps[7]->Update(input, 0.1f);
-    assert(!steps[7]->IsAchieved());
-    std::cout << "TutorialController tests passed (8 steps)\n";
+    auto& homingPractice = steps[5];
+    assert(homingPractice->GetData().practiceWeapon == "ホーミングミサイル");
+    assert(homingPractice->GetData().keyboardInstruction.find("4秒") != std::string::npos);
+    assert(homingPractice->GetData().gamepadInstruction.find("4秒") != std::string::npos);
+    input.weapon = "WrongWeapon"; input.defeatedTargets = 3;
+    homingPractice->Update(input, 0.1f);
+    assert(!homingPractice->IsAchieved());
+    input.weapon = homingPractice->GetData().practiceWeapon;
+    homingPractice->Update(input, 0.1f);
+    assert(homingPractice->IsAchieved());
+    homingPractice->Enter(input);
+    assert(!homingPractice->IsAchieved());
+
+    steps[6]->Update(input, 0.1f); assert(!steps[6]->IsAchieved());
+    steps[6]->NotifyManualPauseOpened(); steps[6]->Update(input, 0.1f);
+    assert(steps[6]->IsAchieved());
+    steps[6]->Enter(input); steps[6]->Update(input, 0.1f);
+    assert(!steps[6]->IsAchieved());
+    std::cout << "TutorialController tests passed (7 steps)\n";
 }

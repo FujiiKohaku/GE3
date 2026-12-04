@@ -12,7 +12,6 @@
 #include "App/Game/Player/Player.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/CollisionManager/BoxCollider.h"
-#include "Engine/Serialization/JsonFile.h"
 #include "Engine/LevelEditor/LevelDataLoader.h"
 #include "Engine/math/MatrixMath.h"
 #include <cmath>
@@ -464,40 +463,6 @@ private:
     std::vector<EnemyCollisionPart> parts_;
 };
 
-class ExplosionTestEnemy final : public BaseEnemy {
-public:
-    ExplosionTestEnemy(float positionZ, float health, bool isGuarded = false)
-    {
-        SetHealth(health);
-        parts_.push_back({ { 0.0f, 0.0f, positionZ }, 1.0f, 0 });
-        if (isGuarded) { guardedPartIndex_ = 0; }
-    }
-    void GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const override
-    {
-        parts.insert(parts.end(), parts_.begin(), parts_.end());
-    }
-    void AddPart(float positionZ, int32_t partIndex)
-    {
-        parts_.push_back({ { 0.0f, 0.0f, positionZ }, 1.0f, partIndex });
-    }
-    bool IsCollisionPartDamageable(int32_t partIndex) const override { return partIndex != guardedPartIndex_; }
-    void OnBulletHit(int32_t partIndex, float damage, const Vector3& position) override
-    {
-        ++hitCount_;
-        lastPartIndex_ = partIndex;
-        BaseEnemy::OnBulletHit(partIndex, damage, position);
-    }
-    float GetRemainingHealth() const { return GetHealth(); }
-    int GetHitCount() const { return hitCount_; }
-    int32_t GetLastPartIndex() const { return lastPartIndex_; }
-protected:
-    void OnDeath() override {}
-private:
-    std::vector<EnemyCollisionPart> parts_;
-    int32_t guardedPartIndex_ = -1;
-    int32_t lastPartIndex_ = -1;
-    int hitCount_ = 0;
-};
 
 bool RunElectricGateCycleTests()
 {
@@ -664,7 +629,7 @@ bool RunElectricGateCollisionTests()
     return true;
 }
 
-bool RunGameplayCollisionTests()
+bool RunOtherCollisionTests()
 {
     if (!RunBoxColliderTests()) { std::puts("FAILED: cached collider bounds or raycast updates"); return false; }
     std::puts("PASS: shared OBB/AABB bounds, unchanged setters, moved/rotated colliders and raycasts");
@@ -677,16 +642,13 @@ bool RunGameplayCollisionTests()
     if (!RunTurretEnemyBulletTests()) { std::puts("FAILED: TurretEnemyBullet launch, size or swept collision"); return false; }
     if (!RunTurretEnemyAimTests()) { std::puts("FAILED: TurretEnemy aim, hierarchy or FPS independence"); return false; }
     if (!RunPaceEnemyBoxTests()) { std::puts("FAILED: PaceEnemy box bounds, raycast, scale or rotation"); return false; }
-    {
-        PaceEnemy enemy;
-        PaceEnemyTestAccess::Configure(enemy, { 4.0f, 4.0f, 4.0f });
-        GameplayCollisionSystem::ApplyExplosionToEnemy(enemy, Sphere { { 2.5f, 0.0f, 10.0f }, 0.1f }, 1.0f, nullptr);
-        if (PaceEnemyTestAccess::GetHealth(enemy) != 10.0f) { return false; }
-        GameplayCollisionSystem::ApplyExplosionToEnemy(enemy, Sphere { { 2.05f, 0.0f, 10.0f }, 0.1f }, 1.0f, nullptr);
-        if (PaceEnemyTestAccess::GetHealth(enemy) != 9.0f) { return false; }
-    }
-    using CollisionSystem = GameplayCollisionSystem;
     if (!RunEnemyBulletObstacleTests()) { std::puts("FAILED: enemy bullets blocked by obstacles"); return false; }
+    return true;
+}
+
+bool RunGameplayCollisionTests()
+{
+    using CollisionSystem = GameplayCollisionSystem;
     const Sphere bullet { { 0.0f, 0.0f, 0.0f }, 0.25f };
     const Vector3 movement { 0.0f, 0.0f, 100.0f };
     std::vector<std::unique_ptr<BaseEnemy>> enemies;
@@ -824,57 +786,6 @@ bool RunGameplayCollisionTests()
         bullet, movement, enemies, nullptr, destructibles, -30.0f);
     if (hit.hit.isHit) { return false; }
 
-    // 実際の弾種の設定で、範囲・直撃除外・防御・部位重複・得点を検証する。
-    MissileBullet missile;
-    HomingMissileBullet homing;
-    const PlayerBullet& missileBase = missile;
-    const PlayerBullet& homingBase = homing;
-    std::filesystem::path explosionPath = "resources/Effects/MissileExplosion/Effect.json";
-    if (!std::filesystem::exists(explosionPath)) { explosionPath = std::filesystem::path("project") / explosionPath; }
-    auto explosionConfig = JsonFile::Load(explosionPath);
-    const auto explosionSettings = MissileBullet::GetExplosionSettingsFromConfig(explosionConfig);
-    if (explosionSettings.radius != 8.0f || explosionSettings.damage != 5.0f ||
-        homingBase.GetExplosionSettings().radius != 0.0f || homingBase.GetExplosionSettings().damage != 0.0f) { return false; }
-    if (missileBase.GetExplosionSettings().radius != 0.0f) { return false; } // 未登録の演出では見えない爆風を作らない。
-    explosionConfig["Particle"]["EndScale"] = 12.0f;
-    if (MissileBullet::GetExplosionSettingsFromConfig(explosionConfig).radius != 12.0f) { return false; }
-    explosionConfig["Render"]["MeshType"] = "Board";
-    if (MissileBullet::GetExplosionSettingsFromConfig(explosionConfig).radius != 0.0f) { return false; }
-    enemies.clear();
-    auto direct = std::make_unique<ExplosionTestEnemy>(0.0f, 20.0f);
-    auto* directEnemy = direct.get(); enemies.push_back(std::move(direct));
-    auto nearby = std::make_unique<ExplosionTestEnemy>(3.0f, 5.0f);
-    auto* nearbyEnemy = nearby.get(); enemies.push_back(std::move(nearby));
-    auto edge = std::make_unique<ExplosionTestEnemy>(9.0f, 20.0f);
-    auto* edgeEnemy = edge.get(); enemies.push_back(std::move(edge));
-    auto outside = std::make_unique<ExplosionTestEnemy>(9.01f, 20.0f);
-    auto* outsideEnemy = outside.get(); enemies.push_back(std::move(outside));
-    auto guarded = std::make_unique<ExplosionTestEnemy>(1.0f, 20.0f, true);
-    auto* guardedEnemy = guarded.get(); enemies.push_back(std::move(guarded));
-    auto multipart = std::make_unique<ExplosionTestEnemy>(1.0f, 20.0f);
-    multipart->AddPart(2.0f, 7);
-    auto* multipartTarget = multipart.get(); enemies.push_back(std::move(multipart));
-    auto weakPoint = std::make_unique<ExplosionTestEnemy>(1.0f, 20.0f, true);
-    weakPoint->AddPart(2.0f, 7);
-    auto* weakPointEnemy = weakPoint.get(); enemies.push_back(std::move(weakPoint));
-    auto defeated = std::make_unique<ExplosionTestEnemy>(1.0f, 20.0f);
-    defeated->SetDead(true);
-    auto* defeatedEnemy = defeated.get(); enemies.push_back(std::move(defeated));
-    auto explosionBoss = std::make_unique<ExplosionTestEnemy>(1.0f, 5.0f);
-    auto* bossTarget = explosionBoss.get(); enemies.push_back(std::move(explosionBoss));
-    // ボスが敵一覧にも入っていても二重に判定しない。
-    const uint32_t blastScore = CollisionSystem::ApplyExplosionDamage({}, explosionSettings, enemies, bossTarget, directEnemy);
-    if (blastScore != 1100u || directEnemy->GetHitCount() != 0 || directEnemy->GetRemainingHealth() != 20.0f ||
-        !nearbyEnemy->IsDead() || nearbyEnemy->GetHitCount() != 1 || !bossTarget->IsDead() || bossTarget->GetHitCount() != 1 ||
-        edgeEnemy->GetRemainingHealth() != 15.0f || outsideEnemy->GetHitCount() != 0 || guardedEnemy->GetHitCount() != 0 ||
-        multipartTarget->GetRemainingHealth() != 15.0f || multipartTarget->GetHitCount() != 1 ||
-        weakPointEnemy->GetHitCount() != 1 || weakPointEnemy->GetLastPartIndex() != 7 || defeatedEnemy->GetHitCount() != 0) { return false; }
-    // ホーミングや不正な設定では、周囲の敵もボスも追加ダメージを受けない。
-    if (CollisionSystem::ApplyExplosionDamage({}, homingBase.GetExplosionSettings(), enemies, bossTarget, nullptr) != 0 ||
-        edgeEnemy->GetRemainingHealth() != 15.0f) { return false; }
-    const PlayerBulletExplosionSettings invalidExplosion { (std::numeric_limits<float>::quiet_NaN)(), 5.0f };
-    if (CollisionSystem::ApplyExplosionDamage({}, invalidExplosion, enemies, bossTarget, nullptr) != 0 ||
-        edgeEnemy->GetRemainingHealth() != 15.0f) { return false; }
     return true;
 }
 
@@ -910,23 +821,27 @@ int main(int argumentCount, char** arguments)
         std::puts("PASS: enemy bullet obstacle filtering, sweep ordering and rotated wall grazing");
         return 0;
     }
-    if (!RunPlayerShieldCollisionTests()) {
-        std::puts("FAILED: shield sphere catches grazing enemy bullets without applying paint or damage");
-        return 1;
+    const bool playerBulletsOnly = argumentCount == 2 && std::strcmp(arguments[1], "--player-bullets-only") == 0;
+    if (!playerBulletsOnly) {
+        if (!RunPlayerShieldCollisionTests()) {
+            std::puts("FAILED: shield sphere catches grazing enemy bullets without applying paint or damage");
+            return 1;
+        }
+        std::puts("PASS: shield sphere catches grazing enemy bullets without applying paint or damage");
+        if (argumentCount == 2 && std::strcmp(arguments[1], "--shield-only") == 0) { return 0; }
+        if (!RunElectricGateCollisionTests()) {
+            std::puts("FAILED: electric gate sweep, safe gap, rotation, radius or damage invincibility");
+            return 1;
+        }
+        std::puts("PASS: electric gate two arcs, safe gap, swept crossing, rotation and damage at 30/60/120 FPS");
+        if (!RunOtherCollisionTests()) { return 1; }
     }
-    std::puts("PASS: shield sphere catches grazing enemy bullets without applying paint or damage");
-    if (argumentCount == 2 && std::strcmp(arguments[1], "--shield-only") == 0) { return 0; }
-    if (!RunElectricGateCollisionTests()) {
-        std::puts("FAILED: electric gate sweep, safe gap, rotation, radius or damage invincibility");
-        return 1;
-    }
-    std::puts("PASS: electric gate two arcs, safe gap, swept crossing, rotation and damage at 30/60/120 FPS");
     if (!RunGameplayCollisionTests()) {
         std::puts("FAILED: gameplay collision ordering");
         return 1;
     }
-    std::puts("PASS: player bullet ordering, missile sphere radius, blast damage, guards, score and homing exclusion");
-    if (argumentCount == 2 && std::strcmp(arguments[1], "--player-bullets-only") == 0) { return 0; }
+    std::puts("PASS: player bullet collision ordering");
+    if (playerBulletsOnly) { return 0; }
     if (!RunWaterPillarHeightTests()) {
         std::puts("FAILED: water pillar collision height");
         return 1;

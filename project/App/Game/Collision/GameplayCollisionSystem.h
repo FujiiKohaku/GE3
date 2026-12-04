@@ -15,7 +15,6 @@ class Player;
 class BaseEnemy;
 class CombatTarget;
 class EnemyBullet;
-struct PlayerBulletExplosionSettings;
 
 struct DestructibleLevelObject {
     Object3d* object = nullptr;
@@ -108,9 +107,4 @@ private:
         float floorHeight, bool shouldCollideWithFloor = true,
         const std::vector<std::unique_ptr<Object3d>>& levelObjects = {},
         const std::vector<PlayerBulletMesh>& playerBulletMeshes = {});
-    // 直撃対象を除き、各敵の有効な部位へ最大一回だけ爆風ダメージを与える。
-    static bool ApplyExplosionToEnemy(CombatTarget& enemy, const Sphere& explosion, float damage,
-        const CombatTarget* directEnemy);
-    static uint32_t ApplyExplosionDamage(const Vector3& position, const PlayerBulletExplosionSettings& settings,
-        const std::vector<std::unique_ptr<BaseEnemy>>& enemies, CombatTarget* boss, const CombatTarget* directEnemy);
 };

@@ -14,7 +14,6 @@
 
 #include <cmath>
 #include <algorithm>
-#include <limits>
 
 namespace {
 constexpr float kPlayerObstacleRadius = 1.0f;
@@ -49,30 +48,6 @@ bool IsOutsideObstacleSweep(const AABB& obstacle, const ObstacleSweepBounds& swe
         obstacle.center.y + halfSize.y < sweep.minimum.y || obstacle.center.y - halfSize.y > sweep.maximum.y;
 }
 
-// 対象の型に依存せず、有効な部位のうち最も近い部位へ爆風を適用する。
-template<class Target>
-bool ApplyExplosionToTarget(Target& target, const Sphere& explosion, float damage, bool isDirectHit)
-{
-    if (isDirectHit || target.IsDead()) { return false; }
-    std::vector<EnemyCollisionPart> parts;
-    target.GetCollisionParts(parts);
-    bool hasHitPart = false;
-    int32_t nearestPartIndex = 0;
-    float nearestDistance = (std::numeric_limits<float>::max)();
-    for (const auto& part : parts) {
-        if (!target.IsCollisionPartDamageable(part.partIndex)) { continue; }
-        if (!part.IntersectSphere(explosion).isHit) { continue; }
-        const float surfaceDistance = part.GetSurfaceDistance(explosion.center);
-        if (!hasHitPart || surfaceDistance < nearestDistance) {
-            hasHitPart = true;
-            nearestPartIndex = part.partIndex;
-            nearestDistance = surfaceDistance;
-        }
-    }
-    if (!hasHitPart) { return false; }
-    target.OnBulletHit(nearestPartIndex, damage, explosion.center);
-    return target.IsDead();
-}
 
 // 弾の移動区間で最初に接触する障害物を探す。
 SweepHit FindFirstObstacleHit(const Sphere& bullet, const Vector3& movement,
@@ -310,33 +285,6 @@ GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlaye
     return nearest;
 }
 
-bool GameplayCollisionSystem::ApplyExplosionToEnemy(CombatTarget& enemy, const Sphere& explosion,
-    float damage, const CombatTarget* directEnemy)
-{
-    return ApplyExplosionToTarget(enemy, explosion, damage, &enemy == directEnemy);
-}
-
-uint32_t GameplayCollisionSystem::ApplyExplosionDamage(const Vector3& position,
-    const PlayerBulletExplosionSettings& settings, const std::vector<std::unique_ptr<BaseEnemy>>& enemies,
-    CombatTarget* boss, const CombatTarget* directEnemy)
-{
-    if (!std::isfinite(settings.radius) || !std::isfinite(settings.damage) ||
-        settings.radius <= 0.0f || settings.damage <= 0.0f) { return 0; }
-    const Sphere explosion { position, settings.radius };
-    uint32_t scoreAwarded = 0;
-    for (const auto& enemy : enemies) {
-        if (enemy.get() == boss) { continue; }
-        if (ApplyExplosionToEnemy(*enemy, explosion, settings.damage, directEnemy)) {
-            scoreAwarded += 100u;
-            SoundManager::GetInstance()->Play("EnemyDestroyed");
-        }
-    }
-    if (boss != nullptr && ApplyExplosionToEnemy(*boss, explosion, settings.damage, directEnemy)) {
-        scoreAwarded += 1000u;
-        SoundManager::GetInstance()->Play("BossDestroyed");
-    }
-    return scoreAwarded;
-}
 
 GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
     Player& player, const std::vector<std::unique_ptr<BaseEnemy>>& enemies,
@@ -362,13 +310,10 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
         if (!nearest.hit.isHit) {
             continue;
         }
-        const auto explosionSettings = bullet->GetExplosionSettings();
-        const bool hasExplosion = explosionSettings.radius > 0.0f;
-        if (hasExplosion) { bullet->OnHitEnemy(nearest.hit.position); }
         if (nearest.enemy != nullptr) {
             CombatTarget& enemy = *nearest.enemy;
             if (enemy.IsCollisionPartDamageable(nearest.partIndex)) {
-                if (!hasExplosion) { bullet->OnHitEnemy(nearest.hit.position); }
+                bullet->OnHitEnemy(nearest.hit.position);
                 if (bullet->GetHitDamage() > 0.0f) {
                     // 部位中心へ埋まらないよう、弾の接触時の位置へ小さな火花を出す。
                     const Vector3 sparkPosition = sphere.center + movement * nearest.hit.time;
@@ -389,13 +334,11 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
                 }
             }
         } else {
-            if (!hasExplosion) {
-                Vector3 effectPosition = nearest.hit.position;
-                if (nearest.isMeshHit) {
-                    effectPosition += nearest.hit.normal * kMeshImpactSurfaceOffset;
-                }
-                EffectManager::GetInstance()->PlayEffect("HitEffect", effectPosition);
+            Vector3 effectPosition = nearest.hit.position;
+            if (nearest.isMeshHit) {
+                effectPosition += nearest.hit.normal * kMeshImpactSurfaceOffset;
             }
+            EffectManager::GetInstance()->PlayEffect("HitEffect", effectPosition);
             if (nearest.destructible != nullptr) {
                 DestructibleLevelObject& destructible = *nearest.destructible;
                 destructible.hp -= bullet->GetHitDamage();
@@ -411,9 +354,6 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
                     destructible.object->Update();
                 }
             }
-        }
-        if (hasExplosion) {
-            events.scoreAwarded += ApplyExplosionDamage(nearest.hit.position, explosionSettings, enemies, boss, nearest.enemy);
         }
         bullet->SetDead();
     }

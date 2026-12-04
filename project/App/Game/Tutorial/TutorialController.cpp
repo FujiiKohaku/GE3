@@ -237,7 +237,7 @@ std::string TutorialController::GetStepOperation(const StepInput& input) const
         return operation + std::to_string(input.defeatedTargets) + "/" + std::to_string(step->requiredKills);
     }
     case StepType::WeaponPractice: {
-        std::string operation = "ホイール / 1〜3：";
+        std::string operation = "ホイール / 3：";
         if (input.isGamepadConnected) { operation = "で切替 → "; }
         return operation + step->practiceWeapon + "  撃破 " + std::to_string(input.defeatedTargets) + "/" + std::to_string(step->requiredKills);
     }
@@ -302,9 +302,6 @@ std::string TutorialController::GetGlyphText()
 // 全項目の設定を一か所にまとめる。説明文や標的数を変更するときはこの表を編集する。
 const std::array<TutorialController::StepData, TutorialController::kStepCount>& TutorialController::GetSteps()
 {
-    static const std::string kMissileInstruction = std::format(
-        "ミサイルは、アサルトより一発の威力が高い武器です。\n着弾時に爆発し、周囲の敵も巻き込みます。\n押すたびに発射し、次の一発まで{:g}秒待ちます。\n熱はたまりません。ミサイルで敵を3体倒しましょう。",
-        PlayerWeaponController::kMissileFireIntervalSeconds);
     static const std::string kHomingInstruction = std::format(
         "ホーミングミサイルは、敵を追いかけるミサイルです。\n射撃を長押しして敵を狙い、ロック後に離すと発射。\n爆発せず、直撃した敵だけにダメージを与えます。\n熱はたまらず、発射間隔は{:g}秒。敵を3体倒しましょう。",
         PlayerWeaponController::kHomingFireIntervalSeconds);
@@ -314,7 +311,6 @@ const std::array<TutorialController::StepData, TutorialController::kStepCount>& 
         StepData { StepType::Heat, "HEAT", "照準の周りの熱ゲージが高いほど、威力も上がります。\nアサルトは熱が高いほど強くなり、威力は最大2倍。\n満タンで撃ち続けると、冷え切るまで撃てません。\nアサルトを少し連射し、射撃を離して冷ましましょう。", "照準の周りの熱ゲージが高いほど、威力も上がります。\nアサルトは熱が高いほど強くなり、威力は最大2倍。\n満タンで撃ち続けると、冷え切るまで撃てません。\nアサルトを少し連射し、射撃を離して冷ましましょう。", "", "", { "A", "RT" }, 0, false, "", 450.0f, true },
         StepData { StepType::Shield, "SHIELD", "SHIFTまたは右クリックを1.5秒長押ししてシールドを展開しましょう。\n最大4発を防げます。閉じると回復し、壊れると回復開始が遅れます。", "Xを1.5秒長押ししてシールドを展開しましょう。\n最大4発を防げます。閉じると回復し、壊れると回復開始が遅れます。", "SHIFT / 右クリック 長押し", "長押しでシールド", { "X" }, 0, false, "", 750.0f, false },
         StepData { StepType::Brake, "BRAKE", "CTRLを長押しすると速度を落とせます。\n1.5秒続けて押しましょう。離すと元の速度に戻ります。", "Yを長押しすると速度を落とせます。\n1.5秒続けて押しましょう。離すと元の速度に戻ります。", "CTRL 長押し", "長押しで減速", { "Y" }, 0, false, "", 1050.0f, false },
-        StepData { StepType::WeaponPractice, "ミサイル", kMissileInstruction, kMissileInstruction, "", "", { "LB", "RB" }, 3, false, "ミサイル", 2070.0f, true },
         StepData { StepType::WeaponPractice, "ホーミングミサイル", kHomingInstruction, kHomingInstruction, "", "", { "LB", "RB" }, 3, false, "ホーミングミサイル", 2070.0f, true },
         StepData { StepType::Pause, "PAUSE", "TABでポーズし、設定を確認できます。\nTABまたはESCで訓練へ戻ってください。", "STARTでポーズし、設定を確認できます。\nSTARTまたはBで訓練へ戻れます。", "TAB → 設定 / ESCで戻る", "メニューでポーズ・もう一度押して戻る", { "MENU" }, 0, false, "", 2400.0f, false },
     }};
