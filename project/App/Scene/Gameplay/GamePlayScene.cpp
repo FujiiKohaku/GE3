@@ -473,8 +473,7 @@ void GamePlayScene::PrepareLoadingFont() const
 {
     if (stageId_ != "stage01") { return; }
     FontManager* fontManager = FontManager::GetInstance();
-    const FontHandle fontHandle = fontManager->LoadFont(
-        "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
+    const FontHandle fontHandle = fontManager->LoadFont("resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
     fontManager->EnsureGlyphs(fontHandle, kRailBranchUpperText);
     fontManager->EnsureGlyphs(fontHandle, kRailBranchLowerText);
     fontManager->EnsureGlyphs(fontHandle, kRailBranchSelectionStatus);
