@@ -30,7 +30,7 @@ void TrackingEnemyBullet::Initialize(Model* model)
     EnemyBullet::Initialize(model);
     SetPixelShaderPath("resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl");
     SetTransparent(true);
-    SetTransparentDepthWrite(false);
+    SetTransparentDepthWrite(true);
     SetCastShadow(false);
 }
 
