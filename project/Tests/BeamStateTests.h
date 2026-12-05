@@ -136,7 +136,7 @@ inline bool RunBeamStateTests()
     // ビームの各段階でX・Y固定とZ追従を確認し、待機・終了後は通常移動へ戻す。
     boss.battleState_.movementPattern_ = FearWormBattleState::MovementPattern::Drift;
     const Vector3 startPosition = { 20.0f, 30.0f, 10.0f };
-    const Vector3 movementTarget = FearWormMovement::CalculateDriftTarget(boss.battleState_.CreateMovementContext(boss, player.GetTranslate()));
+    const Vector3 movementTarget = FearWormMovement::CalculateDriftTarget(boss.battleState_.CreateMovementContext(boss));
     const Vector3 expectedMovement = Lerp(startPosition, movementTarget,
         FearWormTiming::CalculateFollowBlend(boss.moveSpeed_ * boss.MovementSpeedRate(),
             TimeManager::GetInstance()->GetDeltaTime()));
@@ -170,7 +170,7 @@ inline bool RunBeamStateTests()
     // 共通移動は、ビーム側に照準状態が残っていても制限されない。
     beamState.phase_ = FearWormBeamState::Phase::Charge;
     boss.segments_[0].position = startPosition;
-    boss.battleState_.UpdateBattleMovement(boss, movementTarget, boss.MovementSpeedRate());
+    boss.battleState_.UpdateBattleMovement(boss, movementTarget);
     if (Vector3LengthSquared(boss.segments_[0].position - expectedMovement) > 0.000001f) {
         return false;
     }

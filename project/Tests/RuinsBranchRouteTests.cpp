@@ -1,4 +1,5 @@
 #include "App/Game/Stage/StageCatalog.h"
+#include "App/Game/Stage/StageRail.h"
 #include "Engine/LevelEditor/LevelDataLoader.h"
 #include "Engine/Math/MatrixMath.h"
 #include <cassert>
@@ -55,6 +56,35 @@ int main()
     forced.Initialize(settings);
     forced.Update(0,(settings.startDistance+settings.endDistance)*.5f,0,false);
     assert(forced.IsActive((settings.startDistance+settings.endDistance)*.5f)); // 途中からの再開も同じ経路。
+    StageSettings optionalBranches = stage;
+    optionalBranches.ruinsBranch.isForced = false;
+    StageRail stageRail;
+    stageRail.Initialize(optionalBranches);
+    const auto& lowerSettings = optionalBranches.railBranch;
+    const float lowerMidpoint = (lowerSettings.startDistance + lowerSettings.endDistance) * 0.5f;
+    const Vector3 mainLowerPosition = stageRail.GetMainPositionByDistance(lowerMidpoint);
+    assert(Near(stageRail.GetPositionByDistance(lowerMidpoint), mainLowerPosition));
+    stageRail.UpdateBranches(lowerSettings.startDistance - 1.0f, lowerSettings.startDistance,
+        { 0.0f, lowerSettings.selectionOffsetY - 1.0f, 0.0f }, true);
+    assert(stageRail.IsLowerRouteActive(lowerMidpoint));
+    assert(Near(stageRail.GetPositionByDistance(lowerMidpoint), mainLowerPosition + lowerSettings.offset));
+    assert(Near(stageRail.GetPositionByDistance(lowerSettings.endDistance),
+        stageRail.GetMainPositionByDistance(lowerSettings.endDistance)));
+
+    stageRail.UpdateBranches(settings.startDistance - 1.0f, settings.startDistance,
+        { settings.selectionOffsetX - 1.0f, 0.0f, 0.0f }, true);
+    const float ruinsDistance = settings.startDistance + (settings.endDistance - settings.startDistance) * 0.25f;
+    assert(stageRail.IsRuinsRouteActive(ruinsDistance));
+    assert(Near(stageRail.GetPositionByDistance(ruinsDistance),
+        forced.GetPosition(ruinsDistance, stageRail.GetMainPositionByDistance(ruinsDistance))));
+    assert(Near(stageRail.GetPositionByDistance(settings.endDistance + 1.0f),
+        stageRail.GetMainPositionByDistance(settings.endDistance + 1.0f)));
+
+    stageRail.ResetBranches(lowerSettings, optionalBranches.ruinsBranch);
+    assert(!stageRail.IsLowerRouteSelected());
+    assert(!stageRail.IsRuinsRouteActive(ruinsDistance));
+    assert(Near(stageRail.GetPositionByDistance(ruinsDistance), stageRail.GetMainPositionByDistance(ruinsDistance)));
+
     settings.isForced = false; // 任意分岐の既存動作も保持する。
     const Vector3 main {0,-20,settings.startDistance};
     RuinsBranchRoute route;

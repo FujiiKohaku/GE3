@@ -136,40 +136,43 @@ void TestDirectGamepadAim()
     XINPUT_GAMEPAD pad{};
     pad.sThumbLX = 32767;
     InputTestAccess::Set(input, pad);
-    PlayerReticleController coarse, fine;
-    for (int i = 0; i < 30; ++i) { coarse.UpdateDirectGamepadControl(input, 1.0f / 30.0f); }
-    for (int i = 0; i < 120; ++i) { fine.UpdateDirectGamepadControl(input, 1.0f / 120.0f); }
-    assert(IsNear(coarse.GetDirectGamepadAimInput().x, fine.GetDirectGamepadAimInput().x));
-    assert(coarse.GetDirectGamepadAimInput().x > 0.9f);
-    const float aimBeforeReleaseX = coarse.GetDirectGamepadAimInput().x;
+    PlayerAim coarseAim;
+    PlayerAim fineAim;
+    for (int i = 0; i < 30; ++i) { coarseAim.UpdateDirectGamepadControl(input, 1.0f / 30.0f); }
+    for (int i = 0; i < 120; ++i) { fineAim.UpdateDirectGamepadControl(input, 1.0f / 120.0f); }
+    assert(IsNear(coarseAim.GetDirectGamepadAimInput().x, fineAim.GetDirectGamepadAimInput().x));
+    assert(coarseAim.GetDirectGamepadAimInput().x > 0.9f);
+    const float aimBeforeReleaseX = coarseAim.GetDirectGamepadAimInput().x;
     InputTestAccess::Set(input, {});
-    const Vector2 releasedSteering = coarse.UpdateDirectGamepadControl(input, 1.0f / 60.0f);
+    const Vector2 releasedSteering = coarseAim.UpdateDirectGamepadControl(input, 1.0f / 60.0f);
     assert(releasedSteering.x == 0.0f && releasedSteering.y == 0.0f);
-    assert(coarse.GetDirectGamepadAimInput().x < aimBeforeReleaseX);
-    for (int frameIndex = 1; frameIndex < 15; ++frameIndex) { coarse.UpdateDirectGamepadControl(input, 1.0f / 60.0f); }
-    assert(IsNear(coarse.GetDirectGamepadAimInput().x, aimBeforeReleaseX * 0.5f));
-    for (int frameIndex = 15; frameIndex < 180; ++frameIndex) { coarse.UpdateDirectGamepadControl(input, 1.0f / 60.0f); }
-    assert(std::abs(coarse.GetDirectGamepadAimInput().x) < 0.001f);
+    assert(coarseAim.GetDirectGamepadAimInput().x < aimBeforeReleaseX);
+    for (int frameIndex = 1; frameIndex < 15; ++frameIndex) { coarseAim.UpdateDirectGamepadControl(input, 1.0f / 60.0f); }
+    assert(IsNear(coarseAim.GetDirectGamepadAimInput().x, aimBeforeReleaseX * 0.5f));
+    for (int frameIndex = 15; frameIndex < 180; ++frameIndex) { coarseAim.UpdateDirectGamepadControl(input, 1.0f / 60.0f); }
+    assert(std::abs(coarseAim.GetDirectGamepadAimInput().x) < 0.001f);
     pad = {};
     pad.sThumbLY = 32767;
     InputTestAccess::Set(input, pad);
-    coarse.ResetDirectGamepadAim();
-    const Vector2 normalSteering = coarse.UpdateDirectGamepadControl(input, 1.0f);
+    coarseAim.ResetDirectGamepadAim();
+    const Vector2 normalSteering = coarseAim.UpdateDirectGamepadControl(input, 1.0f);
     InputTestAccess::SetPitchInverted(input, true);
-    fine.ResetDirectGamepadAim();
-    const Vector2 invertedSteering = fine.UpdateDirectGamepadControl(input, 1.0f);
+    fineAim.ResetDirectGamepadAim();
+    const Vector2 invertedSteering = fineAim.UpdateDirectGamepadControl(input, 1.0f);
     assert(IsNear(normalSteering.y, -invertedSteering.y));
-    assert(IsNear(coarse.GetDirectGamepadAimInput().y, -fine.GetDirectGamepadAimInput().y));
+    assert(IsNear(coarseAim.GetDirectGamepadAimInput().y, -fineAim.GetDirectGamepadAimInput().y));
     const Vector3 forward { 0.0f, 0.0f, 1.0f }, right { 1.0f, 0.0f, 0.0f }, up { 0.0f, 1.0f, 0.0f };
-    assert(coarse.GetDirectGamepadAimDirection(false, forward, right, up).y > 0.0f);
-    const Vector3 allRange = coarse.GetDirectGamepadAimDirection(true, forward, right, up);
+    assert(coarseAim.GetDirectGamepadAimDirection(false, forward, right, up).y > 0.0f);
+    const Vector3 allRange = coarseAim.GetDirectGamepadAimDirection(true, forward, right, up);
     assert(IsNear(allRange.x, forward.x) && IsNear(allRange.y, forward.y) && IsNear(allRange.z, forward.z));
     Camera camera;
-    coarse.UpdateDirectGamepadAim(camera, {}, false, forward, right, up, 1000.0f);
-    const Vector2 screen = coarse.GetAimScreenPosition();
+    coarseAim.UpdateDirectGamepadAim(camera, {}, false, forward, right, up);
+    const Vector2 screen = coarseAim.GetAimScreenPosition();
     assert(std::isfinite(screen.x) && std::isfinite(screen.y));
     assert(screen.x >= 64.0f && screen.x <= WinApp::kClientWidth - 64.0f);
     assert(screen.y >= 64.0f && screen.y <= WinApp::kClientHeight - 64.0f);
+    const Vector3 aimOffset = coarseAim.GetAimPoint() - coarseAim.GetAimRayOrigin();
+    assert(IsNear(Vector3Length(aimOffset), coarseAim.GetAimDistance()));
     InputTestAccess::SetPitchInverted(input, false);
     InputTestAccess::Set(input, {});
 }

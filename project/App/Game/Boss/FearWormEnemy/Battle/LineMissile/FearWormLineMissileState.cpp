@@ -31,8 +31,8 @@ void FearWormLineMissileState::Enter(FearWormBattleState& battle, FearWormEnemy&
 void FearWormLineMissileState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
-    const FearWormMovementContext context = battle.CreateMovementContext(boss, boss.GetAttackTargetPosition());
-    battle.UpdateBattleMovement(boss, CalculateTarget(context), boss.GetAttackMovementSpeedRate());
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
+    battle.UpdateBattleMovement(boss, CalculateTarget(context));
     phaseTimerSeconds_ += deltaTimeSeconds;
     switch (phase_) {
     case Phase::Formation:

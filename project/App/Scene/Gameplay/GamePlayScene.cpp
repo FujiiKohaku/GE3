@@ -5,19 +5,14 @@
 // ステージ進行の中心。プレイヤー・敵・ボス・背景・HUD・演出を組み合わせて更新する。
 #include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
 #include "Engine/Renderer/Renderer.h"
-#include "Engine/3D/OceanInteraction.h"
+#include "Engine/3D/OceanSurface.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
 #include "App/Game/UI/HudFrame.h"
 #include "App/Game/Enemy/MoveEnemy/MoveEnemy.h"
-#include "App/Game/Enemy/LoopEnemy/LoopEnemy.h"
-#include "App/Game/Enemy/PaceEnemy/PaceEnemy.h"
-#include "App/Game/Enemy/TurretEnemy/TurretEnemy.h"
+#include "App/Game/Enemy/TutorialTarget/TutorialTarget.h"
 #include "App/Game/Enemy/DashEnemy/DashEnemy.h"
-#include "App/Game/Enemy/StrafeEnemy/StrafeEnemy.h"
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
-#include "App/Game/Enemy/PaintEnemy/PaintShooterEnemy.h"
 #include "App/Game/Enemy/Bullet/Types/PaintBullet.h"
-#include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
 #include "Engine/Animation/AnimationLoder.h"
 #include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Effect/EffectManager.h"
@@ -58,12 +53,6 @@
 namespace {
 constexpr const char* kDefaultFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
 constexpr const char* kWeaponFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
-constexpr const char* kGuidanceFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
-const std::string kRailBranchUpperText = "↑ 海上ルート";
-const std::string kRailBranchLowerText = "↓ 海中ルート";
-const std::string kRailBranchSelectionStatus = "機体を上下に動かしてルートを選択";
-const std::string kRailBranchUnderwaterStatus = "海中ルート ― この先で海上ルートに合流";
-const std::string kRailBranchMergeStatus = "海上ルートに合流しました";
 
 // Named tuning values; keep literals and their types unchanged.
 constexpr Vector3 kInitializeCameraTranslate = { 0.0f, 3.0f, -30.0f };
@@ -79,12 +68,7 @@ constexpr Vector4 kInitializeSpriteColor = {0.18f, 0.45f, 0.75f, 0.95f};
 constexpr Vector2 kInitializeScoreHudBgSpritePosition = { 22.0f, 22.0f };
 constexpr Vector2 kInitializeScoreHudLabelTextPosition = { 36.0f, 28.0f };
 constexpr Vector2 kInitializeScoreHudValueTextPosition = { 36.0f, 50.0f };
-constexpr Vector4 kInitializeFloorObjColor = { 0.54f, 0.73f, 0.86f, 1.0f };
 constexpr Vector4 kUpdateObjectColor = { 0.6f, 2.0f, 1.3f, 1.0f };
-constexpr Vector3 kInitializeOceanLifeFishScale = { 0.22f, 0.22f, 0.22f };
-constexpr Vector3 kInitializeOceanLifeBirdScale = { 1.8f, 0.12f, 0.45f };
-constexpr Vector4 kInitializeOceanLifeBirdColor = { 0.92f, 0.96f, 1.0f, 1.0f };
-constexpr Vector3 kInitializeRecoveryItemsObjectScale = { 0.75f, 0.75f, 0.75f };
 constexpr Vector4 kInitializeTutorialPresentationTextColor = { 0.35f, 0.90f, 1.0f, 1.0f };
 constexpr Vector4 kInitializeTutorialPresentationTutorialExitOverlayColor = { 0.015f, 0.02f, 0.04f, 0.0f };
 constexpr Vector4 kFrozenObjectColor = { 0.82f, 0.94f, 1.0f, 1.0f };
@@ -112,13 +96,6 @@ constexpr Vector4 kTrainingArchitectureColor = { 0.008f, 0.022f, 0.050f, 1.0f };
 constexpr Vector4 kTrainingEdgesColor = { 0.10f, 1.2f, 1.6f, 1.0f };
 constexpr Vector4 kTrainingRingsColor = { 0.12f, 1.6f, 2.0f, 1.0f };
 constexpr Vector4 kTrainingLaunchGateColor = { 0.04f, 0.12f, 0.18f, 1.0f };
-constexpr Vector4 kTutorialTargetGlowColor = { 5.0f, 1.3f, 0.12f, 1.0f };
-constexpr float kTutorialTargetRadius = 2.5f;
-constexpr float kMoveZOffset = 85.0f;
-constexpr float kTutorialTargetSlotCenterFraction = 0.5f;
-constexpr float kTutorialTargetSpacing = 10.0f;
-constexpr float kTutorialTargetSwayFrequency = 0.65f;
-constexpr float kTutorialTargetSwayAmplitude = 4.0f;
 constexpr float kFallbackFirstSwarmDistance = 260.0f;
 constexpr float kFallbackSecondSwarmDistance = 620.0f;
 constexpr float kFallbackThirdSwarmDistance = 980.0f;
@@ -177,15 +154,8 @@ constexpr float kInitializeGetFlightForwardMultiplier = 60.0f;
 constexpr float kInitializeSideOffsetOffset = 8.0f;
 constexpr float kInitializeSideOffsetDefault = 8.0f;
 constexpr float kInitializePaintEnemyPositionMultiplier = 2.0f;
-constexpr float kInitializeOceanWidthDefault = 1000.0f;
-constexpr float kOceanForwardMargin = 1000.0f;
 constexpr auto kStageAssetLoadBudget = std::chrono::milliseconds(4);
 constexpr const char* kFlightModelPath = "Characters/AI_Android/AI_Android_Game_Cruise.glb";
-constexpr const char* kTurretModelPaths[] = {
-    "Enemy/Turret/TurretBase.obj", "Enemy/Turret/TurretYaw.obj", "Enemy/Turret/TurretBarrel.obj",
-};
-constexpr const char* kRecoveryItemModelPath = "Debug/Samples/AnimatedCube/AnimatedCube.gltf";
-constexpr const char* kFearWormModelPath = "Debug/Sphere/sphere.obj";
 constexpr const char* kStage01ModelPreloadPaths[] = {
     kFlightModelPath,
     "fish/fish.obj",
@@ -193,16 +163,6 @@ constexpr const char* kStage01ModelPreloadPaths[] = {
     "Enemy/Bullet/LowPolySphere/lowPolySphere.obj",
     "Player/ShieldShard.obj",
 };
-constexpr float kInitializeOceanWidthMultiplier = 2.0f;
-constexpr float kInitializeOceanWidthOffset = 2000.0f;
-constexpr float kOceanWaveAmplitude = 0.65f;
-constexpr float kFrozenFloorRoughness = 0.90f;
-constexpr float kFrozenFloorSpecularStrength = 0.10f;
-constexpr float kInitializeFloorObjTranslateZ = 0.5f;
-constexpr float kInitializeFloorObjRotateX = 2.0f;
-constexpr float kInitializeFloorObjScaleX = 1000.0f;
-constexpr float kDefaultFloorRoughness = 0.18f;
-constexpr float kDefaultFloorSpecularStrength = 0.65f;
 constexpr int kUpdateWidthDivisor = 2;
 constexpr int kUpdateHeightDivisor = 2;
 constexpr float kUpdatePlayerDeathCameraLookTargetDefault = 0.15f;
@@ -213,8 +173,6 @@ constexpr float kUpdatePlayerDeathAfterExplosionTimerThreshold = 0.8f;
 constexpr float kRuinsEntryCameraStartDistance = 5980.0f;
 constexpr float kRuinsEntryStartDistance = 6058.0f;
 constexpr float kRuinsEntryEndDistance = 6198.0f;
-constexpr float kUpdateFloorObjTranslateZ = 0.5f;
-constexpr float kUpdateFloorObjScaleX = 1000.0f;
 constexpr float kClearCameraMoveSeconds = 0.9f;
 constexpr float kClearFadeStartSeconds = 1.2f;
 constexpr float kClearFadeDurationSeconds = 0.8f;
@@ -222,31 +180,10 @@ constexpr float kUpdateTutorialGateDistanceOffset = 150.0f;
 constexpr float kUpdateObjectTranslateZ = 3400.0f;
 constexpr float kUpdateForwardMultiplier = 20.0f;
 constexpr float kForwardDebugLineWidth = 3.0f;
-constexpr float kUpdateDistanceThreshold = 40.0f;
-constexpr float kUpdateStrengthThreshold = 0.04f;
-constexpr float kUpdateSprayPositionYOffset = 0.12f;
-constexpr int kBossContactDamage = 2;
 constexpr float kPointRadiusMinimum = 0.1f;
 constexpr float kPointRadiusMaximum = 30.0f;
 constexpr float kSpotDistanceMinimum = 0.1f;
 constexpr float kSpotDistanceMaximum = 30.0f;
-constexpr float kUpdateCameraCurrentFovYOffset = 8.0f;
-constexpr float kUpdateOceanLifePositionYOffset = 0.45f;
-constexpr float kUpdateOceanLifePositionYMultiplier = 2.4f;
-constexpr int kFishDepthBandCount = 3;
-constexpr float kFishDepthBandSpacing = 0.18f;
-constexpr float kUpdateOceanLifePhaseMultiplier = 0.32f;
-constexpr float kFishSchoolCooldownBase = 12.0f;
-constexpr float kFishSchoolCooldownVariationFrequency = 1.73f;
-constexpr float kFishSchoolCooldownVariationRange = 10.0f;
-constexpr float kBirdBaseHeight = 30.0f;
-constexpr int kBirdHeightBandCount = 4;
-constexpr float kBirdHeightBandSpacing = 6.0f;
-constexpr float kBirdBobbingFrequency = 1.7f;
-constexpr float kBirdBobbingAmplitude = 2.0f;
-constexpr float kBirdBankingFrequency = 3.2f;
-constexpr float kBirdBankingAmplitude = 0.18f;
-constexpr float kUpdateRecoveryItemsItemRotationXMultiplier = 0.65f;
 constexpr float kTutorialInitializingEndSeconds = 1.5f;
 constexpr float kTutorialStartTitleEndSeconds = 2.3f;
 constexpr float kTutorialControlsEnableSeconds = 1.5f;
@@ -318,10 +255,6 @@ constexpr float kUpdatePlayerDamagePostEffectsVignetteStrengthDefault = 0.45f;
 constexpr float kElectricGateShockDurationSeconds = 0.30f;
 constexpr float kUpdatePlayerDamagePostEffectsVignetteStrengthOffset = 0.25f;
 constexpr float kUpdatePlayerDamagePostEffectsVignetteStrengthFrequency = 8.5f;
-constexpr float kSwarmRailHeightOffset = 2.0f;
-constexpr float kSwarmFallbackHeight = 2.0f;
-constexpr float kPopEnemySwayAmplitude = 8.0f;
-constexpr float kPopEnemyMoveSpeed = 2.0f;
 constexpr float kTrainingDefaultRed = 0.08f;
 constexpr float kTrainingDefaultGreen = 0.60f;
 constexpr float kTrainingDefaultBlue = 0.95f;
@@ -331,55 +264,17 @@ constexpr float kRuinsRotorShininess = 48.0f;
 constexpr float kFrozenObjectRoughness = 0.78f;
 constexpr float kFrozenObjectSpecularStrength = 0.25f;
 constexpr float kFrozenObjectShininess = 24.0f;
-constexpr float kFallbackEnemySwayAmplitude = 8.0f;
-constexpr float kFallbackEnemyMoveSpeed = 2.0f;
 constexpr int kLowHpWarningThreshold = 3;
 constexpr int kHpSeparatorRgb = 10;
 constexpr int kHpSeparatorAlpha = 255;
 }
 
 namespace {
-// 訓練用の敵。機体の前方に留まり、反撃せず、撃破だけを記録する。
-class TutorialTarget final : public BaseEnemy {
-public:
-    TutorialTarget(Player* player, std::shared_ptr<int> defeated, int slot, int count, bool moving)
-        : player_(player), defeated_(std::move(defeated)), slot_(slot), count_(count), moving_(moving) {}
-    void Initialize(Model* model) override {
-        BaseEnemy::Initialize(model);
-        transform_.scale = { kTutorialTargetRadius, kTutorialTargetRadius, kTutorialTargetRadius };
-        object_->SetEnableLighting(false);
-        object_->SetEnableEnvironmentMap(false);
-        object_->SetCastShadow(false);
-        object_->SetReceiveShadow(false);
-        object_->SetRaytracingEnabled(false);
-        object_->SetColor(kTutorialTargetGlowColor);
-        InitializeHealth(1.0f);
-        Move();
-        BaseEnemy::Update();
-    }
-    void Move() override {
-        elapsed_ += TimeManager::GetInstance()->GetDeltaTime();
-        Vector3 position { 0.0f, 0.0f, player_->GetTranslate().z + kMoveZOffset };
-        position.x += (slot_ - (count_ - 1) * kTutorialTargetSlotCenterFraction) * kTutorialTargetSpacing;
-        if (moving_) position.x += std::sin(elapsed_ * kTutorialTargetSwayFrequency + slot_) * kTutorialTargetSwayAmplitude;
-        SetPosition(position);
-    }
-    void Attack() override {}
-protected:
-    void OnDeath() override { ++*defeated_; BaseEnemy::OnDeath(); }
-private:
-    Player* player_;
-    std::shared_ptr<int> defeated_;
-    int slot_, count_;
-    bool moving_;
-    float elapsed_ = 0.0f;
-};
 Player::ControlMode gControlMode = Player::ControlMode::Controller;
 float gMouseSensitivity = 1.0f;
 
 // 機能色。ゲーム内エフェクトとHUDで同じ意味に同じ色を使う。
 constexpr Vector4 kDangerVermilion { 1.000f, 0.353f, 0.239f, 1.0f };
-constexpr Vector4 kRecoveryMint { 0.475f, 0.902f, 0.702f, 1.0f };
 
 
 }
@@ -388,15 +283,7 @@ constexpr Vector4 kRecoveryMint { 0.475f, 0.902f, 0.702f, 1.0f };
 void GamePlayScene::PrepareLoadingFont() const
 {
     if (stageId_ != "stage01") { return; }
-    FontManager* fontManager = FontManager::GetInstance();
-    const FontHandle fontHandle = fontManager->LoadFont("resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
-    fontManager->EnsureGlyphs(fontHandle, kRailBranchUpperText);
-    fontManager->EnsureGlyphs(fontHandle, kRailBranchLowerText);
-    fontManager->EnsureGlyphs(fontHandle, kRailBranchSelectionStatus);
-    fontManager->EnsureGlyphs(fontHandle, "左へ移動で遺跡内部へ / 直進で海上ルート 遺跡内部ルート");
-    fontManager->EnsureGlyphs(fontHandle, "遺跡入口へ進入 遺跡内部を通過中");
-    fontManager->EnsureGlyphs(fontHandle, kRailBranchUnderwaterStatus);
-    fontManager->EnsureGlyphs(fontHandle, kRailBranchMergeStatus);
+    RailBranchHud::PrepareFont(kDefaultFont);
 }
 
 void GamePlayScene::LoadStageSettings()
@@ -452,10 +339,7 @@ void GamePlayScene::BeginLoadingResources()
         loadingAssets_.push_back({ LoadingAssetType::Model, path });
     }
     if (!stageSettings_.recoveryItemPositions.empty() || !stageSettings_.recoveryItemDistances.empty()) {
-        loadingAssets_.push_back({ LoadingAssetType::Model, kRecoveryItemModelPath });
-    }
-    if (stageSettings_.bossType == "FearWorm") {
-        loadingAssets_.push_back({ LoadingAssetType::Model, kFearWormModelPath });
+        loadingAssets_.push_back({ LoadingAssetType::Model, RecoveryItems::kModelPath });
     }
     loadingAssets_.push_back({ LoadingAssetType::FlightAnimation, kFlightModelPath });
 
@@ -481,7 +365,7 @@ void GamePlayScene::BeginLoadingResources()
                 loadingAssets_.push_back({ LoadingAssetType::Model, object.fileName });
             }
         } else if (object.type == "EnemySpawn" && object.fileName == "TurretEnemy") {
-            for (const char* path : kTurretModelPaths) {
+            for (const char* path : EnemySpawner::kTurretModelPaths) {
                 if (queuedModelPaths.insert(path).second) {
                     loadingAssets_.push_back({ LoadingAssetType::Model, path });
                 }
@@ -581,34 +465,16 @@ void GamePlayScene::Initialize()
     enemyBulletManager_.Clear();
     if (!hasLoadedStageSettings_) { LoadStageSettings(); }
     railSpeed_ = stageSettings_.railSpeed;
-    railBranch_.Initialize(stageSettings_.railBranch);
-    ruinsBranch_.Initialize(stageSettings_.ruinsBranch);
-    hasBranchSurfaceFog_ = false;
-
-    underwaterBlend_ = 0.0f;
-    underwaterElapsedSeconds_ = 0.0f;
+    underwaterPresentation_.Configure(stageId_ == "stage01", stageSettings_.floorHeight);
 
     editorManager_ = std::make_unique<EditorManager>();
     editorManager_->Initialize();
     sceneObjectManager_ = std::make_unique<SceneObjectManager>();
     gameplayCollisionSystem_ = std::make_unique<GameplayCollisionSystem>(isEnemyBulletObstacleBroadPhaseEnabled_);
-    rail_ = std::make_unique<Rail>();
-    rail_->Initialize();
-    cameraRail_.Configure(stageSettings_.cameraRailPoints);
-    if (!stageSettings_.railControlPoints.empty()) {
-        for (const Vector3& point : stageSettings_.railControlPoints) {
-            rail_->AddPoint(point);
-        }
-    } else {
-        for (float z = 0.0f;
-             z < stageSettings_.railLength;
-             z += stageSettings_.railPointInterval) {
-            rail_->AddPoint({ 0.0f, 0.0f, z });
-        }
-        if (stageSettings_.railLength > 0.0f) {
-            rail_->AddPoint({ 0.0f, 0.0f, stageSettings_.railLength });
-        }
-    }
+    stageRail_ = std::make_unique<StageRail>();
+    stageRail_->Initialize(stageSettings_);
+    gameplayCamera_.Configure(stageSettings_.cameraRailPoints, stageSettings_.allRangeMode,
+        { stageId_ == "stage01", kRuinsEntryCameraStartDistance, kRuinsEntryEndDistance });
     // 通常画面は輪郭・霧・ブルームだけに固定する。
     ConfigureGameplayPostEffects();
     // =================================================
@@ -621,10 +487,9 @@ void GamePlayScene::Initialize()
     camera_->SetTranslate(kInitializeCameraTranslate);
     camera_->SetRotate({ 0.0f, 0.0f, 0.0f });
     cameraPreferences_.Load();
-    cameraBackwardOffset_ = cameraPreferences_.distance;
+    gameplayCamera_.SetBackwardOffset(cameraPreferences_.distance);
     camera_->SetFovY(cameraPreferences_.FovRadians());
-    normalFovY_ = camera_->GetFovY();
-    currentFovY_ = normalFovY_;
+    gameplayCamera_.SetFovY(camera_->GetFovY());
 
     Logger::Log("GamePlayScene::Initialize: Starting aimCamera initialization");
     aimCamera_ = std::make_unique<Camera>();
@@ -676,10 +541,6 @@ void GamePlayScene::Initialize()
         }
     }
     enemyBulletModel_ = ModelManager::GetInstance()->Load("Enemy/Bullet/LowPolySphere/lowPolySphere.obj");
-    fearWormEnemyModel_ = nullptr;
-    if (stageSettings_.bossType == "FearWorm") {
-        fearWormEnemyModel_ = ModelManager::GetInstance()->Load(kFearWormModelPath);
-    }
     // =================================================
     // Particle
     // =================================================
@@ -941,36 +802,7 @@ void GamePlayScene::Initialize()
     }
 
     playerHud_.InitializeWeaponPanel(kDefaultFont, kWeaponFont);
-    if (stageSettings_.railBranch.isEnabled) {
-        railBranchUpperText_ = std::make_unique<Text>();
-        railBranchUpperText_->Initialize(kDefaultFont);
-        railBranchUpperText_->SetText(kRailBranchUpperText);
-        railBranchUpperText_->SetFontSize(28.0f);
-        railBranchUpperText_->SetAnchorPoint({ 0.5f, 0.5f });
-        railBranchUpperText_->SetOutlineWidth(2.0f);
-        railBranchUpperText_->Update();
-        railBranchLowerText_ = std::make_unique<Text>();
-        railBranchLowerText_->Initialize(kDefaultFont);
-        railBranchLowerText_->SetText(kRailBranchLowerText);
-        railBranchLowerText_->SetFontSize(28.0f);
-        railBranchLowerText_->SetAnchorPoint({ 0.5f, 0.5f });
-        railBranchLowerText_->SetOutlineWidth(2.0f);
-        railBranchLowerText_->Update();
-        railBranchStatusText_ = std::make_unique<Text>();
-        railBranchStatusText_->Initialize(kDefaultFont);
-        railBranchStatusText_->SetFontSize(23.0f);
-        railBranchStatusText_->SetAnchorPoint({ 0.5f, 0.5f });
-        railBranchStatusText_->SetColor({ 0.7f, 0.95f, 1.0f, 1.0f });
-        railBranchStatusText_->SetOutlineWidth(2.0f);
-        // 最長の案内文でバッファを確保し、選択表示時や海中への切替時の新規確保を避ける。
-        railBranchStatusText_->SetText(kRailBranchUnderwaterStatus);
-        railBranchStatusText_->Update();
-        railBranchStatusText_->SetText(kRailBranchSelectionStatus);
-        railBranchStatusText_->Update();
-        // 案内の開始距離までは非表示にする。確保済みバッファはそのまま保持する。
-        railBranchStatusText_->SetText("");
-        railBranchStatusText_->Update();
-    }
+    railBranchHud_.Initialize(kDefaultFont, stageSettings_.railBranch.isEnabled);
 
     score_ = 0;
     HudFrame::Initialize(
@@ -1014,6 +846,7 @@ void GamePlayScene::Initialize()
     // =================================================
     Logger::Log("GamePlayScene::Initialize: Starting player initialization");
     player_ = std::make_unique<Player>();
+    player_->SetStageRail(*stageRail_);
     player_->Initialize(playerModel, kFlightModelPath, std::move(preparedFlightAnimation_));
     preparedFlightAnimation_.reset();
     player_->BlockFireUntilRelease();
@@ -1042,18 +875,20 @@ void GamePlayScene::Initialize()
     }
 
     if (stageId_ == "stage01" && !stageSettings_.allRangeMode) {
-        playerStartPos = GetRailPosition(0.0f);
+        playerStartPos = stageRail_->GetPositionByDistance(0.0f);
     }
     player_->SetTranslate(playerStartPos);
     player_->SetRotate(playerStartRot);
     player_->SetRailFrame(playerStartPos, { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f });
-    UpdatePlayerRailHeightRange(0.0f);
+    if (!stageSettings_.allRangeMode) {
+        player_->UpdateRailHeightRange(0.0f);
+    }
     if (stageSettings_.allRangeMode) {
         player_->EnableAllRangeMode(stageSettings_.flightAreaRadius,
             stageSettings_.flightMinHeight, stageSettings_.flightMaxHeight);
         camera_->SetFarClip(4000.0f);
-        camera_->LookAt(playerStartPos - player_->GetFlightForward() * cameraBackwardOffset_ +
-            Vector3 { 0.0f, kAllRangeCameraUpwardOffset, 0.0f }, playerStartPos + player_->GetFlightForward() * kInitializeGetFlightForwardMultiplier);
+        camera_->LookAt(playerStartPos - player_->GetFlightForward() * gameplayCamera_.GetBackwardOffset() +
+            Vector3 { 0.0f, GameplayCameraController::kAllRangeUpwardOffset, 0.0f }, playerStartPos + player_->GetFlightForward() * kInitializeGetFlightForwardMultiplier);
         camera_->Update();
     }
 
@@ -1062,25 +897,24 @@ void GamePlayScene::Initialize()
         stageSettings_.bossType,
         stageSettings_.bossSpawnDistance,
         stageSettings_.bossPosition,
-        fearWormEnemyModel_,
         enemyBulletModel_,
         player_.get(),
         camera_.get(),
-        rail_.get(),
+        &stageRail_->GetMainRail(),
         stageSettings_.bossRailAutoExtension,
         stageSettings_.bossRailExtensionBuffer,
         stageSettings_.floorHeight);
-
+    bossController_->ConfigurePresentation(bossSpotLightHandle_, bossPointLightHandle_, stageId_ == "stage03");
 
     Logger::Log("GamePlayScene::Initialize: player initialized successfully");
     if (!stageSettings_.recoveryItemDistances.empty()) {
         stageSettings_.recoveryItemPositions.clear();
         for (float distance : stageSettings_.recoveryItemDistances) {
             stageSettings_.recoveryItemPositions.push_back(
-                GetRailPosition(distance));
+                stageRail_->GetPositionByDistance(distance));
         }
     }
-    InitializeRecoveryItems();
+    recoveryItems_.Initialize(stageSettings_.recoveryItemPositions);
     InitializeSavePoints();
     InitializeElectricGates();
     if (stageId_ == "stage03") {
@@ -1092,85 +926,32 @@ void GamePlayScene::Initialize()
     brakeFovStrength_ = 0.0f;
     brakeCameraKickRemainingSeconds_ = 0.0f;
 
+    enemySpawner_.Initialize(stageId_, enemyModel_, enemyBulletModel_, player_.get());
     CreateLevelObjects(levelData);
     preparedLevelData_.reset();
     loadingAssets_.clear();
 
-    // ペイント弾を撃ってくるエネミーをコース上に5体配置（視認しやすくインクを連射する位置）
-    for (size_t i = 0; i < stageSettings_.paintEnemyDistances.size(); ++i) {
-        std::unique_ptr<PaintShooterEnemy> paintEnemy = std::make_unique<PaintShooterEnemy>();
-        paintEnemy->Initialize(enemyModel_, enemyBulletModel_, player_.get());
-        float distance = stageSettings_.paintEnemyDistances[i];
-        Vector3 railPosition = GetRailPosition(distance);
-        Vector3 forward = CalculateRailForward(distance, railPosition);
-        Vector3 right {};
-        Vector3 up {};
-        CalculateRailBasis(forward, right, up);
-        float sideOffset = (i % 2 == 0) ? -kInitializeSideOffsetOffset : kInitializeSideOffsetDefault;
-        paintEnemy->SetPosition(railPosition + right * sideOffset + up * kInitializePaintEnemyPositionMultiplier);
-        ConfigureFrozenEnemyAppearance(*paintEnemy);
-        enemies_.push_back(std::move(paintEnemy));
+    // ペイント弾を撃つ敵を、レールの左右へ交互に配置する。
+    for (size_t enemyIndex = 0; enemyIndex < stageSettings_.paintEnemyDistances.size(); ++enemyIndex) {
+        const float distance = stageSettings_.paintEnemyDistances[enemyIndex];
+        const StageRailPose pose = stageRail_->GetPose(distance);
+        float sideOffset = kInitializeSideOffsetDefault;
+        if (enemyIndex % 2 == 0) {
+            sideOffset = -kInitializeSideOffsetOffset;
+        }
+        enemySpawner_.SpawnPaintEnemy(
+            pose.position + pose.right * sideOffset + pose.up * kInitializePaintEnemyPositionMultiplier, enemies_);
     }
 
     editorManager_->SetSceneObjectManager(sceneObjectManager_.get());
 
-    // floorの初期化
-    if (stageSettings_.floorEnabled &&
-        (stageId_ == "stage01" || stageSettings_.allRangeMode)) {
-        oceanSurface_ = std::make_unique<OceanSurface>();
-        float oceanWidth = kInitializeOceanWidthDefault;
-        // 描画距離より先まで海を用意し、レール終端を見せない。
-        float oceanLength = (std::max)(stageSettings_.railLength, rail_->GetTotalLength())
-            + camera_->GetFarClip() + kOceanForwardMargin;
-        if (stageSettings_.allRangeMode) {
-            oceanWidth = stageSettings_.flightAreaRadius * kInitializeOceanWidthMultiplier + kInitializeOceanWidthOffset;
-            oceanLength = oceanWidth;
-        }
-        oceanSurface_->Initialize(
-            camera_.get(),
-            oceanWidth,
-            oceanLength,
-            stageSettings_.floorHeight);
-        oceanSurface_->SetFrustumCullingEnabled(stageId_ == "stage01" && isOceanFrustumCullingEnabled_);
-        oceanSurface_->SetFineWaveLodEnabled(stageId_ == "stage01" && isOceanFineWaveLodEnabled_);
-        if (stageSettings_.allRangeMode) {
-            oceanSurface_->SetStartZ(-oceanLength * 0.5f);
-            oceanSurface_->SetWaveAmplitude(kOceanWaveAmplitude);
-        }
-        if (stageId_ == "stage01") {
-            waterPillarRenderer_ = std::make_unique<WaterPillarRenderer>();
-            waterPillarRenderer_->Initialize(camera_.get());
-            InitializeOceanLife();
-            InitializeWaterPillars();
-        }
-    } else if (stageSettings_.floorEnabled) {
-        Model* floorModel = ModelManager::GetInstance()->CreatePlane(
-            stageSettings_.floorTexture, 100.0f, 360.0f);
-        floorObj_ = std::make_unique<Object3d>();
-        floorObj_->Initialize(Object3dManager::GetInstance());
-        floorObj_->SetModel(floorModel);
-        floorObj_->SetSurfaceProperties(kFrozenFloorRoughness, 0.0f, kFrozenFloorSpecularStrength);
-        floorObj_->SetTranslate({
-            0.0f,
-            stageSettings_.floorHeight,
-            stageSettings_.railLength * kInitializeFloorObjTranslateZ });
-        floorObj_->SetRotate({ std::numbers::pi_v<float> / kInitializeFloorObjRotateX, 0.0f, 0.0f });
-        floorObj_->SetScale({ kInitializeFloorObjScaleX, stageSettings_.railLength, 1.0f });
-        if (stageSettings_.shadows.enabled) {
-            floorObj_->SetMaterial("resources/Shaders/Object3D/ShadowStandard");
-            floorObj_->SetReceiveShadow(true);
-        }
-        if (stageId_ == "stage03") {
-            // A polished ice floor receives direct specular light and screen-space reflections.
-            floorObj_->SetColor(kInitializeFloorObjColor);
-            floorObj_->SetShadingMode(MaterialShadingMode::Ice);
-            floorObj_->SetMaterial("resources/Shaders/Object3D/StageIceFloor");
-            floorObj_->SetSurfaceProperties(kDefaultFloorRoughness, 0.0f, kDefaultFloorSpecularStrength);
-            floorObj_->SetShininess(0.0f);
-            floorObj_->SetEnableEnvironmentMap(false);
-            floorObj_->SetEnvironmentMapStrength(0.0f);
-            floorObj_->SetReceiveShadow(true);
-        }
+    stageFloor_.Initialize(stageSettings_, stageId_, *camera_, stageRail_->GetTotalLength(),
+        isOceanFrustumCullingEnabled_, isOceanFineWaveLodEnabled_);
+    if (stageId_ == "stage01" && stageFloor_.GetOceanSurface()) {
+        waterPillars_ = std::make_unique<WaterPillars>(*camera_);
+        fishSchool_.Initialize();
+        seabirds_.Initialize();
+        InitializeWaterPillars();
     }
 
     InitializeTutorialPresentation();
@@ -1197,7 +978,7 @@ void GamePlayScene::Initialize()
         }
         Logger::Log("[CoilPerformance] PASS: normal bullet recycled and reset");
         railDistance_ = stageSettings_.bossSpawnDistance;
-        const Vector3 position = GetRailPosition(railDistance_);
+        const Vector3 position = stageRail_->GetPositionByDistance(railDistance_);
         player_->SetRailFrame(position, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 });
         player_->SetTranslate(position);
         Logger::Log("[CoilPerformance] verification started near boss");
@@ -1207,8 +988,8 @@ void GamePlayScene::Initialize()
     if (isDashVerification_) {
         const bool underwater = std::wstring(GetCommandLineW()).find(L"--dash-underwater") != std::wstring::npos;
         railDistance_ = underwater ? 2800.0f : 850.0f;
-        if (underwater) { railBranch_.Update(0.0f, railDistance_, -1.0f, true); }
-        const Vector3 position = GetRailPosition(railDistance_);
+        if (underwater) { stageRail_->UpdateLowerRoute(0.0f, railDistance_, -1.0f, true); }
+        const Vector3 position = stageRail_->GetPositionByDistance(railDistance_);
         player_->SetRailFrame(position, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 });
         player_->SetTranslate(position);
         debugCameraController_->SetDebugMode(true);
@@ -1226,26 +1007,16 @@ void GamePlayScene::Initialize()
     if (stageId_ == "stage01" &&
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos) {
         railDistance_ = kRuinsEntryCameraStartDistance - 12.0f;
-        const Vector3 position = GetRailPosition(railDistance_);
-        const Vector3 forward = CalculateRailForward(railDistance_, position);
-        Vector3 right {};
-        Vector3 up {};
-        CalculateRailBasis(forward, right, up);
-        player_->SetRotate({ 0.0f, -std::atan2(forward.x, forward.z), 0.0f });
-        player_->SetRailFrame(position, right, up, forward);
-        player_->SetTranslate(position);
-        UpdatePlayerRailHeightRange(railDistance_);
+        const StageRailPose pose = player_->RefreshRailFrame(railDistance_);
+        player_->SetRotate({ 0.0f, -std::atan2(pose.forward.x, pose.forward.z), 0.0f });
+        player_->SetTranslate(pose.position);
         Logger::Log("[RuinsEntrySmoke] Started before the grand temple");
     }
     if (!stageSettings_.allRangeMode && !debugCameraController_->GetDebugMode()) {
         // 初回の機体更新が、ステージと無関係な初期カメラで画面内補正しないようにする。
-        const Vector3 position = GetRailPosition(railDistance_);
-        const Vector3 forward = CalculateRailForward(railDistance_, position);
-        Vector3 right {};
-        Vector3 up {};
-        CalculateRailBasis(forward, right, up);
-        hasCameraFollowState_ = false;
-        UpdateCamera(position, forward, right, up, railDistance_, Input::GetInstance());
+        const StageRailPose pose = stageRail_->GetPose(railDistance_);
+        gameplayCamera_.ResetFollow();
+        UpdateCamera(pose.position, pose.forward, pose.right, pose.up, railDistance_);
     }
     Logger::Log("GamePlayScene::Initialize: Completed successfully");
     if (stageId_ == "stage01") {
@@ -1258,50 +1029,6 @@ void GamePlayScene::Initialize()
 #endif
 }
 
-// 既存レールの位置に、選択済みの下ルートの変位だけを加える。
-Vector3 GamePlayScene::GetRailPosition(float distance) const
-{
-    const Vector3 mainPosition = rail_->GetPositionByDistance(distance) + railBranch_.GetOffset(distance);
-    return ruinsBranch_.GetPosition(distance, mainPosition);
-}
-
-// 少し先のレール位置から進行方向を求め、向きが求められない場合の代替方向も用意する。
-Vector3 GamePlayScene::CalculateRailForward(float distance, const Vector3& railPosition) const
-{
-    if (rail_ == nullptr) {
-        return { 0.0f, 0.0f, 1.0f };
-    }
-
-    float previousDistance = distance - railDirectionSampleDistance_;
-    if (previousDistance < 0.0f) {
-        previousDistance = 0.0f;
-    }
-
-    float nextDistance = distance + railDirectionSampleDistance_;
-    float totalLength = rail_->GetTotalLength();
-    if (nextDistance > totalLength) {
-        nextDistance = totalLength;
-    }
-
-    Vector3 previousPosition = GetRailPosition(previousDistance);
-    Vector3 nextPosition = GetRailPosition(nextDistance);
-    Vector3 forward = Normalize(nextPosition - previousPosition);
-
-    if (IsNearlyZero(forward)) {
-        forward = Normalize(nextPosition - railPosition);
-    }
-
-    if (IsNearlyZero(forward)) {
-        forward = Normalize(railPosition - previousPosition);
-    }
-
-    if (IsNearlyZero(forward)) {
-        forward = { 0.0f, 0.0f, 1.0f };
-    }
-
-    return forward;
-}
-
 // エンカウンターが所有しているボスを参照する。シーン自身はボスを所有しない。
 BaseBoss* GamePlayScene::GetActiveBoss() const
 {
@@ -1309,33 +1036,6 @@ BaseBoss* GamePlayScene::GetActiveBoss() const
         return nullptr;
     }
     return bossController_->GetActiveBoss();
-}
-
-// 進行方向をもとに、レール上の左右・上下を表す直交方向を作る。
-void GamePlayScene::CalculateRailBasis(const Vector3& forward, Vector3& right, Vector3& up) const
-{
-    Vector3 normalizedForward = Normalize(forward);
-    if (IsNearlyZero(normalizedForward)) {
-        normalizedForward = { 0.0f, 0.0f, 1.0f };
-    }
-
-    Vector3 referenceUp = { 0.0f, 1.0f, 0.0f };
-    right = Normalize(Cross(referenceUp, normalizedForward));
-
-    if (IsNearlyZero(right)) {
-        Vector3 referenceForward = { 0.0f, 0.0f, 1.0f };
-        right = Normalize(Cross(normalizedForward, referenceForward));
-    }
-
-    if (IsNearlyZero(right)) {
-        right = { 1.0f, 0.0f, 0.0f };
-    }
-
-    up = Normalize(Cross(normalizedForward, right));
-
-    if (IsNearlyZero(up)) {
-        up = referenceUp;
-    }
 }
 
 // ポーズや演出の状態を確認し、レール・機体・敵・判定・カメラ・UIを更新する。
@@ -1476,7 +1176,7 @@ void GamePlayScene::Update()
                 hasPlayerDeathCameraState_ = true;
                 playerDeathCameraOffset_ =
                     camera_->GetTranslate() - playerPosition;
-                playerDeathCameraLookTarget_ = smoothedLookAheadPosition_;
+                playerDeathCameraLookTarget_ = gameplayCamera_.GetLookAheadPosition();
             }
 
             const Vector3 targetCameraPosition =
@@ -1531,13 +1231,11 @@ void GamePlayScene::Update()
     if (stageSettings_.bossType != "None" && Input::GetInstance()->IsKeyTrigger(DIK_V)) {
         railDistance_ = (std::max)(0.0f, stageSettings_.bossSpawnDistance);
         if (player_) {
-            player_->SetTranslate(GetRailPosition(railDistance_));
+            player_->SetTranslate(stageRail_->GetPositionByDistance(railDistance_));
         }
     }
-    if (stageId_ == "stage01" && UpdateRuinsEntry(input)) { return; }
-    UpdateStageObjectiveBanner();
-    // レール自体の更新
-    rail_->Update();
+    if (stageId_ == "stage01" && UpdateRuinsEntry()) { return; }
+    stageObjectiveBanner_.Update(TimeManager::GetInstance()->GetDeltaTime());
     player_->UpdateFlightActionState();
 
     // 敵全体の更新
@@ -1553,9 +1251,9 @@ void GamePlayScene::Update()
         });
     }
     const Vector3 currentRailPosition =
-        GetRailPosition(railDistance_);
+        stageRail_->GetPositionByDistance(railDistance_);
     Vector3 currentRailForward =
-        CalculateRailForward(railDistance_, currentRailPosition);
+        stageRail_->CalculateForward(railDistance_, currentRailPosition);
     if (stageSettings_.allRangeMode) {
         currentRailForward = player_->GetFlightForward();
     }
@@ -1563,81 +1261,19 @@ void GamePlayScene::Update()
         player_->GetTranslate(),
         currentRailForward);
 
-    // プレイヤーのZ座標を取得
-    UpdateSwarmWaveSpawning();
+    enemySpawner_.UpdateSwarmWaves(railDistance_, currentRailPosition.y, stageSettings_.swarmWaveDistances,
+        bossController_->IsSpawned(), enemies_);
 
-    // ボス出現処理
+    // ボスを更新し、このフレームの演出を反映する。
     bossController_->Update(railDistance_);
-    if (const auto* jellyfish = dynamic_cast<const IceJellyfish*>(GetActiveBoss())) {
-        const auto positions = jellyfish->GetPresentationPositions();
-        LightManager::GetInstance()->SetSpotLightPosition(bossSpotLightHandle_, positions.spotLightPosition);
-        LightManager::GetInstance()->SetPointLightPosition(bossPointLightHandle_, positions.pointLightPosition);
-        if (stageId_ == "stage03") {
-            if (FogVolumeManager* fogVolumeManager = SceneManager::GetInstance()->GetFogVolumeManager()) {
-                for (uint32_t index = 0; index < positions.fogCenters.size(); ++index) {
-                    auto fog = fogVolumeManager->GetVolumes()[index];
-                    fog.center = positions.fogCenters[index];
-                    fogVolumeManager->SetVolume(index, fog);
-                }
-            }
-        }
-    }
-    if (bossController_->DidExtendRailThisFrame() && oceanSurface_ != nullptr) {
-        oceanSurface_->SetLength(rail_->GetTotalLength() + camera_->GetFarClip() + kOceanForwardMargin);
-    }
-    if (bossController_->DidExtendRailThisFrame() && floorObj_ != nullptr) {
-        const float floorLength = rail_->GetTotalLength();
-        floorObj_->SetTranslate({ 0.0f, stageSettings_.floorHeight, floorLength * kUpdateFloorObjTranslateZ });
-        floorObj_->SetScale({ kUpdateFloorObjScaleX, floorLength, 1.0f });
-    }
-
-    // ボスの更新
-    BaseBoss* activeBoss = GetActiveBoss();
-    const auto* fearWorm = dynamic_cast<const FearWormEnemy*>(activeBoss);
-    if (activeBoss != nullptr) {
-
-        // 発狂モードに入った瞬間を検知してカメラシェイクを開始する
-        if (bossController_->DidEnterMadModeThisFrame()) {
-            cameraShakeTime_ = kBossMadShakeDuration;
-            cameraShakeDuration_ = kBossMadShakeDuration;
-            cameraShakeStrength_ = kBossMadShakeStrength;
-        }
-
-        if (fearWorm != nullptr && fearWorm->DidStartIntimidationThisFrame()) {
-            cameraShakeDuration_ = FearWormBeamState::kIntimidationDurationSeconds;
-            cameraShakeTime_ = cameraShakeDuration_;
-            cameraShakeStrength_ = kBossIntimidationShakeStrength;
-            SoundManager::GetInstance()->Play("FearWormIntimidation");
-        }
-
-        // ビーム被弾中のカメラ微振動
-        if (bossController_->IsBeamHittingPlayer()) {
-            if (cameraShakeTime_ < kBossBeamShakeDuration ||
-                cameraShakeStrength_ < kBossBeamShakeStrength) {
-                cameraShakeTime_ = kBossBeamShakeDuration;
-                cameraShakeDuration_ = kBossBeamShakeDuration;
-                cameraShakeStrength_ = kBossBeamShakeStrength;
-            }
-        }
+    bossController_->ApplyPresentation(cameraShakeTime_, cameraShakeDuration_, cameraShakeStrength_);
+    if (bossController_->DidExtendRailThisFrame()) {
+        stageFloor_.ExtendToRailLength(stageRail_->GetTotalLength(), camera_->GetFarClip());
     }
 
     // ボスの死亡演出後、機体を映すカメラ演出と暗転を経てクリアへ遷移。
-    if (activeBoss != nullptr && activeBoss->IsDead()) {
-        cameraShakeTime_ = 0.0f;
-        cameraShakeDuration_ = 0.0f;
-        cameraShakeStrength_ = 0.0f;
-        // 戦闘中の揺れを解除し、死亡演出自身の時間に同期した揺れを適用する。
-        float deathShakeStrength = 0.0f;
-        if (fearWorm != nullptr) {
-            deathShakeStrength = fearWorm->GetDeathCameraShakeStrength();
-        }
-        SceneManager::GetInstance()->SetCameraShakeStrength(deathShakeStrength);
-        SceneManager::GetInstance()->RemovePostEffect(PostEffectType::CameraShake);
-        if (deathShakeStrength > 0.0f) {
-            SceneManager::GetInstance()->AddPostEffect(
-                PostEffectType::CameraShake, PostEffectStage::AfterParticle);
-        }
-
+    if (const BaseBoss* activeBoss = GetActiveBoss();
+        activeBoss != nullptr && activeBoss->IsDead()) {
         // 死亡演出は上のBossEncounterController::Updateで1回だけ進める。
         EffectManager::GetInstance()->Update();
 
@@ -1651,16 +1287,14 @@ void GamePlayScene::Update()
     // エディターマネージャーの更新にカメラを渡す
     editorManager_->Update(camera_.get());
 
-    // レールの移動座標・方向ベクトルの計算
-    Vector3 currentPosition {};
-    Vector3 forward {};
-    Vector3 railRight {};
-    Vector3 railUp {};
-    float nextRailDistance = 0.0f;
-    UpdateRailMovement(currentPosition, forward, railRight, railUp, nextRailDistance);
+    // 分岐を確定してから、その距離のレール情報をプレイヤーが取得する。
+    const float nextRailDistance = AdvanceRailDistance();
 
     if (stageId_ == "stage02" && stageSettings_.bossType == "None"
-        && nextRailDistance >= rail_->GetTotalLength()) {
+        && nextRailDistance >= stageRail_->GetTotalLength()) {
+        if (!stageSettings_.allRangeMode) {
+            player_->UpdateRailHeightRange(nextRailDistance);
+        }
         UpdateClearPresentation();
         return;
     }
@@ -1679,12 +1313,7 @@ void GamePlayScene::Update()
 
     // プレイヤーの位置・回転などのワールドトランスフォームの確定
     const Vector3 previousPlayerPosition = player_->GetTranslate();
-    UpdatePlayerTransform(currentPosition, railRight, railUp, forward);
-    if (stageSettings_.allRangeMode) {
-        currentPosition = player_->GetTranslate();
-        forward = player_->GetFlightForward();
-        CalculateRailBasis(forward, railRight, railUp);
-    }
+    const auto [currentPosition, forward, railRight, railUp] = UpdatePlayerTransform(nextRailDistance);
     UpdateBrakeReaction(player_->GetForwardSpeedMultiplier() < 1.0f);
 
     // 進行距離を更新
@@ -1706,8 +1335,8 @@ void GamePlayScene::Update()
     }
 
     // 描画用カメラと仮想カメラの同期・更新
-    UpdateCamera(currentPosition, forward, railRight, railUp, nextRailDistance, input);
-    player_->UpdateAfterCamera(*camera_, TimeManager::GetInstance()->GetDeltaTime());
+    UpdateCamera(currentPosition, forward, railRight, railUp, nextRailDistance);
+    player_->UpdateAfterCamera(TimeManager::GetInstance()->GetDeltaTime());
     UpdateRailBranchPresentation(nextRailDistance);
     if (stageId_ == "tutorial" && !debugCameraController_->GetDebugMode()) {
         tutorialController_.SetDefeatedTargets(tutorialDefeatedTargets_ &&
@@ -1737,7 +1366,12 @@ void GamePlayScene::Update()
             }
         }
     }
-    UpdateOceanLife(currentPosition, forward, railRight);
+    if (stageFloor_.GetOceanSurface() && player_) {
+        const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
+        const float seaHeight = stageSettings_.floorHeight;
+        fishSchool_.UpdateMotion(currentPosition, forward, railRight, seaHeight, deltaTimeSeconds);
+        seabirds_.UpdateMotion(currentPosition, forward, railRight, seaHeight, deltaTimeSeconds);
+    }
 
 #ifdef _DEBUG
     if (isFirstFrame) {
@@ -1794,43 +1428,12 @@ void GamePlayScene::Update()
     // スカイボックスの更新
     skyBox_->Update(camera_.get());
 
-    if (oceanSurface_) {
-        const float dt = TimeManager::GetInstance()->GetDeltaTime();
-        oceanSurface_->Update(dt);
-        const Vector3 position = player_->GetTranslate();
-        const Vector3 delta = position - previousOceanPlayerPosition_;
-        const float distance = std::sqrt(delta.x * delta.x + delta.z * delta.z);
-        if (!player_->IsDead() && position.y >= stageSettings_.floorHeight - 2.0f &&
-            hasOceanPlayerPosition_ && dt > 0.0f && distance < kUpdateDistanceThreshold) {
-            if (!hasOceanWakeForward_) {
-                oceanWakeForward_ = OceanInteraction::HorizontalDirection(player_->GetFlightForward());
-                hasOceanWakeForward_ = true;
-            }
-            const Vector3 oceanVelocity{delta.x / dt, 0, delta.z / dt};
-            oceanWakeForward_ = OceanInteraction::FollowWakeDirection(oceanWakeForward_, oceanVelocity, dt);
-            const float strength = oceanSurface_->UpdateInteraction(position, oceanWakeForward_,
-                distance / dt, false, dt);
-            oceanSprayCooldown_ = (std::max)(0.0f, oceanSprayCooldown_ - dt);
-            // Temporarily hide white spray so the geometric ocean response is easier to inspect.
-            constexpr bool kEnableOceanSpray = false;
-            if (kEnableOceanSpray && strength > kUpdateStrengthThreshold && oceanSprayCooldown_ <= 0.0f) {
-                // Use the same forward source and displaced height as the visible wake.
-                Vector3 sprayPosition = OceanInteraction::SourcePosition(position, oceanWakeForward_, distance / dt);
-                sprayPosition.y = oceanSurface_->GetHeightAt(sprayPosition.x, sprayPosition.z) + kUpdateSprayPositionYOffset;
-                const auto handle = EffectManager::GetInstance()->PlayEffect("OceanSpray", sprayPosition);
-                EffectManager::GetInstance()->SetEffectDirection(handle, oceanWakeForward_);
-                EffectManager::GetInstance()->SetEffectVelocity(handle, {0.0f, strength, 0.0f});
-                oceanSprayCooldown_ = 0.085f / (0.4f + strength * 0.6f);
-            }
-        } else {
-            oceanSurface_->EndInteraction();
-            oceanSprayCooldown_ = 0.0f;
-            hasOceanWakeForward_ = false;
-        }
-        previousOceanPlayerPosition_ = position;
-        hasOceanPlayerPosition_ = !player_->IsDead();
+    if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
+        const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
+        oceanSurface->Update(deltaTimeSeconds);
+        oceanSurface->UpdatePlayerWake(player_->GetTranslate(), player_->GetFlightForward(),!player_->IsDead(), deltaTimeSeconds);
         if (auto* fearWorm = dynamic_cast<FearWormEnemy*>(GetActiveBoss())) {
-            fearWorm->UpdateOceanInteraction(*oceanSurface_, dt);
+            fearWorm->UpdateOceanInteraction(*oceanSurface, deltaTimeSeconds);
         }
     }
 
@@ -1845,25 +1448,14 @@ void GamePlayScene::Update()
             levelObject->Update();
         }
     }
-    if (isFishSchoolActive_) {
-        for (std::unique_ptr<Object3d>& fish : oceanFish_) fish->Update();
+    fishSchool_.UpdateModels();
+    seabirds_.UpdateModels();
+    if (waterPillars_ && waterPillars_->Update(
+        railDistance_, TimeManager::GetInstance()->GetDeltaTime(), *player_)) {
+        StartWaterDropEffect();
     }
-    for (std::unique_ptr<Object3d>& bird : oceanBirds_) bird->Update();
-    if (waterPillarRenderer_) {
-        waterPillarRenderer_->Update(TimeManager::GetInstance()->GetDeltaTime());
-    }
-    for (std::unique_ptr<WaterPillarHazard>& pillar : waterPillars_) {
-        pillar->Update(railDistance_, TimeManager::GetInstance()->GetDeltaTime());
-        if (pillar->CheckCollision(player_->GetTranslate())) {
-            if (player_->ApplyDamage(kBossContactDamage)) {
-                StartWaterDropEffect();
-            }
-        }
-    }
-    UpdateRecoveryItems();
-    if (floorObj_) {
-        floorObj_->Update();
-    }
+    recoveryItems_.Update(*player_, TimeManager::GetInstance()->GetDeltaTime());
+    stageFloor_.UpdatePlane();
 
 
     // コリジョン判定の実行
@@ -2043,7 +1635,7 @@ void GamePlayScene::Update()
     ApplyStageVisualPreset();
 #endif // USE_IMGUI
 
-    ApplyUnderwaterLighting();
+    underwaterPresentation_.ApplyLighting(GetSurfaceLightingSettings());
 
     // terrain_->SetTranslate(terrainPos);
     // terrain_->SetRotate(terrainRotate);
@@ -2052,119 +1644,66 @@ void GamePlayScene::Update()
 }
 
 // 速度と進行状態から次のレール距離を求め、チュートリアル中の進行制限も反映する。
-void GamePlayScene::UpdateRailMovement(
-    Vector3& outPosition,
-    Vector3& outForward,
-    Vector3& outRight,
-    Vector3& outUp,
-    float& outNextDistance)
+float GamePlayScene::AdvanceRailDistance()
 {
     if (stageSettings_.allRangeMode) {
-        outPosition = player_->GetTranslate();
-        outForward = player_->GetFlightForward();
-        CalculateRailBasis(outForward, outRight, outUp);
-        outNextDistance = railDistance_;
-        return;
+        return railDistance_;
     }
     // 次フレームのレール上の進行距離を計算
     const float frameScale = TimeManager::GetInstance()->GetDeltaTime() * 60.0f;
-    outNextDistance = railDistance_ +
+    float nextDistance = railDistance_ +
         railSpeed_ * player_->GetForwardSpeedMultiplier() * frameScale;
     if (stageId_ == "tutorial") {
-        outNextDistance = (std::max)(railDistance_, tutorialController_.LimitRailDistance(outNextDistance));
+        nextDistance = (std::max)(railDistance_, tutorialController_.LimitRailDistance(nextDistance));
     }
-    if (outNextDistance > rail_->GetTotalLength()) {
-        outNextDistance = rail_->GetTotalLength();
+    if (nextDistance > stageRail_->GetTotalLength()) {
+        nextDistance = stageRail_->GetTotalLength();
     }
 
-    railBranch_.Update(railDistance_, outNextDistance, player_->GetRailOffset().y,
-        player_->GetCurrentHp() > 0 && !debugCameraController_->GetDebugMode());
-    ruinsBranch_.Update(railDistance_, outNextDistance, player_->GetRailOffset().x,
-        player_->GetCurrentHp() > 0 && !debugCameraController_->GetDebugMode());
+    const bool isBranchSelectionEnabled = player_->GetCurrentHp() > 0 && !debugCameraController_->GetDebugMode();
+    stageRail_->UpdateBranches(railDistance_, nextDistance, player_->GetRailOffset(), isBranchSelectionEnabled);
     if (stageSettings_.railBranch.isEnabled && railDistance_ < stageSettings_.railBranch.startDistance &&
-        outNextDistance >= stageSettings_.railBranch.startDistance && outNextDistance < stageSettings_.railBranch.endDistance) {
-        if (railBranch_.IsLowerRouteSelected()) {
+        nextDistance >= stageSettings_.railBranch.startDistance && nextDistance < stageSettings_.railBranch.endDistance) {
+        if (stageRail_->IsLowerRouteSelected()) {
             Logger::Log("[RailBranch] Lower route selected");
         } else {
             Logger::Log("[RailBranch] Surface route selected");
         }
     }
-    if (railBranch_.IsLowerRouteSelected() && railDistance_ < stageSettings_.railBranch.endDistance &&
-        outNextDistance >= stageSettings_.railBranch.endDistance) {
+    if (stageRail_->IsLowerRouteSelected() && railDistance_ < stageSettings_.railBranch.endDistance &&
+        nextDistance >= stageSettings_.railBranch.endDistance) {
         Logger::Log("[RailBranch] Rejoined surface route");
     }
-    UpdatePlayerRailHeightRange(outNextDistance);
-
-    // レール上での次の座標と前方向（Forward）ベクトルを算出
-    outPosition = GetRailPosition(outNextDistance);
-    outForward = CalculateRailForward(outNextDistance, outPosition);
-
-    // 前方向ベクトルを基準に、レールの右方向（Right）と上方向（Up）の軸を計算
-    CalculateRailBasis(outForward, outRight, outUp);
-}
-
-// 高度制限の選択を一か所にまとめ、分岐の下降・合流中は上下限も滑らかに切り替える。
-void GamePlayScene::UpdatePlayerRailHeightRange(float distance)
-{
-    if (player_ == nullptr || stageSettings_.allRangeMode) { return; }
-    const bool isLowerRoute = railBranch_.IsLowerRouteActive(distance);
-    const float railHeight = GetRailPosition(distance).y;
-    const float branchHeightOffset = railBranch_.GetOffset(distance).y;
-    RailHeightRange range = CalculateRailHeightRange(
-        stageSettings_.railHeightRange, stageSettings_.railLowerHeightRange, stageSettings_.railHeightZones,
-        isLowerRoute, distance, railHeight, stageSettings_.floorHeight, branchHeightOffset);
-    if (isLowerRoute) {
-        const RailHeightRange mainRange = CalculateRailHeightRange(
-            stageSettings_.railHeightRange, stageSettings_.railLowerHeightRange, stageSettings_.railHeightZones,
-            false, distance, railHeight, stageSettings_.floorHeight, branchHeightOffset);
-        const float lowerRouteBlend = std::clamp(branchHeightOffset / stageSettings_.railBranch.offset.y, 0.0f, 1.0f);
-        range.minimumHeight = mainRange.minimumHeight + (range.minimumHeight - mainRange.minimumHeight) * lowerRouteBlend;
-        range.maximumHeight = mainRange.maximumHeight + (range.maximumHeight - mainRange.maximumHeight) * lowerRouteBlend;
-    }
-    player_->SetRailHeightRange(range);
+    return nextDistance;
 }
 
 void GamePlayScene::WarpToSurfaceExit()
 {
     if (stageId_ != "stage01" || !stageSettings_.railBranch.isEnabled || player_ == nullptr) { return; }
     isRuinsEntryActive_ = false;
-    railBranch_.Initialize(stageSettings_.railBranch);
-    ruinsBranch_.Initialize(stageSettings_.ruinsBranch);
+    stageRail_->ResetBranches(stageSettings_.railBranch, stageSettings_.ruinsBranch);
     railDistance_ = stageSettings_.railBranch.endDistance;
     player_->ClearHomingTargets();
     enemyBulletManager_.Clear();
     if (bossController_ && bossController_->IsSpawned()) {
         bossController_->Initialize(stageSettings_.bossType, stageSettings_.bossSpawnDistance,
-            stageSettings_.bossPosition, fearWormEnemyModel_, enemyBulletModel_, player_.get(),
-            camera_.get(), rail_.get(), stageSettings_.bossRailAutoExtension,
+            stageSettings_.bossPosition, enemyBulletModel_, player_.get(),
+            camera_.get(), &stageRail_->GetMainRail(), stageSettings_.bossRailAutoExtension,
             stageSettings_.bossRailExtensionBuffer, stageSettings_.floorHeight);
-        rail_->StopAutoExtension();
+        stageRail_->GetMainRail().StopAutoExtension();
     }
-    const Vector3 position = GetRailPosition(railDistance_);
-    const Vector3 forward = CalculateRailForward(railDistance_, position);
-    Vector3 right {}, up {};
-    CalculateRailBasis(forward, right, up);
-    player_->SetTranslate(position);
-    player_->ResetRailMovementForWarp();
-    player_->SetRotate({});
-    player_->SetRailFrame(position, right, up, forward);
-    UpdatePlayerRailHeightRange(railDistance_);
-    nextSwarmWaveIndex_ = static_cast<size_t>(std::upper_bound(stageSettings_.swarmWaveDistances.begin(),
-        stageSettings_.swarmWaveDistances.end(), railDistance_) - stageSettings_.swarmWaveDistances.begin());
+    const StageRailPose pose = player_->WarpToRail(railDistance_);
+    enemySpawner_.SyncSwarmWavesAfterWarp(railDistance_, stageSettings_.swarmWaveDistances);
     debugCameraController_->SetDebugMode(false);
-    hasCameraFollowState_ = false;
+    gameplayCamera_.ResetFollow();
     cameraShakeTime_ = cameraShakeDuration_ = cameraShakeStrength_ = 0.0f;
-    UpdateCamera(position, forward, right, up, railDistance_, Input::GetInstance());
+    UpdateCamera(pose.position, pose.forward, pose.right, pose.up, railDistance_);
     UpdateRailBranchPresentation(railDistance_);
     Logger::Log("[SurfaceWarp] F3: warped to surface exit at " + std::to_string(railDistance_));
 }
 
 // レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
-void GamePlayScene::UpdatePlayerTransform(
-    const Vector3& currentPosition,
-    const Vector3& railRight,
-    const Vector3& railUp,
-    const Vector3& forward)
+StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance)
 {
     std::vector<CombatTarget*> homingTargets;
     homingTargets.reserve(enemies_.size() + 1);
@@ -2178,27 +1717,26 @@ void GamePlayScene::UpdatePlayerTransform(
     }
     player_->SetHomingTargets(homingTargets);
 
-    // プレイヤーにレール情報の最新のフレーム（座標、右方向、上方向、前方向）を伝える
     if (!stageSettings_.allRangeMode) {
-        player_->SetRailFrame(currentPosition, railRight, railUp, forward);
+        const StageRailPose pose = player_->UpdateRailFlight(railDistance);
+        playerHud_.UpdateWeaponName(*player_);
+        return pose;
     }
-    
-    // レール移動の前に確定した加減速を使い、ここでは残量を再更新しない。
+
     player_->Update(true);
     playerHud_.UpdateWeaponName(*player_);
-
-    if (stageSettings_.allRangeMode) {
-        return;
-    }
-
-    player_->ApplyRailPose(currentPosition, railRight, railUp, forward);
+    StageRailPose flightPose;
+    flightPose.position = player_->GetTranslate();
+    flightPose.forward = player_->GetFlightForward();
+    StageRail::CalculateBasis(flightPose.forward, flightPose.right, flightPose.up);
+    return flightPose;
 }
 
 // 大遺跡の手前で、既存の進路に沿いながら機体を縦の弧で飛ばす。
-bool GamePlayScene::UpdateRuinsEntry(Input* input)
+bool GamePlayScene::UpdateRuinsEntry()
 {
     if (railDistance_ < kRuinsEntryStartDistance || railDistance_ >= kRuinsEntryEndDistance ||
-        !ruinsBranch_.IsActive(railDistance_) || debugCameraController_->GetDebugMode()) {
+        !stageRail_->IsRuinsRouteActive(railDistance_) || debugCameraController_->GetDebugMode()) {
         isRuinsEntryActive_ = false;
         return false;
     }
@@ -2206,9 +1744,9 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
     if (!isRuinsEntryActive_) {
         isRuinsEntryActive_ = true;
         ruinsEntryStartOffset_ = player_->GetRailOffset();
-        hasOceanPlayerPosition_ = false;
-        hasOceanWakeForward_ = false;
-        if (oceanSurface_) { oceanSurface_->EndInteraction(); }
+        if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
+            oceanSurface->ResetPlayerWake();
+        }
         Logger::Log("[RuinsEntry] Vertical loop approach started");
     }
 
@@ -2218,11 +1756,7 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
         kRuinsEntryEndDistance);
     const float entryLength = kRuinsEntryEndDistance - kRuinsEntryStartDistance;
     const float progress = (railDistance_ - kRuinsEntryStartDistance) / entryLength;
-    const Vector3 railPosition = GetRailPosition(railDistance_);
-    const Vector3 forward = CalculateRailForward(railDistance_, railPosition);
-    Vector3 right {};
-    Vector3 up {};
-    CalculateRailBasis(forward, right, up);
+    const auto [railPosition, forward, right, up] = stageRail_->GetPose(railDistance_);
 
     constexpr float kLoopRadius = 18.0f;
     constexpr float kLoopStart = 0.12f;
@@ -2261,8 +1795,7 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
     }
     if (railDistance_ >= kRuinsEntryEndDistance) {
         player_->ResetRailMovementForWarp();
-        player_->SetRailFrame(railPosition, right, up, forward);
-        UpdatePlayerRailHeightRange(railDistance_);
+        player_->RefreshRailFrame(railDistance_);
         player_->BlockFireUntilRelease();
         Logger::Log("[RuinsEntry] Player and camera joined the rail before the entrance");
         if (shouldCaptureRuinsEntry) {
@@ -2271,316 +1804,64 @@ bool GamePlayScene::UpdateRuinsEntry(Input* input)
         }
     }
 
-    UpdateCamera(railPosition, forward, right, up, railDistance_, input);
+    UpdateCamera(railPosition, forward, right, up, railDistance_);
     skyBox_->Update(camera_.get());
-    if (oceanSurface_) { oceanSurface_->Update(deltaTimeSeconds); }
+    if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
+        oceanSurface->Update(deltaTimeSeconds);
+    }
     player_->UpdateEngineEffectDirection();
     EffectManager::GetInstance()->Update();
     return true;
 }
 
 // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
-void GamePlayScene::UpdateCamera(
-    const Vector3& currentPosition,
-    const Vector3& forward,
-    const Vector3& railRight,
-    const Vector3& railUp,
-    float nextRailDistance,
-    Input* input)
+void GamePlayScene::UpdateCamera(const Vector3& position, const Vector3& forward,
+    const Vector3& railRight, const Vector3& railUp, float railDistance)
 {
     debugCameraController_->Update();
-    // 開始直後を最も強くし、EaseOutCubicの戻りで制動の勢いを収める。
-    constexpr float kBrakeCameraDistanceReduction = 0.16f;
-    constexpr float kBrakeCameraKickReduction = 0.18f;
-    constexpr float kBrakeFovReduction = 0.07f;
-    const float brakeKickProgress = 1.0f -
-        brakeCameraKickRemainingSeconds_ / kBrakeCameraKickDurationSeconds;
-    const float brakeKickRemainingRatio = 1.0f - std::clamp(brakeKickProgress, 0.0f, 1.0f);
-    float brakeKickStrength = brakeKickRemainingRatio *
-        brakeKickRemainingRatio * brakeKickRemainingRatio;
-    if (debugCameraController_->GetDebugMode()) {
-        brakeKickStrength = 0.0f;
-    }
-    const float cameraBackwardOffset = cameraBackwardOffset_ *
-        (1.0f - kBrakeCameraDistanceReduction * brakeReactionStrength_ -
-            kBrakeCameraKickReduction * brakeKickStrength);
-    if (stageSettings_.allRangeMode) {
-        const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
-        currentFovY_ += (normalFovY_ - currentFovY_) * (1.0f - std::exp(-kUpdateCameraCurrentFovYOffset * deltaTime));
-        const float renderFovY = currentFovY_ * (1.0f - kBrakeFovReduction * brakeFovStrength_);
-        camera_->SetFovY(renderFovY);
-        if (!debugCameraController_->GetDebugMode()) {
-            const Vector3 targetEye = currentPosition - forward * cameraBackwardOffset +
-                Vector3 { 0.0f, kAllRangeCameraUpwardOffset, 0.0f };
-            const Vector3 targetLook = currentPosition + forward * 60.0f;
-            const float followRate = 1.0f - std::exp(-9.0f * deltaTime);
-            if (!hasCameraFollowState_) {
-                smoothedCameraPosition_ = targetEye;
-                smoothedLookAheadPosition_ = targetLook;
-                hasCameraFollowState_ = true;
-            } else {
-                smoothedCameraPosition_ = Lerp(smoothedCameraPosition_, targetEye, followRate);
-                smoothedLookAheadPosition_ = Lerp(smoothedLookAheadPosition_, targetLook, followRate);
-            }
-            camera_->LookAt(smoothedCameraPosition_, smoothedLookAheadPosition_);
-        } else {
-            hasCameraFollowState_ = false;
-        }
-        camera_->Update();
-        aimCamera_->LookAt(camera_->GetTranslate(), camera_->GetTranslate() + forward * 60.0f);
-        aimCamera_->SetFovY(renderFovY);
-        aimCamera_->SetAspectRatio(camera_->GetAspectRatio());
-        aimCamera_->SetFarClip(camera_->GetFarClip());
-        aimCamera_->Update();
-        return;
-    }
-    // カメラポイント補間の適用
-    if (hasCameraPoint_ && !debugCameraController_->GetDebugMode()) {
-        float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
-        if (!hasCameraPointStart_) {
-            cameraPointStartPosition_ = camera_->GetTranslate();
-            cameraPointStartTarget_ = smoothedLookAheadPosition_;
-            hasCameraPointStart_ = true;
-        }
-        cameraPointLerpTime_ += deltaTime;
-        float moveTime = cameraPointObject_.cameraPoint.moveTime;
-        if (moveTime <= 0.0f) {
-            moveTime = 1.0f;
-        }
-        float t = cameraPointLerpTime_ / moveTime;
-        if (t > 1.0f) {
-            t = 1.0f;
-        }
-
-        // カメラ位置の補間
-        Vector3 currentEye = cameraPointStartPosition_;
-        Vector3 targetEye = cameraPointObject_.translation;
-        Vector3 eye = {
-            currentEye.x + (targetEye.x - currentEye.x) * t,
-            currentEye.y + (targetEye.y - currentEye.y) * t,
-            currentEye.z + (targetEye.z - currentEye.z) * t
-        };
-
-        // カメラ注視点の補間
-        Vector3 currentTarget = cameraPointStartTarget_;
-        Vector3 targetTarget = cameraPointObject_.cameraPoint.target;
-        Vector3 target = {
-            currentTarget.x + (targetTarget.x - currentTarget.x) * t,
-            currentTarget.y + (targetTarget.y - currentTarget.y) * t,
-            currentTarget.z + (targetTarget.z - currentTarget.z) * t
-        };
-
-        camera_->LookAt(eye, target);
-        camera_->Update();
-        return;
-    }
-
-    // FOVの補間計算とカメラへの適用
-    currentFovY_ += (normalFovY_ - currentFovY_)
-        * GameTiming::CalculateFollowBlend(fovLerpRate_, TimeManager::GetInstance()->GetDeltaTime());
-    const float renderFovY = currentFovY_ * (1.0f - kBrakeFovReduction * brakeFovStrength_);
-    camera_->SetFovY(renderFovY);
-
-    // デバッグモードでない場合は、描画用カメラをレールに沿って遅延追従（Lerp）させる
-    if (!debugCameraController_->GetDebugMode()) {
-        Vector3 cameraForward = forward;
-
-        if (hasCameraFollowState_) {
-            Vector3 lerpedForward = Lerp(smoothedCameraForward_, forward,
-                GameTiming::CalculateFollowBlend(cameraForwardLerpRate_, TimeManager::GetInstance()->GetDeltaTime()));
-            if (!IsNearlyZero(lerpedForward)) {
-                cameraForward = Normalize(lerpedForward);
-            }
-        }
-
-        smoothedCameraForward_ = cameraForward;
-
-        // 描画用カメラのターゲット座標（Lerp前）
-        // プレイヤーのレール相対移動量を取得
-        Vector3 playerRailOffset = player_->GetRailOffset();
-
-        const Vector3 cameraRailPosition = cameraRail_.GetBasePosition(
-            nextRailDistance, currentPosition, railRight, railUp, forward);
-        Vector3 targetDrawCameraPosition = cameraRailPosition - cameraForward * cameraBackwardOffset;
-        targetDrawCameraPosition += railUp * (kCameraUpwardOffset + playerRailOffset.y * cameraHeightFollowFactor_);
-        targetDrawCameraPosition += railRight *
-            (playerRailOffset.x * cameraHorizontalFollowFactor_);
-
-        // 描画用カメラのターゲット注視点（Lerp前）
-        Vector3 targetLookAheadPositionDraw = GetRailPosition(nextRailDistance + cameraLookAheadDistance_);
-        targetLookAheadPositionDraw += railUp * (playerRailOffset.y * cameraLookUpFactor_);
-        targetLookAheadPositionDraw += railRight *
-            (playerRailOffset.x * cameraLookHorizontalFactor_);
-
-        // 遅延追従（Lerp）の適用
-        if (hasCameraFollowState_) {
-            smoothedCameraPosition_ = Lerp(smoothedCameraPosition_, targetDrawCameraPosition,
-                GameTiming::CalculateFollowBlend(cameraFollowLerpRate_, TimeManager::GetInstance()->GetDeltaTime()));
-            smoothedLookAheadPosition_ = Lerp(smoothedLookAheadPosition_, targetLookAheadPositionDraw,
-                GameTiming::CalculateFollowBlend(cameraFollowLerpRate_, TimeManager::GetInstance()->GetDeltaTime()));
-        } else {
-            smoothedCameraPosition_ = targetDrawCameraPosition;
-            smoothedLookAheadPosition_ = targetLookAheadPositionDraw;
-            hasCameraFollowState_ = true;
-        }
-
-        if (stageId_ == "stage01" && nextRailDistance > kRuinsEntryCameraStartDistance &&
-            nextRailDistance < kRuinsEntryEndDistance && ruinsBranch_.IsActive(nextRailDistance)) {
-            constexpr float kCameraPullbackEnd = 6080.0f;
-            constexpr float kCameraReturnStart = 6148.0f;
-            const float slideIn = std::clamp((nextRailDistance - kRuinsEntryCameraStartDistance) /
-                (kCameraPullbackEnd - kRuinsEntryCameraStartDistance), 0.0f, 1.0f);
-            const float slideOut = std::clamp((nextRailDistance - kCameraReturnStart) /
-                (kRuinsEntryEndDistance - kCameraReturnStart), 0.0f, 1.0f);
-            const float sideBlend = slideIn * slideIn * (3.0f - 2.0f * slideIn) *
-                (1.0f - slideOut * slideOut * (3.0f - 2.0f * slideOut));
-            // ループ中の機体を追い回さず、軌道全体を見せる。
-            const Vector3 sideEye = currentPosition + railRight * 49.0f + railUp * 23.0f - forward * 38.0f;
-            const Vector3 sideTarget = currentPosition + railUp * 19.0f + forward * 8.0f;
-            constexpr float kRuinsEntryFovYRadians = 0.76f;
-            camera_->SetFovY(std::lerp(renderFovY, kRuinsEntryFovYRadians, sideBlend));
-            camera_->LookAt(Lerp(smoothedCameraPosition_, sideEye, sideBlend),
-                Lerp(smoothedLookAheadPosition_, sideTarget, sideBlend));
-        } else {
-            camera_->LookAt(smoothedCameraPosition_, smoothedLookAheadPosition_);
-        }
-    } else {
-        hasCameraFollowState_ = false;
-    }
-
-    // 描画用カメラの行列を最新に確定
-    camera_->Update();
-
-    // エイム用仮想カメラ（aimCamera_）の更新 (遅延なしの最新情報でLookAt)
-    Vector3 targetCameraPosition = cameraRail_.GetBasePosition(
-        nextRailDistance, currentPosition, railRight, railUp, forward) - forward * cameraBackwardOffset;
-    targetCameraPosition.y += kCameraUpwardOffset;
-    Vector3 targetLookAheadPosition = GetRailPosition(nextRailDistance + cameraLookAheadDistance_);
-    
-    aimCamera_->LookAt(targetCameraPosition, targetLookAheadPosition);
-    aimCamera_->SetFovY(renderFovY);
-    aimCamera_->SetAspectRatio(camera_->GetAspectRatio());
-    aimCamera_->SetNearClip(camera_->GetNearClip());
-    aimCamera_->SetFarClip(camera_->GetFarClip());
-    aimCamera_->Update();
+    const GameplayCameraFrame frame{
+        .position = position,
+        .forward = forward,
+        .railRight = railRight,
+        .railUp = railUp,
+        .playerRailOffset = player_->GetRailOffset(),
+        .railDistance = railDistance,
+        .deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime(),
+        .brakeReactionStrength = brakeReactionStrength_,
+        .brakeFovStrength = brakeFovStrength_,
+        .brakeKickRemainingSeconds = brakeCameraKickRemainingSeconds_,
+        .isDebugMode = debugCameraController_->GetDebugMode()
+    };
+    gameplayCamera_.Update(*camera_, *aimCamera_, *stageRail_, frame);
 }
 
 // ステージ内で出現する水柱の配置と出現条件を準備する。
 void GamePlayScene::InitializeWaterPillars()
 {
-    auto addPillar = [this](float triggerDistance, float sideOffset, float delay) {
-        const float pillarDistance = triggerDistance + 200.0f + delay * railSpeed_ * 60.0f;
-        const Vector3 railPosition = GetRailPosition(pillarDistance);
-        const Vector3 forward = CalculateRailForward(pillarDistance, railPosition);
-        Vector3 right {};
-        Vector3 up {};
-        CalculateRailBasis(forward, right, up);
-        Vector3 position = railPosition + right * sideOffset;
-        position.y = stageSettings_.floorHeight;
-
-        auto pillar = std::make_unique<WaterPillarHazard>();
-        pillar->Initialize(waterPillarRenderer_.get(), position, triggerDistance, delay);
-        waterPillars_.push_back(std::move(pillar));
+    struct Placement {
+        float triggerDistance;
+        float sideOffset;
+        float delaySeconds;
+    };
+    constexpr Placement kPlacements[] = {
+        { 520.0f, 0.0f, 0.0f },
+        { 820.0f, -10.0f, 0.0f },
+        { 820.0f, 10.0f, 0.55f },
+        { 1130.0f, -13.0f, 0.0f },
+        { 1130.0f, 0.0f, 0.45f },
+        { 1130.0f, 13.0f, 0.90f },
+        { 1480.0f, 9.0f, 0.0f },
+        { 1480.0f, -9.0f, 0.65f },
     };
 
-    addPillar(520.0f, 0.0f, 0.0f);
-    addPillar(820.0f, -10.0f, 0.0f);
-    addPillar(820.0f, 10.0f, 0.55f);
-    addPillar(1130.0f, -13.0f, 0.0f);
-    addPillar(1130.0f, 0.0f, 0.45f);
-    addPillar(1130.0f, 13.0f, 0.90f);
-    addPillar(1480.0f, 9.0f, 0.0f);
-    addPillar(1480.0f, -9.0f, 0.65f);
-}
-
-// 海中や海上の生き物を、背景演出用の位置へ配置する。
-void GamePlayScene::InitializeOceanLife()
-{
-    Model* fishModel = ModelManager::GetInstance()->Load("fish/fish.obj");
-    Model* birdModel = ModelManager::GetInstance()->CreateBeamCross("resources/Textures/white.png");
-
-    constexpr size_t kFishCount = 18;
-    oceanFish_.reserve(kFishCount);
-    for (size_t index = 0; index < kFishCount; ++index) {
-        auto fish = std::make_unique<Object3d>();
-        fish->Initialize(Object3dManager::GetInstance());
-        fish->SetModel(fishModel);
-        fish->SetScale(kInitializeOceanLifeFishScale);
-        fish->SetEnableLighting(true);
-        oceanFish_.push_back(std::move(fish));
+    for (const Placement& placement : kPlacements) {
+        const float pillarDistance = placement.triggerDistance + 200.0f +
+            placement.delaySeconds * railSpeed_ * 60.0f;
+        const StageRailPose pose = stageRail_->GetPose(pillarDistance);
+        Vector3 position = pose.position + pose.right * placement.sideOffset;
+        position.y = stageSettings_.floorHeight;
+        waterPillars_->Add(position, placement.triggerDistance, placement.delaySeconds);
     }
-
-    constexpr size_t kBirdCount = 10;
-    oceanBirds_.reserve(kBirdCount);
-    for (size_t index = 0; index < kBirdCount; ++index) {
-        auto bird = std::make_unique<Object3d>();
-        bird->Initialize(Object3dManager::GetInstance());
-        bird->SetModel(birdModel);
-        bird->SetScale(kInitializeOceanLifeBirdScale);
-        bird->SetColor(kInitializeOceanLifeBirdColor);
-        bird->SetEnableLighting(false);
-        oceanBirds_.push_back(std::move(bird));
-    }
-}
-
-// 進行位置と時間に合わせて、背景の生き物を動かす。
-void GamePlayScene::UpdateOceanLife(
-    const Vector3& railPosition,
-    const Vector3& forward,
-    const Vector3& railRight)
-{
-    if (!oceanSurface_ || !player_) {
-        return;
-    }
-
-    oceanLifeTime_ += TimeManager::GetInstance()->GetDeltaTime();
-    const float seaHeight = stageSettings_.floorHeight;
-    const float yaw = -std::atan2(forward.x, forward.z);
-
-    constexpr float kFishSchoolDuration = 5.5f;
-    if (!isFishSchoolActive_) {
-        fishSchoolCooldown_ -= TimeManager::GetInstance()->GetDeltaTime();
-        if (fishSchoolCooldown_ <= 0.0f) {
-            isFishSchoolActive_ = true;
-            fishSchoolTimer_ = 0.0f;
-        }
-    } else {
-        fishSchoolTimer_ += TimeManager::GetInstance()->GetDeltaTime();
-        const float progress = std::clamp(fishSchoolTimer_ / kFishSchoolDuration, 0.0f, 1.0f);
-        const float travel = fishSchoolFromLeft_ ? (-52.0f + progress * 104.0f) : (52.0f - progress * 104.0f);
-        const float crossYaw = yaw + (fishSchoolFromLeft_ ? -std::numbers::pi_v<float> * 0.5f : std::numbers::pi_v<float> * 0.5f);
-
-        for (size_t index = 0; index < oceanFish_.size(); ++index) {
-            const float phase = fishSchoolTimer_ * 3.2f + static_cast<float>(index) * 1.37f;
-            const float formationSide = (static_cast<float>(index % 6) - 2.5f) * 1.7f;
-            const float ahead = 34.0f + static_cast<float>(index % 6) * 7.0f +
-                static_cast<float>(index / 6) * 4.0f;
-            Vector3 position = railPosition + forward * ahead +
-                railRight * (travel + formationSide);
-            position.y = seaHeight + kUpdateOceanLifePositionYOffset + (std::max)(0.0f, std::sin(phase)) * kUpdateOceanLifePositionYMultiplier +
-                static_cast<float>(index % kFishDepthBandCount) * kFishDepthBandSpacing;
-            oceanFish_[index]->SetTranslate(position);
-            oceanFish_[index]->SetRotate({ -std::sin(phase) * kUpdateOceanLifePhaseMultiplier, crossYaw, 0.0f });
-        }
-
-        if (fishSchoolTimer_ >= kFishSchoolDuration) {
-            isFishSchoolActive_ = false;
-            fishSchoolFromLeft_ = !fishSchoolFromLeft_;
-            fishSchoolCooldown_ = kFishSchoolCooldownBase + std::fmod(oceanLifeTime_ * kFishSchoolCooldownVariationFrequency, kFishSchoolCooldownVariationRange);
-        }
-    }
-
-    for (size_t index = 0; index < oceanBirds_.size(); ++index) {
-        const float phase = oceanLifeTime_ * (0.32f + static_cast<float>(index % 3) * 0.035f) +
-            static_cast<float>(index) * 2.17f;
-        const float side = (static_cast<float>(index % 5) - 2.0f) * 24.0f + std::sin(phase) * 12.0f;
-        const float ahead = 95.0f + static_cast<float>(index % 5) * 34.0f;
-        Vector3 position = railPosition + forward * ahead + railRight * side;
-        position.y = seaHeight + kBirdBaseHeight + static_cast<float>(index % kBirdHeightBandCount) * kBirdHeightBandSpacing + std::sin(phase * kBirdBobbingFrequency) * kBirdBobbingAmplitude;
-        oceanBirds_[index]->SetTranslate(position);
-        oceanBirds_[index]->SetRotate({ 0.0f, yaw, std::sin(phase * kBirdBankingFrequency) * kBirdBankingAmplitude });
-    }
-
 }
 
 // 背景・ステージ・機体・敵などの立体物を、各描画経路へ渡す。
@@ -2595,17 +1876,7 @@ void GamePlayScene::Draw3D()
 
     // OceanSurface owns a dedicated root signature and PSO, so draw it
     // before restoring the regular Object3d pipeline for gameplay objects.
-    if (oceanSurface_) {
-        GpuTimestampTimer* oceanTimer = nullptr;
-        if (renderer) { oceanTimer = renderer->GetStageOceanTimer(); }
-        if (oceanTimer) { oceanTimer->Begin(); }
-        oceanSurface_->Draw();
-        if (oceanTimer) {
-            oceanTimer->End();
-            renderer->SetStageOceanSubmissionCounts(
-                oceanSurface_->GetSubmittedTriangleCount(), oceanSurface_->GetDrawCallCount());
-        }
-    }
+    stageFloor_.DrawOcean(renderer);
 
     Object3dManager::GetInstance()->PreDraw();
 
@@ -2633,20 +1904,12 @@ void GamePlayScene::Draw3D()
         levelMeshTimer->End();
         renderer->SetStageSubmittedLevelMeshCount(submittedLevelMeshCount);
     }
-    for (RecoveryItem& recoveryItem : recoveryItems_) {
-        if (!recoveryItem.collected && recoveryItem.object != nullptr) {
-            recoveryItem.object->Draw();
-        }
-    }
+    recoveryItems_.Draw();
     player_->Draw();
     sceneObjectManager_->Draw();
-    if (floorObj_) {
-        floorObj_->Draw();
-    }
-    if (isFishSchoolActive_) {
-        for (std::unique_ptr<Object3d>& fish : oceanFish_) fish->Draw();
-    }
-    for (std::unique_ptr<Object3d>& bird : oceanBirds_) bird->Draw();
+    stageFloor_.DrawPlane();
+    fishSchool_.Draw();
+    seabirds_.Draw();
     const bool shouldRecordEnemyGpuTime = renderer && renderer->IsDetailedStageGpuBenchmarkEnabled();
     if (shouldRecordEnemyGpuTime) {
         renderer->SetDetailedStagePosition(railDistance_, enemyBulletManager_.GetBullets().size());
@@ -2663,17 +1926,14 @@ void GamePlayScene::Draw3D()
     if (shouldRecordEnemyGpuTime) { renderer->GetStageEnemyTimer().End(); }
 
     // 不透明物の深度がそろってから水柱を合成する。
-    if (waterPillarRenderer_) {
-        waterPillarRenderer_->PreDraw();
-        for (const auto& pillar : waterPillars_) {
-            pillar->DrawPillar();
-        }
+    if (waterPillars_) {
+        waterPillars_->Draw();
         Object3dManager::GetInstance()->PreDraw();
     }
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     if (DebugRenderer::GetInstance()->IsVisible()) {
         if (showRailDebug_) {
-            rail_->DrawDebug();
+            stageRail_->DrawMainRailDebug();
         }
         if (showCollisionDebug_) {
             DrawCollisionDebug();
@@ -2688,18 +1948,10 @@ bool GamePlayScene::SubmitRaytracingScene(DxrRenderer& renderer) {
     for (const auto& object : levelObjects_) {
         if (object) { object->SubmitRaytracing(renderer); }
     }
-    for (const RecoveryItem& item : recoveryItems_) {
-        if (!item.collected && item.object) { item.object->SubmitRaytracing(renderer); }
-    }
-    if (floorObj_) { floorObj_->SubmitRaytracing(renderer); }
-    if (isFishSchoolActive_) {
-        for (const auto& fish : oceanFish_) {
-            if (fish) { fish->SubmitRaytracing(renderer); }
-        }
-    }
-    for (const auto& bird : oceanBirds_) {
-        if (bird) { bird->SubmitRaytracing(renderer); }
-    }
+    recoveryItems_.SubmitRaytracing(renderer);
+    stageFloor_.SubmitRaytracing(renderer);
+    fishSchool_.SubmitRaytracing(renderer);
+    seabirds_.SubmitRaytracing(renderer);
     if (player_) { player_->SubmitRaytracing(renderer); }
     if (sceneObjectManager_) { sceneObjectManager_->SubmitRaytracing(renderer); }
     for (const auto& enemy : enemies_) {
@@ -2727,10 +1979,10 @@ void GamePlayScene::InitializeSavePoints()
     savePoints_.reserve(stageSettings_.savePointDistances.size());
     for (float distance : stageSettings_.savePointDistances) {
         SavePointSettings settings;
-        settings.position = rail_->GetPositionByDistance(distance);
+        settings.position = stageRail_->GetMainPositionByDistance(distance);
         settings.position.y = stageSettings_.floorHeight;
-        const Vector3 forward = rail_->GetPositionByDistance(distance + 1.0f)
-            - rail_->GetPositionByDistance(distance - 1.0f);
+        const Vector3 forward = stageRail_->GetMainPositionByDistance(distance + 1.0f)
+            - stageRail_->GetMainPositionByDistance(distance - 1.0f);
         settings.yawRadians = std::atan2(forward.x, forward.z);
         std::unique_ptr<SavePoint> savePoint = std::make_unique<SavePoint>();
         savePoint->Initialize(settings, player_->GetTranslate());
@@ -2746,10 +1998,10 @@ void GamePlayScene::InitializeElectricGates()
     electricGates_.clear();
     electricGates_.reserve(stageSettings_.electricGateDistances.size());
     for (float distance : stageSettings_.electricGateDistances) {
-        Vector3 position = rail_->GetPositionByDistance(distance);
+        Vector3 position = stageRail_->GetMainPositionByDistance(distance);
         position.y = stageSettings_.floorHeight - kBaseSubmersion;
-        const Vector3 forward = rail_->GetPositionByDistance(distance + 1.0f)
-            - rail_->GetPositionByDistance(distance - 1.0f);
+        const Vector3 forward = stageRail_->GetMainPositionByDistance(distance + 1.0f)
+            - stageRail_->GetMainPositionByDistance(distance - 1.0f);
         std::unique_ptr<ElectricGate> gate = std::make_unique<ElectricGate>();
         gate->Initialize(position, -std::atan2(forward.x, forward.z), kDisplayScale,
             stageSettings_.electricGateCycle);
@@ -2758,130 +2010,15 @@ void GamePlayScene::InitializeElectricGates()
 }
 
 // 回復アイテムのモデルと配置状態を準備する。
-void GamePlayScene::InitializeRecoveryItems()
-{
-    recoveryItems_.clear();
-    if (stageSettings_.recoveryItemPositions.empty()) {
-        return;
-    }
-
-    Model* model = ModelManager::GetInstance()->Load(kRecoveryItemModelPath);
-    recoveryItems_.reserve(stageSettings_.recoveryItemPositions.size());
-
-    for (const Vector3& position : stageSettings_.recoveryItemPositions) {
-        RecoveryItem recoveryItem {};
-        recoveryItem.object = std::make_unique<Object3d>();
-        recoveryItem.object->Initialize(Object3dManager::GetInstance());
-        recoveryItem.object->SetModel(model);
-        recoveryItem.object->SetTranslate(position);
-        recoveryItem.object->SetScale(kInitializeRecoveryItemsObjectScale);
-        recoveryItem.object->SetColor(kRecoveryMint);
-        recoveryItem.object->SetEnableLighting(false);
-        recoveryItem.basePosition = position;
-        recoveryItem.object->Update();
-        recoveryItem.effectHandle =
-            EffectManager::GetInstance()->PlayLoopEffect(
-                "HealPickup",
-                position);
-        recoveryItems_.push_back(std::move(recoveryItem));
-    }
-}
-
-// 回復アイテムの見た目とプレイヤーとの接触を更新する。
-void GamePlayScene::UpdateRecoveryItems()
-{
-    if (player_ == nullptr) {
-        return;
-    }
-
-    const Vector3 playerPosition = player_->GetTranslate();
-    const float collisionRadiusSquared =
-        kRecoveryItemCollisionRadius * kRecoveryItemCollisionRadius;
-
-    for (RecoveryItem& recoveryItem : recoveryItems_) {
-        if (recoveryItem.collected || recoveryItem.object == nullptr) {
-            continue;
-        }
-
-        recoveryItem.animationTime += kRecoveryItemBobSpeed
-            * GameTiming::CalculateReferenceStep(TimeManager::GetInstance()->GetDeltaTime());
-
-        Vector3 itemPosition = recoveryItem.basePosition;
-        itemPosition.y +=
-            std::sin(recoveryItem.animationTime) * kRecoveryItemBobHeight;
-
-        Vector3 itemRotation = recoveryItem.object->GetRotate();
-        itemRotation.x += kRecoveryItemRotationSpeed * kUpdateRecoveryItemsItemRotationXMultiplier
-            * GameTiming::CalculateReferenceStep(TimeManager::GetInstance()->GetDeltaTime());
-        itemRotation.y += kRecoveryItemRotationSpeed
-            * GameTiming::CalculateReferenceStep(TimeManager::GetInstance()->GetDeltaTime());
-        recoveryItem.object->SetTranslate(itemPosition);
-        recoveryItem.object->SetRotate(itemRotation);
-        recoveryItem.object->Update();
-        if (recoveryItem.effectHandle != kInvalidEffectHandle) {
-            EffectManager::GetInstance()->SetEffectPosition(
-                recoveryItem.effectHandle,
-                itemPosition);
-        }
-
-        const float differenceX = playerPosition.x - itemPosition.x;
-        const float differenceY = playerPosition.y - itemPosition.y;
-        const float differenceZ = playerPosition.z - itemPosition.z;
-        const float distanceSquared =
-            differenceX * differenceX +
-            differenceY * differenceY +
-            differenceZ * differenceZ;
-
-        if (distanceSquared > collisionRadiusSquared) {
-            continue;
-        }
-
-        if (!player_->Heal(kRecoveryItemHealAmount)) {
-            continue;
-        }
-
-        recoveryItem.collected = true;
-        EffectManager::GetInstance()->StopEffect(
-            recoveryItem.effectHandle);
-        recoveryItem.effectHandle = kInvalidEffectHandle;
-        EffectManager::GetInstance()->PlayEffect(
-            "HealPickup",
-            itemPosition);
-    }
-}
-
 void GamePlayScene::InitializeStageObjectiveBanner()
 {
-    stageObjectiveElapsedSeconds_ = 0.0f;
-    isStageObjectiveVisible_ = false;
-    stageObjectivePanelSprite_.reset();
-    stageObjectiveAccentSprite_.reset();
-    stageObjectiveLabelText_.reset();
-    stageObjectiveText_.reset();
-    if (stageId_ == "tutorial") { return; }
-
-    stageObjectivePanelSprite_ = std::make_unique<Sprite>();
-    stageObjectivePanelSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    stageObjectivePanelSprite_->SetSize({ 700.0f, 112.0f });
-    stageObjectivePanelSprite_->SetColor({ 0.025f, 0.055f, 0.085f, 0.94f });
-    stageObjectivePanelSprite_->SetPosition({ 0.0f, -128.0f });
-    stageObjectivePanelSprite_->Update();
-    stageObjectiveAccentSprite_ = std::make_unique<Sprite>();
-    stageObjectiveAccentSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    stageObjectiveAccentSprite_->SetSize({ 700.0f, 3.0f });
-    stageObjectiveAccentSprite_->SetColor(HudFrame::kPlayerActionCyan);
-    stageObjectiveAccentSprite_->SetPosition({ 0.0f, -128.0f });
-    stageObjectiveAccentSprite_->Update();
+    if (stageId_ == "tutorial") {
+        stageObjectiveBanner_ = {};
+        return;
+    }
 
     std::string stageName = stageSettings_.name;
     if (stageName.empty()) { stageName = stageId_; }
-    stageObjectiveLabelText_ = std::make_unique<Text>();
-    stageObjectiveLabelText_->Initialize(kWeaponFont);
-    stageObjectiveLabelText_->SetText("MISSION OBJECTIVE  /  " + stageName);
-    stageObjectiveLabelText_->SetFontSize(16.0f);
-    stageObjectiveLabelText_->SetMaxWidth(652.0f);
-    stageObjectiveLabelText_->SetColor(HudFrame::kPlayerActionCyan);
-    stageObjectiveLabelText_->Update();
 
     std::string objective = stageSettings_.objective;
     if (objective.empty()) {
@@ -2893,51 +2030,7 @@ void GamePlayScene::InitializeStageObjectiveBanner()
             objective = "障害物と敵の攻撃を避け、終点へ到達せよ";
         }
     }
-    stageObjectiveText_ = std::make_unique<Text>();
-    stageObjectiveText_->Initialize(kGuidanceFont);
-    stageObjectiveText_->SetText(objective);
-    stageObjectiveText_->SetFontSize(24.0f);
-    stageObjectiveText_->SetMaxWidth(652.0f);
-    stageObjectiveText_->SetColor({ 0.95f, 0.97f, 1.0f, 1.0f });
-    stageObjectiveText_->SetOutlineWidth(1.0f);
-    stageObjectiveText_->Update();
-}
-
-void GamePlayScene::UpdateStageObjectiveBanner()
-{
-    isStageObjectiveVisible_ = false;
-    if (!stageObjectivePanelSprite_ || !stageObjectiveAccentSprite_ ||
-        !stageObjectiveLabelText_ || !stageObjectiveText_) { return; }
-    constexpr float kDelaySeconds = 0.4f;
-    constexpr float kSlideInSeconds = 0.35f;
-    constexpr float kHoldSeconds = 4.0f;
-    constexpr float kSlideOutSeconds = 0.3f;
-    constexpr float kTotalSeconds = kDelaySeconds + kSlideInSeconds + kHoldSeconds + kSlideOutSeconds;
-    if (stageObjectiveElapsedSeconds_ >= kTotalSeconds) { return; }
-    stageObjectiveElapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
-    if (stageObjectiveElapsedSeconds_ < kDelaySeconds ||
-        stageObjectiveElapsedSeconds_ >= kTotalSeconds) { return; }
-    float visibility = 1.0f;
-    const float animationSeconds = stageObjectiveElapsedSeconds_ - kDelaySeconds;
-    if (animationSeconds < kSlideInSeconds) {
-        const float progress = std::clamp(animationSeconds / kSlideInSeconds, 0.0f, 1.0f);
-        visibility = 1.0f - std::pow(1.0f - progress, 3.0f);
-    } else if (animationSeconds > kSlideInSeconds + kHoldSeconds) {
-        const float progress = std::clamp(
-            (animationSeconds - kSlideInSeconds - kHoldSeconds) / kSlideOutSeconds, 0.0f, 1.0f);
-        visibility = 1.0f - progress * progress * (3.0f - 2.0f * progress);
-    }
-    const float panelX = (static_cast<float>(WinApp::kClientWidth) - 700.0f) * 0.5f;
-    const float panelY = -128.0f + 162.0f * visibility;
-    stageObjectivePanelSprite_->SetPosition({ panelX, panelY });
-    stageObjectivePanelSprite_->Update();
-    stageObjectiveAccentSprite_->SetPosition({ panelX, panelY });
-    stageObjectiveAccentSprite_->Update();
-    stageObjectiveLabelText_->SetPosition({ panelX + 24.0f, panelY + 14.0f });
-    stageObjectiveLabelText_->Update();
-    stageObjectiveText_->SetPosition({ panelX + 24.0f, panelY + 40.0f });
-    stageObjectiveText_->Update();
-    isStageObjectiveVisible_ = true;
+    stageObjectiveBanner_.Initialize(stageName, objective);
 }
 
 // 照準・HP・得点・通信パネルなど、画面に重ねる情報を描画する。
@@ -2969,7 +2062,7 @@ void GamePlayScene::UpdateClearPresentation()
     const Vector3 center = MatrixMath::Transform(clearPlayerBoundsCenter_, playerMatrix);
     Vector3 right {}, up {};
     const Vector3 forward = Normalize(player_->GetFlightForward());
-    CalculateRailBasis(forward, right, up);
+    StageRail::CalculateBasis(forward, right, up);
     const Vector3 startOffset = clearCameraStartPosition_ - center;
     const float startRight = Dot(startOffset, right);
     const float startForward = Dot(startOffset, forward);
@@ -3023,11 +2116,9 @@ void GamePlayScene::Draw2D()
     HudFrame::Draw(scoreHudFrameSprites_);
     if (scoreHudBgSprite_) scoreHudBgSprite_->Draw();
     playerHud_.DrawSprites(isPaused_);
-    const bool shouldDrawStageObjective = !isPaused_ && isStageObjectiveVisible_ &&
-        player_ && !player_->IsDead();
+    const bool shouldDrawStageObjective = !isPaused_ && player_ && !player_->IsDead();
     if (shouldDrawStageObjective) {
-        stageObjectivePanelSprite_->Draw();
-        stageObjectiveAccentSprite_->Draw();
+        stageObjectiveBanner_.DrawSprites();
     }
 
 
@@ -3063,15 +2154,12 @@ void GamePlayScene::Draw2D()
             savePoint->Draw2D();
         }
         if (shouldDrawStageObjective) {
-            stageObjectiveLabelText_->Draw();
-            stageObjectiveText_->Draw();
+            stageObjectiveBanner_.DrawText();
         }
         playerHud_.DrawText();
-        if (railBranch_.IsPreviewVisible(railDistance_) && player_->GetCurrentHp() > 0) {
-            if (railBranchUpperText_) railBranchUpperText_->Draw();
-            if (railBranchLowerText_) railBranchLowerText_->Draw();
+        if (player_->GetCurrentHp() > 0) {
+            railBranchHud_.Draw(*stageRail_, railDistance_);
         }
-        if (railBranchStatusText_ && player_->GetCurrentHp() > 0) railBranchStatusText_->Draw();
         if (scoreHudLabelText_) scoreHudLabelText_->Draw();
         if (scoreHudValueText_) scoreHudValueText_->Draw();
     }
@@ -3176,14 +2264,13 @@ bool GamePlayScene::UpdateTutorialPresentation()
                 }
             }
             camera_->LookAt(Lerp(kTutorialIntroCameraEye,
-                Vector3 { 0.0f, kCameraUpwardOffset, -cameraBackwardOffset_ }, eased),
-                { 0.0f, 0.0f, cameraLookAheadDistance_ });
+                Vector3 { 0.0f, GameplayCameraController::kRailUpwardOffset, -gameplayCamera_.GetBackwardOffset() }, eased),
+                { 0.0f, 0.0f, GameplayCameraController::kLookAheadDistance });
             camera_->Update();
-            aimCamera_->LookAt(camera_->GetTranslate(), { 0.0f, 0.0f, cameraLookAheadDistance_ });
+            aimCamera_->LookAt(camera_->GetTranslate(), { 0.0f, 0.0f, GameplayCameraController::kLookAheadDistance });
             aimCamera_->Update();
-            smoothedCameraPosition_ = camera_->GetTranslate();
-            smoothedLookAheadPosition_ = { 0.0f, 0.0f, cameraLookAheadDistance_ };
-            hasCameraFollowState_ = true;
+            gameplayCamera_.SeedFollow(camera_->GetTranslate(),
+                { 0.0f, 0.0f, GameplayCameraController::kLookAheadDistance });
             for (auto& object : levelObjects_) object->Update();
             if (player_) player_->SetTranslate(player_->GetTranslate());
             if (player_) player_->BlockFireUntilRelease();
@@ -3281,14 +2368,14 @@ PauseStateContext GamePlayScene::MakePauseContext()
 
 void GamePlayScene::ApplyCameraPreferences()
 {
-    cameraBackwardOffset_ = cameraPreferences_.distance;
-    normalFovY_ = cameraPreferences_.FovRadians();
-    currentFovY_ = normalFovY_;
-    hasCameraFollowState_ = false;
+    const float fovY = cameraPreferences_.FovRadians();
+    gameplayCamera_.SetBackwardOffset(cameraPreferences_.distance);
+    gameplayCamera_.SetFovY(fovY);
+    gameplayCamera_.ResetFollow();
     cameraSaveSucceeded_ = cameraPreferences_.Save();
     if (!cameraSaveSucceeded_) Logger::Warning("Camera settings could not be saved");
-    if (camera_) camera_->SetFovY(currentFovY_);
-    if (aimCamera_) aimCamera_->SetFovY(currentFovY_);
+    if (camera_) camera_->SetFovY(fovY);
+    if (aimCamera_) aimCamera_->SetFovY(fovY);
 }
 
 // ポーズ画面の表示先と選択位置を切り替える。
@@ -3448,8 +2535,8 @@ void GamePlayScene::DrawImGui()
     ImGui::End();
 
     ImGui::Begin("Camera Adjuster");
-    ImGui::DragFloat("Height Follow Factor", &cameraHeightFollowFactor_, kCameraFollowEditorStep, 0.0f, 1.0f);
-    ImGui::DragFloat("Look Up Factor", &cameraLookUpFactor_, 0.01f, 0.0f, 2.0f);
+    ImGui::DragFloat("Height Follow Factor", &gameplayCamera_.GetFollowSettings().heightFollowFactor, kCameraFollowEditorStep, 0.0f, 1.0f);
+    ImGui::DragFloat("Look Up Factor", &gameplayCamera_.GetFollowSettings().lookUpFactor, 0.01f, 0.0f, 2.0f);
     ImGui::End();
 
     ImGui::Begin("Debug Teleport Menu");
@@ -3495,7 +2582,7 @@ void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
                 enemies_,
                 GetActiveBoss(),
                 destructibleLevelObjects_,
-                floorObj_.get(), !railBranch_.IsLowerRouteActive(railDistance_), levelObjects_);
+                stageFloor_.GetCollisionPlane(), !stageRail_->IsLowerRouteActive(railDistance_), levelObjects_);
         if (events.scoreAwarded != 0) {
             score_ += events.scoreAwarded;
             scoreHudValueText_->SetText(std::to_string(score_));
@@ -3765,8 +2852,8 @@ nlohmann::json GamePlayScene::GetDevelopmentState() const
         { "showIce", showIceJellyfishCollision_ },
         { "controlMode", static_cast<int>(gControlMode) },
         { "mouseSensitivity", gMouseSensitivity },
-        { "cameraHeightFollowFactor", cameraHeightFollowFactor_ },
-        { "cameraLookUpFactor", cameraLookUpFactor_ },
+        { "cameraHeightFollowFactor", gameplayCamera_.GetFollowSettings().heightFollowFactor },
+        { "cameraLookUpFactor", gameplayCamera_.GetFollowSettings().lookUpFactor },
         { "cameraX", camera_->GetTranslate().x }, { "cameraY", camera_->GetTranslate().y },
         { "cameraZ", camera_->GetTranslate().z },
         { "cameraRotX", camera_->GetRotate().x }, { "cameraRotY", camera_->GetRotate().y },
@@ -3973,8 +3060,8 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
             ApplyDevelopmentLighting();
             return true;
         }
-        SET_VALUE("cameraHeightFollowFactor", cameraHeightFollowFactor_, 0.0f, 1.0f)
-        SET_VALUE("cameraLookUpFactor", cameraLookUpFactor_, 0.0f, kCameraLookUpMaximum)
+        SET_VALUE("cameraHeightFollowFactor", gameplayCamera_.GetFollowSettings().heightFollowFactor, 0.0f, 1.0f)
+        SET_VALUE("cameraLookUpFactor", gameplayCamera_.GetFollowSettings().lookUpFactor, 0.0f, kCameraLookUpMaximum)
         if (key == "controlMode") {
             if (number >= kApplyDevelopmentActionNumberThreshold) {
                 gControlMode = Player::ControlMode::Controller;
@@ -3990,9 +3077,9 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
             return true;
         }
         if (key == "cameraFovY") {
-            normalFovY_ = std::clamp(number, 0.01f, 3.13f);
-            currentFovY_ = normalFovY_;
-            camera_->SetFovY(currentFovY_);
+            const float fovY = std::clamp(number, 0.01f, 3.13f);
+            gameplayCamera_.SetFovY(fovY);
+            camera_->SetFovY(fovY);
             return true;
         }
         if (key == "cameraNearClip") { camera_->SetNearClip(std::clamp(number, 0.001f, camera_->GetFarClip() - 0.001f)); return true; }
@@ -4346,28 +3433,7 @@ void GamePlayScene::ApplyStageVisualPreset()
 // プレイ専用の画面効果を解除し、次の画面へ設定を残さないようにする。
 void GamePlayScene::ResetGameplayPostEffects()
 {
-    underwaterBlend_ = 0.0f;
-    ApplyUnderwaterLighting();
-    if (VolumetricLightRenderer* volume = SceneManager::GetInstance()->GetVolumetricLightRenderer()) {
-        volume->SetUnderwaterAppearance(stageSettings_.floorHeight, 0.0f, 0.0f);
-    }
-    if (hasBranchSurfaceFog_) {
-        SceneManager::GetInstance()->SetSceneFogColor(branchSurfaceSceneFogColor_);
-        FogVolumeManager* fogVolumeManager = SceneManager::GetInstance()->GetFogVolumeManager();
-        if (VolumetricLightRenderer* volume = SceneManager::GetInstance()->GetVolumetricLightRenderer();
-            volume != nullptr && fogVolumeManager != nullptr) {
-            fogVolumeManager->SetColor(branchSurfaceFogParameters_.color);
-            volume->SetFogDensity(branchSurfaceFogDensity_);
-            fogVolumeManager->SetHeightFog(branchSurfaceFogParameters_.baseHeight,
-                branchSurfaceFogParameters_.heightDensity, branchSurfaceFogParameters_.heightFalloff);
-            fogVolumeManager->SetNoiseParameters(branchSurfaceFogParameters_.noiseScale,
-                branchSurfaceFogParameters_.noiseStrength, branchSurfaceFogParameters_.noiseVelocity);
-            volume->SetLightIntensity(branchSurfaceVolumeParameters_.lightIntensity);
-            volume->SetMaxDistance(branchSurfaceVolumeParameters_.maxDistance);
-            volume->SetAnisotropy(branchSurfaceVolumeParameters_.anisotropy);
-        }
-        hasBranchSurfaceFog_ = false;
-    }
+    underwaterPresentation_.Reset(GetSurfaceLightingSettings());
     if (playerHeatSteamHandle_ != kInvalidEffectHandle) {
         EffectManager::GetInstance()->StopEffect(playerHeatSteamHandle_);
         playerHeatSteamHandle_ = kInvalidEffectHandle;
@@ -4504,226 +3570,12 @@ void GamePlayScene::UpdateCameraShakePostEffect()
     }
 }
 
-// レールの進行距離を確認し、未出現の群れ編隊を必要なタイミングで出す。
-void GamePlayScene::UpdateSwarmWaveSpawning()
-{
-    if (player_ == nullptr) {
-        return;
-    }
-    if (player_->IsDead()) {
-        return;
-    }
-    if (bossController_->IsSpawned()) {
-        return;
-    }
-    const std::vector<float>& waveDistances =
-        stageSettings_.swarmWaveDistances;
-    if (nextSwarmWaveIndex_ >= waveDistances.size()) {
-        return;
-    }
-
-    float playerDistance = railDistance_;
-    while (nextSwarmWaveIndex_ + 1 < waveDistances.size() &&
-           playerDistance >= waveDistances[nextSwarmWaveIndex_ + 1]) {
-        nextSwarmWaveIndex_ += 1;
-    }
-
-    if (playerDistance < waveDistances[nextSwarmWaveIndex_]) {
-        return;
-    }
-
-    SwarmFormationType formationType = SwarmFormationType::Spiral;
-    size_t formationIndex = nextSwarmWaveIndex_ % 6;
-    if (formationIndex == 1) {
-        formationType = SwarmFormationType::Wall;
-    }
-    if (formationIndex == 2) {
-        formationType = SwarmFormationType::Glyph;
-    }
-    if (formationIndex == 3) {
-        formationType = SwarmFormationType::Diamond;
-    }
-    if (formationIndex == 4) {
-        formationType = SwarmFormationType::Wave;
-    }
-    if (formationIndex == 5) {
-        formationType = SwarmFormationType::Arrow;
-    }
-
-    int32_t travelDirection = 1;
-    if (nextSwarmWaveIndex_ % 2 != 0) {
-        travelDirection = -1;
-    }
-
-    SpawnSwarmWave(formationType, travelDirection);
-    nextSwarmWaveIndex_ += 1;
-}
-
-// 編隊設定から各個体の担当位置を決め、群れの敵を生成する。
-void GamePlayScene::SpawnSwarmWave(
-    SwarmFormationType formationType,
-    int32_t travelDirection)
-{
-    if (enemyModel_ == nullptr) {
-        return;
-    }
-    if (enemyBulletModel_ == nullptr) {
-        return;
-    }
-    if (player_ == nullptr) {
-        return;
-    }
-
-    std::shared_ptr<SwarmGroupState> groupState =
-        std::make_shared<SwarmGroupState>(kSwarmMembersPerWave);
-
-    for (int32_t slotIndex = 0;
-         slotIndex < kSwarmMembersPerWave;
-         slotIndex += 1) {
-        std::unique_ptr<SwarmEnemy> swarmEnemy =
-            std::make_unique<SwarmEnemy>();
-        float swarmHeight = kSwarmFallbackHeight;
-        if (stageId_ == "stage01") {
-            swarmHeight = GetRailPosition(railDistance_).y + kSwarmRailHeightOffset;
-        }
-        swarmEnemy->Initialize(
-            enemyModel_,
-            enemyBulletModel_,
-            player_.get(),
-            groupState,
-            formationType,
-            slotIndex,
-            travelDirection,
-            swarmHeight);
-        ConfigureFrozenEnemyAppearance(*swarmEnemy);
-        enemies_.push_back(std::move(swarmEnemy));
-    }
-}
-
-// 一つの配置点から、同じ軌道を時間差で飛ぶ編隊を生成する。
-void GamePlayScene::SpawnLoopEnemies(const Vector3& position, const Vector3& rotation,
-    const LevelData::LoopEnemySpawnData& settings)
-{
-    Model* boxModel = ModelManager::GetInstance()->CreateCube("resources/Textures/white.png");
-    for (int enemyIndex = 0; enemyIndex < settings.count; ++enemyIndex) {
-        std::unique_ptr<LoopEnemy> enemy = std::make_unique<LoopEnemy>();
-        enemy->Initialize(boxModel, enemyBulletModel_, player_.get());
-        enemy->SetPosition(position);
-        enemy->SetRotate(rotation);
-        enemy->ConfigureFlight(settings.isEnteringFromLeft,
-            settings.spawnIntervalSeconds * static_cast<float>(enemyIndex), settings.activationDistance);
-        enemies_.push_back(std::move(enemy));
-    }
-}
-
-void GamePlayScene::SpawnPaceEnemy(const Vector3& position, const Vector3& rotation,
-    const LevelData::PaceEnemySpawnData& settings, int enemyLevel)
-{
-    Model* cubeModel = ModelManager::GetInstance()->CreateCube("resources/Textures/white.png");
-    std::unique_ptr<PaceEnemy> enemy = std::make_unique<PaceEnemy>();
-    enemy->Initialize(cubeModel, enemyBulletModel_, player_.get());
-    enemy->ApplySettings(normalEnemyLevels_.GetSettings(enemyLevel));
-    enemy->SetRadialShotEnabled(false);
-    enemy->SetPosition(position);
-    enemy->SetRotate(rotation);
-    enemy->ConfigureFlight(settings);
-    enemies_.push_back(std::move(enemy));
-}
-
-void GamePlayScene::SpawnTurretEnemy(const Vector3& position, const Vector3& rotation, int enemyLevel)
-{
-    ModelManager* modelManager = ModelManager::GetInstance();
-    Model* baseModel = modelManager->Load(kTurretModelPaths[0]);
-    Model* yawModel = modelManager->Load(kTurretModelPaths[1]);
-    Model* barrelModel = modelManager->Load(kTurretModelPaths[2]);
-    std::unique_ptr<TurretEnemy> enemy = std::make_unique<TurretEnemy>();
-    enemy->Initialize(baseModel, yawModel, barrelModel, enemyBulletModel_, player_.get(),
-        normalEnemyLevels_.GetSettings(enemyLevel));
-    enemy->SetPosition(position);
-    enemy->SetRotate(rotation);
-    enemies_.push_back(std::move(enemy));
-}
-
-void GamePlayScene::SpawnDashEnemy(const Vector3& position, const LevelData::DashEnemySpawnData& settings)
-{
-    auto enemy = std::make_unique<DashEnemy>();
-    enemy->Initialize(ModelManager::GetInstance()->CreateCube("resources/Textures/white.png"), player_.get(), settings);
-    enemy->SetPosition(position);
-    enemies_.push_back(std::move(enemy));
-}
-
-void GamePlayScene::SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
-    const LevelData::StrafeEnemySpawnData& settings, int enemyLevel)
-{
-    Model* model = ModelManager::GetInstance()->CreateCube("resources/Textures/white.png");
-    std::unique_ptr<StrafeEnemy> enemy = std::make_unique<StrafeEnemy>();
-    enemy->Initialize(model, enemyBulletModel_, player_.get(), normalEnemyLevels_.GetSettings(enemyLevel));
-    enemy->SetPosition(position);
-    enemy->SetRotate(rotation);
-    enemy->ConfigureFlight(settings);
-    enemies_.push_back(std::move(enemy));
-}
-
-// ステージの配置情報を、敵や編隊の出現条件へ変換する。
-void GamePlayScene::LoadEnemyPopData(const LevelData& levelData)
-{
-    normalEnemyLevels_.Load();
-    // レベルデータから敵を生成、配置
-    for (const auto& enemyData : levelData.enemies) {
-        if (enemyData.fileName == "LoopEnemy") {
-            SpawnLoopEnemies(enemyData.translation, enemyData.rotation, enemyData.loopEnemy);
-        } else if (enemyData.fileName == "PaceEnemy") {
-            SpawnPaceEnemy(enemyData.translation, enemyData.rotation, enemyData.paceEnemy, enemyData.enemyLevel);
-        } else if (enemyData.fileName == "TurretEnemy") {
-            SpawnTurretEnemy(enemyData.translation, enemyData.rotation, enemyData.enemyLevel);
-        } else if (enemyData.fileName == "DASHENEMY") {
-            SpawnDashEnemy(enemyData.translation, enemyData.dashEnemy);
-        } else if (enemyData.fileName == "StrafeEnemy") {
-            SpawnStrafeEnemy(enemyData.translation, enemyData.rotation, enemyData.strafeEnemy, enemyData.enemyLevel);
-        } else if (enemyData.fileName == "MoveEnemy") {
-            std::unique_ptr<MoveEnemy> enemy = std::make_unique<MoveEnemy>();
-            enemy->Initialize(enemyModel_, enemyBulletModel_, player_.get());
-            enemy->SetPosition(enemyData.translation);
-            enemy->SetRotate(enemyData.rotation);
-
-            // デフォルトの移動パターンを設定
-            enemy->SetMovePattern(MovePattern::LeftRight);
-            enemy->SetAmplitude(kPopEnemySwayAmplitude);
-            enemy->SetMoveSpeed(kPopEnemyMoveSpeed);
-
-            ConfigureFrozenEnemyAppearance(*enemy);
-            enemies_.push_back(std::move(enemy));
-        } else if (enemyData.fileName == "ArmoredEnemy") {
-            std::unique_ptr<ArmoredEnemy> enemy =
-                std::make_unique<ArmoredEnemy>();
-            enemy->Initialize(
-                enemyModel_,
-                enemyBulletModel_,
-                player_.get());
-            enemy->SetPosition(enemyData.translation);
-            enemy->SetRotate(enemyData.rotation);
-
-            ConfigureFrozenEnemyAppearance(*enemy);
-            enemies_.push_back(std::move(enemy));
-        } else {
-            std::unique_ptr<NormalEnemy> enemy = std::make_unique<NormalEnemy>();
-            enemy->Initialize(enemyModel_, enemyBulletModel_, player_.get());
-            enemy->ApplySettings(normalEnemyLevels_.GetSettings(enemyData.enemyLevel));
-            enemy->SetPosition(enemyData.translation);
-            enemy->SetRotate(enemyData.rotation);
-
-            ConfigureFrozenEnemyAppearance(*enemy);
-            enemies_.push_back(std::move(enemy));
-        }
-    }
-}
-
 // 減速の開始と継続に合わせて、視点や機体の反応を調整する。
 void GamePlayScene::UpdateBrakeReaction(bool isPlayerBraking)
 {
     if (isPlayerBraking && !wasPlayerBraking_) {
         SoundManager::GetInstance()->Play("BrakeStart");
-        brakeCameraKickRemainingSeconds_ = kBrakeCameraKickDurationSeconds;
+        brakeCameraKickRemainingSeconds_ = GameplayCameraController::kBrakeKickDurationSeconds;
     }
     wasPlayerBraking_ = isPlayerBraking;
 
@@ -4753,11 +3605,7 @@ void GamePlayScene::UpdateBrakeReaction(bool isPlayerBraking)
 // 配置データの種類に応じてモデル・障害物・トリガーなどを生成する。
 void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
 {
-    normalEnemyLevels_.Load();
-    hasCameraPoint_ = false;
-    hasCameraPointStart_ = false;
-    cameraPointObject_ = {};
-    cameraPointLerpTime_ = 0.0f;
+    gameplayCamera_.ClearCameraPoint();
 
     for (const LevelData::ObjectData& objData : levelData.objects) {
         if (objData.disabled) {
@@ -4765,9 +3613,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
         }
 
         if (objData.cameraPoint.exists) {
-            cameraPointObject_ = objData;
-            hasCameraPoint_ = true;
-            cameraPointLerpTime_ = 0.0f;
+            gameplayCamera_.SetCameraPoint(objData.translation, objData.cameraPoint.target, objData.cameraPoint.moveTime);
         }
 
         if (objData.type == "MESH") {
@@ -4919,63 +3765,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
             levelObjects_.push_back(std::move(levelObject));
         }
         else if (objData.type == "EnemySpawn") {
-            if (objData.fileName == "LoopEnemy") {
-                SpawnLoopEnemies(objData.translation, objData.rotation, objData.loopEnemy);
-            } else if (objData.fileName == "PaceEnemy") {
-                SpawnPaceEnemy(objData.translation, objData.rotation, objData.paceEnemy, objData.enemyLevel);
-            } else if (objData.fileName == "TurretEnemy") {
-                SpawnTurretEnemy(objData.translation, objData.rotation, objData.enemyLevel);
-            } else if (objData.fileName == "DASHENEMY") {
-                SpawnDashEnemy(objData.translation, objData.dashEnemy);
-            } else if (objData.fileName == "StrafeEnemy") {
-                SpawnStrafeEnemy(objData.translation, objData.rotation, objData.strafeEnemy, objData.enemyLevel);
-            } else if (objData.fileName == "MoveEnemy") {
-                std::unique_ptr<MoveEnemy> enemy = std::make_unique<MoveEnemy>();
-                enemy->Initialize(enemyModel_, enemyBulletModel_, player_.get());
-                enemy->SetPosition(objData.translation);
-                enemy->SetRotate(objData.rotation);
-
-                enemy->SetMovePattern(MovePattern::LeftRight);
-                enemy->SetAmplitude(kFallbackEnemySwayAmplitude);
-                enemy->SetMoveSpeed(kFallbackEnemyMoveSpeed);
-
-                if (objData.patrolRoute.exists) {
-                    enemy->SetPatrolWaypoints(objData.patrolRoute.waypoints);
-                }
-
-                ConfigureFrozenEnemyAppearance(*enemy);
-                enemies_.push_back(std::move(enemy));
-            } else if (objData.fileName == "ArmoredEnemy") {
-                std::unique_ptr<ArmoredEnemy> enemy =
-                    std::make_unique<ArmoredEnemy>();
-                enemy->Initialize(
-                    enemyModel_,
-                    enemyBulletModel_,
-                    player_.get());
-                enemy->SetPosition(objData.translation);
-                enemy->SetRotate(objData.rotation);
-
-                if (objData.patrolRoute.exists) {
-                    enemy->SetPatrolWaypoints(
-                        objData.patrolRoute.waypoints);
-                }
-
-                ConfigureFrozenEnemyAppearance(*enemy);
-                enemies_.push_back(std::move(enemy));
-            } else {
-                std::unique_ptr<NormalEnemy> enemy = std::make_unique<NormalEnemy>();
-                enemy->Initialize(enemyModel_, enemyBulletModel_, player_.get());
-                enemy->ApplySettings(normalEnemyLevels_.GetSettings(objData.enemyLevel));
-                enemy->SetPosition(objData.translation);
-                enemy->SetRotate(objData.rotation);
-
-                if (objData.patrolRoute.exists) {
-                    enemy->SetPatrolWaypoints(objData.patrolRoute.waypoints);
-                }
-
-                ConfigureFrozenEnemyAppearance(*enemy);
-                enemies_.push_back(std::move(enemy));
-            }
+            enemySpawner_.SpawnLevelEnemy(objData, enemies_);
         }
     }
 }
@@ -5004,133 +3794,18 @@ void GamePlayScene::DrawShadow(ShadowMapRenderer& renderer)
     if (GetActiveBoss() != nullptr) { GetActiveBoss()->DrawShadow(renderer); }
 }
 
-// 氷ステージ向けに敵の外見と描画設定を調整する。
-void GamePlayScene::ConfigureFrozenEnemyAppearance(BaseEnemy& enemy)
-{
-    const std::string_view modelPath = FindEnemyAppearance(stageId_, enemy.GetAppearanceId());
-    if (modelPath.empty()) return;
-    // ModelManagerが共有・キャッシュするため、同じ種類の出現ごとに読み込み直さない。
-    Model* model = ModelManager::GetInstance()->Load(std::string(modelPath));
-    enemy.SetAppearance(model);
-    if (stageId_ == "stage01") {
-        enemy.SetAppearanceMaterial("resources/Shaders/Object3D/RuinsEnemy");
-        for (const EnemyAppearancePartEntry& part : kEnemyAppearanceParts) {
-            if (part.appearance == enemy.GetAppearanceId()) {
-                enemy.AddAppearancePart(ModelManager::GetInstance()->Load(std::string(part.model)), part.motion);
-            }
-        }
-        enemy.SetAppearanceTarget(player_->GetTranslate());
-    }
-}
-
-
-// 分岐候補と現在のルートを案内し、水面下のカメラには水中の霧を適用する。
+// HUD と水中演出を、カメラ更新後の情報で更新する。
 void GamePlayScene::UpdateRailBranchPresentation(float distance)
 {
-    if (!stageSettings_.railBranch.isEnabled || camera_ == nullptr || player_ == nullptr) { return; }
-    const float screenWidth = static_cast<float>(WinApp::kClientWidth);
-    const float screenHeight = static_cast<float>(WinApp::kClientHeight);
-    if (railBranchStatusText_) {
-        static const std::string kEmptyStatus;
-        const std::string* status = &kEmptyStatus;
-        if (railBranch_.IsPreviewVisible(distance)) {
-            status = &kRailBranchSelectionStatus;
-        } else if (ruinsBranch_.IsPreviewVisible(distance)) {
-            static const std::string kRuinsChoice = "左へ移動で遺跡内部へ / 直進で海上ルート";
-            static const std::string kRuinsApproach = "遺跡入口へ進入";
-            status = stageSettings_.ruinsBranch.isForced ? &kRuinsApproach : &kRuinsChoice;
-        } else if (ruinsBranch_.IsActive(distance)) {
-            static const std::string kRuinsActive = "遺跡内部を通過中";
-            status = &kRuinsActive;
-        } else if (railBranch_.IsLowerRouteActive(distance)) {
-            status = &kRailBranchUnderwaterStatus;
-        } else if (railBranch_.IsLowerRouteSelected() &&
-            distance < stageSettings_.railBranch.endDistance + 140.0f) {
-            status = &kRailBranchMergeStatus;
-        }
-        railBranchStatusText_->SetText(*status);
-        railBranchStatusText_->SetPosition({ screenWidth * 0.5f, screenHeight * 0.17f });
-        railBranchStatusText_->Update();
+    if (!stageSettings_.railBranch.isEnabled || camera_ == nullptr || player_ == nullptr) {
+        return;
     }
-    if (railBranch_.IsPreviewVisible(distance) && railBranchUpperText_ && railBranchLowerText_) {
-        const bool shouldSelectLower = player_->GetRailOffset().y < stageSettings_.railBranch.selectionOffsetY;
-        Vector4 upperColor { 1.0f, 0.9f, 0.5f, 1.0f };
-        Vector4 lowerColor { 0.55f, 0.7f, 0.75f, 0.7f };
-        if (shouldSelectLower) {
-            upperColor = { 0.7f, 0.7f, 0.65f, 0.7f };
-            lowerColor = { 0.3f, 1.0f, 1.0f, 1.0f };
-        }
-        railBranchUpperText_->SetPosition({ screenWidth * 0.5f, screenHeight * 0.3f });
-        railBranchLowerText_->SetPosition({ screenWidth * 0.5f, screenHeight * 0.72f });
-        railBranchUpperText_->SetColor(upperColor);
-        railBranchLowerText_->SetColor(lowerColor);
-        railBranchUpperText_->Update();
-        railBranchLowerText_->Update();
-    }
-    VolumetricLightRenderer* volume = SceneManager::GetInstance()->GetVolumetricLightRenderer();
-    FogVolumeManager* fogVolumeManager = SceneManager::GetInstance()->GetFogVolumeManager();
-    if (stageId_ != "stage01" || volume == nullptr || fogVolumeManager == nullptr) { return; }
-    const float cameraHeight = camera_->GetTranslate().y;
-    float underwaterBlend = std::clamp((stageSettings_.floorHeight - cameraHeight) / 12.0f, 0.0f, 1.0f);
-    underwaterBlend = underwaterBlend * underwaterBlend * (3.0f - 2.0f * underwaterBlend);
-    underwaterBlend_ = underwaterBlend;
-    underwaterElapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
-    volume->SetUnderwaterAppearance(stageSettings_.floorHeight, underwaterBlend, underwaterElapsedSeconds_);
-    if (underwaterBlend > 0.0f && !hasBranchSurfaceFog_) {
-        branchSurfaceSceneFogColor_ = SceneManager::GetInstance()->GetSceneFogColor();
-        branchSurfaceFogParameters_ = fogVolumeManager->GetParameters();
-        branchSurfaceFogDensity_ = volume->GetParameters().fogDensity;
-        branchSurfaceVolumeParameters_ = volume->GetParameters();
-        hasBranchSurfaceFog_ = true;
-        Logger::Log("[RailBranch] Underwater camera entered");
-    }
-    if (!hasBranchSurfaceFog_) { return; }
-    const Vector3 underwaterColor { 0.012f, 0.105f, 0.145f };
-    const Vector3 sceneFogColor = Lerp(
-        { branchSurfaceSceneFogColor_.x, branchSurfaceSceneFogColor_.y, branchSurfaceSceneFogColor_.z },
-        underwaterColor, underwaterBlend);
-    SceneManager::GetInstance()->SetSceneFogColor(
-        { sceneFogColor.x, sceneFogColor.y, sceneFogColor.z, branchSurfaceSceneFogColor_.w });
-    fogVolumeManager->SetColor(Lerp(branchSurfaceFogParameters_.color, underwaterColor, underwaterBlend));
-    volume->SetFogDensity(branchSurfaceFogDensity_ + (0.0065f - branchSurfaceFogDensity_) * underwaterBlend);
-    const float baseHeight = branchSurfaceFogParameters_.baseHeight +
-        (stageSettings_.floorHeight - branchSurfaceFogParameters_.baseHeight) * underwaterBlend;
-    const float density = branchSurfaceFogParameters_.heightDensity +
-        (0.0065f - branchSurfaceFogParameters_.heightDensity) * underwaterBlend;
-    const float heightFalloff = branchSurfaceFogParameters_.heightFalloff +
-        (0.018f - branchSurfaceFogParameters_.heightFalloff) * underwaterBlend;
-    fogVolumeManager->SetHeightFog(baseHeight, density, heightFalloff);
-    fogVolumeManager->SetNoiseParameters(branchSurfaceFogParameters_.noiseScale +
-        (0.018f - branchSurfaceFogParameters_.noiseScale) * underwaterBlend,
-        branchSurfaceFogParameters_.noiseStrength * (1.0f - underwaterBlend),
-        Lerp(branchSurfaceFogParameters_.noiseVelocity, { 0.10f, 0.0f, 0.04f }, underwaterBlend));
-    volume->SetLightIntensity(branchSurfaceVolumeParameters_.lightIntensity +
-        (0.55f - branchSurfaceVolumeParameters_.lightIntensity) * underwaterBlend);
-    volume->SetMaxDistance(branchSurfaceVolumeParameters_.maxDistance +
-        (380.0f - branchSurfaceVolumeParameters_.maxDistance) * underwaterBlend);
-    volume->SetAnisotropy(branchSurfaceVolumeParameters_.anisotropy +
-        (0.48f - branchSurfaceVolumeParameters_.anisotropy) * underwaterBlend);
-    if (underwaterBlend <= 0.0f) {
-        hasBranchSurfaceFog_ = false;
-        Logger::Log("[RailBranch] Underwater camera exited");
-    }
+    railBranchHud_.Update(*stageRail_, stageSettings_.railBranch, distance, player_->GetRailOffset().y,
+        stageSettings_.ruinsBranch.isForced);
+    underwaterPresentation_.UpdateFog(camera_->GetTranslate().y, TimeManager::GetInstance()->GetDeltaTime());
 }
 
-// 画面上の照明設定を確定した後で、水中の冷たい斜光と環境光を重ねる。
-void GamePlayScene::ApplyUnderwaterLighting()
+StageUnderwaterLightingSettings GamePlayScene::GetSurfaceLightingSettings() const
 {
-    if (stageId_ != "stage01") { return; }
-    LightManager* lights = LightManager::GetInstance();
-    const Vector3 color = Lerp({ lightColor_.x, lightColor_.y, lightColor_.z },
-        { 0.52f, 0.86f, 0.92f }, underwaterBlend_);
-    const Vector3 direction = Normalize(Lerp(lightDir_, { 0.38f, -0.82f, 0.43f }, underwaterBlend_));
-    float intensity = lightIntensity_ + (0.82f - lightIntensity_) * underwaterBlend_;
-    if (!lightEnabled_) { intensity = 0.0f; }
-    lights->SetDirectional({ color.x, color.y, color.z, 1.0f }, direction, intensity);
-    lights->SetAmbientColor(Lerp({ ambientColor_.x, ambientColor_.y, ambientColor_.z },
-        { 0.12f, 0.27f, 0.34f }, underwaterBlend_));
-    lights->SetAmbientIntensity(ambientColor_.w + (0.22f - ambientColor_.w) * underwaterBlend_);
-    const LightingPreset surface = VisualPresetLibrary::GetInstance().GetLighting(stageId_);
-    lights->SetHemisphereColors(Lerp(surface.skyColor, { 0.22f, 0.48f, 0.58f }, underwaterBlend_),
-        Lerp(surface.groundColor, { 0.035f, 0.10f, 0.14f }, underwaterBlend_));
+    return { lightColor_, lightDir_, lightIntensity_, ambientColor_, lightEnabled_ };
 }

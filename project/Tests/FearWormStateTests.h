@@ -301,9 +301,8 @@ inline bool RunFearWormStateTests()
     // 次のUpdateを待たず、再初期化直後から前回の通知を返さない。
     encounter.didSpawnThisFrame_ = true;
     encounter.didEnterMadModeThisFrame_ = true;
-    encounter.isBeamHittingPlayer_ = true;
     encounter.didExtendRailThisFrame_ = true;
-    encounter.Initialize("None", 0.0f, {}, nullptr, nullptr, nullptr, nullptr, nullptr, false, 0.0f);
+    encounter.Initialize("None", 0.0f, {}, nullptr, nullptr, nullptr, nullptr, false, 0.0f);
     if (encounter.GetActiveBoss() != nullptr || encounter.IsSpawned()
         || encounter.DidSpawnThisFrame() || encounter.DidEnterMadModeThisFrame()
         || encounter.IsBeamHittingPlayer() || encounter.DidExtendRailThisFrame()) {

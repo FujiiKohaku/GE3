@@ -1,6 +1,5 @@
 #pragma once
-#include "App/Game/Player/Aim/PlayerReticleController.h"
-#include "App/Game/Player/Aim/PlayerShotPointCalculator.h"
+#include "App/Game/Player/Aim/PlayerAim.h"
 #include <memory>
 #include <vector>
 #include <array>
@@ -22,16 +21,18 @@
 
 class Camera;
 class Input;
+class StageRail;
 struct Ray;
+struct StageRailPose;
 
 // 自機の状態遷移・共有データ・描画を管理する。
 class Player {
 public:
-    static constexpr float kDirectAimYawRadians = PlayerReticleController::kDirectAimYawRadians;
-    static constexpr float kDirectAimPitchRadians = PlayerReticleController::kDirectAimPitchRadians;
+    static constexpr float kDirectAimYawRadians = PlayerAim::kDirectAimYawRadians;
+    static constexpr float kDirectAimPitchRadians = PlayerAim::kDirectAimPitchRadians;
     bool IsUsingDirectGamepadControl() const { return isUsingDirectGamepadControl_; }
-    const Vector2& GetDirectGamepadAimInput() const { return reticleController_.GetDirectGamepadAimInput(); }
-    void UpdateAfterCamera(const Camera& activeCamera, float deltaTimeSeconds);
+    const Vector2& GetDirectGamepadAimInput() const { return aim_.GetDirectGamepadAimInput(); }
+    void UpdateAfterCamera(float deltaTimeSeconds);
     enum class ControlMode { KeyboardAndMouse, Controller };
     Player() = default;
     ~Player();
@@ -70,7 +71,13 @@ public:
     void SetRotate(const Vector3& rotate);
     // 機体の拡大率を設定する。描画オブジェクトへの反映は次のApplyTransformで行う。
     void SetScale(const Vector3& scale) { transform_.scale = scale; }
-    // 使用クラス：GamePlayScene。コース上の基準位置と左右・上下・前方向を移動側へ渡す。
+    // ステージが持つレールを参照し、その距離の姿勢と高度制限を取得する。
+    void SetStageRail(const StageRail& stageRail) { stageRail_ = &stageRail; }
+    StageRailPose RefreshRailFrame(float distance);
+    StageRailPose UpdateRailFlight(float distance);
+    StageRailPose WarpToRail(float distance);
+    void UpdateRailHeightRange(float distance);
+    // 初期配置や固定姿勢のレール基準を設定する。
     void SetRailFrame(const Vector3& railBasePosition, const Vector3& railRight,
         const Vector3& railUp, const Vector3& railForward);
     // 操作入力を反映したレール飛行時の機首の向きと機体位置を確定する。
@@ -122,11 +129,11 @@ public:
     const Vector2& GetStarFoxSteeringInput() const { return movement_.GetSteeringInput(); }
 
     // GamePlaySceneのレティクルとオーバーヒートゲージの配置に使う照準位置を返す。
-    const Vector2& GetAimScreenPosition() const { return reticleController_.GetAimScreenPosition(); }
-    Vector3 GetNearAimPoint(const Camera& activeCamera) const;
+    const Vector2& GetAimScreenPosition() const { return aim_.GetAimScreenPosition(); }
+    Vector3 GetNearAimPoint() const;
     // 操縦・射撃の前と、描画用カメラ更新後にパッド照準の距離を補正する。
     // 外部から現在の武器の発射を要求する。死亡・過熱・クールダウン中は発射されない。
-    void FireBullet(const Camera& activeCamera) { weaponController_.FireBullet(activeCamera); }
+    void FireBullet() { weaponController_.FireBullet(); }
     // 使用クラス：GameplayCollisionSystem。プレイヤー弾の衝突判定に使う一覧を返す。
     const std::vector<std::unique_ptr<PlayerBullet>>& GetBullets() const { return weaponController_.GetBullets(); }
     uint64_t GetShotsFired() const { return weaponController_.GetShotsFired(); }
@@ -193,17 +200,12 @@ private:
     PlayerDeadState deadState_;
 
     // 照準の計算は専用クラスに委譲する。
-    void InitializeAim() {
-        reticleController_.InitializeAim();
-        shotPointCalculator_.Initialize();
-    }
-    void UpdateMouseAim() { reticleController_.UpdateMouseAim(); }
-    void ClampAimScreenPosition() { reticleController_.ClampAimScreenPosition(); }
-    void UpdateAim(const Camera& camera, float deltaTimeSeconds) {
-        shotPointCalculator_.Update(camera, GetAimScreenPosition(), deltaTimeSeconds);
-    }
-    Vector3 GetAimPoint() const { return shotPointCalculator_.GetAimPoint(); }
-    Vector3 GetAimRayOrigin() const { return shotPointCalculator_.GetAimRayOrigin(); }
+    void InitializeAim() { aim_.Initialize(); }
+    void UpdateMouseAim() { aim_.UpdateMouseAim(); }
+    void ClampAimScreenPosition() { aim_.ClampAimScreenPosition(); }
+    void UpdateAim(const Camera& camera) { aim_.UpdateShotPoint(camera); }
+    Vector3 GetAimPoint() const { return aim_.GetAimPoint(); }
+    Vector3 GetAimRayOrigin() const { return aim_.GetAimRayOrigin(); }
 
     // 入力方式はパッドを優先し、その他は設定された操作方式を使う。
     enum class ControlInputType { Keyboard, Mouse, Gamepad };
@@ -260,8 +262,7 @@ private:
     // 死亡状態と被弾中の点滅を調べ、今のフレームで機体を描画するかを返す。
     bool ShouldDraw() const;
 
-    PlayerReticleController reticleController_;
-    PlayerShotPointCalculator shotPointCalculator_;
+    PlayerAim aim_;
     bool isUsingDirectGamepadControl_ = false;
     bool shouldUpdateWeaponsAfterCamera_ = false;
     void SynchronizeGamepadControlStyle(const Input& input);
@@ -276,7 +277,11 @@ private:
     static constexpr float kInvincibleDurationSeconds = 1.0f;
 
     ControlMode controlMode_ = ControlMode::Controller;
+    const StageRail& GetStageRail() const;
+    void ApplyStageRailFrame(const StageRailPose& pose, float distance);
+
     PlayerMovement movement_;
+    const StageRail* stageRail_ = nullptr;
     PlayerShield shield_;
 
     // 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。

@@ -28,13 +28,10 @@ public:
     static constexpr size_t kSegmentsPerTentacle = IceJellyfishPoseController::kSegmentsPerTentacle;
     static constexpr size_t kIcePillarModelCount = IceJellyfishBattleState::kIcePillarModelCount;
 
-    struct PresentationPositions {
-        Vector3 spotLightPosition;
-        Vector3 pointLightPosition;
-        std::array<Vector3, 2> fogCenters;
-    };
+    using PresentationPositions = BossPresentationPositions;
 
-    // 配置を計算する。ライト・霧の所有と反映はシーンが担当する。
+    BossPresentation GetPresentation(bool didEnterMadMode) const override;
+    // ボスの現在位置に合わせて、ライトと霧の位置を計算する。
     PresentationPositions GetPresentationPositions() const;
 
     // 頭・触手と氷柱を用意し、攻撃と部位HPを初期状態にする。

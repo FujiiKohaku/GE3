@@ -91,7 +91,7 @@ void PlayerWeaponController::UpdateAssaultInput(float deltaTimeSeconds, bool isF
 {
 	const int requestedShotCount = GetRequestedShotCount(isFireHeld, isTriggered, deltaTimeSeconds);
 	for (int shotIndex = 0; shotIndex < requestedShotCount; ++shotIndex) {
-		FireBullet(*camera_);
+		FireBullet();
 	}
 }
 
@@ -101,7 +101,7 @@ void PlayerWeaponController::UpdateHomingInput(bool isFireHeld)
 	const bool shouldFire = UpdateHomingFireInput(isFireHeld, IsWeaponReady(),
 		camera_, transform_.translate, player_.GetFlightForward(), player_.GetAimScreenPosition());
 	if (shouldFire) {
-		const bool isFired = FireBullet(*camera_);
+		const bool isFired = FireBullet();
 		if (isFired) {
 			lockedTargets_.clear();
 		}
@@ -256,7 +256,7 @@ void PlayerWeaponController::SubmitRaytracing(DxrRenderer& renderer) {
 }
 
 // 現在の武器へ発射を要求し、その武器固有の過熱やクールダウン判定を使う。
-bool PlayerWeaponController::FireBullet(const Camera& activeCamera)
+bool PlayerWeaponController::FireBullet()
 {
 	if (player_.IsDead() || bulletModel_ == nullptr || camera_ == nullptr) { return false; }
 	const bool isAssault = currentWeapon_ == kWeaponAssault;
@@ -273,12 +273,12 @@ bool PlayerWeaponController::FireBullet(const Camera& activeCamera)
 
 		SoundManager::GetInstance()->Play("MissileShot");
 		for (CombatTarget* target : lockedTargets_) {
-			FireSingleBullet(activeCamera, target);
+			FireSingleBullet(target);
 		}
 	}
 	else {
 		SoundManager::GetInstance()->Play("AssaultShot");
-		FireSingleBullet(activeCamera, nullptr);
+		FireSingleBullet(nullptr);
 	}
 	StartCooldown();
 	if (isAssault) {
@@ -288,7 +288,7 @@ bool PlayerWeaponController::FireBullet(const Camera& activeCamera)
 	return true;
 }
 // 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
-void PlayerWeaponController::FireSingleBullet(const Camera& activeCamera, CombatTarget* homingTarget)
+void PlayerWeaponController::FireSingleBullet(CombatTarget* homingTarget)
 {
 
 	float shotSpeed = kAssaultBulletSpeed;

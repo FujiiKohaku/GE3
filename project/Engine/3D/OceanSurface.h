@@ -21,8 +21,16 @@ public:
     bool Contains(float worldX, float worldZ) const;
     bool AddWake(const Vector3& position, const Vector3& direction, float strength, float scale,
         WakeType wakeType, WakeSource wakeSource, float ageSeconds = 0.0f);
-    float UpdateInteraction(const Vector3& position, const Vector3& forward, float speed, bool boosting, float deltaTime);
-    void EndInteraction();
+    void UpdatePlayerWake(const Vector3& position, const Vector3& flightForward,
+        bool isPlayerAlive, float deltaTimeSeconds);
+    void ResetPlayerWake();
+
+    static float FollowWakeValue(float current, float target, float deltaTimeSeconds);
+    static Vector3 FollowWakeDirection(const Vector3& current, const Vector3& velocity, float deltaTimeSeconds);
+    static bool ShouldEmitSphereImpact(bool& isArmed, float previousOffset, float currentOffset, float radius);
+    static float FindSphereContactFraction(float previousOffset, float currentOffset, float radius);
+    static Vector3 CalculateWakeSourcePosition(const Vector3& position, const Vector3& forward, float speed);
+    static float CalculateWakeStrength(float clearance, float speed);
 
 
     void SetWaveAmplitude(float amplitude) { waveAmplitude_ = amplitude; }
@@ -63,6 +71,11 @@ private:
         std::array<WakePoint, kMaxWakePoints> wakes;
     };
 
+    static Vector3 HorizontalDirection(const Vector3& direction);
+    float EmitPlayerWake(const Vector3& position, const Vector3& forward, float speed,
+        bool isBoosting, float deltaTimeSeconds);
+    void EndWakeEmission();
+
     void CreateMesh();
     void DrawVisibleTiles(ID3D12GraphicsCommandList* commandList);
     void DrawIndexRange(ID3D12GraphicsCommandList* commandList, uint32_t firstIndex, uint32_t indexCount);
@@ -97,6 +110,11 @@ private:
     bool hasWakePosition_ = false;
     float lastPlayerWakeTime_ = 0.0f;
     float interactionStrength_ = 0.0f;
+    Vector3 previousPlayerPosition_{};
+    Vector3 playerWakeForward_{ 0.0f, 0.0f, 1.0f };
+    bool hasPlayerPosition_ = false;
+    bool hasPlayerWakeForward_ = false;
+    float sprayCooldownSeconds_ = 0.0f;
     float waveAmplitude_ = 1.55f;
     float waveFrequency_ = 0.075f;
     Vector4 deepColor_ = { 0.006f, 0.055f, 0.19f, 1.0f };

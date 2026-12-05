@@ -5,7 +5,7 @@
 #include "App/Game/Enemy/TurretEnemy/TurretEnemyAim.h"
 #include "App/Game/Enemy/TurretEnemy/TurretShotFeedback.h"
 #include "App/Game/Enemy/Bullet/Types/TurretEnemyBullet.h"
-#include "App/Game/Hazard/WaterPillarHazard.h"
+#include "App/Game/Hazard/WaterPillars.h"
 #include "App/Game/Hazard/ElectricGate.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include "Tests/PlayerTestAccess.h"
@@ -791,14 +791,13 @@ bool RunGameplayCollisionTests()
 
 bool RunWaterPillarHeightTests()
 {
-    WaterPillarHazard pillar;
-    pillar.Initialize(nullptr, { 3.0f, 10.0f, 5.0f }, 0.0f, 0.0f);
+    WaterPillars::Pillar pillar({ 3.0f, 10.0f, 5.0f }, 0.0f, 0.0f);
     pillar.Update(0.0f, 0.0f); // Waiting -> Warning
     if (pillar.CheckCollision({ 3.0f, 11.0f, 5.0f })) { return false; }
     pillar.Update(0.0f, 3.0f); // Warning -> Rising
-    pillar.Update(0.0f, 0.5f);
+    pillar.Update(0.0f, 0.25f);
     if (pillar.CheckCollision({ 3.0f, 11.0f, 5.0f })) { return false; }
-    pillar.Update(0.0f, 0.13f); // 表示高は根元から約37。高さ45には届かない。
+    pillar.Update(0.0f, 0.077f); // 表示高は根元から約37。高さ45には届かない。
     if (!pillar.CheckCollision({ 3.0f, 46.0f, 5.0f }) ||
         pillar.CheckCollision({ 3.0f, 55.0f, 5.0f }) ||
         pillar.CheckCollision({ 3.0f, 9.0f, 5.0f }) ||
@@ -806,13 +805,21 @@ bool RunWaterPillarHeightTests()
     pillar.Update(0.0f, 0.08f); // Rising -> Active。最大高さまで当たる。
     if (!pillar.CheckCollision({ 3.0f, 55.0f, 5.0f }) ||
         pillar.CheckCollision({ 3.0f, 63.0f, 5.0f })) { return false; }
-    pillar.Update(0.0f, 3.0f); // Active -> Fading
+    pillar.Update(0.0f, 5.5f); // Active -> Fading
     if (pillar.CheckCollision({ 3.0f, 11.0f, 5.0f })) { return false; }
     return true;
 }
 
 int main(int argumentCount, char** arguments)
 {
+    if (argumentCount == 2 && std::strcmp(arguments[1], "--water-pillars-only") == 0) {
+        if (!RunWaterPillarHeightTests()) {
+            std::puts("FAILED: water pillar collision height");
+            return 1;
+        }
+        std::puts("PASS: water pillar warning, rising height, active height, radius and fading");
+        return 0;
+    }
     if (argumentCount == 2 && std::strcmp(arguments[1], "--enemy-bullet-obstacles-only") == 0) {
         if (!RunEnemyBulletObstacleTests()) {
             std::puts("FAILED: enemy bullet obstacle broad phase");

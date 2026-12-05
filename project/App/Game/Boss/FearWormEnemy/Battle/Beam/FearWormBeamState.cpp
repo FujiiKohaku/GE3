@@ -61,7 +61,7 @@ void FearWormBeamState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 Vector3 FearWormBeamState::CalculateIntimidationCenter(const FearWormBattleState& battle, const FearWormEnemy& boss) const
 {
     constexpr float kCenterHeightOffset = 8.0f;
-    const FearWormMovementContext context = battle.CreateMovementContext(boss, boss.GetAttackTargetPosition());
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
     return context.playerPosition + Vector3 { 0.0f, kCenterHeightOffset, context.forwardOffset };
 }
 
@@ -78,16 +78,15 @@ void FearWormBeamState::UpdateMovement(FearWormBattleState& battle, FearWormEnem
         return;
     }
 
-    const float movementSpeedRate = boss.GetAttackMovementSpeedRate();
-    const FearWormMovementContext context = battle.CreateMovementContext(boss, boss.GetAttackTargetPosition());
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
     const Vector3 target = FearWormMovement::CalculateDriftTarget(context);
     if (!IsAiming()) {
-        battle.UpdateBattleMovement(boss, target, movementSpeedRate);
+        battle.UpdateBattleMovement(boss, target);
         return;
     }
 
     // チャージから消失まではX・Yを固定し、Z方向の追従だけを維持する。
-    boss.FollowAttackDepth(target.z, movementSpeedRate);
+    boss.FollowAttackDepth(target.z, boss.GetAttackMovementSpeedRate());
 }
 
 void FearWormBeamState::Exit(FearWormBattleState&, FearWormEnemy&)

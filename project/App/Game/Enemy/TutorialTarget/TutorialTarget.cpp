@@ -1,0 +1,57 @@
+#include "App/Game/Enemy/TutorialTarget/TutorialTarget.h"
+#include "App/Game/Player/Player.h"
+#include "Engine/Time/TimeManager.h"
+#include <cmath>
+#include <utility>
+
+namespace {
+constexpr Vector4 kGlowColor = { 5.0f, 1.3f, 0.12f, 1.0f };
+constexpr float kTargetRadius = 2.5f;
+constexpr float kForwardOffset = 85.0f;
+constexpr float kSlotCenterFraction = 0.5f;
+constexpr float kTargetSpacing = 10.0f;
+constexpr float kSwayFrequency = 0.65f;
+constexpr float kSwayAmplitude = 4.0f;
+}
+
+TutorialTarget::TutorialTarget(Player* player, std::shared_ptr<int> defeatedCount,
+    int slotIndex, int targetCount, bool isMoving)
+    : player_(player),
+      defeatedCount_(std::move(defeatedCount)),
+      slotIndex_(slotIndex),
+      targetCount_(targetCount),
+      isMoving_(isMoving)
+{
+}
+
+void TutorialTarget::Initialize(Model* model)
+{
+    BaseEnemy::Initialize(model);
+    transform_.scale = { kTargetRadius, kTargetRadius, kTargetRadius };
+    object_->SetEnableLighting(false);
+    object_->SetEnableEnvironmentMap(false);
+    object_->SetCastShadow(false);
+    object_->SetReceiveShadow(false);
+    object_->SetRaytracingEnabled(false);
+    object_->SetColor(kGlowColor);
+    InitializeHealth(1.0f);
+    Move();
+    BaseEnemy::Update();
+}
+
+void TutorialTarget::Move()
+{
+    elapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
+    Vector3 position { 0.0f, 0.0f, player_->GetTranslate().z + kForwardOffset };
+    position.x += (slotIndex_ - (targetCount_ - 1) * kSlotCenterFraction) * kTargetSpacing;
+    if (isMoving_) {
+        position.x += std::sin(elapsedSeconds_ * kSwayFrequency + slotIndex_) * kSwayAmplitude;
+    }
+    SetPosition(position);
+}
+
+void TutorialTarget::OnDeath()
+{
+    ++*defeatedCount_;
+    BaseEnemy::OnDeath();
+}

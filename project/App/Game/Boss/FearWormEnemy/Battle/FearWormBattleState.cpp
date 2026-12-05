@@ -48,11 +48,11 @@ void FearWormBattleState::Update(FearWormEnemy& boss)
 }
 
 // 攻撃側で計算した目標位置へ、速度倍率と経過秒を反映して頭を動かす。
-void FearWormBattleState::UpdateBattleMovement(FearWormEnemy& boss, const Vector3& target, float movementSpeedRate)
+void FearWormBattleState::UpdateBattleMovement(FearWormEnemy& boss, const Vector3& target)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
     const Vector3 position = boss.segments_[0].position;
-    const float movementBlend = FearWormTiming::CalculateFollowBlend(boss.moveSpeed_ * movementSpeedRate,
+    const float movementBlend = FearWormTiming::CalculateFollowBlend(boss.moveSpeed_ * boss.GetAttackMovementSpeedRate(),
         deltaTimeSeconds);
     Vector3 nextPosition = Lerp(position, target, movementBlend);
     if (movementTransitionRemainingSeconds_ > 0.0f && deltaTimeSeconds > 0.0f) {
@@ -86,10 +86,12 @@ Vector3 FearWormBattleState::CalculateFearWormTarget(FearWormMovementType type, 
 }
 
 // 攻撃の移動基準には、操作や視線に影響されないレール位置を使う。
-FearWormMovementContext FearWormBattleState::CreateMovementContext(const FearWormEnemy& boss,
-    const Vector3& playerPosition) const
+FearWormMovementContext FearWormBattleState::CreateMovementContext(const FearWormEnemy& boss) const
 {
-    const Vector3 basePosition = boss.player_ != nullptr ? boss.GetBattleMovementOrigin() : playerPosition;
+    Vector3 basePosition{};
+    if (boss.HasAttackTarget()) {
+        basePosition = boss.GetBattleMovementOrigin();
+    }
     return { basePosition, orbitAngle_, boss.parallelForwardOffset_ };
 }
 
@@ -117,7 +119,7 @@ Vector3 FearWormBattleState::HeadMuzzlePosition(const FearWormEnemy& boss) const
 }
 
 // 頭が照準方向を向くように描画用の回転角を計算する。
-Vector3 FearWormBattleState::HeadLookRotation(const FearWormEnemy& boss) const
+Vector3 FearWormBattleState::HeadLookRotation() const
 {
     // 正規化した照準方向をピッチ角とヨー角へ変換する。
     Vector3 direction = NormalizeSafe(headAimDirection_);

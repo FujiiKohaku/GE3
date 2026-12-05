@@ -6,7 +6,6 @@
 #include "FearWormEnemy.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/OceanSurface.h"
-#include "Engine/3D/OceanInteraction.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/Math/MathStruct.h"
@@ -62,17 +61,17 @@ void FearWormEnemy::UpdateOceanInteraction(OceanSurface& oceanSurface, float del
                 segment.pendingOceanImpactStrength_ = 0.0f;
             }
             const Vector3 velocity = movement * (1.0f / deltaTimeSeconds);
-            segment.oceanVelocity_.x = OceanInteraction::FollowWakeValue(segment.oceanVelocity_.x, velocity.x, deltaTimeSeconds);
-            segment.oceanVelocity_.y = OceanInteraction::FollowWakeValue(segment.oceanVelocity_.y, velocity.y, deltaTimeSeconds);
-            segment.oceanVelocity_.z = OceanInteraction::FollowWakeValue(segment.oceanVelocity_.z, velocity.z, deltaTimeSeconds);
+            segment.oceanVelocity_.x = OceanSurface::FollowWakeValue(segment.oceanVelocity_.x, velocity.x, deltaTimeSeconds);
+            segment.oceanVelocity_.y = OceanSurface::FollowWakeValue(segment.oceanVelocity_.y, velocity.y, deltaTimeSeconds);
+            segment.oceanVelocity_.z = OceanSurface::FollowWakeValue(segment.oceanVelocity_.z, velocity.z, deltaTimeSeconds);
             const float horizontalSpeed = std::sqrt(segment.oceanVelocity_.x * segment.oceanVelocity_.x
                 + segment.oceanVelocity_.z * segment.oceanVelocity_.z);
             const float verticalSpeed = std::abs(segment.oceanVelocity_.y);
-            segment.oceanWakeDirection_ = OceanInteraction::FollowWakeDirection(
+            segment.oceanWakeDirection_ = OceanSurface::FollowWakeDirection(
                 segment.oceanWakeDirection_, segment.oceanVelocity_, deltaTimeSeconds);
-            const float contactFraction = OceanInteraction::FindSphereContactFraction(
+            const float contactFraction = OceanSurface::FindSphereContactFraction(
                 segment.previousOceanOffset_, currentOffset, segment.radius);
-            const bool hasImpact = OceanInteraction::ShouldEmitSphereImpact(
+            const bool hasImpact = OceanSurface::ShouldEmitSphereImpact(
                 segment.isOceanImpactArmed_, segment.previousOceanOffset_, currentOffset, segment.radius);
             Vector3 source = segment.position;
             float contactOffset = currentOffset;
@@ -84,7 +83,7 @@ void FearWormEnemy::UpdateOceanInteraction(OceanSurface& oceanSurface, float del
                 segment.radius * segment.radius - contactOffset * contactOffset));
             const float contactAmount = contactRadius / (std::max)(segment.radius, 0.001f);
             const float targetStrength = contactAmount * std::clamp(horizontalSpeed / 20.0f, 0.0f, 1.0f);
-            segment.oceanWakeStrength_ = OceanInteraction::FollowWakeValue(
+            segment.oceanWakeStrength_ = OceanSurface::FollowWakeValue(
                 segment.oceanWakeStrength_, targetStrength, deltaTimeSeconds);
             const float stableScale = std::clamp(segment.radius * 0.7f, 0.8f, 3.5f);
             if (hasImpact && verticalSpeed > 1.0f) {
@@ -182,14 +181,14 @@ void FearWormEnemy::ChangeState(BossState state)
 }
 
 // 敵としての共通状態、連結部位とビームなどの攻撃用リソースを準備する。
-void FearWormEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
+void FearWormEnemy::Initialize(Model* bulletModel, Player* player)
 {
     ResetForInitialize();
     player_ = player;
 
     battleState_.Initialize(bulletModel);
 
-    InitializeSegments(model);
+    InitializeSegments();
     InitializeHeadHpGear();
     InitializeBeam();
     entryState_.Initialize();
@@ -276,6 +275,28 @@ bool FearWormEnemy::IsDeathSequenceFinished() const
     return deadState_.IsDeathSequenceFinished();
 }
 
+BossPresentation FearWormEnemy::GetPresentation(bool didEnterMadMode) const
+{
+    constexpr float kIntimidationShakeStrength = 0.004f;
+    constexpr float kBeamShakeDurationSeconds = 0.1f;
+    constexpr float kBeamShakeStrength = 0.0015f;
+
+    BossPresentation presentation = BaseBoss::GetPresentation(didEnterMadMode);
+    if (DidStartIntimidationThisFrame()) {
+        presentation.shakeDurationSeconds = FearWormBeamState::kIntimidationDurationSeconds;
+        presentation.shakeStrength = kIntimidationShakeStrength;
+        presentation.soundId = "FearWormIntimidation";
+    }
+    if (IsBeamHittingPlayer()) {
+        presentation.sustainedShakeDurationSeconds = kBeamShakeDurationSeconds;
+        presentation.sustainedShakeStrength = kBeamShakeStrength;
+    }
+    if (IsDead()) {
+        presentation.deathShakeStrength = GetDeathCameraShakeStrength();
+    }
+    return presentation;
+}
+
 float FearWormEnemy::GetDeathCameraShakeStrength() const
 {
     if (state_ != BossState::Dead) {
@@ -345,7 +366,7 @@ float FearWormEnemy::MovementSpeedRate() const
 // 頭が照準方向を向くように描画用の回転角を計算する。
 Vector3 FearWormEnemy::HeadLookRotation() const
 {
-    return battleState_.HeadLookRotation(*this);
+    return battleState_.HeadLookRotation();
 }
 
 // ビーム本体と溜め演出を描画するリソースを準備する。
@@ -361,7 +382,7 @@ void FearWormEnemy::DrawBeam()
 }
 
 // 頭・胴体・尾の部位データと描画オブジェクトを生成する。
-void FearWormEnemy::InitializeSegments(Model* model)
+void FearWormEnemy::InitializeSegments()
 {
     // 体のセグメントを初期化
     segments_.clear();

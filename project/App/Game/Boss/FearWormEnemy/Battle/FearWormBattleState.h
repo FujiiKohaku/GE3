@@ -66,19 +66,19 @@ private:
     enum class ActionType { OrbitShot, WeaveSpread, DriftBurst, CoilBarrage, HeadCharge, LineMissile, SpiralBarrage, Beam };
 
     // 攻撃側で計算した目標へ、共通の追従処理を適用する。
-    void UpdateBattleMovement(FearWormEnemy& boss, const Vector3& target, float movementSpeedRate);
+    void UpdateBattleMovement(FearWormEnemy& boss, const Vector3& target);
     void SetHeadPosition(FearWormEnemy& boss, const Vector3& position);
     // 座標計算の実装は各攻撃と共通軌道へ委譲する。
     static Vector3 CalculateFearWormTarget(FearWormMovementType type, const FearWormMovementContext& context,
         float actionElapsedSeconds = 0.0f, float spiralAngleRadians = 0.0f);
     // プレイヤー位置をカメラの視線で補正し、攻撃の座標計算に渡す。
-    FearWormMovementContext CreateMovementContext(const FearWormEnemy& boss, const Vector3& playerPosition) const;
+    FearWormMovementContext CreateMovementContext(const FearWormEnemy& boss) const;
     // 指定した部位の位置から、通常射撃用の弾を生成する。
     void FireBullet(FearWormEnemy& boss, const Vector3& position);
     // 頭の向きと大きさを考慮して、弾を出す位置を求める。
     Vector3 HeadMuzzlePosition(const FearWormEnemy& boss) const;
     // 頭が照準方向を向くように描画用の回転角を計算する。
-    Vector3 HeadLookRotation(const FearWormEnemy& boss) const;
+    Vector3 HeadLookRotation() const;
     // 指定された位置と方向を使って弾を生成する。
     void FireDirectionalBullet(FearWormEnemy& boss, const Vector3& position, const Vector3& direction,
         bool shouldPlayMuzzleEffect = true);

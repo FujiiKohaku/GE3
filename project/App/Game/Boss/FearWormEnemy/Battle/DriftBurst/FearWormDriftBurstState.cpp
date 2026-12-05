@@ -30,8 +30,8 @@ void FearWormDriftBurstState::Update(FearWormBattleState& battle, FearWormEnemy&
 {
     const float actionDeltaSeconds = TimeManager::GetInstance()->GetDeltaTime() * boss.GetAttackMovementSpeedRate();
     elapsedSeconds_ += actionDeltaSeconds;
-    const FearWormMovementContext context = battle.CreateMovementContext(boss, boss.GetAttackTargetPosition());
-    battle.UpdateBattleMovement(boss, FearWormMovement::CalculateDriftTarget(context), boss.GetAttackMovementSpeedRate());
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
+    battle.UpdateBattleMovement(boss, FearWormMovement::CalculateDriftTarget(context));
     if (!battle.CanFire(boss)) {
         shotsRemaining_ = 0;
         shotTimerSeconds_ = 0.0f;

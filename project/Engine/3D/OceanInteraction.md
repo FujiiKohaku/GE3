@@ -28,9 +28,8 @@
   proportional to active history count, with radial evaluation selected per record.
 - Validate with OceanInteractionTests (swept contact, impact rearming, frame-rate-independent
   smoothing, queued-ring reveal, radial slopes and existing player-wave checks), plus
-  OceanWakeHistoryTests for shared-history retention. The history test can link OceanSurface.cpp
-  with OCEAN_HISTORY_STANDALONE defined to replace unused rendering dependencies with throwing
-  stubs. Compile Ocean VS/PS and build the application. In-game
+  OceanWakeHistoryTests for shared-history retention. Both CPU tests link
+  OceanSurfaceInteraction.cpp and MathStruct.cpp. Compile Ocean VS/PS and build the application. In-game
   appearance and timing still require verification, especially away from the player-focused mesh.
 
 ## Player interaction and shared rendering
@@ -64,7 +63,7 @@
   Death stops new emission; remaining stamps/particles expire. Scene reload/teleports cannot join distant stamps.
 
 Validation: compile Ocean VS/PS and OceanSpray Emit/Update; compile and run
-Tests/OceanInteractionTests.cpp with the project include directory. It checks displaced-coordinate
+Tests/OceanInteractionTests.cpp with OceanSurfaceInteraction.cpp, MathStruct.cpp and the project include directories. It checks displaced-coordinate
 height reconstruction across the stage, two wave amplitudes plus flat water, stationary cutoff,
 altitude fade, and speed scaling. Verify appearance/performance in game at the lower flight bound,
 while climbing, boosting, pausing, and changing scenes.

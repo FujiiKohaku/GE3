@@ -1,19 +1,21 @@
-#include "App/Game/Player/Aim/PlayerReticleController.h"
+#include "App/Game/Player/Aim/PlayerAim.h"
 #include "Engine/Camera/Camera.h"
+#include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Winapp/WinApp.h"
+#include "Engine/math/MatrixMath.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
 
 //、同じスティック入力から操舵と照準方向を作る。
-Vector2 PlayerReticleController::UpdateDirectGamepadControl(const Input& input, float deltaTimeSeconds)
+Vector2 PlayerAim::UpdateDirectGamepadControl(const Input& input, float deltaTimeSeconds)
 {
     Vector2 steering { input.GetGamepadLeftStickX(), input.GetGamepadLeftStickY() };
 
 
     //上下操作を反転する設定がONならスティックのYを反転させる。
-    if (input.IsGamepadPitchInverted()) 
+    if (input.IsGamepadPitchInverted())
     { steering.y = -steering.y; }
 
     //スティックをどれだけ倒しているかを計算
@@ -39,7 +41,7 @@ Vector2 PlayerReticleController::UpdateDirectGamepadControl(const Input& input, 
     const float sensitivity = input.GetGamepadAimSensitivity();
 
     //感度を-1.0から1.0の値でクランプする
-    //感度が高い場合はsteeringの数値が低くてもすぐ反応する。例: steering 0.2* 感度2倍 =0.4 
+    //感度が高い場合はsteeringの数値が低くてもすぐ反応する。例: steering 0.2* 感度2倍 =0.4
     const Vector2 targetAimInput {
         std::clamp(steering.x * sensitivity, -1.0f, 1.0f),
         std::clamp(steering.y * sensitivity, -1.0f, 1.0f)
@@ -55,7 +57,7 @@ Vector2 PlayerReticleController::UpdateDirectGamepadControl(const Input& input, 
 
 
 // 機体の進行方向とレールの左右・上下方向から、3D空間で狙う方向を求める。
-Vector3 PlayerReticleController::GetDirectGamepadAimDirection(bool isAllRangeMode,const Vector3& forward, const Vector3& right, const Vector3& up) const
+Vector3 PlayerAim::GetDirectGamepadAimDirection(bool isAllRangeMode, const Vector3& forward, const Vector3& right, const Vector3& up) const
 {
     //全飛行モードだったら機体の進行方向をそのまま狙う方向にする
     if (isAllRangeMode)
@@ -65,38 +67,42 @@ Vector3 PlayerReticleController::GetDirectGamepadAimDirection(bool isAllRangeMod
     return Normalize(forward + right * std::tan(yawRadians) + up * std::tan(pitchRadians));
 }
 
-// カメラ確定後、機体から狙う方向の先にある点を画面上の照準へ反映する。
-void PlayerReticleController::UpdateDirectGamepadAim(const Camera& activeCamera,
+// カメラ確定後、照準を画面に投影して3Dの狙い先を更新する。
+void PlayerAim::UpdateDirectGamepadAim(const Camera& activeCamera,
     const Vector3& playerPosition, bool isAllRangeMode, const Vector3& forward,
-    const Vector3& right, const Vector3& up, float convergenceDistance)
+    const Vector3& right, const Vector3& up)
 {
     const Vector3 forwardPoint = playerPosition +
-        GetDirectGamepadAimDirection(isAllRangeMode, forward, right, up) * convergenceDistance;
-    UpdateFromWorldPoint(activeCamera, forwardPoint);
+        GetDirectGamepadAimDirection(isAllRangeMode, forward, right, up) * kAimConvergenceDistance;
+    aimScreenPosition_ = activeCamera.WorldToScreen(forwardPoint);
+    ClampAimScreenPosition();
+    UpdateShotPoint(activeCamera);
 }
 
 // 銃口から遠方の照準へ向かう射線上に、近距離表示用の点を置く。
-Vector3 PlayerReticleController::GetNearAimPoint(const Vector3& muzzlePosition, const Vector3& aimPoint) const
+Vector3 PlayerAim::GetNearAimPoint(const Vector3& muzzlePosition) const
 {
     constexpr float kNearAimDistance = 45.0f;
     constexpr float kMinAimDistance = 0.0001f;
     constexpr float kNearAimMaxDistanceRatio = 0.5f;
-    const Vector3 aimOffset = aimPoint - muzzlePosition;
+    const Vector3 aimOffset = aimPoint_ - muzzlePosition;
     const float aimDistance = Vector3Length(aimOffset);
     if (aimDistance <= kMinAimDistance) { return muzzlePosition; }
     const float nearDistance = (std::min)(kNearAimDistance, aimDistance * kNearAimMaxDistanceRatio);
     return muzzlePosition + aimOffset * (nearDistance / aimDistance);
 }
 
-// PlayerReticleController
-// レティクルを画面中央に置き、入力の内部位置を初期化する。
-void PlayerReticleController::InitializeAim()
+// レティクルを画面中央に置き、射撃先の計算結果を初期化する。
+void PlayerAim::Initialize()
 {
     aimScreenPosition_.x = static_cast<float>(WinApp::GetInstance()->GetClientWidth()) / 2.0f;
     aimScreenPosition_.y = static_cast<float>(WinApp::GetInstance()->GetClientHeight()) / 2.0f;
+    aimDistance_ = kAimConvergenceDistance;
+    aimPoint_ = {};
+    aimRayOrigin_ = {};
 }
 // 照準画像がはみ出さないよう、画面端から半分のサイズだけ内側に制限する。
-void PlayerReticleController::ClampAimScreenPosition()
+void PlayerAim::ClampAimScreenPosition()
 {
     const Vector2 halfAimSizePixels = WinApp::GetInstance()->UiToClient(kHalfReticleSizeUi);
 
@@ -119,7 +125,7 @@ void PlayerReticleController::ClampAimScreenPosition()
 }
 
 // デスクトップ上のマウス位置を、ゲームの描画領域の左上が原点の座標に変換する。
-void PlayerReticleController::UpdateMouseAim()
+void PlayerAim::UpdateMouseAim()
 {
     const HWND windowHandle = WinApp::GetInstance()->GetHwnd();
     POINT mousePosition = {};
@@ -128,9 +134,61 @@ void PlayerReticleController::UpdateMouseAim()
     aimScreenPosition_ = { static_cast<float>(mousePosition.x), static_cast<float>(mousePosition.y) };
 }
 
-// 機首の先など、指定された3D座標をレティクルの画面位置へ反映する。
-void PlayerReticleController::UpdateFromWorldPoint(const Camera& activeCamera, const Vector3& worldPoint)
+// 画面上の照準を通って奥へ伸びるレイを作り、引数のaimRayに結果を書き込む。
+// 簡単に言うと判定に使う目に見えない線を作成する関数
+void PlayerAim::CreateAimRay(Ray& aimRay, const Camera& activeCamera) const
 {
-    aimScreenPosition_ = activeCamera.WorldToScreen(worldPoint);
-    ClampAimScreenPosition();
+    // 現在の照準位置を取得する
+    const float aimScreenX = aimScreenPosition_.x;
+    const float aimScreenY = aimScreenPosition_.y;
+
+    // 画面の幅と高さを取得する
+    float screenWidth = static_cast<float>(WinApp::GetInstance()->GetClientWidth());
+    float screenHeight = static_cast<float>(WinApp::GetInstance()->GetClientHeight());
+
+    // ピクセル座標をNDCへ変換する。画面中央は(0, 0)、左上は(-1, 1)。
+    // 画面座標は下向きが正なので、Yを反転する。
+    float ndcX = (2.0f * aimScreenX / screenWidth) - 1.0f;
+    float ndcY = 1.0f - (2.0f * aimScreenY / screenHeight);
+
+    // 描画時の座標変換を逆にたどるため、投影行列とビュー行列の逆行列を用意する。
+    Matrix4x4 inverseProjection = MatrixMath::Inverse(activeCamera.GetProjectionMatrix());
+    Matrix4x4 inverseView = MatrixMath::Inverse(activeCamera.GetViewMatrix());
+
+    // 同じ照準位置のニア面とファー面に点を置く。Zの0と1はNDCの奥行き。
+    Vector3 nearPoint = { ndcX, ndcY, 0.0f };
+    Vector3 farPoint = { ndcX, ndcY, 1.0f };
+
+    // 逆投影で、NDCからカメラ基準の3D座標へ戻す。
+    nearPoint = MatrixMath::Transform(nearPoint, inverseProjection);
+    farPoint = MatrixMath::Transform(farPoint, inverseProjection);
+
+    // 逆ビュー変換で、カメラ基準の座標からワールド座標へ戻す。
+    nearPoint = MatrixMath::Transform(nearPoint, inverseView);
+    farPoint = MatrixMath::Transform(farPoint, inverseView);
+
+    // ニア面の点を始点にする。方向は手前から奥へ向け、長さを1に揃える。
+    aimRay.origin = nearPoint;
+    aimRay.direction = Normalize(farPoint - nearPoint);
+}
+void PlayerAim::UpdateFromRay(const Ray& aimRay)
+{
+
+    // 何も当たらなければ基準距離を使い、当たれば命中点までの距離を使う。
+    float targetDistance = kAimConvergenceDistance;
+    RaycastHit hit{};
+    if (CollisionManager::GetInstance()->Raycast(aimRay, hit)) {
+        targetDistance = hit.distance;
+    }
+
+    aimDistance_ = targetDistance;
+    aimRayOrigin_ = aimRay.origin;
+    aimPoint_ = aimRay.origin + aimRay.direction * aimDistance_;
+}
+// 照準方向で最も近くに当たる対象までの距離と狙い先を更新する。
+void PlayerAim::UpdateShotPoint(const Camera& activeCamera)
+{
+    Ray aimRay {};
+    CreateAimRay(aimRay, activeCamera);
+    UpdateFromRay(aimRay);
 }

@@ -9,9 +9,27 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <optional>
+#include <array>
 
 class ShadowMapRenderer;
 class DxrRenderer;
+
+struct BossPresentationPositions {
+    Vector3 spotLightPosition;
+    Vector3 pointLightPosition;
+    std::array<Vector3, 2> fogCenters;
+};
+
+struct BossPresentation {
+    std::optional<BossPresentationPositions> positions;
+    float shakeDurationSeconds = 0.0f;
+    float shakeStrength = 0.0f;
+    float sustainedShakeDurationSeconds = 0.0f;
+    float sustainedShakeStrength = 0.0f;
+    float deathShakeStrength = 0.0f;
+    const char* soundId = nullptr;
+};
 
 // 通常敵とは独立してボスのHP・死亡状態と攻撃対象の振る舞いを管理する。
 class BaseBoss : public CombatTarget {
@@ -27,6 +45,17 @@ public:
     virtual bool IsDeathSequenceFinished() const = 0;
     virtual bool IsMadModeActive() const = 0;
     virtual bool IsBeamHittingPlayer() const = 0;
+    virtual BossPresentation GetPresentation(bool didEnterMadMode) const
+    {
+        constexpr float kMadShakeDurationSeconds = 7.0f;
+        constexpr float kMadShakeStrength = 0.008f;
+        BossPresentation presentation;
+        if (didEnterMadMode) {
+            presentation.shakeDurationSeconds = kMadShakeDurationSeconds;
+            presentation.shakeStrength = kMadShakeStrength;
+        }
+        return presentation;
+    }
     virtual float GetHeadHpFraction() const = 0;
     virtual float GetBodyHpFraction() const = 0;
     virtual bool RequiresBulletOcclusionCheck() const { return false; }

@@ -34,7 +34,7 @@ public:
     // ボタンをすべて離すまで射撃とロックを受け付けない。
     void BlockFireUntilRelease();
     // 現在の武器へ発射を要求し、その武器固有の過熱やクールダウン判定を使う。
-    bool FireBullet(const Camera& activeCamera);
+    bool FireBullet();
     // 所有しているプレイヤー弾を更新し、消滅した弾を取り除く。
     void UpdateBullets();
     void DrawBullets();
@@ -95,7 +95,7 @@ private:
     void StartCooldown();
     int GetRequestedShotCount(bool isHeld, bool isTriggered, float deltaTimeSeconds);
     // 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
-    void FireSingleBullet(const Camera& activeCamera, CombatTarget* homingTarget);
+    void FireSingleBullet(CombatTarget* homingTarget);
     Vector3 CalculateShotMuzzlePosition() const;
 
     const EulerTransform& transform_;

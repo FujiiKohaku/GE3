@@ -26,8 +26,8 @@ void FearWormWeaveSpreadState::Update(FearWormBattleState& battle, FearWormEnemy
 {
     const float actionDeltaSeconds = TimeManager::GetInstance()->GetDeltaTime() * boss.GetAttackMovementSpeedRate();
     elapsedSeconds_ += actionDeltaSeconds;
-    const FearWormMovementContext context = battle.CreateMovementContext(boss, boss.GetAttackTargetPosition());
-    battle.UpdateBattleMovement(boss, CalculateTarget(context), boss.GetAttackMovementSpeedRate());
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
+    battle.UpdateBattleMovement(boss, CalculateTarget(context));
     if (battle.CanFire(boss)) {
         const int32_t shotCount = FearWormTiming::AdvanceInterval(fireElapsedSeconds_,
             battle.kFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);

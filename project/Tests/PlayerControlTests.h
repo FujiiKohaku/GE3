@@ -26,21 +26,19 @@ struct InputTestAccess {
 // カメラを変更しても、次のUpdateまでは保存済みの狙い先を返すことを確認する。
 inline bool RunAimPointCacheTests()
 {
-    PlayerReticleController aim;
-    PlayerShotPointCalculator shotPointCalculator;
+    PlayerAim aim;
     Camera camera;
-    aim.InitializeAim();
-    shotPointCalculator.Initialize();
-    shotPointCalculator.Update(camera, aim.GetAimScreenPosition(), 0.0f);
-    const Vector3 cachedAimPoint = shotPointCalculator.GetAimPoint();
-    const Vector3 cachedRayOrigin = shotPointCalculator.GetAimRayOrigin();
+    aim.Initialize();
+    aim.UpdateShotPoint(camera);
+    const Vector3 cachedAimPoint = aim.GetAimPoint();
+    const Vector3 cachedRayOrigin = aim.GetAimRayOrigin();
 
     camera.SetProjectionJitter({ 0.1f, 0.0f });
-    const Vector3 changedAimPoint = shotPointCalculator.GetAimPoint();
+    const Vector3 changedAimPoint = aim.GetAimPoint();
     if (Vector3LengthSquared(changedAimPoint - cachedAimPoint) > 0.0001f) { return false; }
-    if (Vector3LengthSquared(shotPointCalculator.GetAimRayOrigin() - cachedRayOrigin) > 0.0001f) { return false; }
-    shotPointCalculator.Update(camera, aim.GetAimScreenPosition(), 0.0f);
-    const Vector3 updatedAimPoint = shotPointCalculator.GetAimPoint();
+    if (Vector3LengthSquared(aim.GetAimRayOrigin() - cachedRayOrigin) > 0.0001f) { return false; }
+    aim.UpdateShotPoint(camera);
+    const Vector3 updatedAimPoint = aim.GetAimPoint();
     return Vector3LengthSquared(updatedAimPoint - cachedAimPoint) > 0.0001f;
 }
 

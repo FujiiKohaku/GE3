@@ -29,6 +29,8 @@
   <ItemGroup>
     <ClInclude Include="$(projectRootPath)App\Game\SavePoint\SavePoint.h" />
     <ClCompile Include="$(projectRootPath)App\Game\SavePoint\SavePoint.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Item\RecoveryItems.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Item\RecoveryItems.cpp" />
     <ClInclude Include="$(projectRootPath)App\Game\Hazard\ElectricGate.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Hazard\ElectricGateCycleSettings.h" />
     <ClCompile Include="$(projectRootPath)App\Game\Hazard\ElectricGate.cpp" />
@@ -230,7 +232,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MaxSpeed</Optimization>
     </ClCompile>
     <ClCompile Include="$(projectRootPath)Engine\Debug\DebugRenderer.cpp" />
-    <ClCompile Include="$(projectRootPath)Engine\Rail\Rail.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\Rail.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\StageRail.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\StageFloor.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\StageUnderwaterPresentation.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\FishSchool.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\Seabirds.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\math\MathStruct.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\math\Object3DStruct.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Animation\NodeAnimation.cpp" />
@@ -245,6 +252,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\D3DResourceLeakChecker\D3DResourceLeakChecker.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\DirectXCommon\DirectXCommon.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlayScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Camera\GameplayCameraController.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\BasePauseState.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.cpp" />
@@ -282,6 +290,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\3D\Object3dManager.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\3D\Object3d.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\3D\OceanSurface.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\OceanSurfaceInteraction.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\3D\WaterPillarRenderer.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\3D\ModelCommon.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\3D\ModelManager.cpp" />
@@ -319,12 +328,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\NormalBullet.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\HomingMissileBullet.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Player\Aim\PlayerReticleController.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\Aim\PlayerAim.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerHud.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerMovement.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerState.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Player\Aim\PlayerShotPointCalculator.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Hazard\WaterPillarHazard.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Hazard\WaterPillars.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\PostEffect\OffscreenRenderer.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoardMesh.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoxMesh.cpp" />
@@ -345,7 +352,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\NormalEnemy\NormalEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\SwarmEnemy\SwarmEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\EnemySpawner.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\MoveEnemy\MoveEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\TutorialTarget\TutorialTarget.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\LoopEnemy\LoopEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\PaceEnemy\PaceEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\TurretEnemy\TurretEnemy.cpp" />
@@ -386,7 +395,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClInclude Include="$(projectRootPath)App\Game\Collision\GameplayCollisionSystem.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Collision\PlayerBulletMesh.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Hazard\WaterPillarHazard.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Hazard\WaterPillars.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Result\ClearScene.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\BaseEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\Debug\BaseEnemyDebugView.h" />
@@ -434,9 +443,15 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\math\Light.h" />
     <ClInclude Include="$(projectRootPath)Engine\Light\LightManager.h" />
     <ClInclude Include="$(projectRootPath)Engine\Debug\DebugRenderer.h" />
-    <ClInclude Include="$(projectRootPath)Engine\Rail\Rail.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\Rail.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\StageRail.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\StageFloor.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\StageUnderwaterPresentation.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\FishSchool.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\Seabirds.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\RuinsBranchRoute.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Camera\CameraRail.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Camera\GameplayCameraController.h" />
     <ClInclude Include="$(projectRootPath)Engine\math\MathStruct.h" />
     <ClInclude Include="$(projectRootPath)Engine\math\Easing.h" />
     <ClInclude Include="$(projectRootPath)Engine\math\MathUtility.h" />
@@ -487,7 +502,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\3D\Object3dManager.h" />
     <ClInclude Include="$(projectRootPath)Engine\3D\Object3d.h" />
     <ClInclude Include="$(projectRootPath)Engine\3D\OceanSurface.h" />
-    <ClInclude Include="$(projectRootPath)Engine\3D\OceanInteraction.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\OceanSurfaceMath.h" />
     <ClInclude Include="$(projectRootPath)Engine\3D\WaterPillarRenderer.h" />
     <ClInclude Include="$(projectRootPath)Engine\3D\ModelCommon.h" />
     <ClInclude Include="$(projectRootPath)Engine\3D\ModelManager.h" />
@@ -521,12 +536,15 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\NormalBullet.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\HomingMissileBullet.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Player\Aim\PlayerReticleController.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\Aim\PlayerAim.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\HudFrame.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\RailBranchHud.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\RailBranchHud.cpp" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerHud.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerMovement.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerState.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Player\Aim\PlayerShotPointCalculator.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BaseBoss.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BossPartHitScale.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\OffscreenRenderer.h" />
@@ -549,7 +567,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\NormalEnemy\NormalEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\SwarmEnemy\SwarmEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\EnemySpawner.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\MoveEnemy\MoveEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\TutorialTarget\TutorialTarget.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\LoopEnemy\LoopEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\PaceEnemy\PaceEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\TurretEnemy\TurretEnemy.h" />

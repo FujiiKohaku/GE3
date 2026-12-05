@@ -28,6 +28,7 @@ struct PostEffectInfo {
 };
 
 class Renderer;
+class PostEffectManager;
 class VolumetricLightRenderer;
 class FogVolumeManager;
 
@@ -37,10 +38,8 @@ public:
     Renderer* GetRenderer() const { return renderer_; }
     void SetPauseMenuOpen(bool open) { isPauseMenuOpen_ = open; }
     bool IsPauseMenuOpen() const { return isPauseMenuOpen_; }
-    void SetFogVolumeManager(FogVolumeManager* fogVolumeManager) { fogVolumeManager_ = fogVolumeManager; }
-    FogVolumeManager* GetFogVolumeManager() const { return fogVolumeManager_; }
-    void SetVolumetricLightRenderer(VolumetricLightRenderer* renderer) { volumetricLightRenderer_ = renderer; }
-    VolumetricLightRenderer* GetVolumetricLightRenderer() const { return volumetricLightRenderer_; }
+    FogVolumeManager* GetFogVolumeManager() const;
+    VolumetricLightRenderer* GetVolumetricLightRenderer() const;
     static constexpr float kDefaultCameraShakeStrength = 0.008f;
 
     static SceneManager* GetInstance()
@@ -154,8 +153,7 @@ public:
 private:
     bool isPauseMenuOpen_ = false;
     Renderer* renderer_ = nullptr; // Borrowed; cleared before Game destroys the renderer.
-    FogVolumeManager* fogVolumeManager_ = nullptr;
-    VolumetricLightRenderer* volumetricLightRenderer_ = nullptr;
+    PostEffectManager* GetPostEffectManager() const;
     SceneManager() = default;
     ~SceneManager() = default;
 

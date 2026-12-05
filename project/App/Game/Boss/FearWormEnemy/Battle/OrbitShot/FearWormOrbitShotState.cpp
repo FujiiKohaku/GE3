@@ -26,8 +26,8 @@ void FearWormOrbitShotState::Update(FearWormBattleState& battle, FearWormEnemy& 
 {
     const float actionDeltaSeconds = TimeManager::GetInstance()->GetDeltaTime() * boss.GetAttackMovementSpeedRate();
     elapsedSeconds_ += actionDeltaSeconds;
-    const FearWormMovementContext context = battle.CreateMovementContext(boss, boss.GetAttackTargetPosition());
-    battle.UpdateBattleMovement(boss, FearWormMovement::CalculateOrbitTarget(context), boss.GetAttackMovementSpeedRate());
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
+    battle.UpdateBattleMovement(boss, FearWormMovement::CalculateOrbitTarget(context));
     if (battle.CanFire(boss)) {
         const int32_t shotCount = FearWormTiming::AdvanceInterval(fireElapsedSeconds_,
             battle.kFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);

@@ -13,6 +13,7 @@
 #include "App/Scene/Common/SceneManager.h"
 #include "Pause/BasePauseState.h"
 #include "App/Game/Camera/CameraPreferences.h"
+#include "App/Game/Camera/GameplayCameraController.h"
 #include "App/Game/Player/PlayerHud.h"
 #include "Engine/2D/Text/Text.h"
 #include "Engine/2D/Text/TextRenderer.h"
@@ -23,12 +24,12 @@
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
-#include "Engine/3D/OceanSurface.h"
-#include "Engine/3D/WaterPillarRenderer.h"
 #include "Engine/LevelEditor/LevelData.h"
 
 #include "Engine/Effect/EffectManager.h"
-#include "Engine/Rail/Rail.h"
+#include "App/Game/Stage/StageFloor.h"
+#include "App/Game/Stage/StageUnderwaterPresentation.h"
+#include "App/Game/Stage/StageRail.h"
 
 #include "Engine/audio/SoundManager.h"
 
@@ -40,13 +41,18 @@
 
 #include "App/Game/Player/Player.h"
 #include "App/Game/Collision/GameplayCollisionSystem.h"
+#include "App/Game/Stage/FishSchool.h"
+#include "App/Game/Stage/Seabirds.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
-#include "App/Game/Stage/NormalEnemyLevelTable.h"
+#include "App/Game/Enemy/EnemySpawner.h"
 #include "App/Game/Tutorial/TutorialCommPanel.h"
 #include "App/Game/Tutorial/TutorialController.h"
-#include "App/Game/Hazard/WaterPillarHazard.h"
+#include "App/Game/Hazard/WaterPillars.h"
 #include "App/Game/Hazard/ElectricGate.h"
+#include "App/Game/Item/RecoveryItems.h"
+#include "App/Game/UI/StageObjectiveBanner.h"
+#include "App/Game/UI/RailBranchHud.h"
 #include "App/Game/SavePoint/SavePoint.h"
 #include "Engine/3D/SkyBox/SkyBox.h"
 #include "Engine/3D/SkyBox/SkyBoxManager.h"
@@ -66,9 +72,7 @@
 
 #include "App/Game/Enemy/NormalEnemy/NormalEnemy.h"
 #include "App/Game/Enemy/ArmoredEnemy/ArmoredEnemy.h"
-#include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
 #include "App/Game/Boss/Encounter/BossEncounterController.h"
-#include "App/Game/Boss/IceJellyfish/IceJellyfish.h"
 #include "App/Game/Boss/Common/BaseBoss.h"
 
 namespace GamePlaySceneTuning {
@@ -76,12 +80,8 @@ namespace GamePlaySceneTuning {
 inline constexpr Vector4 kGetShadowSettingslightColor = { 0.90f, 0.96f, 1.0f, 1.0f };
 inline constexpr Vector4 kGetShadowSettingsambientColor = { 0.40f, 0.52f, 0.68f, 0.24f };
 inline constexpr float kDefaultsRailSpeedDefault = 0.5f;
-inline constexpr float kDefaultsRailDirectionSampleDistanceDefault = 5.0f;
-inline constexpr float kDefaultsCameraLookAheadDistanceDefault = 30.0f;
 inline constexpr float kDefaultsCameraOffsetY = 5.0f;
 inline constexpr float kDefaultsCameraOffsetZ = 30.0f;
-inline constexpr float kDefaultsCameraBackwardOffsetDefault = 35.0f;
-inline constexpr float kDefaultsCameraHeightFollowFactorDefault = 0.3f;
 inline constexpr float kDefaultsPointRadiusDefault = 10.0f;
 inline constexpr float kDefaultsSpotDistanceDefault = 7.0f;
 inline constexpr float kDefaultsCollisionDrawDistanceDefault = 500.0f;
@@ -168,21 +168,8 @@ private:
     static constexpr float kShieldDeflectShakeStrength = 0.0022f;
     static constexpr float kPlayerDamageFlashDurationSeconds = 0.35f;
     static constexpr float kPlayerDamageFlashStrength = 0.85f;
-    static constexpr float kBossMadShakeDuration = 7.0f;
-    static constexpr float kBossMadShakeStrength = 0.008f;
-    static constexpr float kBossIntimidationShakeStrength = 0.004f;
-    static constexpr float kBossBeamShakeDuration = 0.1f;
-    static constexpr float kBossBeamShakeStrength = 0.0015f;
-
-    // 回復アイテム
-    static constexpr float kRecoveryItemCollisionRadius = 3.0f;
-    static constexpr float kRecoveryItemRotationSpeed = 0.035f;
-    static constexpr float kRecoveryItemBobSpeed = 0.045f;
-    static constexpr float kRecoveryItemBobHeight = 0.65f;
-    static constexpr int32_t kRecoveryItemHealAmount = 5;
 
     // スウォーム
-    static constexpr int32_t kSwarmMembersPerWave = 18;
 
     // 水柱ヒット時の画面水滴
     static constexpr float kWaterDropEffectDuration = 4.0f;
@@ -208,17 +195,8 @@ private:
 
     // 配置データの種類に応じてモデル・障害物・トリガーなどを生成する。
     void CreateLevelObjects(const LevelData& levelData);
-    void SpawnLoopEnemies(const Vector3& position, const Vector3& rotation, const LevelData::LoopEnemySpawnData& settings);
-    void SpawnPaceEnemy(const Vector3& position, const Vector3& rotation,
-        const LevelData::PaceEnemySpawnData& settings, int enemyLevel);
-    void SpawnTurretEnemy(const Vector3& position, const Vector3& rotation, int enemyLevel);
-    void SpawnDashEnemy(const Vector3& position, const LevelData::DashEnemySpawnData& settings);
-    void SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
-        const LevelData::StrafeEnemySpawnData& settings, int enemyLevel);
     // レベルから生成したオブジェクトと、それに付随する判定情報を破棄する。
     void ClearLevelObjects();
-    // ステージの配置情報を、敵や編隊の出現条件へ変換する。
-    void LoadEnemyPopData(const LevelData& levelData);
     // 衝突システムの結果を受け取り、得点・ダメージ演出・ステージイベントへ反映する。
     void CheckCollision(const Vector3& previousPlayerPosition);
     // ペイント弾の命中を受けて、画面に付着したような表示を開始する。
@@ -231,29 +209,21 @@ private:
     // 開発中に障害物・敵・トリガーの当たり判定を可視化する。
     void DrawCollisionDebug();
 #endif
-    // 少し先のレール位置から進行方向を求め、向きが求められない場合の代替方向も用意する。
-    Vector3 GetRailPosition(float distance) const;
-    Vector3 CalculateRailForward(float distance, const Vector3& railPosition) const;
     void UpdateRailBranchPresentation(float distance);
-    void ApplyUnderwaterLighting();
-    // 進行方向をもとに、レール上の左右・上下を表す直交方向を作る。
-    void CalculateRailBasis(const Vector3& forward, Vector3& right, Vector3& up) const;
+    StageUnderwaterLightingSettings GetSurfaceLightingSettings() const;
     // エンカウンターが所有しているボスを参照する。シーン自身はボスを所有しない。
     BaseBoss* GetActiveBoss() const;
-    // 氷ステージ向けに敵の外見と描画設定を調整する。
-    void ConfigureFrozenEnemyAppearance(BaseEnemy& enemy);
 
     // Updateメソッドの処理分割用ヘルパー関数
-    void UpdateRailMovement(Vector3& outPosition, Vector3& outForward, Vector3& outRight, Vector3& outUp, float& outNextDistance);
-    // ステージ・ルート・進行区間に応じた最低高度と最高高度をプレイヤーへ渡す。
-    void UpdatePlayerRailHeightRange(float distance);
+    float AdvanceRailDistance();
     // Releaseでも使える、ステージ1の浮上完了地点への確認用ショートカット。
     void WarpToSurfaceExit();
     // レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
-    void UpdatePlayerTransform(const Vector3& currentPosition, const Vector3& railRight, const Vector3& railUp, const Vector3& forward);
-    bool UpdateRuinsEntry(Input* input);
+    StageRailPose UpdatePlayerTransform(float railDistance);
+    bool UpdateRuinsEntry();
     // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
-    void UpdateCamera(const Vector3& currentPosition, const Vector3& forward, const Vector3& railRight, const Vector3& railUp, float nextRailDistance, Input* input);
+    void UpdateCamera(const Vector3& position, const Vector3& forward,
+        const Vector3& railRight, const Vector3& railUp, float railDistance);
     // 減速の開始と継続に合わせて、視点や機体の反応を調整する。
     void UpdateBrakeReaction(bool isPlayerBraking);
     // 被弾や演出による揺れの強さを更新し、画面効果に反映する。
@@ -272,25 +242,10 @@ private:
     // 機体に追従している噴射エフェクトを停止し、参照を解除する。
     // ボスの部位HPを表示用の割合へ変換し、HPバーの表示状態を更新する。
     void InitializeStageObjectiveBanner();
-    void UpdateStageObjectiveBanner();
-    // レールの進行距離を確認し、未出現の群れ編隊を必要なタイミングで出す。
-    void UpdateSwarmWaveSpawning();
-    // 編隊設定から各個体の担当位置を決め、群れの敵を生成する。
-    void SpawnSwarmWave(
-        SwarmFormationType formationType,
-        int32_t travelDirection);
-    // 回復アイテムのモデルと配置状態を準備する。
-    void InitializeRecoveryItems();
     void InitializeSavePoints();
     void InitializeElectricGates();
-    // 回復アイテムの見た目とプレイヤーとの接触を更新する。
-    void UpdateRecoveryItems();
-    // 海中や海上の生き物を、背景演出用の位置へ配置する。
-    void InitializeOceanLife();
     // ステージ内で出現する水柱の配置と出現条件を準備する。
     void InitializeWaterPillars();
-    // 進行位置と時間に合わせて、背景の生き物を動かす。
-    void UpdateOceanLife(const Vector3& railPosition, const Vector3& forward, const Vector3& railRight);
 
     std::unique_ptr<SceneObjectManager> sceneObjectManager_;
     std::unique_ptr<GameplayCollisionSystem> gameplayCollisionSystem_;
@@ -300,24 +255,12 @@ private:
 
     int test_ = 0;
     std::unique_ptr<EditorManager> editorManager_;
-    std::unique_ptr<Rail> rail_;
-    CameraRail cameraRail_;
-    RailBranchRoute railBranch_;
-    RuinsBranchRoute ruinsBranch_;
-    std::unique_ptr<Text> railBranchUpperText_;
-    std::unique_ptr<Text> railBranchLowerText_;
-    std::unique_ptr<Text> railBranchStatusText_;
-    LocalFogParameters branchSurfaceFogParameters_;
-    Vector4 branchSurfaceSceneFogColor_ {};
-    float branchSurfaceFogDensity_ = 0.003f;
-    VolumetricLightParameters branchSurfaceVolumeParameters_;
-    float underwaterBlend_ = 0.0f;
-    float underwaterElapsedSeconds_ = 0.0f;
-    bool hasBranchSurfaceFog_ = false;
+    std::unique_ptr<StageRail> stageRail_;
+    GameplayCameraController gameplayCamera_;
+    RailBranchHud railBranchHud_;
+    StageUnderwaterPresentation underwaterPresentation_;
     float railDistance_ = 0.0f;
     float railSpeed_ = GamePlaySceneTuning::kDefaultsRailSpeedDefault;
-    float railDirectionSampleDistance_ = GamePlaySceneTuning::kDefaultsRailDirectionSampleDistanceDefault;
-    float cameraLookAheadDistance_ = GamePlaySceneTuning::kDefaultsCameraLookAheadDistanceDefault;
     // ------------------------------
     // カメラ / デバッグカメラコントローラー
     // ------------------------------
@@ -329,22 +272,10 @@ private:
 
     // std::unique_ptr<Object3d> terrain_;
     // std::unique_ptr<Object3d> plane_;
-    std::unique_ptr<Object3d> floorObj_;
-    std::unique_ptr<OceanSurface> oceanSurface_;
-    Vector3 previousOceanPlayerPosition_{};
-    bool hasOceanPlayerPosition_ = false;
-    Vector3 oceanWakeForward_{0, 0, 1};
-    bool hasOceanWakeForward_ = false;
-    float oceanSprayCooldown_ = 0.0f;
-    std::unique_ptr<WaterPillarRenderer> waterPillarRenderer_;
-    std::vector<std::unique_ptr<Object3d>> oceanFish_;
-    std::vector<std::unique_ptr<Object3d>> oceanBirds_;
-    std::vector<std::unique_ptr<WaterPillarHazard>> waterPillars_;
-    float oceanLifeTime_ = 0.0f;
-    float fishSchoolTimer_ = 0.0f;
-    float fishSchoolCooldown_ = 5.0f;
-    bool isFishSchoolActive_ = false;
-    bool fishSchoolFromLeft_ = true;
+    StageFloor stageFloor_;
+    FishSchool fishSchool_;
+    Seabirds seabirds_;
+    std::unique_ptr<WaterPillars> waterPillars_;
     std::unique_ptr<Object3d> droneObj_;
     std::unique_ptr<SkyBox> skyBox_;
     std::unique_ptr<SkinningObject3d> skinningPlayer_;
@@ -356,14 +287,7 @@ private:
     std::vector<DestructibleLevelObject> destructibleLevelObjects_;
     std::vector<StageTrigger> stageTriggers_;
 
-    struct RecoveryItem {
-        std::unique_ptr<Object3d> object;
-        Vector3 basePosition = { 0.0f, 0.0f, 0.0f };
-        EffectHandle effectHandle = kInvalidEffectHandle;
-        float animationTime = 0.0f;
-        bool collected = false;
-    };
-    std::vector<RecoveryItem> recoveryItems_;
+    RecoveryItems recoveryItems_;
     std::vector<std::unique_ptr<SavePoint>> savePoints_;
     std::vector<std::unique_ptr<ElectricGate>> electricGates_;
 
@@ -375,12 +299,7 @@ private:
     // ------------------------------
     std::unique_ptr<Sprite> testSprite_;
     PlayerHud playerHud_;
-    std::unique_ptr<Sprite> stageObjectivePanelSprite_;
-    std::unique_ptr<Sprite> stageObjectiveAccentSprite_;
-    std::unique_ptr<Text> stageObjectiveLabelText_;
-    std::unique_ptr<Text> stageObjectiveText_;
-    float stageObjectiveElapsedSeconds_ = 0.0f;
-    bool isStageObjectiveVisible_ = false;
+    StageObjectiveBanner stageObjectiveBanner_;
     uint32_t score_ = 0;
     std::unique_ptr<Sprite> scoreHudBgSprite_;
     std::vector<std::unique_ptr<Sprite>> scoreHudFrameSprites_;
@@ -426,21 +345,11 @@ private:
     bool wasPlayerBraking_ = false;
     float brakeReactionStrength_ = 0.0f;
     float brakeFovStrength_ = 0.0f;
-    static constexpr float kBrakeCameraKickDurationSeconds = 0.32f;
     float brakeCameraKickRemainingSeconds_ = 0.0f;
-    float normalFovY_ = 0.45f;
-    float currentFovY_ = 0.45f;
     bool isRuinsEntryActive_ = false;
     Vector3 ruinsEntryStartOffset_ {};
-    float fovLerpRate_ = 0.1f;
-    float cameraFollowLerpRate_ = 0.2f;
-    float cameraForwardLerpRate_ = 0.2f;
-    bool hasCameraFollowState_ = false;
-    Vector3 smoothedCameraPosition_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 smoothedLookAheadPosition_ = { 0.0f, 0.0f, 0.0f };
-    Vector3 smoothedCameraForward_ = { 0.0f, 0.0f, 1.0f };
     float weaponHeatEdgeIntensity_ = 0.0f;
-    NormalEnemyLevelTable normalEnemyLevels_;
+    EnemySpawner enemySpawner_;
     float weaponOverheatFlashRemainingSeconds_ = 0.0f;
     float weaponRecoveryFlashRemainingSeconds_ = 0.0f;
     bool wasWeaponOverheated_ = false;
@@ -457,7 +366,6 @@ private:
     std::vector<std::unique_ptr<BaseEnemy>> enemies_;
     EnemyBulletManager enemyBulletManager_;
     EnemyBulletTrailRenderer enemyBulletTrailRenderer_;
-    size_t nextSwarmWaveIndex_ = 0;
 
     // エイム用仮想カメラ
     std::unique_ptr<Camera> aimCamera_;
@@ -465,24 +373,16 @@ private:
     // エネミー・弾モデル
     Model* enemyModel_ = nullptr;
     Model* enemyBulletModel_ = nullptr;
-    Model* fearWormEnemyModel_ = nullptr;
 
     // カメラオフセット定数
-    float cameraBackwardOffset_ = GamePlaySceneTuning::kDefaultsCameraBackwardOffsetDefault;
     CameraPreferences cameraPreferences_;
     bool cameraSaveSucceeded_ = true;
     void ApplyCameraPreferences();
     // EXZODIAC-like low chase view: keep the eye slightly below the rail
     // center so the player is framed against the horizon instead of seen
     // from above.
-    static constexpr float kCameraUpwardOffset = 1.0f;
-    static constexpr float kAllRangeCameraUpwardOffset = 2.0f;
 
     // カメラパラメータ (プレイヤー上下移動連動用)
-    float cameraHeightFollowFactor_ = GamePlaySceneTuning::kDefaultsCameraHeightFollowFactorDefault;
-    float cameraLookUpFactor_ = 0.595f;
-    float cameraHorizontalFollowFactor_ = 0.2f;
-    float cameraLookHorizontalFactor_ = 0.35f;
 
     // ボス戦用
     std::unique_ptr<BossEncounterController> bossController_;
@@ -608,10 +508,4 @@ private:
 
     uint32_t bossSpotLightHandle_ = 0xffffffffu;
     uint32_t bossPointLightHandle_ = 0xffffffffu;
-    bool hasCameraPoint_ = false;
-    LevelData::ObjectData cameraPointObject_ {};
-    float cameraPointLerpTime_ = 0.0f;
-    bool hasCameraPointStart_ = false;
-    Vector3 cameraPointStartPosition_ {};
-    Vector3 cameraPointStartTarget_ {};
 };

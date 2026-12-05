@@ -76,7 +76,7 @@ inline bool RunFearWormMovementTests()
     player.SetTranslate({ 12.0f, 30.0f, 100.0f });
     player.SetRailFrame({ 0.0f, -20.0f, 100.0f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 });
     boss.player_ = &player;
-    const auto baseContext = boss.battleState_.CreateMovementContext(boss, player.GetTranslate());
+    const auto baseContext = boss.battleState_.CreateMovementContext(boss);
     std::array<Vector3, 6> initialTargets {};
     for (int i = 0; i < 6; ++i) {
         initialTargets[i] = FearWormEnemy::CalculateFearWormTarget(static_cast<FearWormMovementType>(i), baseContext);
@@ -84,13 +84,13 @@ inline bool RunFearWormMovementTests()
     player.SetTranslate({ -15.0f, -50.0f, 100.0f });
     player.SetRailFrame({ 0.0f, -20.0f, 100.0f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 });
     camera.SetRotate({ -0.5f, 0.0f, 0.0f });
-    const auto movedContext = boss.battleState_.CreateMovementContext(boss, player.GetTranslate());
+    const auto movedContext = boss.battleState_.CreateMovementContext(boss);
     for (int i = 0; i < 6; ++i) {
         const auto type = static_cast<FearWormMovementType>(i);
         if (Vector3LengthSquared(FearWormEnemy::CalculateFearWormTarget(type, movedContext) - initialTargets[i]) > 0.000001f) return false;
     }
     player.SetRailFrame({ 0.0f, -85.0f, 100.0f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 });
-    const auto lowerContext = boss.battleState_.CreateMovementContext(boss, player.GetTranslate());
+    const auto lowerContext = boss.battleState_.CreateMovementContext(boss);
     for (int i = 0; i < 6; ++i) {
         const auto type = static_cast<FearWormMovementType>(i);
         const Vector3 difference = FearWormEnemy::CalculateFearWormTarget(type, lowerContext) - initialTargets[i];

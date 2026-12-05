@@ -1,6 +1,7 @@
 // 指定した進行距離でボスを生成・所有し、戦闘更新とレール延長を仲介する。
 #pragma once
 
+#include "Engine/Light/LightManager.h"
 #include "Engine/Math/MathStruct.h"
 #include <memory>
 #include <string>
@@ -20,7 +21,6 @@ public:
     void Initialize(const std::string& bossType,
         float spawnDistance,
         const Vector3& spawnPosition,
-        Model* fearWormModel,
         Model* enemyBulletModel,
         Player* player,
         Camera* camera,
@@ -32,6 +32,11 @@ public:
     // 出現距離を確認し、生存・死亡を問わずボスを1回更新する。生存中だけレールを延長する。
     void Update(float railDistance);
 
+    // ステージが確保したライトを使い、必要なステージでは霧も追従させる。
+    void ConfigurePresentation(SpotLightHandle spotLightHandle, PointLightHandle pointLightHandle,
+        bool shouldUpdateFog);
+    void ApplyPresentation(float& shakeTimeSeconds, float& shakeDurationSeconds, float& shakeStrength) const;
+
     // 現在所有しているボスを返す。呼び出し元へ所有権は渡さない。
     BaseBoss* GetActiveBoss() const;
     // ボスの生成が完了しているかを返す。現在の生存状態とは別の情報。
@@ -40,7 +45,7 @@ public:
     bool DidSpawnThisFrame() const;
     // 激昂へ切り替わったフレームを、効果音や演出の開始条件として返す。
     bool DidEnterMadModeThisFrame() const;
-    // このフレームにボスのビームが機体へ当たっているかを返す。
+    // 現在のボスからビームの命中状態を取得する。
     bool IsBeamHittingPlayer() const;
     // この更新でレールが延びたかを返し、シーン側の追従処理につなげる。
     bool DidExtendRailThisFrame() const;
@@ -55,7 +60,6 @@ private:
     float spawnDistance_ = 0.0f;
     float railExtensionBuffer_ = 0.0f;
     float waterHeight_ = -30.0f;
-    Model* fearWormModel_ = nullptr;
     Model* enemyBulletModel_ = nullptr;
     Player* player_ = nullptr;
     Camera* camera_ = nullptr;
@@ -64,6 +68,8 @@ private:
     bool isSpawned_ = false;
     bool didSpawnThisFrame_ = false;
     bool didEnterMadModeThisFrame_ = false;
-    bool isBeamHittingPlayer_ = false;
     bool didExtendRailThisFrame_ = false;
+    SpotLightHandle spotLightHandle_ = kInvalidSpotLightHandle;
+    PointLightHandle pointLightHandle_ = kInvalidPointLightHandle;
+    bool shouldUpdateFog_ = false;
 };

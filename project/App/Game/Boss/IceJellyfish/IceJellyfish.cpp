@@ -203,7 +203,13 @@ void IceJellyfish::SetPosition(const Vector3& position)
     UpdatePartTransforms();
 }
 
-// 登場や撃破演出が参照する頭・胴体などの位置をまとめる。
+BossPresentation IceJellyfish::GetPresentation(bool didEnterMadMode) const
+{
+    BossPresentation presentation = BaseBoss::GetPresentation(didEnterMadMode);
+    presentation.positions = GetPresentationPositions();
+    return presentation;
+}
+
 IceJellyfish::PresentationPositions IceJellyfish::GetPresentationPositions() const
 {
     const Vector3 position = GetPosition();

@@ -99,7 +99,7 @@ void PlayerHud::InitializeReticles()
     aimSprite_->SetShaderPaths(
         "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
         "resources/Shaders/Sprite/WeaponReticle/Sprite.PS.hlsl");
-    aimSprite_->SetSize(PlayerReticleController::kReticleSizeUi);
+    aimSprite_->SetSize(PlayerAim::kReticleSizeUi);
     aimSprite_->SetAnchorPoint(kCenteredAnchor);
     aimSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kInitializeAimSpritePositionX, WinApp::GetInstance()->kClientHeight / kInitializeAimSpritePositionY });
     aimSprite_->Update();
@@ -337,7 +337,7 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
     const Vector2 aimUiPosition = WinApp::GetInstance()->ClientToUi(player.GetAimScreenPosition());
     isNearAimVisible_ = false;
     if (!player.IsDead()) {
-        const Vector3 nearAimPoint = player.GetNearAimPoint(camera);
+        const Vector3 nearAimPoint = player.GetNearAimPoint();
         const Vector3 nearViewPosition = MatrixMath::Transform(nearAimPoint, camera.GetViewMatrix());
         if (std::isfinite(nearViewPosition.z) && nearViewPosition.z > camera.GetNearClip()) {
             const Vector2 nearScreenPosition = camera.WorldToScreen(nearAimPoint);

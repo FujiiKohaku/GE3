@@ -72,7 +72,7 @@ private:
     // 撃破数や経過時間をリセットし、新しい項目の開始時点の状態を記録する。
     void EnterStep(const Player& player);
     // 方向入力・長押し・発熱などの達成記録を消し、前の項目の状態を持ち越さないようにする。
-    void ResetStep(const StepInput& input);
+    void ResetStep();
     // 項目の種類に応じて、移動・射撃・冷却・長押しなどの達成条件を調べる。
     void UpdateStep(const StepInput& input, float deltaTimeSeconds);
     // 左右・上下の各方向を十分に入力したかを記録し、四方向が揃ったら達成にする。

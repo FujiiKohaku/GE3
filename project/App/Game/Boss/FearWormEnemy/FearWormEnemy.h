@@ -28,10 +28,7 @@ public:
     FearWormEnemy();
 
     // 敵としての共通状態、連結部位とビームなどの攻撃用リソースを準備する。
-    void Initialize(
-        Model* model,
-        Model* bulletModel,
-        Player* player);
+    void Initialize(Model* bulletModel, Player* player);
 
     // ボスの状態を進め、連結部位と描画オブジェクトを現在の位置へ追従させる。
     void Update() override;
@@ -45,6 +42,7 @@ public:
     // 撃破演出が完了してシーン遷移可能かを返す。
     bool IsDeathSequenceFinished() const override;
     float GetDeathCameraShakeStrength() const;
+    BossPresentation GetPresentation(bool didEnterMadMode) const override;
 
     // 頭部をボスの代表位置として返す。
     Vector3 GetPosition() const override;
@@ -180,7 +178,7 @@ private:
     Vector3 HeadLookRotation() const;
 
     // 部位の生成、描画、当たり判定、HP。
-    void InitializeSegments(Model* model);
+    void InitializeSegments();
     void InitializeHeadHpGear();
     void DrawHeadHpGear();
     // 計算済みの部位位置と向きを、描画用のオブジェクトへ反映する。

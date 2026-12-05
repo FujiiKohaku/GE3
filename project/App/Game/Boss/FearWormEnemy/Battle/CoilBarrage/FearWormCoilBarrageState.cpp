@@ -36,8 +36,8 @@ void FearWormCoilBarrageState::Enter(FearWormBattleState& battle, FearWormEnemy&
 void FearWormCoilBarrageState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     elapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
-    const FearWormMovementContext context = battle.CreateMovementContext(boss, boss.GetAttackTargetPosition());
-    battle.UpdateBattleMovement(boss, CalculateTarget(context, elapsedSeconds_), boss.GetAttackMovementSpeedRate());
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
+    battle.UpdateBattleMovement(boss, CalculateTarget(context, elapsedSeconds_));
     FireBarrage(battle, boss);
     isFinished_ = elapsedSeconds_ >= kCoilFormationDurationSeconds
         + kCoilAttackDurationSeconds + kCoilReleaseDurationSeconds;

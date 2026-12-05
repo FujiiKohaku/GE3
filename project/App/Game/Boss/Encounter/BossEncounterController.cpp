@@ -5,8 +5,10 @@
 #include "App/Game/Boss/IceJellyfish/IceJellyfish.h"
 #include <utility>
 #include "App/Game/Boss/Common/BaseBoss.h"
-#include "Engine/Rail/Rail.h"
+#include "App/Game/Stage/Rail.h"
+#include "App/Scene/Common/SceneManager.h"
 #include "Engine/Logger/Logger.h"
+#include "Engine/PostEffect/Volumetric/FogVolumeManager.h"
 BossEncounterController::BossEncounterController() = default;
 BossEncounterController::~BossEncounterController() = default;
 
@@ -15,7 +17,6 @@ void BossEncounterController::Initialize(
     const std::string& bossType,
     float spawnDistance,
     const Vector3& spawnPosition,
-    Model* fearWormModel,
     Model* enemyBulletModel,
     Player* player,
     Camera* camera,
@@ -35,7 +36,6 @@ void BossEncounterController::Initialize(
     }
     spawnDistance_ = spawnDistance;
     spawnPosition_ = spawnPosition;
-    fearWormModel_ = fearWormModel;
     enemyBulletModel_ = enemyBulletModel;
     player_ = player;
     camera_ = camera;
@@ -47,7 +47,6 @@ void BossEncounterController::Initialize(
     isSpawned_ = false;
     didSpawnThisFrame_ = false;
     didEnterMadModeThisFrame_ = false;
-    isBeamHittingPlayer_ = false;
     didExtendRailThisFrame_ = false;
 }
 
@@ -56,7 +55,6 @@ void BossEncounterController::Update(float railDistance)
 {
     didSpawnThisFrame_ = false;
     didEnterMadModeThisFrame_ = false;
-    isBeamHittingPlayer_ = false;
     didExtendRailThisFrame_ = false;
 
     // ボスが存在しない場合は何もしない
@@ -76,7 +74,6 @@ void BossEncounterController::Update(float railDistance)
     const bool wasMadMode = activeBoss_->IsMadModeActive();
     activeBoss_->Update();
     didEnterMadModeThisFrame_ = activeBoss_->IsMadModeActive() && !wasMadMode;
-    isBeamHittingPlayer_ = activeBoss_->IsBeamHittingPlayer();
 
     if (activeBoss_->IsDead()) {
         if (rail_ != nullptr) {
@@ -87,6 +84,67 @@ void BossEncounterController::Update(float railDistance)
 
     if (rail_ != nullptr) {
         didExtendRailThisFrame_ = rail_->UpdateAutoExtension(railDistance);
+    }
+}
+
+void BossEncounterController::ConfigurePresentation(SpotLightHandle spotLightHandle,
+    PointLightHandle pointLightHandle, bool shouldUpdateFog)
+{
+    spotLightHandle_ = spotLightHandle;
+    pointLightHandle_ = pointLightHandle;
+    shouldUpdateFog_ = shouldUpdateFog;
+}
+
+void BossEncounterController::ApplyPresentation(
+    float& shakeTimeSeconds, float& shakeDurationSeconds, float& shakeStrength) const
+{
+    if (activeBoss_ == nullptr) {
+        return;
+    }
+
+    const BossPresentation presentation = activeBoss_->GetPresentation(didEnterMadModeThisFrame_);
+    if (presentation.positions) {
+        const BossPresentationPositions& positions = *presentation.positions;
+        auto* lights = LightManager::GetInstance();
+        lights->SetSpotLightPosition(spotLightHandle_, positions.spotLightPosition);
+        lights->SetPointLightPosition(pointLightHandle_, positions.pointLightPosition);
+        if (shouldUpdateFog_) {
+            if (auto* fogVolumeManager = SceneManager::GetInstance()->GetFogVolumeManager()) {
+                for (uint32_t index = 0; index < positions.fogCenters.size(); ++index) {
+                    auto fog = fogVolumeManager->GetVolumes()[index];
+                    fog.center = positions.fogCenters[index];
+                    fogVolumeManager->SetVolume(index, fog);
+                }
+            }
+        }
+    }
+
+    if (presentation.shakeDurationSeconds > 0.0f) {
+        shakeTimeSeconds = presentation.shakeDurationSeconds;
+        shakeDurationSeconds = presentation.shakeDurationSeconds;
+        shakeStrength = presentation.shakeStrength;
+    }
+    if (presentation.soundId != nullptr) {
+        SoundManager::GetInstance()->Play(presentation.soundId);
+    }
+    if (presentation.sustainedShakeDurationSeconds > 0.0f &&
+        (shakeTimeSeconds < presentation.sustainedShakeDurationSeconds ||
+            shakeStrength < presentation.sustainedShakeStrength)) {
+        shakeTimeSeconds = presentation.sustainedShakeDurationSeconds;
+        shakeDurationSeconds = presentation.sustainedShakeDurationSeconds;
+        shakeStrength = presentation.sustainedShakeStrength;
+    }
+
+    if (activeBoss_->IsDead()) {
+        shakeTimeSeconds = 0.0f;
+        shakeDurationSeconds = 0.0f;
+        shakeStrength = 0.0f;
+        auto* sceneManager = SceneManager::GetInstance();
+        sceneManager->SetCameraShakeStrength(presentation.deathShakeStrength);
+        sceneManager->RemovePostEffect(PostEffectType::CameraShake);
+        if (presentation.deathShakeStrength > 0.0f) {
+            sceneManager->AddPostEffect(PostEffectType::CameraShake, PostEffectStage::AfterParticle);
+        }
     }
 }
 
@@ -114,10 +172,10 @@ bool BossEncounterController::DidEnterMadModeThisFrame() const
     return didEnterMadModeThisFrame_;
 }
 
-// このフレームにボスのビームが機体へ当たっているかを返す。
+// 現在のボスからビームの命中状態を取得する。
 bool BossEncounterController::IsBeamHittingPlayer() const
 {
-    return isBeamHittingPlayer_;
+    return activeBoss_ != nullptr && activeBoss_->IsBeamHittingPlayer();
 }
 
 // この更新でレールが延びたかを返し、シーン側の追従処理につなげる。
@@ -142,7 +200,7 @@ void BossEncounterController::SpawnBoss()
         activeBoss_ = std::move(boss);
     } else if(bossType_ == "FearWorm") {
         auto boss = std::make_unique<FearWormEnemy>();
-        boss->Initialize(fearWormModel_, enemyBulletModel_, player_);
+        boss->Initialize(enemyBulletModel_, player_);
         boss->SetEntryWaterHeight(waterHeight_);
         activeBoss_ = std::move(boss);
     } else {

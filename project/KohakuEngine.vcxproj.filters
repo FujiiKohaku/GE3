@@ -263,7 +263,10 @@
     <ClCompile Include="Engine\Debug\DebugRenderer.cpp">
       <Filter>Debug</Filter>
     </ClCompile>
-    <ClCompile Include="Engine\Rail\Rail.cpp">
+    <ClCompile Include="App\Game\Stage\Rail.cpp">
+      <Filter>Rail</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Stage\StageRail.cpp">
       <Filter>Rail</Filter>
     </ClCompile>
     <ClCompile Include="Engine\math\Light.cpp">
@@ -397,9 +400,6 @@
     </ClCompile>
     <ClCompile Include="Engine\Debug\DebugRenderer.cpp">
       <Filter>Debug</Filter>
-    </ClCompile>
-    <ClCompile Include="Engine\Rail\Rail.cpp">
-      <Filter>Rail</Filter>
     </ClCompile>
     <ClCompile Include="Engine\math\Light.cpp">
       <Filter>ソース ファイル</Filter>
@@ -572,6 +572,9 @@
     <ClCompile Include="App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.cpp">
       <Filter>App\Game\Enemy\ArmoredEnemy</Filter>
     </ClCompile>
+    <ClCompile Include="App\Game\Enemy\EnemySpawner.cpp">
+      <Filter>App\Game\Enemy</Filter>
+    </ClCompile>
     <ClCompile Include="App\Game\Enemy\SwarmEnemy\SwarmEnemy.cpp">
       <Filter>App\Game\Enemy\SwarmEnemy</Filter>
     </ClCompile>
@@ -742,11 +745,20 @@
     <ClInclude Include="Engine\Debug\DebugRenderer.h">
       <Filter>Debug</Filter>
     </ClInclude>
-    <ClInclude Include="Engine\Rail\Rail.h">
+    <ClInclude Include="App\Game\Stage\Rail.h">
+      <Filter>Rail</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Stage\StageRail.h">
       <Filter>Rail</Filter>
     </ClInclude>
     <ClInclude Include="App\Game\Stage\RuinsBranchRoute.h">
       <Filter>Rail</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Camera\GameplayCameraController.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Camera\GameplayCameraController.h">
+      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="App\Game\Camera\CameraRail.h">
       <Filter>Rail</Filter>
@@ -822,17 +834,18 @@
     <ClCompile Include="App\Game\Player\PlayerBullet\PlayerBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
     <ClCompile Include="App\Game\Player\PlayerBullet\NormalBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
     <ClCompile Include="App\Game\Player\PlayerBullet\HomingMissileBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
-    <ClInclude Include="App\Game\Player\Aim\PlayerReticleController.h"><Filter>Player\Aim</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\Aim\PlayerAim.h"><Filter>Player\Aim</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\HudFrame.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\RailBranchHud.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\StageObjectiveBanner.h"><Filter>UI</Filter></ClInclude>
+    <ClCompile Include="App\Game\UI\RailBranchHud.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\UI\StageObjectiveBanner.cpp"><Filter>UI</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\PlayerHud.h"><Filter>Player</Filter></ClInclude>
     <ClInclude Include="App\Game\Player\PlayerMovement.h"><Filter>Player</Filter></ClInclude>
     <ClInclude Include="App\Game\Player\PlayerState.h"><Filter>Player</Filter></ClInclude>
-    <ClCompile Include="App\Game\Player\Aim\PlayerReticleController.cpp"><Filter>Player\Aim</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\Aim\PlayerAim.cpp"><Filter>Player\Aim</Filter></ClCompile>
     <ClCompile Include="App\Game\Player\PlayerHud.cpp"><Filter>Player</Filter></ClCompile>
     <ClCompile Include="App\Game\Player\PlayerMovement.cpp"><Filter>Player</Filter></ClCompile>
-    <ClCompile Include="App\Game\Player\PlayerState.cpp"><Filter>Player</Filter></ClCompile>
-    <ClInclude Include="App\Game\Player\Aim\PlayerShotPointCalculator.h"><Filter>Player\Aim</Filter></ClInclude>
-    <ClCompile Include="App\Game\Player\Aim\PlayerShotPointCalculator.cpp"><Filter>Player\Aim</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\Player.h">
       <Filter>Player</Filter>
     </ClInclude>
@@ -949,6 +962,9 @@
     </ClInclude>
     <ClInclude Include="App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.h">
       <Filter>App\Game\Enemy\ArmoredEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\EnemySpawner.h">
+      <Filter>App\Game\Enemy</Filter>
     </ClInclude>
     <ClInclude Include="App\Game\Enemy\SwarmEnemy\SwarmEnemy.h">
       <Filter>App\Game\Enemy\SwarmEnemy</Filter>
@@ -1342,5 +1358,56 @@
   <ItemGroup>
     <ClCompile Include="App\Game\Hazard\ElectricGate.cpp" />
     <ClInclude Include="App\Game\Hazard\ElectricGate.h" />
+    <ClCompile Include="App\Game\Hazard\WaterPillars.cpp" />
+    <ClInclude Include="App\Game\Hazard\WaterPillars.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Item" />
+    <ClCompile Include="App\Game\Item\RecoveryItems.cpp">
+      <Filter>App\Game\Item</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Item\RecoveryItems.h">
+      <Filter>App\Game\Item</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Stage" />
+    <ClCompile Include="App\Game\Stage\StageUnderwaterPresentation.cpp"><Filter>App\Game\Stage</Filter></ClCompile>
+    <ClCompile Include="App\Game\Stage\StageFloor.cpp">
+      <Filter>App\Game\Stage</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Stage\StageUnderwaterPresentation.h"><Filter>App\Game\Stage</Filter></ClInclude>
+    <ClInclude Include="App\Game\Stage\StageFloor.h">
+      <Filter>App\Game\Stage</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Stage\FishSchool.cpp">
+      <Filter>App\Game\Stage</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Stage\FishSchool.h">
+      <Filter>App\Game\Stage</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Stage\Seabirds.cpp">
+      <Filter>App\Game\Stage</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Stage\Seabirds.h">
+      <Filter>App\Game\Stage</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Enemy\TutorialTarget" />
+    <ClCompile Include="App\Game\Enemy\TutorialTarget\TutorialTarget.cpp">
+      <Filter>App\Game\Enemy\TutorialTarget</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Enemy\TutorialTarget\TutorialTarget.h">
+      <Filter>App\Game\Enemy\TutorialTarget</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\3D\OceanSurfaceInteraction.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\3D\OceanSurfaceMath.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

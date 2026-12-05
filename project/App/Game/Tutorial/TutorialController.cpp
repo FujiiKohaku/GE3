@@ -27,13 +27,11 @@ void TutorialController::EnterStep(const Player& player)
     stepTimeSeconds_ = 0.0f;
     successTimeSeconds_ = 0.0f;
     currentWeapon_ = player.GetCurrentWeaponDisplayName();
-    StepInput initial;
-    initial.weapon = currentWeapon_;
-    ResetStep(initial);
+    ResetStep();
 }
 
 // 方向入力・長押し・発熱などの達成記録を消し、前の項目の状態を持ち越さないようにする。
-void TutorialController::ResetStep(const StepInput& input)
+void TutorialController::ResetStep()
 {
     hasAchievedStep_ = false;
     directionTimeSeconds_.fill(0.0f);
@@ -288,7 +286,7 @@ std::string TutorialController::GetGlyphText()
             input.isUsingGamepad = input.isGamepadConnected;
             input.isPitchInverted = true;
             input.weapon = data.practiceWeapon;
-            tutorial.ResetStep(input);
+            tutorial.ResetStep();
             glyphText += tutorial.GetStepOperation(input);
             input.heat = 0.5f;
             tutorial.UpdateStep(input, 0.0f);

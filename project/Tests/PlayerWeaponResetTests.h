@@ -86,7 +86,7 @@ inline bool RunPlayerWeaponResetTests()
     controller.bulletModel_ = &bulletModel;
     controller.UpdateHomingInput(true);
     controller.UpdateHomingInput(false);
-    assert(!controller.FireBullet(camera));
+    assert(!controller.FireBullet());
     assert(controller.GetBullets().empty() && controller.GetShotsFired() == 0);
     assert(controller.GetMissileReloadRatio() == 1.0f);
 

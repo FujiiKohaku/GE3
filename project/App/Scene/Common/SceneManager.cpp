@@ -6,6 +6,34 @@
 #include "Engine/Light/LightManager.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/PostEffect/Volumetric/FogVolumeManager.h"
+#include "Engine/PostEffect/PostEffectManager.h"
+#include "Engine/Renderer/Renderer.h"
+
+PostEffectManager* SceneManager::GetPostEffectManager() const
+{
+    if (renderer_ == nullptr) {
+        return nullptr;
+    }
+    return renderer_->GetPostEffectManager();
+}
+
+FogVolumeManager* SceneManager::GetFogVolumeManager() const
+{
+    const PostEffectManager* effects = GetPostEffectManager();
+    if (effects == nullptr) {
+        return nullptr;
+    }
+    return effects->GetFogVolumeManager();
+}
+
+VolumetricLightRenderer* SceneManager::GetVolumetricLightRenderer() const
+{
+    const PostEffectManager* effects = GetPostEffectManager();
+    if (effects == nullptr) {
+        return nullptr;
+    }
+    return effects->GetVolumetricLightRenderer();
+}
 
 // 予約されたシーンへの切替と、現在のシーンの更新を行う。
 void SceneManager::Update()
@@ -31,7 +59,9 @@ void SceneManager::Update()
             lights->SetSpotLightShadowEnabled(0, false);
         }
         SetSceneExposure(1.0f);
-        if (fogVolumeManager_ != nullptr) { fogVolumeManager_->Reset(); }
+        if (FogVolumeManager* fogVolumeManager = GetFogVolumeManager()) {
+            fogVolumeManager->Reset();
+        }
         RemovePostEffect(PostEffectType::ArchiveAtmosphere);
         radialBlurSettings_ = {};
         effectParameters_.clear();

@@ -15,7 +15,7 @@ struct TutorialTestAccess {
     using StepInput = TutorialController::StepInput;
     struct Step {
         explicit Step(int stepIndex) { controller_.stepIndex_ = stepIndex; }
-        void Enter(const StepInput& input) { controller_.ResetStep(input); }
+        void Enter() { controller_.ResetStep(); }
         void Update(const StepInput& input, float deltaTimeSeconds) { controller_.UpdateStep(input, deltaTimeSeconds); }
         void NotifyManualPauseOpened() { controller_.NotifyManualPauseOpened(); }
         bool IsAchieved() const { return controller_.hasAchievedStep_; }
@@ -66,7 +66,7 @@ void VerifyTutorialGlyphCoverage()
             input.isUsingGamepad = input.isGamepadConnected;
             input.isPitchInverted = true;
             input.weapon = data.practiceWeapon;
-            step->Enter(input);
+            step->Enter();
             VerifyGlyphCoverage(preparedGlyphs, step->GetOperation(input));
             for (int sampleIndex = 0; sampleIndex < 3; ++sampleIndex) {
                 input.heat = 0.5f;
@@ -143,7 +143,7 @@ int main()
         assert(step && !step->GetData().title.empty());
         assert(!step->GetData().keyboardInstruction.empty());
         assert(!step->GetData().gamepadInstruction.empty());
-        step->Enter(input);
+        step->Enter();
         assert(!step->IsAchieved());
     }
     // マウスの4方向。再入場で方向の記録を消去する。
@@ -152,7 +152,7 @@ int main()
         steps[0]->Update(input, 0.016f);
     }
     assert(steps[0]->IsAchieved());
-    steps[0]->Enter(input);
+    steps[0]->Enter();
     assert(!steps[0]->IsAchieved());
     input.isUsingGamepad = true;
     for (const auto& direction : std::array<std::array<float, 2>, 4> {{ {-1, 0}, {1, 0}, {0, 1}, {0, -1} }}) {
@@ -204,13 +204,13 @@ int main()
     input.weapon = homingPractice->GetData().practiceWeapon;
     homingPractice->Update(input, 0.1f);
     assert(homingPractice->IsAchieved());
-    homingPractice->Enter(input);
+    homingPractice->Enter();
     assert(!homingPractice->IsAchieved());
 
     steps[6]->Update(input, 0.1f); assert(!steps[6]->IsAchieved());
     steps[6]->NotifyManualPauseOpened(); steps[6]->Update(input, 0.1f);
     assert(steps[6]->IsAchieved());
-    steps[6]->Enter(input); steps[6]->Update(input, 0.1f);
+    steps[6]->Enter(); steps[6]->Update(input, 0.1f);
     assert(!steps[6]->IsAchieved());
     std::cout << "TutorialController tests passed (7 steps)\n";
 }

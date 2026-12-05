@@ -207,7 +207,7 @@ inline bool RunFearWormBattleActionTests()
         }
     }
     // 共通計算はStateの内部値ではなく、呼び出し元から受け取った値を使う。
-    const Vector3 explicitTarget = FearWormSpiralBarrageState::CalculateTarget(battle.CreateMovementContext(boss, player.GetTranslate()), 3.0f, 0.0f);
+    const Vector3 explicitTarget = FearWormSpiralBarrageState::CalculateTarget(battle.CreateMovementContext(boss), 3.0f, 0.0f);
     const Vector3 expectedExplicitTarget = boss.GetBattleMovementOrigin()
         + Vector3 { 5.0f, 7.0f, boss.parallelForwardOffset_ + 50.0f };
     if (Vector3LengthSquared(explicitTarget - expectedExplicitTarget) > 0.000001f) {
@@ -359,7 +359,7 @@ inline bool RunFearWormBattleActionTests()
             timingBattle.spiralBarrageState_.spiralAngle_ = 0.8f;
             const float nextAngleRadians = 0.8f + frameDeltaSeconds * 2.5f * timingBoss.MovementSpeedRate();
             const Vector3 nextTarget = FearWormSpiralBarrageState::CalculateTarget(
-                timingBattle.CreateMovementContext(timingBoss, player.GetTranslate()), 3.0f + frameDeltaSeconds, nextAngleRadians);
+                timingBattle.CreateMovementContext(timingBoss), 3.0f + frameDeltaSeconds, nextAngleRadians);
             expectedSpiralPosition = Lerp(timingBoss.segments_[0].position, nextTarget,
                 FearWormTiming::CalculateFollowBlend(timingBoss.moveSpeed_ * timingBoss.MovementSpeedRate(), frameDeltaSeconds));
         }
@@ -490,9 +490,9 @@ inline bool RunFearWormBattleActionTests()
         movementBoss.segments_.resize(1);
         movementBoss.segments_[0].position = movementStart;
         movementBattle.movementPattern_ = FearWormBattleState::MovementPattern::Drift;
-        const Vector3 movementTarget = FearWormMovement::CalculateDriftTarget(movementBattle.CreateMovementContext(movementBoss, player.GetTranslate()));
+        const Vector3 movementTarget = FearWormMovement::CalculateDriftTarget(movementBattle.CreateMovementContext(movementBoss));
         for (int32_t stepIndex = 0; stepIndex < framesPerSecond; stepIndex++) {
-            movementBattle.UpdateBattleMovement(movementBoss, movementTarget, 1.0f);
+            movementBattle.UpdateBattleMovement(movementBoss, movementTarget);
         }
         const Vector3 expectedMovementPosition = movementTarget
             + (movementStart - movementTarget) * std::pow(1.0f - movementBoss.moveSpeed_, 60.0f);
@@ -512,7 +512,7 @@ inline bool RunFearWormBattleActionTests()
         }
         fixedClock.SetDelta(0.0f);
         const Vector3 pausedHeadPosition = movementBoss.GetPosition();
-        movementBattle.UpdateBattleMovement(movementBoss, movementTarget, 1.0f);
+        movementBattle.UpdateBattleMovement(movementBoss, movementTarget);
         if (Vector3LengthSquared(movementBoss.GetPosition() - pausedHeadPosition) != 0.0f) {
             return false;
         }

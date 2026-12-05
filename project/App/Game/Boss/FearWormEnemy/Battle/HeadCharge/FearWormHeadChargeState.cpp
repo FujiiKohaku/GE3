@@ -37,8 +37,8 @@ void FearWormHeadChargeState::Enter(FearWormBattleState& battle, FearWormEnemy& 
 void FearWormHeadChargeState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime() * boss.GetAttackMovementSpeedRate();
-    const FearWormMovementContext context = battle.CreateMovementContext(boss, boss.GetAttackTargetPosition());
-    battle.UpdateBattleMovement(boss, FearWormMovement::CalculateDriftTarget(context), boss.GetAttackMovementSpeedRate());
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
+    battle.UpdateBattleMovement(boss, FearWormMovement::CalculateDriftTarget(context));
     if (!battle.CanFire(boss)) {
         isFinished_ = true;
         return;
