@@ -682,7 +682,7 @@ void GamePlayScene::Initialize()
 
     editorManager_->SetSceneObjectManager(sceneObjectManager_.get());
 
-    stageFloor_.Initialize(stageSettings_, stageId_, *camera_, stageRail_->GetTotalLength(),
+    stageFloor_.Initialize(stageSettings_, stageId_, *camera_, *stageRail_,
         isOceanFrustumCullingEnabled_, isOceanFineWaveLodEnabled_);
     if (stageId_ == "stage01" && stageFloor_.GetOceanSurface()) {
         waterPillars_ = std::make_unique<WaterPillars>(*camera_);
@@ -1583,6 +1583,7 @@ void GamePlayScene::Draw3D()
     player_->Draw();
     sceneObjectManager_->Draw();
     stageFloor_.DrawPlane();
+    stageFloor_.DrawBossScenery(*camera_, railDistance_);
     if (!IsConnectedTrainingActive()) {
         fishSchool_.Draw();
         seabirds_.Draw();

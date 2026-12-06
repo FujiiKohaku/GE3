@@ -48,7 +48,7 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
 {
     settingsShortcutText_ = std::make_unique<Text>();
     settingsShortcutText_->Initialize(fontPath);
-    settingsShortcutText_->SetText("S  SETTINGS");
+    settingsShortcutText_->SetText("S  設定");
     settingsShortcutText_->SetPosition(kInitializeInterfaceSettingsShortcutTextPosition);
     settingsShortcutText_->SetFontSize(20.0f);
     settingsShortcutText_->SetColor(kInitializeInterfaceSettingsShortcutTextColor);
@@ -70,7 +70,7 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
 
     settingsTitleText_ = std::make_unique<Text>();
     settingsTitleText_->Initialize(fontPath);
-    settingsTitleText_->SetText("SETTINGS");
+    settingsTitleText_->SetText("設定");
     settingsTitleText_->SetFontSize(68.0f);
     settingsTitleText_->SetRotation(-0.045f);
     settingsTitleText_->SetColor(kInitializeInterfaceSettingsTitleTextColor);
@@ -78,15 +78,13 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
 
     settingsItemsText_ = std::make_unique<Text>();
     settingsItemsText_->Initialize(fontPath);
-    settingsItemsText_->SetText(
-        "DISPLAY\n\nAUDIO\n\nCONTROLS\n\nACCESSIBILITY");
     settingsItemsText_->SetFontSize(29.0f);
     settingsItemsText_->SetLineSpacing(8.0f);
     settingsItemsText_->SetColor(kInitializeInterfaceSettingsItemsTextColor);
 
     settingsBackText_ = std::make_unique<Text>();
     settingsBackText_->Initialize(fontPath);
-    settingsBackText_->SetText("BACKSPACE / S  BACK");
+    settingsBackText_->SetText("BACKSPACE / S  戻る");
     settingsBackText_->SetFontSize(19.0f);
     settingsBackText_->SetColor(kInitializeInterfaceSettingsBackTextColor);
 
@@ -96,21 +94,20 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
 {
     const bool isGamepad = input->IsUsingGamepad();
     if (isGamepad) {
-        settingsShortcutText_->SetText("Y  SETTINGS");
-        settingsBackText_->SetText("B  BACK");
+        settingsShortcutText_->SetText("Y  設定");
+        settingsBackText_->SetText("B  戻る");
     } else {
-        settingsShortcutText_->SetText("S  SETTINGS");
-        settingsBackText_->SetText("BACKSPACE / S  BACK");
+        settingsShortcutText_->SetText("S  設定");
+        settingsBackText_->SetText("BACKSPACE / S  戻る");
     }
-    std::string movementLabel = "LS MOVE / A,RT FIRE";
-    std::string pitchLabel = "NORMAL";
-    if (input->IsGamepadPitchInverted()) { pitchLabel = "INVERTED"; }
-    std::string pitchShortcut = " [P]";
+    const char* pitchLabel = "通常";
+    if (input->IsGamepadPitchInverted()) { pitchLabel = "反転"; }
+    const char* pitchShortcut = " [P]";
     if (isGamepad) {
-        pitchShortcut = " [A / D-PAD]";
+        pitchShortcut = " [A / 十字キー左右]";
     }
-    settingsItemsText_->SetText("PAD PITCH: " + pitchLabel + pitchShortcut +
-        "\n\n" + movementLabel + "\nX SHIELD / Y BRAKE");
+    settingsItemsText_->SetText(std::string("パッドの上下操作　") + pitchLabel + pitchShortcut +
+        "\n\n左スティック 移動 / A・RT 射撃\nX シールド / Y ブレーキ");
     settingsShortcutText_->SetPosition(
         { kSettingsShortcutBaseX + titleOffset * kSettingsShortcutExitOffsetScale, kSettingsShortcutY });
     settingsShortcutText_->SetColor(

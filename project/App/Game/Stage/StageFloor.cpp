@@ -1,5 +1,6 @@
 #include "App/Game/Stage/StageFloor.h"
 #include "App/Game/Stage/StageCatalog.h"
+#include "App/Game/Stage/StageRail.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
@@ -7,7 +8,10 @@
 #include "Engine/Camera/Camera.h"
 #include "Engine/Renderer/Renderer.h"
 #include <algorithm>
+#include <cmath>
+#include <iterator>
 #include <numbers>
+#include <random>
 
 namespace {
 constexpr float kOceanWidth = 1000.0f;
@@ -21,16 +25,102 @@ constexpr float kPlaneSpecularStrength = 0.10f;
 constexpr float kIceRoughness = 0.18f;
 constexpr float kIceSpecularStrength = 0.65f;
 constexpr Vector4 kIceColor = { 0.54f, 0.73f, 0.86f, 1.0f };
+
+constexpr size_t kBossSceneryClusterCount = 20;
+constexpr float kBossSceneryClusterSpacing = 245.0f;
+constexpr float kBossSceneryDrawDistanceAhead = 1120.0f;
+constexpr float kBossSceneryDrawDistanceBehind = 160.0f;
+constexpr const char* kReefClusterModel = "Environment/Ocean/reef_cluster.obj";
+constexpr const char* kCoralGardenModel = "Environment/Ocean/coral_garden.obj";
+constexpr const char* kRockArchModel = "Environment/Ocean/rock_arch.obj";
+constexpr const char* kStoneGateModel = "Environment/Ocean/FloatingRuins/floating_gate_offsetgate.obj";
+constexpr const char* kStoneWallModel = "Environment/Ocean/FloatingRuins/floating_slalom_wall_masonry.obj";
+constexpr const char* kFloatingRuinsMaterial = "resources/Shaders/Object3D/FloatingRuins";
+
+struct BossSceneryPart {
+    const char* modelPath;
+    Vector3 offset;
+    float scale;
+    const char* materialPath = nullptr;
+};
+
+constexpr BossSceneryPart kBossSceneryLayouts[][3] = {
+    {
+        { kReefClusterModel, { 0.0f, -1.5f, 0.0f }, 1.45f },
+        { kCoralGardenModel, { 15.0f, -1.5f, -10.0f }, 1.25f },
+        { kStoneWallModel, { -13.0f, -2.0f, 14.0f }, 1.3f, kFloatingRuinsMaterial },
+    },
+    {
+        { kStoneGateModel, { 0.0f, 5.0f, 0.0f }, 0.95f, kFloatingRuinsMaterial },
+        { kCoralGardenModel, { -15.0f, -1.0f, 12.0f }, 1.35f },
+        { kStoneWallModel, { 15.0f, -1.5f, -15.0f }, 1.05f, kFloatingRuinsMaterial },
+    },
+    {
+        { kRockArchModel, {}, 1.25f },
+        { kReefClusterModel, { 12.0f, -1.5f, 12.0f }, 1.05f },
+        { kCoralGardenModel, { -12.0f, -1.5f, -14.0f }, 1.2f },
+    },
+};
+
+struct BossSceneryPlacement {
+    float railDistance;
+    float sideOffset;
+    float waterHeightOffset;
+    float yawRadians;
+    float scale;
+    float brightness;
+    size_t layoutIndex;
+    size_t partCount;
+};
+
+// 間隔に余裕を持たせ、隣り合う2組を左右に分けてから個々の配置を変える。
+std::array<BossSceneryPlacement, kBossSceneryClusterCount> GenerateBossSceneryPlacements(
+    float bossSpawnDistance, std::mt19937& randomEngine)
+{
+    std::uniform_real_distribution<float> distanceJitter(-46.0f, 46.0f);
+    std::uniform_real_distribution<float> sideDistance(72.0f, 142.0f);
+    std::uniform_real_distribution<float> heightOffset(0.35f, 1.40f);
+    std::uniform_real_distribution<float> yaw(-std::numbers::pi_v<float>, std::numbers::pi_v<float>);
+    std::uniform_real_distribution<float> scale(0.80f, 1.55f);
+    std::uniform_real_distribution<float> brightness(0.72f, 0.96f);
+    std::uniform_int_distribution<size_t> layoutIndex(0, std::size(kBossSceneryLayouts) - 1);
+    std::uniform_int_distribution<size_t> partCount(2, std::size(kBossSceneryLayouts[0]));
+    std::bernoulli_distribution chooseLeft;
+
+    const float firstDistance = (std::max)(46.0f, bossSpawnDistance - 90.0f);
+    std::array<BossSceneryPlacement, kBossSceneryClusterCount> placements {};
+    float sideSign = 1.0f;
+    for (size_t index = 0; index < placements.size(); ++index) {
+        if (index % 2 == 0) {
+            sideSign = 1.0f;
+            if (chooseLeft(randomEngine)) { sideSign = -1.0f; }
+        } else {
+            sideSign = -sideSign;
+        }
+        placements[index] = {
+            firstDistance + static_cast<float>(index) * kBossSceneryClusterSpacing + distanceJitter(randomEngine),
+            sideSign * sideDistance(randomEngine),
+            heightOffset(randomEngine),
+            yaw(randomEngine),
+            scale(randomEngine),
+            brightness(randomEngine),
+            layoutIndex(randomEngine),
+            partCount(randomEngine),
+        };
+    }
+    return placements;
+}
 }
 
 StageFloor::StageFloor() = default;
 StageFloor::~StageFloor() = default;
 
 void StageFloor::Initialize(const StageSettings& settings, std::string_view stageId, Camera& camera,
-    float railLength, bool isOceanFrustumCullingEnabled, bool isOceanFineWaveLodEnabled)
+    const StageRail& rail, bool isOceanFrustumCullingEnabled, bool isOceanFineWaveLodEnabled)
 {
     oceanSurface_.reset();
     plane_.reset();
+    bossScenery_.clear();
     floorHeight_ = settings.floorHeight;
     if (!settings.floorEnabled) {
         return;
@@ -40,7 +130,7 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
         oceanSurface_ = std::make_unique<OceanSurface>();
         float width = kOceanWidth;
         // 描画距離より先まで海を用意し、レール終端を見せない。
-        float length = (std::max)(settings.railLength, railLength) + camera.GetFarClip() + kOceanForwardMargin;
+        float length = (std::max)(settings.railLength, rail.GetTotalLength()) + camera.GetFarClip() + kOceanForwardMargin;
         if (settings.allRangeMode) {
             width = settings.flightAreaRadius * kOpenOceanRadiusMultiplier + kOpenOceanWidthPadding;
             length = width;
@@ -51,6 +141,9 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
         if (settings.allRangeMode) {
             oceanSurface_->SetStartZ(-length * 0.5f);
             oceanSurface_->SetWaveAmplitude(kOpenOceanWaveAmplitude);
+        }
+        if (stageId == "stage01" && !settings.allRangeMode && settings.bossType == "FearWorm") {
+            InitializeBossScenery(rail, settings.bossSpawnDistance);
         }
         return;
     }
@@ -75,6 +168,55 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
         plane_->SetEnableEnvironmentMap(false);
         plane_->SetEnvironmentMapStrength(0.0f);
         plane_->SetReceiveShadow(true);
+    }
+}
+
+void StageFloor::InitializeBossScenery(const StageRail& rail, float bossSpawnDistance)
+{
+    std::mt19937 randomEngine(std::random_device {}());
+    const auto placements = GenerateBossSceneryPlacements(bossSpawnDistance, randomEngine);
+    const float railLength = rail.GetTotalLength();
+    bossScenery_.reserve(placements.size());
+    for (const BossSceneryPlacement& placement : placements) {
+        const float sampleDistance = (std::min)(placement.railDistance, railLength);
+        const StageRailPose pose = rail.GetPose(sampleDistance);
+        const Vector3 forward = Normalize(Vector3 { pose.forward.x, 0.0f, pose.forward.z });
+        const Vector3 right { forward.z, 0.0f, -forward.x };
+        // ボス戦で延長される区間には、現時点のレール終端と同じ方向で配置する。
+        Vector3 center = pose.position + pose.forward * (placement.railDistance - sampleDistance) +
+            right * placement.sideOffset;
+        center.y = floorHeight_ + placement.waterHeightOffset;
+        const float sinYaw = std::sin(placement.yawRadians);
+        const float cosYaw = std::cos(placement.yawRadians);
+        const Vector3 objectRight { cosYaw, 0.0f, -sinYaw };
+        const Vector3 objectForward { sinYaw, 0.0f, cosYaw };
+
+        BossSceneryCluster& cluster = bossScenery_.emplace_back();
+        cluster.railDistance = placement.railDistance;
+        const auto& layout = kBossSceneryLayouts[placement.layoutIndex];
+        for (size_t index = 0; index < placement.partCount; ++index) {
+            const BossSceneryPart& part = layout[index];
+            Model* model = ModelManager::GetInstance()->Load(part.modelPath);
+            if (model == nullptr) { continue; }
+            const Vector3 offset = part.offset * placement.scale;
+            const float partScale = part.scale * placement.scale;
+            auto object = std::make_unique<Object3d>();
+            object->Initialize(Object3dManager::GetInstance());
+            object->SetModel(model);
+            if (part.materialPath != nullptr) {
+                object->SetMaterial(part.materialPath);
+            }
+            object->SetTranslate(center + objectRight * offset.x + objectForward * offset.z +
+                Vector3 { 0.0f, offset.y, 0.0f });
+            object->SetRotate({ 0.0f, placement.yawRadians, 0.0f });
+            object->SetScale({ partScale, partScale, partScale });
+            object->SetColor({ placement.brightness, placement.brightness, placement.brightness, 1.0f });
+            object->SetCastShadow(false);
+            object->SetReceiveShadow(false);
+            object->SetRaytracingEnabled(false);
+            object->Update();
+            cluster.objects[index] = std::move(object);
+        }
     }
 }
 
@@ -122,6 +264,20 @@ void StageFloor::DrawPlane()
 {
     if (plane_) {
         plane_->Draw();
+    }
+}
+
+void StageFloor::DrawBossScenery(const Camera& camera, float railDistance)
+{
+    for (const BossSceneryCluster& cluster : bossScenery_) {
+        const float distanceAhead = cluster.railDistance - railDistance;
+        if (distanceAhead > kBossSceneryDrawDistanceAhead) { break; }
+        if (distanceAhead < -kBossSceneryDrawDistanceBehind) { continue; }
+        for (const auto& object : cluster.objects) {
+            if (object && object->IsVisible(camera)) {
+                object->Draw();
+            }
+        }
     }
 }
 
