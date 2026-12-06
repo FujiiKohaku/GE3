@@ -3,6 +3,7 @@
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/3D/Object3d.h"
+#include "Engine/Camera/Camera.h"
 #include "App/Game/Boss/Encounter/BossEncounterController.h"
 #include "FearWormTimingTests.h"
 #include <cstdio>
@@ -57,12 +58,17 @@ inline bool RunFearWormStateTests()
     boss.player_ = &player;
     boss.segments_.resize(2);
     boss.segments_[0].object = std::make_unique<Object3d>();
+    boss.segments_[0].isHead = true;
     boss.entryState_.elapsedSeconds_ = 42.0f;
 
     // 待機の更新が登場へ切り替え、登場の開始処理を一度だけ実行する。
     boss.UpdateState();
     if (boss.GetBossState() != BossState::Entry
         || boss.currentState_ != &boss.entryState_ || boss.entryState_.elapsedSeconds_ != 0.0f) {
+        return false;
+    }
+    Vector3 homingPosition {};
+    if (boss.GetHomingPartCount() != 0 || boss.TryGetHomingPosition(1, homingPosition)) {
         return false;
     }
     boss.entryState_.elapsedSeconds_ = 1.0f;
@@ -77,6 +83,35 @@ inline bool RunFearWormStateTests()
         || otherBoss.GetBossState() != BossState::Wait) {
         return false;
     }
+    boss.segments_[1].position = { 12.0f, 3.0f, 40.0f };
+    if (boss.GetHomingPartCount() != 2 || boss.TryGetHomingPosition(0, homingPosition)
+        || !boss.TryGetHomingPosition(1, homingPosition)
+        || homingPosition.x != boss.segments_[1].position.x
+        || homingPosition.y != boss.segments_[1].position.y
+        || homingPosition.z != boss.segments_[1].position.z) {
+        return false;
+    }
+
+    Camera camera;
+    PlayerWeaponController weapons(player);
+    weapons.SetHomingTargets({ &boss });
+    const Vector3 forward { 0.0f, 0.0f, 1.0f };
+    weapons.UpdateHomingTargets(true, &camera, {}, forward, camera.WorldToScreen(homingPosition));
+    if (weapons.lockedTargets_.size() != 1 || weapons.lockedTargets_.front().partIndex != 1) {
+        return false;
+    }
+    boss.segments_[1].position.x += 2.0f;
+    std::vector<Vector3> markerPositions;
+    weapons.GetLockedPositions(markerPositions);
+    if (markerPositions.size() != 1 || markerPositions.front().x != boss.segments_[1].position.x) {
+        return false;
+    }
+    boss.segments_[1].isAlive = false;
+    weapons.SetHomingTargets({ &boss });
+    if (!weapons.lockedTargets_.empty()) {
+        return false;
+    }
+    boss.segments_[1].isAlive = true;
 
     // 死亡の開始処理が攻撃を終了し、胴体を非表示にする。
     boss.battleState_.ChangeAction(FearWormBattleState::ActionType::DriftBurst, boss);
@@ -90,7 +125,8 @@ inline bool RunFearWormStateTests()
         || boss.battleState_.driftBurstState_.shotsRemaining_ != 0
         || boss.battleState_.beamActionState_.phase_ != FearWormBeamState::Phase::Wait
         || boss.battleState_.beamActionState_.beam_.GetLength() != 0.0f || boss.battleState_.beamActionState_.beam_.GetWidth() != 0.0f
-        || boss.segments_[1].isAlive || boss.deadState_.isDeathSequenceFinished_) {
+        || boss.segments_[1].isAlive || boss.deadState_.isDeathSequenceFinished_
+        || boss.TryGetHomingPosition(1, homingPosition)) {
         return false;
     }
 

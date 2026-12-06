@@ -41,6 +41,7 @@ public:
     uint32_t GetDrawCallCount() const { return drawCallCount_; }
     void SetLength(float length) { length_ = length; }
     void SetStartZ(float startZ) { startZ_ = startZ; }
+    float GetStartZ() const { return startZ_; }
     void SetColors(const Vector4& deepColor, const Vector4& crestColor)
     {
         deepColor_ = deepColor;

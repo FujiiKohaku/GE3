@@ -96,8 +96,13 @@ void StageConfirmState::Update(TitleScene& scene, float deltaTimeSeconds) const
     scene.UpdateStageConfirmationCamera(progress);
     if (progress >= 1.0f && !scene.stageTransitionQueued_) {
         scene.stageTransitionQueued_ = true;
-        SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>(
-            scene.stages_[scene.currentStageIndex_].id);
+        const auto& stageId = scene.stages_[scene.currentStageIndex_].id;
+        if (stageId == "tutorial") {
+            SceneManager::GetInstance()->SetNextScene(std::make_unique<LoadingScene>(
+                GamePlayScene::CreateStage01Training(), true));
+        } else {
+            SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>(stageId);
+        }
     }
 }
 

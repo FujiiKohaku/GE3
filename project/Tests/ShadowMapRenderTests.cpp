@@ -303,7 +303,10 @@ void CheckMotionVectors(DirectXCommon* dx, PostEffectManager& post, OffscreenRen
 // Exercise the actual game Renderer and Stage03 scene without modifying preview.
 class ShadowTestStage : public GamePlayScene {
 public:
-    explicit ShadowTestStage(const std::string& stageId) : GamePlayScene(stageId) {}
+    explicit ShadowTestStage(const std::string& stageId) : GamePlayScene(stageId)
+    {
+        SetStageOpeningEnabled(false);
+    }
     void Update() override
     {
         GamePlayScene::Update();

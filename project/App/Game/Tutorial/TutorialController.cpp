@@ -7,6 +7,10 @@
 #include <cmath>
 #include <format>
 
+namespace {
+constexpr float kRequiredHoldSeconds = 1.5f;
+}
+
 // 先頭の項目へ戻し、プレイヤーの現在状態を使って訓練を開始する。
 void TutorialController::Initialize(const Player& player)
 {
@@ -160,7 +164,20 @@ void TutorialController::UpdateHoldStep(bool isHeld, float deltaTimeSeconds)
 {
     if (isHeld) { holdTimeSeconds_ += deltaTimeSeconds; }
     else { holdTimeSeconds_ = 0.0f; }
-    hasAchievedStep_ = hasAchievedStep_ || holdTimeSeconds_ >= 1.5f;
+    hasAchievedStep_ = hasAchievedStep_ || holdTimeSeconds_ >= kRequiredHoldSeconds;
+}
+
+std::optional<float> TutorialController::GetHoldProgress() const
+{
+    const StepData* step = GetCurrentStep();
+    if (step == nullptr || successTimeSeconds_ > 0.0f ||
+        (step->type != StepType::Shield && step->type != StepType::Brake)) {
+        return std::nullopt;
+    }
+    if (hasAchievedStep_) {
+        return 1.0f;
+    }
+    return holdTimeSeconds_ / kRequiredHoldSeconds;
 }
 
 // ポーズの練習中だけ、手動でポーズを開いた事実を記録する。
@@ -199,8 +216,8 @@ std::string TutorialController::GetTitle() const
 std::string TutorialController::GetInstructionText(const Input& input) const
 {
     const StepData* step = GetCurrentStep();
-    if (step == nullptr) { return "訓練完了。出撃ゲートを開きました。\n前方の緑色のゲートへ進んでください。"; }
-    if (successTimeSeconds_ > 0.0f) { return "できました！ この練習は完了です。"; }
+    if (step == nullptr) { return "前方のゲートへ進もう。"; }
+    if (successTimeSeconds_ > 0.0f) { return {}; }
     if (input.IsGamepadConnected()) { return step->gamepadInstruction; }
     return step->keyboardInstruction;
 }
@@ -240,8 +257,8 @@ std::string TutorialController::GetStepOperation(const StepInput& input) const
         return operation + step->practiceWeapon + "  撃破 " + std::to_string(input.defeatedTargets) + "/" + std::to_string(step->requiredKills);
     }
     case StepType::Heat:
-        if (hasHeatRaised_) { return "射撃を離してゲージを冷ます"; }
-        if (input.isGamepadConnected) { return "LB / RBでアサルトを選んで射撃を長押し"; }
+        if (hasHeatRaised_) { return "射撃を離して冷ます"; }
+        if (input.isGamepadConnected) { return "LB / RBでアサルト → 射撃長押し"; }
         return "1でアサルト → 左クリックを長押し";
     default:
         if (input.isGamepadConnected) { return step->gamepadOperation; }
@@ -271,8 +288,7 @@ std::string TutorialController::GetGlyphText()
         "SIMULATION INITIALIZING TRAINING START TRAINING AI ONLINE "
         "TRAINING COMPLETE // GATE OPEN SIMULATION COMPLETE // LAUNCH STAGE 1 "
         "SKIP → STAGE 1 [BACK / VIEW] [ENTER] 0123456789 "
-        "完了 練習中 できました！ この練習は完了です。 練習クリア "
-        "訓練完了。出撃ゲートを開きました。\n前方の緑色のゲートへ進んでください。 前方のゲートへ進む";
+        "完了 練習中 練習クリア 前方のゲートへ進もう。 前方のゲートへ進む";
     TutorialController tutorial;
     for (int stepIndex = 0; stepIndex < kStepCount; ++stepIndex) {
         tutorial.stepIndex_ = stepIndex;
@@ -301,16 +317,16 @@ std::string TutorialController::GetGlyphText()
 const std::array<TutorialController::StepData, TutorialController::kStepCount>& TutorialController::GetSteps()
 {
     static const std::string kHomingInstruction = std::format(
-        "ホーミングミサイルは、敵を追いかけるミサイルです。\n射撃を長押しして敵を狙い、ロック後に離すと発射。\n爆発せず、直撃した敵だけにダメージを与えます。\n熱はたまらず、発射間隔は{:g}秒。敵を3体倒しましょう。",
+        "射撃長押しでロック。離して発射。\n発射間隔は{:g}秒。敵を3体倒そう。",
         PlayerWeaponController::kHomingFireIntervalSeconds);
     static const std::array<StepData, kStepCount> steps = {{
-        StepData { StepType::Move, "MOVE", "マウスで照準を操作します。\n左右・上下の4方向へ動かしてください。", "左スティックで機体と照準を操作します。\n左右・上下の4方向へ動かしてください。", "", "", { "LS" }, 0, false, "", 180.0f, false },
-        StepData { StepType::DefeatTargets, "FIRE", "マウスで照準を合わせ、左クリック長押しで連射します。\nゆっくり動く敵を3体倒しましょう。敵は反撃しません。", "左スティックで照準を合わせ、AまたはRT長押しで連射します。\nゆっくり動く敵を3体倒しましょう。敵は反撃しません。", "", "", { "A", "RT" }, 3, true, "", 450.0f, false },
-        StepData { StepType::Heat, "HEAT", "照準の周りの熱ゲージが高いほど、威力も上がります。\nアサルトは熱が高いほど強くなり、威力は最大2倍。\n満タンで撃ち続けると、冷え切るまで撃てません。\nアサルトを少し連射し、射撃を離して冷ましましょう。", "照準の周りの熱ゲージが高いほど、威力も上がります。\nアサルトは熱が高いほど強くなり、威力は最大2倍。\n満タンで撃ち続けると、冷え切るまで撃てません。\nアサルトを少し連射し、射撃を離して冷ましましょう。", "", "", { "A", "RT" }, 0, false, "", 450.0f, true },
-        StepData { StepType::Shield, "SHIELD", "SHIFTまたは右クリックを1.5秒長押ししてシールドを展開しましょう。\n最大4発を防げます。閉じると回復し、壊れると回復開始が遅れます。", "Xを1.5秒長押ししてシールドを展開しましょう。\n最大4発を防げます。閉じると回復し、壊れると回復開始が遅れます。", "SHIFT / 右クリック 長押し", "長押しでシールド", { "X" }, 0, false, "", 750.0f, false },
-        StepData { StepType::Brake, "BRAKE", "CTRLを長押しすると速度を落とせます。\n1.5秒続けて押しましょう。離すと元の速度に戻ります。", "Yを長押しすると速度を落とせます。\n1.5秒続けて押しましょう。離すと元の速度に戻ります。", "CTRL 長押し", "長押しで減速", { "Y" }, 0, false, "", 1050.0f, false },
+        StepData { StepType::Move, "MOVE", "マウスを上下左右に動かそう。", "左スティックを上下左右に倒そう。", "", "", { "LS" }, 0, false, "", 180.0f, false },
+        StepData { StepType::DefeatTargets, "FIRE", "左クリック長押しで敵を3体倒そう。", "AかRTを長押しして敵を3体倒そう。", "", "", { "A", "RT" }, 3, true, "", 450.0f, false },
+        StepData { StepType::Heat, "HEAT", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "", "", { "A", "RT" }, 0, false, "", 450.0f, true },
+        StepData { StepType::Shield, "SHIELD", "SHIFTか右クリックを1.5秒押し続けよう。", "Xでシールドを張り、1.5秒押し続けよう。", "SHIFT / 右クリックでシールド", "長押しでシールド", { "X" }, 0, false, "", 750.0f, false },
+        StepData { StepType::Brake, "BRAKE", "CTRLで減速し、1.5秒押し続けよう。", "Yで減速し、1.5秒押し続けよう。", "CTRL 長押し", "長押しで減速", { "Y" }, 0, false, "", 1050.0f, false },
         StepData { StepType::WeaponPractice, "ホーミングミサイル", kHomingInstruction, kHomingInstruction, "", "", { "LB", "RB" }, 3, false, "ホーミングミサイル", 2070.0f, true },
-        StepData { StepType::Pause, "PAUSE", "TABでポーズし、設定を確認できます。\nTABまたはESCで訓練へ戻ってください。", "STARTでポーズし、設定を確認できます。\nSTARTまたはBで訓練へ戻れます。", "TAB → 設定 / ESCで戻る", "メニューでポーズ・もう一度押して戻る", { "MENU" }, 0, false, "", 2400.0f, false },
+        StepData { StepType::Pause, "PAUSE", "TABでポーズし、ESCで戻ろう。", "メニューボタンでポーズし、Bで戻ろう。", "TABでポーズ", "ポーズ", { "MENU" }, 0, false, "", 2400.0f, false },
     }};
     return steps;
 }

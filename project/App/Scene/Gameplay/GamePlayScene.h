@@ -11,7 +11,7 @@
 
 #include "App/Scene/Common/BaseScene.h"
 #include "App/Scene/Common/SceneManager.h"
-#include "Pause/BasePauseState.h"
+#include "Pause/PauseMenu.h"
 #include "App/Game/Camera/CameraPreferences.h"
 #include "App/Game/Camera/GameplayCameraController.h"
 #include "App/Game/Player/PlayerHud.h"
@@ -51,6 +51,7 @@
 #include "App/Game/Hazard/WaterPillars.h"
 #include "App/Game/Hazard/ElectricGate.h"
 #include "App/Game/Item/RecoveryItems.h"
+#include "App/Game/UI/ScoreHud.h"
 #include "App/Game/UI/StageObjectiveBanner.h"
 #include "App/Game/UI/RailBranchHud.h"
 #include "App/Game/SavePoint/SavePoint.h"
@@ -92,8 +93,10 @@ struct LevelData;
 
 class GamePlayScene : public BaseScene {
 public:
-    explicit GamePlayScene(const std::string& stageId = "stage01")
-        : stageId_(stageId) {}
+    explicit GamePlayScene(const std::string& stageId = "stage01", bool shouldStartInTraining = false)
+        : stageId_(stageId), shouldStartInTraining_(shouldStartInTraining) {}
+
+    static std::unique_ptr<GamePlayScene> CreateStage01Training();
 
     // 分岐案内の文字をロード画面で準備する。シーン初期化前に呼び出せる。
     void PrepareLoadingFont() const;
@@ -105,6 +108,7 @@ public:
     bool HasLoadingAssets() const { return !loadingAssets_.empty(); }
     const std::string& GetStageId() const { return stageId_; }
     void SetResourcePreloadEnabled(bool isEnabled) { isResourcePreloadEnabled_ = isEnabled; }
+    void SetStageOpeningEnabled(bool isEnabled) { isStageOpeningEnabled_ = isEnabled; }
     void SetLevelMeshCullingEnabled(bool isEnabled) { isLevelMeshCullingEnabled_ = isEnabled; }
     void SetOceanFrustumCullingEnabled(bool isEnabled) { isOceanFrustumCullingEnabled_ = isEnabled; }
     void SetOceanFineWaveLodEnabled(bool isEnabled) { isOceanFineWaveLodEnabled_ = isEnabled; }
@@ -175,6 +179,7 @@ private:
     static constexpr float kWaterDropEffectDuration = 4.0f;
 
     std::string stageId_ = "stage01";
+    bool shouldStartInTraining_ = false;
     StageSettings stageSettings_;
     enum class LoadingAssetType { Texture, LinearTexture, Model, FlightAnimation };
     struct LoadingAsset {
@@ -216,6 +221,13 @@ private:
 
     // Updateメソッドの処理分割用ヘルパー関数
     float AdvanceRailDistance();
+    void BeginStageOpening();
+    void BeginStageOpeningRetreat();
+    void FinishStageOpening();
+    void ClearStageOpeningCombat();
+    void ConfigureMainGameplayCamera();
+    void ConfigureBossEncounter(const std::string& bossType, float spawnDistance,
+        const Vector3& spawnPosition, bool shouldExtendRail);
     // Releaseでも使える、ステージ1の浮上完了地点への確認用ショートカット。
     void WarpToSurfaceExit();
     // レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
@@ -231,8 +243,6 @@ private:
     // 衝突判定後のHP変化から、赤い周辺効果と短い被弾シェイクを更新する。
     void UpdatePlayerDamagePostEffects();
     void ConfigureGameplayPostEffects();
-    // 武器の熱量から画面端の演出強度を計算し、過熱や冷却の変化を滑らかに見せる。
-    void UpdateWeaponHeatPostEffect();
     // ステージに指定された照明・霧・画面効果のプリセットを適用する。
     void ApplyStageVisualPreset();
     // 開発用パネルで指定した照明設定を描画へ反映する。
@@ -256,6 +266,10 @@ private:
     int test_ = 0;
     std::unique_ptr<EditorManager> editorManager_;
     std::unique_ptr<StageRail> stageRail_;
+    std::unique_ptr<StageRail> mainRailAfterOpening_;
+    std::vector<std::unique_ptr<BaseEnemy>> mainEnemiesAfterOpening_;
+    bool isStageOpeningEnabled_ = true;
+    bool isStageOpeningRetreating_ = false;
     GameplayCameraController gameplayCamera_;
     RailBranchHud railBranchHud_;
     StageUnderwaterPresentation underwaterPresentation_;
@@ -293,6 +307,8 @@ private:
 
     // player
     std::unique_ptr<Player> player_;
+    static inline Player::ControlMode controlMode_ = Player::ControlMode::Controller;
+    static inline float mouseSensitivity_ = 1.0f;
 
     // ------------------------------
     // 2dオブジェクト
@@ -300,11 +316,7 @@ private:
     std::unique_ptr<Sprite> testSprite_;
     PlayerHud playerHud_;
     StageObjectiveBanner stageObjectiveBanner_;
-    uint32_t score_ = 0;
-    std::unique_ptr<Sprite> scoreHudBgSprite_;
-    std::vector<std::unique_ptr<Sprite>> scoreHudFrameSprites_;
-    std::unique_ptr<Text> scoreHudLabelText_;
-    std::unique_ptr<Text> scoreHudValueText_;
+    ScoreHud scoreHud_;
     // ------------------------------
     // BGM / SE
     // ------------------------------
@@ -348,12 +360,7 @@ private:
     float brakeCameraKickRemainingSeconds_ = 0.0f;
     bool isRuinsEntryActive_ = false;
     Vector3 ruinsEntryStartOffset_ {};
-    float weaponHeatEdgeIntensity_ = 0.0f;
     EnemySpawner enemySpawner_;
-    float weaponOverheatFlashRemainingSeconds_ = 0.0f;
-    float weaponRecoveryFlashRemainingSeconds_ = 0.0f;
-    bool wasWeaponOverheated_ = false;
-    EffectHandle playerHeatSteamHandle_ = kInvalidEffectHandle;
     Vector3 cameraOffset_ = {
         0.0f,
         GamePlaySceneTuning::kDefaultsCameraOffsetY,
@@ -378,7 +385,7 @@ private:
     CameraPreferences cameraPreferences_;
     bool cameraSaveSucceeded_ = true;
     void ApplyCameraPreferences();
-    // EXZODIAC-like low chase view: keep the eye slightly below the rail
+    // 追従カメラをレールより少し低い位置に置く。
     // center so the player is framed against the horizon instead of seen
     // from above.
 
@@ -442,21 +449,34 @@ private:
 
     // プレイヤー爆発後、ゲームオーバー画面へ移るまでの待機時間
     float playerDeathAfterExplosionTimer_ = 0.0f;
-    bool playerDeathExplosionPlayed_ = false;
-    bool hasPlayerDeathCameraState_ = false;
-    Vector3 playerDeathCameraOffset_ {};
-    Vector3 playerDeathCameraLookTarget_ {};
 
-    // クリア時は機体の右前方へ回り込み、引きながら暗転する。
+    // ステージを描画したまま機体へ回り込み、リザルトを重ねる。
+    void BeginClearPresentation();
     void UpdateClearPresentation();
-    float clearPresentationTimer_ = 0.0f;
-    bool clearPresentationStarted_ = false;
+    void UpdateClearCamera(float deltaTimeSeconds);
+    void DrawClearPresentation() const;
+    float clearPresentationSeconds_ = 0.0f;
+    bool hasStartedClearPresentation_ = false;
+    bool hasSkippedClearResults_ = false;
+    float clearExitSeconds_ = -1.0f;
+    std::uint32_t defeatedTargetCount_ = 0;
     Vector3 clearCameraStartPosition_ {};
     Vector3 clearCameraStartTarget_ {};
+    Vector3 clearFlightStartPosition_ {};
+    Vector3 clearFlightDirection_ {};
+    float clearFlightSpeedUnitsPerSecond_ = 0.0f;
     Vector3 clearPlayerBoundsCenter_ {};
     float clearPlayerBoundsRadius_ = 1.0f;
     float clearCameraStartFov_ = 0.45f;
     std::unique_ptr<Sprite> clearFadeSprite_;
+    std::vector<std::unique_ptr<Sprite>> clearResultFrame_;
+    std::unique_ptr<Text> clearTitleText_;
+    std::unique_ptr<Text> clearStageText_;
+    std::unique_ptr<Text> clearScoreLabel_;
+    std::unique_ptr<Text> clearScoreValue_;
+    std::unique_ptr<Text> clearDefeatedLabel_;
+    std::unique_ptr<Text> clearDefeatedValue_;
+    std::unique_ptr<Text> clearReturnText_;
 
 
     // ポーズメニュー（TABキー）関連
@@ -464,17 +484,13 @@ private:
     std::vector<PostEffectInfo> prePausePostEffects_;
     // ポーズ前の画面効果を保存し、再開時に登録順・有効状態も復元する。
     void SetPaused(bool isPaused);
-    int pauseSelection_ = 0;
-    const BasePauseState* pauseState_ = &GetPauseState(PauseViewState::Menu);
-    // ポーズ画面が参照・変更する値と操作を、一つの情報にまとめて渡す。
-    PauseStateContext MakePauseContext();
-    // ポーズ画面の表示先と選択位置を切り替える。
-    void ChangePauseState(PauseViewState state, int selection = 0);
-    // ポーズ画面で選択中の項目を決定する。
-    void ActivatePauseSelection();
-    bool HandlePauseMouseInput();
-    // 設定画面から操舵感度を変更し、許可された範囲へ収める。
-    void AdjustPauseSensitivity(float amount);
+    PauseMenu pauseMenu_;
+    void HandlePauseMenuAction(PauseMenuAction action);
+    void AdjustPauseMouseSensitivity(float amount);
+    void TogglePauseControlMode();
+    void CyclePauseCameraPreset(int direction);
+    void AdjustPauseCameraDistance(float amount);
+    void AdjustPauseCameraFov(float amount);
     // 訓練の開始・成功・完了を示す表示と演出を準備する。
     void InitializeTutorialPresentation();
     // チュートリアルの進行に合わせて案内を切り替え、開始や完了の演出を進める。
@@ -490,21 +506,21 @@ private:
     float tutorialExitTime_ = -1.0f;
     float tutorialIntroTime_ = 0.0f;
     bool tutorialExitQueued_ = false;
-    std::unique_ptr<Sprite> pauseMenuPanelSprite_;
-    std::unique_ptr<Sprite> pauseResumeBtnSprite_;
-    std::unique_ptr<Sprite> pauseRetryBtnSprite_;
-    std::unique_ptr<Sprite> pauseTitleBtnSprite_;
-    std::unique_ptr<Sprite> pauseControlBtnSprite_;
-
-    // ポーズ用日本語テキストUI（Textクラス）
-    std::unique_ptr<Text> pauseTitleText_;
-    std::unique_ptr<Text> pauseResumeText_;
-    std::unique_ptr<Text> pauseRetryText_;
-    std::unique_ptr<Text> pauseTitleBtnText_;
-    std::unique_ptr<Text> pauseControlText_;
-    std::unique_ptr<Text> pauseSensitivityText_;
-    std::array<std::unique_ptr<Sprite>, 8> pauseAdjustSprites_;
-    std::array<std::unique_ptr<Text>, 8> pauseAdjustTexts_;
+    void InitializeTutorialHud();
+    void UpdateTutorialPractice(const Input& input);
+    void QueueConnectedTrainingAssets();
+    void BeginConnectedTraining();
+    void FinishConnectedTraining();
+    void CreateConnectedTrainingGeometry(const StageRailPose& gatePose);
+    void UpdateConnectedTrainingPresentation(const Input& input);
+    float AdvanceConnectedTrainingDistance(float frameScale) const;
+    void DrawConnectedTrainingGeometry();
+    bool IsConnectedTrainingActive() const { return openingRailAfterTraining_ != nullptr; }
+    std::unique_ptr<StageRail> openingRailAfterTraining_;
+    std::vector<std::unique_ptr<Object3d>> connectedTrainingObjects_;
+    Object3d* trainingRift_ = nullptr;
+    float trainingRiftOpeningSeconds_ = 0.0f;
+    bool isConnectedTrainingExiting_ = false;
 
     uint32_t bossSpotLightHandle_ = 0xffffffffu;
     uint32_t bossPointLightHandle_ = 0xffffffffu;

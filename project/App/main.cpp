@@ -653,6 +653,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
             auto* sceneManager = SceneManager::GetInstance();
             if (oceanVerificationFrame == kStageAaLaunchFrame) {
                 auto stage = std::make_unique<GamePlayScene>("stage01");
+                stage->SetStageOpeningEnabled(false);
                 stage->SetLevelMeshCullingEnabled(!shouldBenchmarkWithoutCulling);
                 stage->SetLevelMeshTransformCachingEnabled(!shouldBenchmarkWithoutTransformCache);
                 stage->SetEnemyBulletObstacleBroadPhaseEnabled(!shouldBenchmarkWithoutEnemyBulletBroadPhase);

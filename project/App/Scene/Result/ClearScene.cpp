@@ -42,13 +42,13 @@ void ClearScene::Update()
     if (Input::GetInstance()->IsKeyTrigger(DIK_SPACE) ||
         Input::GetInstance()->IsGamepadButtonTrigger(XINPUT_GAMEPAD_A) ||
         Input::GetInstance()->IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
-        SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>(true));
+        SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
     }
     titleSprite_->Update();
     if (Input::GetInstance()->IsUsingGamepad()) {
-        returnGuideText_->SetText("ステージセレクトに戻る [A / B]");
+        returnGuideText_->SetText("タイトルへ戻る [A / B]");
     } else {
-        returnGuideText_->SetText("ステージセレクトに戻る [SPACE]");
+        returnGuideText_->SetText("タイトルへ戻る [SPACE]");
     }
     returnGuideText_->Update();
 }

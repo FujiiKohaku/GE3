@@ -1,6 +1,7 @@
 // チュートリアルの項目順・達成判定・説明文を管理する。画面表示はTutorialCommPanelへ任せる。
 #pragma once
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,6 +25,7 @@ public:
     bool IsCompact() const { return false; }
     // 成功表示中の項目も完了数に含め、全項目数を超えない値を返す。
     int GetCompletedCount() const;
+    std::optional<float> GetHoldProgress() const;
     static constexpr int kStepCount = 7;
     // 標的練習中はレール進行を止め、それ以外でも次のチェックポイントを越えないようにする。
     float LimitRailDistance(float distance) const;

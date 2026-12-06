@@ -120,9 +120,11 @@ void HomingMissileBullet::OnHitEnemy(const Vector3& position)
 }
 
 // ロック対象と候補一覧を記録する。候補一覧は弱参照で保持し、寿命を引き延ばさない。
-void HomingMissileBullet::SetTarget(CombatTarget* target, const std::shared_ptr<const std::vector<CombatTarget*>>& activeTargets)
+void HomingMissileBullet::SetTarget(CombatTarget* target,
+	const std::shared_ptr<const std::vector<CombatTarget*>>& activeTargets, int32_t partIndex)
 {
 	target_ = target;
+	targetPartIndex_ = partIndex;
 	activeTargets_ = activeTargets;
 	targetPassCount_ = 0;
 }
@@ -131,11 +133,11 @@ void HomingMissileBullet::SetTarget(CombatTarget* target, const std::shared_ptr<
 void HomingMissileBullet::Move()
 {
 	const std::shared_ptr<const std::vector<CombatTarget*>> activeTargets = activeTargets_.lock();
-	const bool targetIsActive = activeTargets != nullptr &&
+	const bool isTargetActive = target_ != nullptr && activeTargets != nullptr &&
 		std::find(activeTargets->begin(), activeTargets->end(), target_) != activeTargets->end();
 
-	if (targetIsActive && target_ != nullptr && !target_->IsDead()) {
-		const Vector3 targetPosition = target_->GetPosition();
+	Vector3 targetPosition {};
+	if (isTargetActive && target_->TryGetHomingPosition(targetPartIndex_, targetPosition)) {
 		const Vector3 toTarget = targetPosition - transform_.translate;
 		const float distanceSquared = Dot(toTarget, toTarget);
 		if (distanceSquared > kMinTargetDistanceSquared) {

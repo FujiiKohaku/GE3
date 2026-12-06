@@ -93,14 +93,14 @@ inline bool RunPlayerWeaponResetTests()
     BaseEnemy target;
     controller.SetHomingTargets({ &target });
     controller.wasHomingFireHeld_ = true;
-    controller.lockedTargets_.push_back(&target);
+    controller.lockedTargets_.push_back({ &target });
     controller.SetHomingTargets({});
     controller.UpdateHomingInput(false);
     assert(controller.GetBullets().empty() && controller.GetShotsFired() == 0);
     assert(controller.GetMissileReloadRatio() == 1.0f);
 
     controller.SetHomingTargets({ &target });
-    controller.lockedTargets_.push_back(&target);
+    controller.lockedTargets_.push_back({ &target });
     controller.wasHomingFireHeld_ = true;
     assert(controller.UpdateHomingFireInput(false, true, &camera, {}, {}, {}));
     target.SetDead(true);

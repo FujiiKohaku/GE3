@@ -41,6 +41,7 @@ public:
     void Configure(const std::vector<CameraRailPoint>& railPoints, bool isAllRangeMode,
         const GameplayCameraRuinsSettings& ruinsSettings);
     void Update(Camera& camera, Camera& aimCamera, const StageRail& stageRail, const GameplayCameraFrame& frame);
+    void UpdateDeathFollow(Camera& camera, const Vector3& playerPosition, float deltaTimeSeconds);
     void SetBackwardOffset(float offset) { backwardOffset_ = offset; }
     float GetBackwardOffset() const { return backwardOffset_; }
     void SetFovY(float fovY);
@@ -76,6 +77,10 @@ private:
     Vector3 smoothedPosition_{};
     Vector3 smoothedLookAheadPosition_{};
     Vector3 smoothedForward_{ 0.0f, 0.0f, 1.0f };
+
+    bool hasDeathFollowState_ = false;
+    Vector3 deathFollowOffset_ {};
+    Vector3 deathFollowLookTarget_ {};
 
     std::optional<CameraPoint> cameraPoint_;
     bool hasCameraPointStart_ = false;

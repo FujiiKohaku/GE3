@@ -116,7 +116,7 @@ private:
 
     // 各ボスの戦闘状態と攻撃リソース。
     Model* bulletModel_ = nullptr;
-    float bulletSpeed_ = 1.05f;
+    float bulletSpeed_ = 0.95f;
 
     // 戦闘移動の周回角と、通常行動の継続時間設定。
     float orbitAngle_ = 0.0f;

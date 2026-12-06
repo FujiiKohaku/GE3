@@ -17,7 +17,7 @@ void NormalEnemyBullet::Initialize(Model* model)
 
     EnemyBullet::Initialize(model);
 
-    // 東方風弾幕シェーダーの設定
+    // 弾幕シェーダーの設定
     SetEnableLighting(false);
     SetPixelShaderPath("resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl");
     SetTransparent(true);

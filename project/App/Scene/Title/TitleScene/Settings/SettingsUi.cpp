@@ -102,7 +102,6 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
         settingsShortcutText_->SetText("S  SETTINGS");
         settingsBackText_->SetText("BACKSPACE / S  BACK");
     }
-    std::string styleLabel = "EX-ZODIAC";
     std::string movementLabel = "LS MOVE / A,RT FIRE";
     std::string pitchLabel = "NORMAL";
     if (input->IsGamepadPitchInverted()) { pitchLabel = "INVERTED"; }
@@ -110,8 +109,7 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
     if (isGamepad) {
         pitchShortcut = " [A / D-PAD]";
     }
-    settingsItemsText_->SetText("PAD STYLE: " + styleLabel +
-        "\n\nPAD PITCH: " + pitchLabel + pitchShortcut +
+    settingsItemsText_->SetText("PAD PITCH: " + pitchLabel + pitchShortcut +
         "\n\n" + movementLabel + "\nX SHIELD / Y BRAKE");
     settingsShortcutText_->SetPosition(
         { kSettingsShortcutBaseX + titleOffset * kSettingsShortcutExitOffsetScale, kSettingsShortcutY });

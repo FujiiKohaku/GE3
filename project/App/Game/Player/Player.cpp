@@ -19,6 +19,7 @@
 #include "Engine/math/MathUtility.h"
 #include "Engine/3D/Object3dManager.h"
 #include <cassert>
+#include <functional>
 
 namespace {
 constexpr float kNormalMapStrength = 0.25f;
@@ -169,12 +170,15 @@ void Player::Update(bool hasUpdatedFlightActions)
         break;
     }
     if (flightVisual_ && state_ != State::Dead) {
-        flightVisual_->Update(TimeManager::GetInstance()->GetDeltaTime(), [this](Skeleton& skeleton) {
-            const float steering = flightVisualBank_ / kMaxVisualBankRadians;
-            UpdateCruiseLimbPose(skeleton, steering);
-            UpdateWingFinPose(skeleton, steering);
-        });
+        flightVisual_->Update(TimeManager::GetInstance()->GetDeltaTime(), std::bind_front(&Player::ApplyCruisePose, this));
     }
+}
+
+void Player::ApplyCruisePose(Skeleton& skeleton)
+{
+    const float steering = flightVisualBank_ / kMaxVisualBankRadians;
+    UpdateCruiseLimbPose(skeleton, steering);
+    UpdateWingFinPose(skeleton, steering);
 }
 
 // PlayerEntryState
@@ -228,6 +232,7 @@ void PlayerDeadState::Enter(Player& player)
 {
     deathTimerSeconds_ = 0.0f;
     isExplosionReady_ = false;
+    hasPlayedExplosion_ = false;
     EulerTransform& transform = player.transform_;
     if (player.flightVisual_) {
         transform.rotate.x = Player::CalculateFlightVisualPitch(transform.rotate.x);
@@ -255,6 +260,7 @@ void PlayerDeadState::Enter(Player& player)
 
 void PlayerDeadState::Update(Player& player)
 {
+    player.StopEngineEffects();
     if (!isExplosionReady_) {
         UpdateAnimation(player.transform_, TimeManager::GetInstance()->GetDeltaTime());
         player.ApplyTransform();
@@ -292,6 +298,23 @@ void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTime
     if (deathTimerSeconds_ >= kDeathFallDurationSeconds) {
         isExplosionReady_ = true;
     }
+}
+
+bool PlayerDeadState::TryPlayExplosion(const Vector3& position)
+{
+    if (!isExplosionReady_ || hasPlayedExplosion_) { return false; }
+
+    hasPlayedExplosion_ = true;
+    auto* effectManager = EffectManager::GetInstance();
+    effectManager->PlayEffect("ExplosionSmoke", position);
+    effectManager->PlayEffect("ExplosionFlame", position);
+    effectManager->PlayEffect("ExplosionSparks", position);
+    return true;
+}
+
+bool Player::TryPlayDeathExplosion()
+{
+    return state_ == State::Dead && deadState_.TryPlayExplosion(transform_.translate);
 }
 
 void Player::UpdateCruiseLimbPose(Skeleton& skeleton, float steering)
@@ -394,6 +417,34 @@ void Player::SetCinematicPose(const Vector3& translate, const Vector3& rotate)
 {
     SetRotate(rotate);
     SetExternalPosition(translate, false);
+}
+
+void Player::BeginClearFlight()
+{
+    invincibleRemainingSeconds_ = 0.0f;
+    shield_.Reset();
+    weaponController_.ClearHomingTargets();
+    for (const auto& bullet : weaponController_.GetBullets()) { bullet->SetDead(); }
+}
+
+void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDirection, float deltaTimeSeconds)
+{
+    constexpr float kLevelingBlend = 0.08f;
+    constexpr float kFullTurnRadians = 2.0f * std::numbers::pi_v<float>;
+    const float blend = GameTiming::CalculateFollowBlend(kLevelingBlend, deltaTimeSeconds);
+    const float targetYaw = -std::atan2(flightDirection.x, flightDirection.z);
+    const Vector3 rotation {
+        transform_.rotate.x + std::remainder(-transform_.rotate.x, kFullTurnRadians) * blend,
+        transform_.rotate.y + std::remainder(targetYaw - transform_.rotate.y, kFullTurnRadians) * blend,
+        transform_.rotate.z + std::remainder(-transform_.rotate.z, kFullTurnRadians) * blend
+    };
+    flightVisualBank_ = std::lerp(flightVisualBank_, 0.0f, blend);
+    SetRotate(rotation);
+    SetTranslate(position);
+    if (flightVisual_) {
+        flightVisual_->Update(deltaTimeSeconds, std::bind_front(&Player::ApplyCruisePose, this));
+    }
+    UpdateEngineEffects(0.0f);
 }
 
 Vector3 Player::GetAutomaticWorldVelocity() const
@@ -504,6 +555,7 @@ void Player::DrawImGui()
 }
 Player::~Player()
 {
+    StopWeaponHeatSteam();
     StopEngineEffects();
 }
 
@@ -544,6 +596,84 @@ void Player::StopEngineEffects()
     if (jetSparkHandle_ != kInvalidEffectHandle) {
         EffectManager::GetInstance()->StopEffect(jetSparkHandle_);
         jetSparkHandle_ = kInvalidEffectHandle;
+    }
+}
+
+Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
+{
+    constexpr float kOverheatFlashDurationSeconds = 0.28f;
+    constexpr float kRecoveryFlashDurationSeconds = 0.45f;
+    constexpr float kHeatWarningStartRatio = 0.50f;
+    constexpr float kHeatEdgeRiseRate = 4.0f;
+    constexpr float kHeatEdgeFadeRate = 3.0f;
+    constexpr float kHeatEdgeStopThreshold = 0.001f;
+
+    deltaTimeSeconds = (std::max)(deltaTimeSeconds, 0.0f);
+    weaponOverheatFlashRemainingSeconds_ = (std::max)(
+        0.0f, weaponOverheatFlashRemainingSeconds_ - deltaTimeSeconds);
+    weaponRecoveryFlashRemainingSeconds_ = (std::max)(
+        0.0f, weaponRecoveryFlashRemainingSeconds_ - deltaTimeSeconds);
+
+    const bool isPlayerActive = !IsDead();
+    const bool isOverheated = isPlayerActive && IsOverheated();
+    if (!isPlayerActive) {
+        weaponOverheatFlashRemainingSeconds_ = 0.0f;
+        weaponRecoveryFlashRemainingSeconds_ = 0.0f;
+    } else if (isOverheated && !wasWeaponOverheated_) {
+        weaponOverheatFlashRemainingSeconds_ = kOverheatFlashDurationSeconds;
+        weaponRecoveryFlashRemainingSeconds_ = 0.0f;
+        weaponHeatSteamHandle_ = EffectManager::GetInstance()->AttachEffect("WeaponHeatSteam", this);
+    } else if (!isOverheated && wasWeaponOverheated_) {
+        weaponRecoveryFlashRemainingSeconds_ = kRecoveryFlashDurationSeconds;
+    }
+    wasWeaponOverheated_ = isOverheated;
+    if (!isOverheated) {
+        StopWeaponHeatSteam();
+    }
+
+    float targetHeatIntensity = 0.0f;
+    if (isPlayerActive) {
+        const float heatRatio = std::clamp(GetHeatRatio(), 0.0f, 1.0f);
+        const float warningRatio = std::clamp(
+            (heatRatio - kHeatWarningStartRatio) / (1.0f - kHeatWarningStartRatio), 0.0f, 1.0f);
+        targetHeatIntensity = warningRatio * warningRatio * (3.0f - 2.0f * warningRatio);
+        if (isOverheated) {
+            targetHeatIntensity = 0.25f + 0.75f * targetHeatIntensity;
+        }
+    }
+    float heatEaseRate = kHeatEdgeRiseRate;
+    if (targetHeatIntensity < weaponHeatEdgeIntensity_) {
+        heatEaseRate = kHeatEdgeFadeRate;
+    }
+    weaponHeatEdgeIntensity_ += (targetHeatIntensity - weaponHeatEdgeIntensity_) *
+        (1.0f - std::exp(-heatEaseRate * deltaTimeSeconds));
+    if (targetHeatIntensity == 0.0f && weaponHeatEdgeIntensity_ < kHeatEdgeStopThreshold) {
+        weaponHeatEdgeIntensity_ = 0.0f;
+    }
+
+    float recoverySignal = weaponRecoveryFlashRemainingSeconds_ / kRecoveryFlashDurationSeconds;
+    if (isOverheated) {
+        recoverySignal = -1.0f;
+    }
+    // 熱の強度、過熱開始の点滅、冷却中（-1）または冷却完了の点滅（0〜1）。
+    return { weaponHeatEdgeIntensity_,
+        weaponOverheatFlashRemainingSeconds_ / kOverheatFlashDurationSeconds, recoverySignal };
+}
+
+void Player::ResetWeaponHeatEffects()
+{
+    StopWeaponHeatSteam();
+    wasWeaponOverheated_ = false;
+    weaponHeatEdgeIntensity_ = 0.0f;
+    weaponOverheatFlashRemainingSeconds_ = 0.0f;
+    weaponRecoveryFlashRemainingSeconds_ = 0.0f;
+}
+
+void Player::StopWeaponHeatSteam()
+{
+    if (weaponHeatSteamHandle_ != kInvalidEffectHandle) {
+        EffectManager::GetInstance()->StopEffect(weaponHeatSteamHandle_);
+        weaponHeatSteamHandle_ = kInvalidEffectHandle;
     }
 }
 
@@ -835,7 +965,7 @@ void Player::ApplyRailPose(const Vector3& railBasePosition, const Vector3& railR
                     playerRotate.y -= directAim.x * kDirectAimYawRadians;
                     playerRotate.x += directAim.y * kDirectAimPitchRadians;
                 } else {
-                    const Vector2& steering = GetStarFoxSteeringInput();
+                    const Vector2& steering = GetSteeringInput();
                     playerRotate.y -= steering.x * kMaxAimYaw;
                     playerRotate.x += steering.y * kMaxAimPitch;
                 }

@@ -22,7 +22,7 @@ PixelShaderOutput main(VertexShaderOutput input)
     float3 V = normalize(gCamera.worldPosition - input.worldPosition);
     float NdotV = saturate(dot(N, V));
 
-    // 東方風弾幕の光学グラデーション
+    // 弾の中心から縁に向けて発光の強さを変える。
     // 1. 中心のホワイトコア (急峻に立ち上がる高輝度白発光)
     float core = pow(NdotV, 3.2f);
 

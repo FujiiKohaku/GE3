@@ -42,7 +42,8 @@ void TutorialTarget::Initialize(Model* model)
 void TutorialTarget::Move()
 {
     elapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
-    Vector3 position { 0.0f, 0.0f, player_->GetTranslate().z + kForwardOffset };
+    Vector3 position = player_->GetRailBasePosition();
+    position.z = player_->GetTranslate().z + kForwardOffset;
     position.x += (slotIndex_ - (targetCount_ - 1) * kSlotCenterFraction) * kTargetSpacing;
     if (isMoving_) {
         position.x += std::sin(elapsedSeconds_ * kSwayFrequency + slotIndex_) * kSwayAmplitude;

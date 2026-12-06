@@ -46,6 +46,8 @@ public:
 
     // 頭部をボスの代表位置として返す。
     Vector3 GetPosition() const override;
+    int32_t GetHomingPartCount() const override;
+    bool TryGetHomingPosition(int32_t partIndex, Vector3& position) const override;
 
     // ボスの基準位置を設定し、全部位と移動状態をリセットする。
     void SetPosition(const Vector3& position) override;

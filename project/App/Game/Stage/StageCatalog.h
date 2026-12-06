@@ -11,6 +11,13 @@
 #include "App/Game/Hazard/ElectricGateCycleSettings.h"
 #include "App/Game/Camera/CameraRail.h"
 
+struct StageOpeningSettings {
+    std::vector<Vector3> railControlPoints;
+    float bossSpawnDistance = 0.0f;
+    Vector3 bossPosition {};
+    float retreatDistance = 0.0f;
+};
+
 struct StageSettings {
     ShadowSettings shadows;
     std::string id;
@@ -33,6 +40,7 @@ struct StageSettings {
     float flightMaxHeight = 180.0f;
     std::vector<Vector3> railControlPoints;
     std::vector<CameraRailPoint> cameraRailPoints;
+    StageOpeningSettings opening;
     RailBranchSettings railBranch;
     RuinsBranchSettings ruinsBranch;
     RailHeightRangeSettings railHeightRange;

@@ -81,7 +81,7 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
 void StageFloor::ExtendToRailLength(float railLength, float cameraFarClip)
 {
     if (oceanSurface_) {
-        oceanSurface_->SetLength(railLength + cameraFarClip + kOceanForwardMargin);
+        oceanSurface_->SetLength(railLength + cameraFarClip + kOceanForwardMargin - oceanSurface_->GetStartZ());
     }
     if (plane_) {
         ResizePlane(railLength);

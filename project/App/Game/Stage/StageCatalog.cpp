@@ -2,6 +2,7 @@
 #include "StageCatalog.h"
 
 #include "externals/json.hpp"
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 
@@ -194,6 +195,28 @@ bool StageCatalog::LoadStageSettings(
                 settings.railControlPoints.push_back(ReadVector3(point, {}));
             }
         }
+    }
+    if (json.contains("opening")) {
+        const auto& opening = json.at("opening");
+        const auto& points = opening.at("control_points");
+        const auto& bossPosition = opening.at("boss_position");
+        settings.opening.bossSpawnDistance = opening.at("boss_spawn_distance").get<float>();
+        settings.opening.retreatDistance = opening.at("retreat_distance").get<float>();
+        if (!points.is_array() || points.size() < 4 || !bossPosition.is_array() || bossPosition.size() != 3 ||
+            !std::isfinite(settings.opening.bossSpawnDistance) || !std::isfinite(settings.opening.retreatDistance) ||
+            settings.opening.bossSpawnDistance < 0.0f ||
+            settings.opening.retreatDistance <= settings.opening.bossSpawnDistance) {
+            lastError_ = "Invalid opening settings: " + settings.id;
+            return false;
+        }
+        for (const auto& point : points) {
+            if (!point.is_array() || point.size() != 3) {
+                lastError_ = "Invalid opening rail point: " + settings.id;
+                return false;
+            }
+            settings.opening.railControlPoints.push_back(ReadVector3(point, {}));
+        }
+        settings.opening.bossPosition = ReadVector3(bossPosition, {});
     }
     if (json.contains("ruins_branch")) {
         const auto& branch = json.at("ruins_branch");

@@ -16,6 +16,7 @@ constexpr float kLookHorizontalFactor = 0.35f;
 constexpr float kAllRangeFovFollowRate = 8.0f;
 constexpr float kAllRangePositionFollowRate = 9.0f;
 constexpr float kAllRangeLookAheadDistance = 60.0f;
+constexpr float kDeathFollowRate = 0.15f;
 }
 
 void GameplayCameraController::Configure(const std::vector<CameraRailPoint>& railPoints, bool isAllRangeMode,
@@ -24,6 +25,7 @@ void GameplayCameraController::Configure(const std::vector<CameraRailPoint>& rai
     cameraRail_.Configure(railPoints);
     isAllRangeMode_ = isAllRangeMode;
     ruinsSettings_ = ruinsSettings;
+    hasDeathFollowState_ = false;
 }
 
 void GameplayCameraController::SetFovY(float fovY)
@@ -87,6 +89,24 @@ void GameplayCameraController::Update(
         return;
     }
     UpdateRail(camera, aimCamera, stageRail, frame, backwardOffset);
+}
+
+void GameplayCameraController::UpdateDeathFollow(
+    Camera& camera, const Vector3& playerPosition, float deltaTimeSeconds)
+{
+    const Vector3 currentCameraPosition = camera.GetTranslate();
+    if (!hasDeathFollowState_) {
+        hasDeathFollowState_ = true;
+        deathFollowOffset_ = currentCameraPosition - playerPosition;
+        deathFollowLookTarget_ = smoothedLookAheadPosition_;
+    }
+
+    const float followBlend = GameTiming::CalculateFollowBlend(kDeathFollowRate, deltaTimeSeconds);
+    const Vector3 targetCameraPosition = playerPosition + deathFollowOffset_;
+    const Vector3 cameraPosition = Lerp(currentCameraPosition, targetCameraPosition, followBlend);
+    deathFollowLookTarget_ = Lerp(deathFollowLookTarget_, playerPosition, followBlend);
+    camera.LookAt(cameraPosition, deathFollowLookTarget_);
+    camera.Update();
 }
 
 void GameplayCameraController::UpdateAllRange(

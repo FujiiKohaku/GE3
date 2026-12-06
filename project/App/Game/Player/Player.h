@@ -67,6 +67,8 @@ public:
     // 使用クラス：GamePlayScene。位置を変更し、移動側の基準位置と描画姿勢にも反映する。
     void SetTranslate(const Vector3& translate);
     void SetCinematicPose(const Vector3& translate, const Vector3& rotate);
+    void BeginClearFlight();
+    void UpdateClearFlight(const Vector3& position, const Vector3& flightDirection, float deltaTimeSeconds);
     // 使用クラス：GamePlayScene。ロール中のZ回転を保ち、全方向飛行の内部姿勢も同期する。
     void SetRotate(const Vector3& rotate);
     // 機体の拡大率を設定する。描画オブジェクトへの反映は次のApplyTransformで行う。
@@ -101,6 +103,8 @@ public:
     void UpdateEngineEffectDirection();
     void UpdateEngineEffects(float brakeReactionStrength);
     void StopEngineEffects();
+    Vector3 UpdateWeaponHeatEffects(float deltaTimeSeconds);
+    void ResetWeaponHeatEffects();
 
     // 使用クラス：GamePlayScene。指定した飛行範囲で全方向飛行へ切り替える。
     void EnableAllRangeMode(float areaRadius, float minHeight, float maxHeight);
@@ -126,7 +130,7 @@ public:
     // 現在のマウス操舵の感度を返す。
     float GetMouseSensitivity() const { return movement_.GetMouseSensitivity(); }
     // 使用クラス：GamePlayScene。照準へ機首を向けるための操舵入力を返す。
-    const Vector2& GetStarFoxSteeringInput() const { return movement_.GetSteeringInput(); }
+    const Vector2& GetSteeringInput() const { return movement_.GetSteeringInput(); }
 
     // GamePlaySceneのレティクルとオーバーヒートゲージの配置に使う照準位置を返す。
     const Vector2& GetAimScreenPosition() const { return aim_.GetAimScreenPosition(); }
@@ -161,6 +165,8 @@ public:
     bool IsDead() const { return currentHp_ <= 0; }
     // 使用クラス：GamePlayScene。落下演出後の爆発・シーン遷移へ進めるかを返す。
     bool IsDeathExplosionReady() const { return state_ == State::Dead && deadState_.IsExplosionReady(); }
+    // 落下完了後、初回の爆発再生を要求したときだけ true を返す。
+    bool TryPlayDeathExplosion();
     // 使用クラス：GamePlayScene。HPのHUD表示と被弾検出に使う現在値を返す。
     int GetCurrentHp() const { return currentHp_; }
     // 使用クラス：GamePlayScene。HP表示の上限を返す。
@@ -191,6 +197,12 @@ private:
     Vector3 GetEngineExhaustDirection() const;
     EffectHandle jetHandle_ = kInvalidEffectHandle;
     EffectHandle jetSparkHandle_ = kInvalidEffectHandle;
+    void StopWeaponHeatSteam();
+    EffectHandle weaponHeatSteamHandle_ = kInvalidEffectHandle;
+    bool wasWeaponOverheated_ = false;
+    float weaponHeatEdgeIntensity_ = 0.0f;
+    float weaponOverheatFlashRemainingSeconds_ = 0.0f;
+    float weaponRecoveryFlashRemainingSeconds_ = 0.0f;
 
     enum class State { Entry, Battle, Dead };
     void ChangeState(State state);
@@ -287,6 +299,7 @@ private:
     // 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。
     static float CalculateFlightVisualPitch(float pitchRadians);
     void UpdateCruiseLimbPose(Skeleton& skeleton, float steering);
+    void ApplyCruisePose(Skeleton& skeleton);
     void UpdateWingFinPose(Skeleton& skeleton, float steering);
     void SetExternalPosition(const Vector3& translate, bool useFlightVisualAssist);
     void ApplyTransform(bool useFlightVisualAssist = true);

@@ -105,9 +105,7 @@ void EffectEditorApp::Initialize()
     LoadPost(postPath_);
     ScanEffects();
     if (entries_.empty()) { throw std::runtime_error("パーティクルのデータがありません"); }
-    std::string initialId = entries_.front().id;
-    for (const auto& entry : entries_) { if (entry.id == "HinokamiFlame") { initialId = entry.id; } }
-    SelectEffect(initialId);
+    SelectEffect(entries_.front().id);
     for (const auto& entry : std::filesystem::recursive_directory_iterator("resources/Models")) {
         if (entry.is_regular_file() && entry.path().extension() == ".obj") { modelPaths_.push_back(entry.path()); }
     }

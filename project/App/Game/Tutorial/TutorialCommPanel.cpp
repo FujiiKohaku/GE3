@@ -37,6 +37,7 @@ void TutorialCommPanel::Initialize()
     header_->SetText("TRAINING AI");
     status_->SetText("ONLINE");
     status_->SetAnchorPoint({ 1.0f, 0.5f });
+    holdProgress_.reset();
     visible_ = false;
     compact_ = false;
     alpha_ = elapsed_ = 0.0f;
@@ -46,12 +47,13 @@ void TutorialCommPanel::Initialize()
 
 // 説明文・操作文・ボタン一覧を受け取り、現在の案内表示を更新する。
 void TutorialCommPanel::ShowMessage(const std::string& message, const std::string& operation,
-    const std::vector<std::string>& buttons)
+    const std::vector<std::string>& buttons, std::optional<float> holdProgress)
 {
     message_->SetText(message);
     operation_->SetText(operation);
     success_ = operation == "練習クリア";
     buttons_ = buttons;
+    holdProgress_ = holdProgress;
     if (buttons_.size() > buttonLabels_.size()) buttons_.resize(buttonLabels_.size());
     if (success_) {
         status_->SetText("完了");
@@ -104,9 +106,25 @@ void TutorialCommPanel::Update(float deltaTime)
     AddLine(0, 12, 12, 0, kCyan);
     const Vector4 divider { 0.18f, 0.64f, 0.78f, 0.55f };
     AddLine(22, 32, width - 22, 32, divider);
+    constexpr float kMessageLeft = 132.0f;
+    float messageY = 94.0f;
     if (!compact_) {
         AddLine(22, height_ - 78, width - 22, height_ - 78, divider);
         AddLine(108, 46, 108, height_ - 88, divider);
+        if (holdProgress_) {
+            constexpr float kGaugeHeight = 10.0f;
+            constexpr float kGaugeWidth = width - 22.0f - kMessageLeft;
+            const float gaugeY = height_ - 90.0f;
+            const float fillWidth = kGaugeWidth * *holdProgress_;
+            AddRectangle(kMessageLeft + kGaugeWidth * 0.5f, gaugeY, kGaugeWidth, kGaugeHeight,
+                { 0.12f, 0.30f, 0.40f, 1.0f });
+            if (fillWidth > 0.0f) {
+                Vector4 fillColor = kCyan;
+                if (*holdProgress_ >= 1.0f) fillColor = { 0.30f, 1.0f, 0.55f, 1.0f };
+                AddRectangle(kMessageLeft + fillWidth * 0.5f, gaugeY, fillWidth, kGaugeHeight, fillColor);
+            }
+            messageY = 88.0f;
+        }
     }
     float waveY = 74.0f;
     float waveScale = 1.0f;
@@ -188,7 +206,7 @@ void TutorialCommPanel::Update(float deltaTime)
     UpdateText(*status_, width - 34, 17, 14, accent);
     Vector4 messageColor { 0.90f, 0.97f, 1.0f, 1.0f };
     if (compact_) messageColor.w = 0.0f;
-    UpdateText(*message_, 132, 94, 20, messageColor);
+    UpdateText(*message_, kMessageLeft, messageY, 20, messageColor);
     float operationX = 40.0f;
     float operationFontSize = 20.0f;
     Vector4 operationColor { 0.96f, 0.99f, 1.0f, 1.0f };

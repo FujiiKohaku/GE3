@@ -32,7 +32,6 @@ struct PauseStateContext {
     std::function<void(int)> cycleRenderQuality;
 };
 struct PauseDisplayInput {
-    int selection;
     bool gamepad;
     bool invertedPitch;
     float padSensitivity;
@@ -50,12 +49,14 @@ struct PauseDisplay {
     std::string title;
     std::array<std::string, 4> rows;
     std::string hint;
+    std::array<std::string, 4> rowDetails {};
 };
 
 class BasePauseState {
 public:
     virtual ~BasePauseState() = default;
     virtual PauseViewState GetType() const = 0;
+    virtual int GetRowCount() const { return 4; }
     virtual void Enter(PauseStateContext& context) const { context.selection = 0; }
     virtual void Exit(PauseStateContext&) const {}
     virtual void HandleInput(PauseStateContext& context, const PauseStateInput& input) const = 0;
@@ -66,7 +67,7 @@ public:
     virtual PauseDisplay GetDisplay(const PauseDisplayInput& input) const = 0;
 protected:
     // 上下入力で選択位置を移動し、決定・キャンセルを現在のポーズ状態へ渡す。
-    static void Navigate(PauseStateContext& context, const PauseStateInput& input);
+    void Navigate(PauseStateContext& context, const PauseStateInput& input) const;
 };
 
 // Shared by drawing and mouse picking in the 1280 x 720 UI coordinate system.
@@ -78,6 +79,7 @@ struct PauseButtonRect {
 };
 struct PauseMouseHit { int row = -1; int adjustment = 0; };
 PauseButtonRect GetPauseRowRect(PauseViewState page, int row);
+PauseButtonRect GetPauseDetailRect(PauseViewState page, int row);
 PauseButtonRect GetPauseAdjustmentRect(int row, int direction);
 PauseMouseHit HitTestPauseButtons(const BasePauseState& page, float x, float y);
 

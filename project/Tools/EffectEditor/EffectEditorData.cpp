@@ -9,8 +9,6 @@ namespace {
 std::string FriendlyName(const std::string& id)
 {
     if (id == "HandFlame") { return "手の炎"; }
-    if (id == "HinokamiFlame") { return "火の竜"; }
-    if (id == "HinokamiEmbers") { return "炎の火の粉"; }
     if (id == "ExplosionFlame") { return "爆発の炎"; }
     if (id == "ExplosionSmoke") { return "爆発の煙"; }
     if (id == "ExplosionSparks") { return "爆発の火花"; }

@@ -247,9 +247,6 @@ private:
     EffectHandle leftHandFlameHandle_ = kInvalidEffectHandle;
     EffectHandle rightHandFlameHandle_ = kInvalidEffectHandle;
 
-    // Hinokami Kagura Effects
-    EffectHandle hinokamiFlameHandle_ = kInvalidEffectHandle;
-    EffectHandle hinokamiEmbersHandle_ = kInvalidEffectHandle;
 
     // Delayed 6-Direction Firework Launch & Double Burst Sequence Triggers
     float sixTrailTimer_ = 0.0f;

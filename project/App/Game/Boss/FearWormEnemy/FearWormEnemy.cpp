@@ -240,6 +240,23 @@ Vector3 FearWormEnemy::GetPosition() const
     return segments_[0].position;
 }
 
+int32_t FearWormEnemy::GetHomingPartCount() const
+{
+    if (IsDead() || GetBossState() != BossState::Battle) {
+        return 0;
+    }
+    return static_cast<int32_t>(segments_.size());
+}
+
+bool FearWormEnemy::TryGetHomingPosition(int32_t partIndex, Vector3& position) const
+{
+    if (IsDead() || !IsCollisionPartDamageable(partIndex)) {
+        return false;
+    }
+    position = segments_[partIndex].position;
+    return true;
+}
+
 // ボスの状態を進め、連結部位と描画オブジェクトを現在の位置へ追従させる。
 void FearWormEnemy::Update()
 {

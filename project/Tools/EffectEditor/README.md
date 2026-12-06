@@ -151,7 +151,7 @@ Emitで読み込んでもUpdateで固定色に上書きする値などは、対�
 合成方式・深度設定などはシェーダーの宣言によらず編集できます。フィールド・ライトはエンジンの設定です。
 トレイルでは通常粒子用のフィールド編集を表示しません。
 
-対応定義を確認済みのアセットは`Effect01`・`HandFlame`・`HinokamiFlame`・`BackflipTrail`・`MissileExplosion`です。
+対応定義を確認済みのアセットは`Effect01`・`HandFlame`・`BackflipTrail`・`MissileExplosion`です。
 HandFlameは色がシェーダー固定なので粒子の開始色・終了色を表示しません。
 Effect01は更新CSを修正し、開始色から終了色への補間を使用します。
 BackflipTrailは通常粒子の設定を隠し、トレイルの色・幅などを表示します。

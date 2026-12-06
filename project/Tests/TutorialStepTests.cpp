@@ -19,6 +19,7 @@ struct TutorialTestAccess {
         void Update(const StepInput& input, float deltaTimeSeconds) { controller_.UpdateStep(input, deltaTimeSeconds); }
         void NotifyManualPauseOpened() { controller_.NotifyManualPauseOpened(); }
         bool IsAchieved() const { return controller_.hasAchievedStep_; }
+        std::optional<float> GetHoldProgress() const { return controller_.GetHoldProgress(); }
         const TutorialController::StepData& GetData() const { return *controller_.GetCurrentStep(); }
         std::string GetOperation(const StepInput& input) const { return controller_.GetStepOperation(input); }
         std::vector<std::string> GetButtonHints() const { return controller_.GetStepButtonHints(); }
@@ -182,17 +183,27 @@ int main()
     input.isOverheated = false; steps[2]->Update(input, 0.1f);
     assert(steps[2]->IsAchieved());
 
+    assert(!steps[2]->GetHoldProgress());
     for (int index : {3, 4}) {
+        auto& practice = *steps[index];
+        assert(practice.GetHoldProgress() == 0.0f);
         input.isShieldActive = true; input.speedMultiplier = 0.5f;
-        steps[index]->Update(input, 1.0f);
-        assert(!steps[index]->IsAchieved());
+        practice.Update(input, 0.75f);
+        assert(practice.GetHoldProgress() == 0.5f);
+        assert(!practice.IsAchieved());
         input.isShieldActive = false; input.speedMultiplier = 1.0f;
-        steps[index]->Update(input, 0.1f); // 途中で離すと継続時間をリセット。
+        practice.Update(input, 0.1f);
+        assert(practice.GetHoldProgress() == 0.0f);
         input.isShieldActive = true; input.speedMultiplier = 0.5f;
-        steps[index]->Update(input, 1.0f);
-        assert(!steps[index]->IsAchieved());
-        steps[index]->Update(input, 0.5f);
-        assert(steps[index]->IsAchieved());
+        practice.Update(input, 1.0f);
+        assert(!practice.IsAchieved());
+        practice.Update(input, 0.5f);
+        assert(practice.IsAchieved());
+        input.isShieldActive = false; input.speedMultiplier = 1.0f;
+        practice.Update(input, 0.1f);
+        assert(practice.GetHoldProgress() == 1.0f);
+        practice.Enter();
+        assert(practice.GetHoldProgress() == 0.0f);
     }
     auto& homingPractice = steps[5];
     assert(homingPractice->GetData().practiceWeapon == "ホーミングミサイル");

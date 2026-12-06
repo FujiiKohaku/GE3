@@ -34,17 +34,31 @@ int main()
     input = {}; input.title = true; state->HandleInput(context, input); assert(titles == 1);
     input = {}; input.settings = true; state->HandleInput(context, input);
     assert(state->GetType() == PauseViewState::Settings && selection == 0);
+    input = {}; input.confirm = true; state->HandleInput(context, input);
+    assert(state->GetType() == PauseViewState::Controller && selection == 0);
+    assert(state->GetRowCount() == 3);
+    input = {}; input.up = true; state->HandleInput(context, input); assert(selection == 2);
+    input = {}; input.down = true; state->HandleInput(context, input); assert(selection == 0);
     input = {}; input.right = true; state->HandleInput(context, input);
     assert(std::abs(pad - 1.1f) < 0.0001f);
+    const auto controllerDisplay = state->GetDisplay({true, false, pad, mouse});
+    assert(controllerDisplay.rows[0] == "照準感度" && controllerDisplay.rowDetails[0] == "110%");
+    assert(controllerDisplay.rows[2] == "戻る" && controllerDisplay.rows[3].empty());
+    selection = 1; input = {}; input.confirm = true; state->HandleInput(context, input);
+    assert(pitches == 1);
+    selection = 2; state->HandleInput(context, input);
+    assert(state->GetType() == PauseViewState::Settings && selection == 0);
     selection = 2; input = {}; input.left = true; state->HandleInput(context, input);
     assert(std::abs(mouse - 0.9f) < 0.0001f);
     selection = 1; input = {}; input.confirm = true; state->HandleInput(context, input);
-    assert(pitches == 1);
+    assert(pitches == 2);
     state->HandleControlToggle(context, true); assert(toggles == 1);
-    assert(state->HasSensitivityControls(0) && state->HasSensitivityControls(2) && !state->HasSensitivityControls(1));
-    const auto settingsDisplay = state->GetDisplay({1, true, true, pad, mouse});
-    assert(settingsDisplay.title == "設定" && settingsDisplay.rows[0] == "PAD AIM: 110%" &&
-        settingsDisplay.rows[1] == "> PAD PITCH: INVERTED" && settingsDisplay.rows[2] == "MOUSE: 90%");
+    assert(!state->HasSensitivityControls(0) && state->HasSensitivityControls(2) && !state->HasSensitivityControls(1));
+    const auto settingsDisplay = state->GetDisplay({true, true, pad, mouse});
+    assert(settingsDisplay.title == "設定" && settingsDisplay.rows[0] == "コントローラー" &&
+        settingsDisplay.rows[1] == "上下操作" && settingsDisplay.rows[2] == "マウス感度");
+    assert(settingsDisplay.rowDetails[0] == "A" && settingsDisplay.rowDetails[1] == "反転" &&
+        settingsDisplay.rowDetails[2] == "90%");
     input = {}; input.back = true; state->HandleInput(context, input);
     assert(state->GetType() == PauseViewState::Menu && selection == 2);
     state->HandleControlToggle(context, true); assert(toggles == 1);
@@ -55,8 +69,10 @@ int main()
     assert(state->GetType() == PauseViewState::Settings && selection == 3);
     state->HandleInput(context, input);
     assert(state->GetType() == PauseViewState::Menu && selection == 2);
-    const auto menuDisplay = state->GetDisplay({2, false, false, 1.0f, 1.0f});
-    assert(menuDisplay.title == "PAUSE MENU" && menuDisplay.rows[2] == "> 設定 [S / ENTER]");
+    const auto menuDisplay = state->GetDisplay({false, false, 1.0f, 1.0f});
+    assert(menuDisplay.title == "PAUSE MENU" && menuDisplay.rows[2] == "設定" && menuDisplay.rowDetails[2] == "S / ENTER");
+    const auto gamepadDisplay = state->GetDisplay({true, false, 1.0f, 1.0f});
+    assert(gamepadDisplay.rows == menuDisplay.rows && gamepadDisplay.rowDetails[0] == "A / B / START");
     context.changeState(PauseViewState::Menu, 0); // ポーズ開始・切断時はメニュー先頭へ戻す。
     assert(selection == 0);
     // Pick visible buttons and reject gaps, outside coordinates and hidden +/- controls.
@@ -64,20 +80,37 @@ int main()
     const auto& settings = GetPauseState(PauseViewState::Settings);
     const auto& camera = GetPauseState(PauseViewState::Camera);
     const auto& graphics = GetPauseState(PauseViewState::Graphics);
-    assert(HitTestPauseButtons(menu, 640, 290).row == 0);
-    assert(HitTestPauseButtons(menu, 640, 570).row == 3);
-    assert(HitTestPauseButtons(menu, 640, 500).row == -1);
-    assert(HitTestPauseButtons(menu, -1, 290).row == -1);
-    assert(HitTestPauseButtons(menu, 474, 290).row == -1);
-    auto hit = HitTestPauseButtons(settings, 474, 290);
-    assert(hit.row == 0 && hit.adjustment == -1);
-    hit = HitTestPauseButtons(settings, 806, 430);
-    assert(hit.row == 2 && hit.adjustment == 1);
-    assert(HitTestPauseButtons(settings, 806, 360).row == -1);
-    assert(HitTestPauseButtons(camera, 490, 268).row == 0);
-    assert(HitTestPauseButtons(camera, 790, 312).row == -1);
-    assert(HitTestPauseButtons(graphics, 806, 360).adjustment == 1);
-    assert(HitTestPauseButtons(graphics, 806, 430).row == -1);
-    assert(HitTestPauseButtons(graphics, 640, 430).row == 2);
+    const auto& controller = GetPauseState(PauseViewState::Controller);
+    const float menuRowWidth = GetPauseRowRect(PauseViewState::Menu, 0).width;
+    for (int row = 0; row < 4; ++row) {
+        const auto rect = GetPauseRowRect(PauseViewState::Menu, row);
+        const float centerY = rect.y + rect.height * 0.5f;
+        assert(rect.width == menuRowWidth);
+        assert(HitTestPauseButtons(menu, rect.x, centerY).row == row);
+        assert(HitTestPauseButtons(menu, rect.x + rect.width - 1.0f, centerY).row == row);
+        assert(HitTestPauseButtons(menu, rect.x + rect.width, centerY).row == -1);
+    }
+    assert(HitTestPauseButtons(menu, 640, 429).row == -1);
+    assert(HitTestPauseButtons(menu, -1, 258).row == -1);
+    for (const auto* page : { &settings, &camera, &graphics, &controller }) {
+        for (int row = 0; row < page->GetRowCount(); ++row) {
+            const auto rect = GetPauseRowRect(page->GetType(), row);
+            assert(rect.width == menuRowWidth);
+            assert(HitTestPauseButtons(*page, rect.x, rect.y).row == row);
+            for (int direction : { -1, 1 }) {
+                const auto adjustment = GetPauseAdjustmentRect(row, direction);
+                const auto hit = HitTestPauseButtons(*page, adjustment.x + adjustment.width * 0.5f,
+                    adjustment.y + adjustment.height * 0.5f);
+                assert(hit.row == row);
+                if (page->HasSensitivityControls(row)) {
+                    assert(hit.adjustment == direction);
+                } else {
+                    assert(hit.adjustment == 0);
+                }
+            }
+        }
+    }
+    const auto removedRow = GetPauseRowRect(PauseViewState::Controller, controller.GetRowCount());
+    assert(HitTestPauseButtons(controller, removedRow.x, removedRow.y).row == -1);
     std::cout << "PauseState tests passed (including mouse picking and button boundaries)\n";
 }

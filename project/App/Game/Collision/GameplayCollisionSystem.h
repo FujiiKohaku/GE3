@@ -27,6 +27,7 @@ struct GameplayCollisionEvents {
     bool paintBulletHitPlayer = false;
     bool hasShieldDeflectedBullet = false;
     uint32_t scoreAwarded = 0;
+    std::uint32_t defeatedTargetCount = 0;
     std::vector<std::string> enteredTriggers;
     std::vector<std::string> exitedTriggers;
 };

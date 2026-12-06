@@ -62,10 +62,20 @@ private:
     friend bool RunPlayerWeaponResetTests();
     friend bool RunPlayerWeaponPolymorphismTests();
     friend bool RunHomingInvalidationTests();
+    friend bool RunFearWormStateTests();
     friend struct PlayerWeaponHeatTestAccess;
     struct FireInput {
         bool isHeld;       // 有効な長押し
         bool isTriggered;  // 有効な押した瞬間
+    };
+    struct HomingTarget {
+        CombatTarget* target = nullptr;
+        int32_t partIndex = 0;
+        bool operator==(const HomingTarget&) const = default;
+    };
+    struct HomingLockCandidate {
+        HomingTarget target;
+        float screenDistanceSquared;
     };
     FireInput ReadFireInput(Input* input);
     void ResetCombatState();
@@ -78,6 +88,8 @@ private:
         const Vector3& position, const Vector3& forward, const Vector2& aimPosition);
     void UpdateHomingTargets(bool isLocking, Camera* camera, const Vector3& position,
         const Vector3& forward, const Vector2& aimPosition);
+    static bool CompareHomingLockCandidates(const HomingLockCandidate& left, const HomingLockCandidate& right);
+    void RemoveInvalidHomingLocks();
     void GetLockedPositions(std::vector<Vector3>& positions) const;
     // 生存・弾モデル・カメラ・デバッグ状態から射撃の基本条件を確認する。
     bool CanFire(bool isDebugMode) const;
@@ -95,7 +107,7 @@ private:
     void StartCooldown();
     int GetRequestedShotCount(bool isHeld, bool isTriggered, float deltaTimeSeconds);
     // 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
-    void FireSingleBullet(CombatTarget* homingTarget);
+    void FireSingleBullet(const HomingTarget& homingTarget);
     Vector3 CalculateShotMuzzlePosition() const;
 
     const EulerTransform& transform_;
@@ -106,7 +118,7 @@ private:
     uint64_t shotsFired_ = 0;
     bool isFireBlocked_ = false;
     std::shared_ptr<std::vector<CombatTarget*>> homingTargets_ = std::make_shared<std::vector<CombatTarget*>>();
-    std::vector<CombatTarget*> lockedTargets_;
+    std::vector<HomingTarget> lockedTargets_;
     bool wasHomingFireHeld_ = false;
     float heatGauge_ = 0.0f; // 熱量ゲージ（0〜1）
     bool isOverheated_ = false;

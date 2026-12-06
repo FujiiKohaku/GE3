@@ -15,10 +15,10 @@ public:
     void Exit(FearWormBattleState& battle, FearWormEnemy& boss) override;
 
 private:
-    static constexpr float kHeadChargeDurationSeconds = 0.85f;
+    static constexpr float kHeadChargeDurationSeconds = 0.95f;
     static constexpr float kHeadChargeShotIntervalSeconds = 0.22f;
     static constexpr float kHeadChargeEffectIntervalSeconds = 0.14f;
-    static constexpr float kChargedBulletSpeed = 1.55f;
+    static constexpr float kChargedBulletSpeed = 1.40f;
     static constexpr float kChargedBulletScale = 0.88f;
     static constexpr float kChargedBulletCollisionRadius = 2.75f;
     static constexpr int32_t kHeadChargeShotMax = 3;

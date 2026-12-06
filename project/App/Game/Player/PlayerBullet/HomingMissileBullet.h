@@ -2,6 +2,7 @@
 
 #include "PlayerBullet.h"
 #include "Engine/Effect/EffectManager.h"
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -19,7 +20,8 @@ public:
     void OnHitEnemy(const Vector3& position) override;
     float GetSpeed() const { return kSpeed; }
     // ロック対象と候補一覧を記録する。候補一覧は弱参照で保持し、寿命を引き延ばさない。
-    void SetTarget(CombatTarget* target, const std::shared_ptr<const std::vector<CombatTarget*>>& activeTargets);
+    void SetTarget(CombatTarget* target, const std::shared_ptr<const std::vector<CombatTarget*>>& activeTargets,
+        int32_t partIndex = 0);
 
 protected:
     // 対象の生存を確認して進行方向を曲げ、接近時の補正と通過回数によって追尾を制御する。
@@ -36,6 +38,7 @@ private:
     std::shared_ptr<Vector3> trailPosition_;
 
     CombatTarget* target_ = nullptr;
+    int32_t targetPartIndex_ = 0;
     std::weak_ptr<const std::vector<CombatTarget*>> activeTargets_;
     static constexpr float kHomingStrength = 0.08f;
     int targetPassCount_ = 0;

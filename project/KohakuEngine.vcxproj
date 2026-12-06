@@ -252,8 +252,13 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\D3DResourceLeakChecker\D3DResourceLeakChecker.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\DirectXCommon\DirectXCommon.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlayScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlaySceneDevelopment.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlaySceneOpening.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlaySceneTraining.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlaySceneClear.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Camera\GameplayCameraController.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\BasePauseState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenu.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Application\Game.cpp" />
@@ -470,6 +475,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\DirectXCommon\DirectXCommon.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\GamePlayScene.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\BasePauseState.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenu.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Common\PageTransition.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\StageCatalog.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\EnemyAppearanceTable.h" />
@@ -538,9 +544,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\HomingMissileBullet.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\Aim\PlayerAim.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\HudFrame.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\ScoreHud.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\RailBranchHud.h" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\ScoreHud.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\RailBranchHud.cpp" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerHud.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerMovement.h" />

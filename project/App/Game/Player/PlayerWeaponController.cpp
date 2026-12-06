@@ -264,21 +264,17 @@ bool PlayerWeaponController::FireBullet()
 	if (isAssault && IsOverheated()) { return false; }
 	if (!IsWeaponReady()) { return false; }
 	if (isHoming) {
-		std::erase_if(lockedTargets_, [this](const CombatTarget* target) {
-			return target == nullptr ||
-				std::find(homingTargets_->begin(), homingTargets_->end(), target) == homingTargets_->end() ||
-				target->IsDead();
-		});
+		RemoveInvalidHomingLocks();
 		if (lockedTargets_.empty()) { return false; }
 
 		SoundManager::GetInstance()->Play("MissileShot");
-		for (CombatTarget* target : lockedTargets_) {
+		for (const HomingTarget& target : lockedTargets_) {
 			FireSingleBullet(target);
 		}
 	}
 	else {
 		SoundManager::GetInstance()->Play("AssaultShot");
-		FireSingleBullet(nullptr);
+		FireSingleBullet({});
 	}
 	StartCooldown();
 	if (isAssault) {
@@ -288,7 +284,7 @@ bool PlayerWeaponController::FireBullet()
 	return true;
 }
 // 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
-void PlayerWeaponController::FireSingleBullet(CombatTarget* homingTarget)
+void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 {
 
 	float shotSpeed = kAssaultBulletSpeed;
@@ -305,7 +301,7 @@ void PlayerWeaponController::FireSingleBullet(CombatTarget* homingTarget)
 		auto homingBullet = std::make_unique<HomingMissileBullet>();
 		shotSpeed = homingBullet->GetSpeed() / GameTiming::kReferenceFramesPerSecond;
 		homingBullet->Initialize(bulletModel_);
-		homingBullet->SetTarget(homingTarget, homingTargets_);
+		homingBullet->SetTarget(homingTarget.target, homingTargets_, homingTarget.partIndex);
 		bullet = std::move(homingBullet);
 	}
 	constexpr Vector4 kColdBulletColor = { 0.12f, 0.48f, 1.0f, 1.0f };
@@ -487,24 +483,27 @@ void PlayerWeaponController::AddShotHeat()
 }
 
 // ロック対象の管理と発射タイミング。
-namespace {
-	struct LockCandidate {
-		CombatTarget* enemy;
-		float screenDistanceSquared;
-	};
-
-	bool CompareLockCandidates(const LockCandidate& left, const LockCandidate& right)
-	{
-		return left.screenDistanceSquared < right.screenDistanceSquared;
-	}
+bool PlayerWeaponController::CompareHomingLockCandidates(
+	const HomingLockCandidate& left, const HomingLockCandidate& right)
+{
+	return left.screenDistanceSquared < right.screenDistanceSquared;
 }
 
 // 現在の候補一覧を共有データへ反映し、弾が対象の生存を確認できるようにする。
 void PlayerWeaponController::SetHomingTargets(const std::vector<CombatTarget*>& targets)
 {
 	*homingTargets_ = targets;
+	RemoveInvalidHomingLocks();
+}
+
+void PlayerWeaponController::RemoveInvalidHomingLocks()
+{
 	for (auto targetIterator = lockedTargets_.begin(); targetIterator != lockedTargets_.end();) {
-		if (std::find(targets.begin(), targets.end(), *targetIterator) == targets.end()) {
+		CombatTarget* target = targetIterator->target;
+		Vector3 position {};
+		if (target == nullptr ||
+			std::find(homingTargets_->begin(), homingTargets_->end(), target) == homingTargets_->end() ||
+			!target->TryGetHomingPosition(targetIterator->partIndex, position)) {
 			targetIterator = lockedTargets_.erase(targetIterator);
 		}
 		else {
@@ -543,7 +542,7 @@ bool PlayerWeaponController::UpdateHomingFireInput(bool isFireHeld, bool isEnabl
 	return shouldFire;
 }
 
-// 前方距離と画面上の照準との近さを調べ、条件を満たす敵を上限数までロックする。
+// 前方距離と画面上の照準との近さを調べ、条件を満たす部位を上限数までロックする。
 void PlayerWeaponController::UpdateHomingTargets(bool isLocking, Camera* camera,
 	const Vector3& position, const Vector3& forward, const Vector2& aimPosition)
 {
@@ -554,35 +553,40 @@ void PlayerWeaponController::UpdateHomingTargets(bool isLocking, Camera* camera,
 
 	const std::size_t previousLockCount = lockedTargets_.size();
 	constexpr float kLockRadiusPixels = 120.0f;
-	std::vector<LockCandidate> candidates;
-	for (CombatTarget* enemy : *homingTargets_) {
-		if (enemy == nullptr || enemy->IsDead()) {
+	std::vector<HomingLockCandidate> candidates;
+	for (CombatTarget* target : *homingTargets_) {
+		if (target == nullptr || target->IsDead()) {
 			continue;
 		}
-		const Vector3 toEnemy = enemy->GetPosition() - position;
-		const float forwardDistance = Dot(toEnemy, forward);
-		if (forwardDistance <= 0.0f ||
-			forwardDistance > kMaxForwardDistance) {
-			continue;
-		}
-		const Vector2 screenPosition = camera->WorldToScreen(enemy->GetPosition());
-		const float differenceX = screenPosition.x - aimPosition.x;
-		const float differenceY = screenPosition.y - aimPosition.y;
-		const float distanceSquared = differenceX * differenceX + differenceY * differenceY;
-		if (distanceSquared <= kLockRadiusPixels * kLockRadiusPixels) {
-			candidates.push_back({ enemy, distanceSquared });
+		const int32_t partCount = target->GetHomingPartCount();
+		for (int32_t partIndex = 0; partIndex < partCount; ++partIndex) {
+			Vector3 targetPosition {};
+			if (!target->TryGetHomingPosition(partIndex, targetPosition)) {
+				continue;
+			}
+			const float forwardDistance = Dot(targetPosition - position, forward);
+			if (forwardDistance <= 0.0f || forwardDistance > kMaxForwardDistance) {
+				continue;
+			}
+			const Vector2 screenPosition = camera->WorldToScreen(targetPosition);
+			const float differenceX = screenPosition.x - aimPosition.x;
+			const float differenceY = screenPosition.y - aimPosition.y;
+			const float distanceSquared = differenceX * differenceX + differenceY * differenceY;
+			if (distanceSquared <= kLockRadiusPixels * kLockRadiusPixels) {
+				candidates.push_back({ { target, partIndex }, distanceSquared });
+			}
 		}
 	}
 
-	std::sort(candidates.begin(), candidates.end(), CompareLockCandidates);
-	for (const LockCandidate& candidate : candidates) {
+	std::sort(candidates.begin(), candidates.end(), CompareHomingLockCandidates);
+	for (const HomingLockCandidate& candidate : candidates) {
 		if (std::find(
 			lockedTargets_.begin(),
 			lockedTargets_.end(),
-			candidate.enemy) != lockedTargets_.end()) {
+			candidate.target) != lockedTargets_.end()) {
 			continue;
 		}
-		lockedTargets_.push_back(candidate.enemy);
+		lockedTargets_.push_back(candidate.target);
 		if (lockedTargets_.size() >= kMaxLockCount) {
 			break;
 		}
@@ -596,9 +600,10 @@ void PlayerWeaponController::UpdateHomingTargets(bool isLocking, Camera* camera,
 void PlayerWeaponController::GetLockedPositions(std::vector<Vector3>& positions) const
 {
 	positions.clear();
-	for (CombatTarget* target : lockedTargets_) {
-		if (target != nullptr && !target->IsDead()) {
-			positions.push_back(target->GetPosition());
+	for (const HomingTarget& target : lockedTargets_) {
+		Vector3 position {};
+		if (target.target != nullptr && target.target->TryGetHomingPosition(target.partIndex, position)) {
+			positions.push_back(position);
 		}
 	}
 }

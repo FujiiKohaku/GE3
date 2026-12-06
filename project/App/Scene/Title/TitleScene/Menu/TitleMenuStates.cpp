@@ -48,7 +48,7 @@ void TutorialStartState::Update(TitleScene& scene, float deltaTimeSeconds) const
     if (progress >= 1.0f && !scene.stageTransitionQueued_) {
         scene.stageTransitionQueued_ = true;
         SceneManager::GetInstance()->SetNextScene(std::make_unique<LoadingScene>(
-            std::make_unique<GamePlayScene>("tutorial"), true));
+            GamePlayScene::CreateStage01Training(), true));
     }
 }
 

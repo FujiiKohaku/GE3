@@ -325,6 +325,7 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
             }
             enemy.OnBulletHit(nearest.partIndex, bullet->GetHitDamage(), nearest.hit.position);
             if (enemy.IsDead()) {
+                ++events.defeatedTargetCount;
                 if (&enemy == boss) {
                     SoundManager::GetInstance()->Play("BossDestroyed");
                     events.scoreAwarded += 1000u;

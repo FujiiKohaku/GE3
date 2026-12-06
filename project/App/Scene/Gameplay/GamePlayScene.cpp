@@ -1,13 +1,11 @@
 #include "App/Game/Common/GameTiming.h"
 #include "Engine/Time/TimeManager.h"
-#include "Engine/Capture/GifRecordingManager.h"
 #include "Engine/Screenshot/ScreenshotManager.h"
 // ステージ進行の中心。プレイヤー・敵・ボス・背景・HUD・演出を組み合わせて更新する。
 #include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/3D/OceanSurface.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
-#include "App/Game/UI/HudFrame.h"
 #include "App/Game/Enemy/MoveEnemy/MoveEnemy.h"
 #include "App/Game/Enemy/TutorialTarget/TutorialTarget.h"
 #include "App/Game/Enemy/DashEnemy/DashEnemy.h"
@@ -35,7 +33,6 @@
 #include "Engine/LevelEditor/LevelDataLoader.h"
 #include "Engine/CollisionManager/BoxCollider.h"
 
-#include "App/Scene/Result/ClearScene.h"
 #include "App/Scene/Result/GameOverScene.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/Debug/DebugRenderer.h"
@@ -48,6 +45,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <functional>
 #include <unordered_set>
 
 namespace {
@@ -57,17 +55,6 @@ constexpr const char* kWeaponFont = "resources/Fonts/KurobaraGothic/kurobara-got
 // Named tuning values; keep literals and their types unchanged.
 constexpr Vector3 kInitializeCameraTranslate = { 0.0f, 3.0f, -30.0f };
 constexpr Vector3 kInitializeAimCameraTranslate = { 0.0f, 3.0f, -30.0f };
-constexpr Vector4 kInitializePauseMenuPanelSpriteColor = { 0.06f, 0.06f, 0.09f, 0.92f };
-constexpr Vector4 kInitializePauseResumeBtnSpriteColor = { 0.18f, 0.45f, 0.75f, 0.90f };
-constexpr Vector4 kInitializePauseRetryBtnSpriteColor = { 0.18f, 0.45f, 0.75f, 0.90f };
-constexpr Vector4 kInitializePauseTitleBtnSpriteColor = { 0.75f, 0.22f, 0.22f, 0.90f };
-constexpr Vector4 kInitializePauseControlBtnSpriteColor = { 0.25f, 0.55f, 0.45f, 0.90f };
-constexpr Vector4 kInitializePauseTitleTextColor = { 0.35f, 0.85f, 1.0f, 1.0f };
-constexpr Vector4 kInitializePauseSensitivityTextColor = { 0.75f, 0.95f, 1.0f, 1.0f };
-constexpr Vector4 kInitializeSpriteColor = {0.18f, 0.45f, 0.75f, 0.95f};
-constexpr Vector2 kInitializeScoreHudBgSpritePosition = { 22.0f, 22.0f };
-constexpr Vector2 kInitializeScoreHudLabelTextPosition = { 36.0f, 28.0f };
-constexpr Vector2 kInitializeScoreHudValueTextPosition = { 36.0f, 50.0f };
 constexpr Vector4 kUpdateObjectColor = { 0.6f, 2.0f, 1.3f, 1.0f };
 constexpr Vector4 kInitializeTutorialPresentationTextColor = { 0.35f, 0.90f, 1.0f, 1.0f };
 constexpr Vector4 kInitializeTutorialPresentationTutorialExitOverlayColor = { 0.015f, 0.02f, 0.04f, 0.0f };
@@ -88,8 +75,6 @@ constexpr Vector3 kBossSpotLightOffset = Vector3 { -55.0f, 100.0f, -45.0f };
 constexpr Vector3 kBossSpotLightDirection = { 0.4f, -0.8f, 0.3f };
 constexpr Vector4 kBossPointLightColor = { 0.48f, 0.32f, 1.0f, 1.0f };
 constexpr Vector3 kBossPointLightOffset = Vector3 { 45.0f, 20.0f, -35.0f };
-constexpr Vector4 kSelectedPauseRowColor = Vector4{0.28f, 0.65f, 0.85f, 0.95f};
-constexpr Vector4 kUnselectedPauseRowColor = Vector4{0.18f, 0.32f, 0.45f, 0.9f};
 constexpr Vector4 kInitializeTutorialPresentationSetSceneClearColor = { 0.005f, 0.012f, 0.035f, 1.0f };
 constexpr Vector3 kTutorialIntroCameraEye = Vector3 { 0.0f, 10.0f, -55.0f };
 constexpr Vector4 kTrainingArchitectureColor = { 0.008f, 0.022f, 0.050f, 1.0f };
@@ -116,40 +101,6 @@ constexpr float kBossSpotLightCosAngle = 0.72f;
 constexpr float kBossPointLightIntensity = 0.45f;
 constexpr float kBossPointLightRadius = 180.0f;
 constexpr float kBossPointLightDecay = 2.0f;
-constexpr float kInitializePauseMenuPanelSpritePositionX = 2.0f;
-constexpr float kInitializePauseMenuPanelSpritePositionY = 2.0f;
-constexpr float kPauseResumeHorizontalCenterDivisor = 2.0f;
-constexpr float kPauseResumeVerticalCenterDivisor = 2.0f;
-constexpr float kPauseResumeRowOffset = 70.0f;
-constexpr float kInitializePauseRetryBtnSpritePositionX = 2.0f;
-constexpr float kInitializePauseRetryBtnSpritePositionY = 2.0f;
-constexpr float kPauseTitleHorizontalCenterDivisor = 2.0f;
-constexpr float kPauseTitleVerticalCenterDivisor = 2.0f;
-constexpr float kPauseTitleMenuRowOffset = 70.0f;
-constexpr float kPauseControlHorizontalCenterDivisor = 2.0f;
-constexpr float kPauseControlVerticalCenterDivisor = 2.0f;
-constexpr float kPauseControlRowOffset = 70.0f;
-constexpr float kPauseTitleBottomRowOffset = 210.0f;
-constexpr float kPauseTitleTextHorizontalCenterDivisor = 2.0f;
-constexpr float kPauseTitleTextVerticalCenterDivisor = 2.0f;
-constexpr float kPauseTitleTextRowOffset = 135.0f;
-constexpr float kPauseResumeTextHorizontalCenterDivisor = 2.0f;
-constexpr float kPauseResumeTextVerticalCenterDivisor = 2.0f;
-constexpr float kPauseResumeTextRowOffset = 70.0f;
-constexpr float kInitializePauseRetryTextPositionX = 2.0f;
-constexpr float kInitializePauseRetryTextPositionY = 2.0f;
-constexpr float kPauseTitleBtnTextHorizontalCenterDivisor = 2.0f;
-constexpr float kPauseTitleBtnTextVerticalCenterDivisor = 2.0f;
-constexpr float kPauseTitleTextMenuRowOffset = 70.0f;
-constexpr float kPauseControlTextHorizontalCenterDivisor = 2.0f;
-constexpr float kPauseControlTextVerticalCenterDivisor = 2.0f;
-constexpr float kPauseControlTextRowOffset = 70.0f;
-constexpr float kPauseTitleTextBottomRowOffset = 210.0f;
-constexpr float kPauseSensitivityHorizontalCenterDivisor = 2.0f;
-constexpr float kPauseSensitivityVerticalCenterDivisor = 2.0f;
-constexpr float kPauseSensitivityRowOffset = 140.0f;
-constexpr int kInitializeTextPositionX = 2;
-constexpr int kInitializeTextPositionY = 2;
 constexpr float kInitializeGetFlightForwardMultiplier = 60.0f;
 constexpr float kInitializeSideOffsetOffset = 8.0f;
 constexpr float kInitializeSideOffsetDefault = 8.0f;
@@ -163,9 +114,6 @@ constexpr const char* kStage01ModelPreloadPaths[] = {
     "Enemy/Bullet/LowPolySphere/lowPolySphere.obj",
     "Player/ShieldShard.obj",
 };
-constexpr int kUpdateWidthDivisor = 2;
-constexpr int kUpdateHeightDivisor = 2;
-constexpr float kUpdatePlayerDeathCameraLookTargetDefault = 0.15f;
 constexpr float kUpdateCameraShakeTimeDefault = 0.45f;
 constexpr float kUpdateCameraShakeDurationDefault = 0.45f;
 constexpr float kUpdatePlayerDeathAfterExplosionTimerThreshold = 0.8f;
@@ -173,9 +121,6 @@ constexpr float kUpdatePlayerDeathAfterExplosionTimerThreshold = 0.8f;
 constexpr float kRuinsEntryCameraStartDistance = 5980.0f;
 constexpr float kRuinsEntryStartDistance = 6058.0f;
 constexpr float kRuinsEntryEndDistance = 6198.0f;
-constexpr float kClearCameraMoveSeconds = 0.9f;
-constexpr float kClearFadeStartSeconds = 1.2f;
-constexpr float kClearFadeDurationSeconds = 0.8f;
 constexpr float kUpdateTutorialGateDistanceOffset = 150.0f;
 constexpr float kUpdateObjectTranslateZ = 3400.0f;
 constexpr float kUpdateForwardMultiplier = 20.0f;
@@ -199,58 +144,6 @@ constexpr float kBossHpSeparatorThickness = 2.0f;
 constexpr float kCameraFollowEditorStep = 0.01f;
 constexpr float kDrawImGuiRailDistanceOffset = 130.0f;
 constexpr float kDrawImGuiRailDistanceDefault = 1750.0f;
-constexpr float kObjectPositionXLowerLimitMagnitude = 10000.0f;
-constexpr float kObjectPositionXUpperLimit = 10000.0f;
-constexpr float kObjectPositionYLowerLimitMagnitude = 10000.0f;
-constexpr float kObjectPositionYUpperLimit = 10000.0f;
-constexpr float kObjectPositionZLowerLimitMagnitude = 10000.0f;
-constexpr float kObjectPositionZUpperLimit = 10000.0f;
-constexpr float kObjectRotationXLowerLimitMagnitude = 6.28f;
-constexpr float kObjectRotationXUpperLimit = 6.28f;
-constexpr float kObjectRotationYLowerLimitMagnitude = 6.28f;
-constexpr float kObjectRotationYUpperLimit = 6.28f;
-constexpr float kObjectRotationZLowerLimitMagnitude = 6.28f;
-constexpr float kObjectRotationZUpperLimit = 6.28f;
-constexpr float kObjectScaleXMinimum = 0.01f;
-constexpr float kObjectScaleXMaximum = 100.0f;
-constexpr float kObjectScaleYMinimum = 0.01f;
-constexpr float kObjectScaleYMaximum = 100.0f;
-constexpr float kObjectScaleZMinimum = 0.01f;
-constexpr float kObjectScaleZMaximum = 100.0f;
-constexpr float kDirectionalIntensityMaximum = 5.0f;
-constexpr float kPointPositionXLowerLimitMagnitude = 10.0f;
-constexpr float kPointPositionXUpperLimit = 10.0f;
-constexpr float kPointPositionYLowerLimitMagnitude = 10.0f;
-constexpr float kPointPositionYUpperLimit = 10.0f;
-constexpr float kPointPositionZLowerLimitMagnitude = 10.0f;
-constexpr float kPointPositionZUpperLimit = 10.0f;
-constexpr float kPointIntensityMaximum = 5.0f;
-constexpr float kPointRadiusMinimumAction = 0.1f;
-constexpr float kPointRadiusMaximumAction = 30.0f;
-constexpr float kPointDecayMinimum = 0.1f;
-constexpr float kPointDecayMaximum = 5.0f;
-constexpr float kSpotIntensityMaximum = 10.0f;
-constexpr float kSpotDistanceMinimumAction = 0.1f;
-constexpr float kSpotDistanceMaximumAction = 30.0f;
-constexpr float kSpotDecayMinimum = 0.1f;
-constexpr float kSpotDecayMaximum = 5.0f;
-constexpr float kSpotAngleMinimumDegrees = 2.0f;
-constexpr float kSpotAngleMaximumDegrees = 90.0f;
-constexpr float kCameraLookUpMaximum = 2.0f;
-constexpr float kApplyDevelopmentActionNumberThreshold = 0.5f;
-constexpr float kCameraScaleXMinimum = 0.01f;
-constexpr float kCameraScaleXMaximum = 10.0f;
-constexpr float kCameraScaleYMinimum = 0.01f;
-constexpr float kCameraScaleYMaximum = 10.0f;
-constexpr float kCameraScaleZMinimum = 0.01f;
-constexpr float kCameraScaleZMaximum = 10.0f;
-constexpr float kCollisionDebugMinimumDistance = 20.0f;
-constexpr float kCollisionDebugMaximumDistance = 2000.0f;
-constexpr float kApplyDevelopmentActionRailDistanceDefault = 1750.0f;
-constexpr float kApplyDevelopmentActionBossOffset = 130.0f;
-constexpr float kApplyDevelopmentActionRailDistanceOffset = 200.0f;
-constexpr float kBossCollisionDebugMargin = 100.0f;
-constexpr float kDrawCollisionDebugDebugRendererAddWireSphereMultiplier = 0.5f;
 constexpr float kUpdatePlayerDamagePostEffectsVignetteStrengthDefault = 0.45f;
 constexpr float kElectricGateShockDurationSeconds = 0.30f;
 constexpr float kUpdatePlayerDamagePostEffectsVignetteStrengthOffset = 0.25f;
@@ -270,9 +163,6 @@ constexpr int kHpSeparatorAlpha = 255;
 }
 
 namespace {
-Player::ControlMode gControlMode = Player::ControlMode::Controller;
-float gMouseSensitivity = 1.0f;
-
 // 機能色。ゲーム内エフェクトとHUDで同じ意味に同じ色を使う。
 constexpr Vector4 kDangerVermilion { 1.000f, 0.353f, 0.239f, 1.0f };
 
@@ -338,6 +228,7 @@ void GamePlayScene::BeginLoadingResources()
     for (const char* path : kStage01ModelPreloadPaths) {
         loadingAssets_.push_back({ LoadingAssetType::Model, path });
     }
+    if (shouldStartInTraining_) { QueueConnectedTrainingAssets(); }
     if (!stageSettings_.recoveryItemPositions.empty() || !stageSettings_.recoveryItemDistances.empty()) {
         loadingAssets_.push_back({ LoadingAssetType::Model, RecoveryItems::kModelPath });
     }
@@ -452,6 +343,7 @@ void GamePlayScene::Initialize()
         { "BrakeStart", "resources/Audio/GameSfx/brake_start.wav", 0.18f, 0.15f },
         { "EnemyDestroyed", "resources/Audio/GameSfx/enemy_destroyed.wav", 0.25f, 0.10f },
         { "BossDestroyed", "resources/Audio/GameSfx/boss_destroyed.wav", 0.42f, 0.50f },
+        { "StageClear", "resources/Audio/GameSfx/stage_clear.wav", 0.34f, 0.50f },
         { "FearWormIntimidation", "resources/Audio/GameSfx/fear_worm_intimidation.wav", 0.45f, 0.0f },
         { "EnemyShot", "resources/Audio/GameSfx/enemy_shot.wav", 0.10f, 0.12f },
         { "TurretShot", "resources/Audio/GameSfx/turret_shot.wav", 0.22f, 0.10f },
@@ -473,8 +365,7 @@ void GamePlayScene::Initialize()
     gameplayCollisionSystem_ = std::make_unique<GameplayCollisionSystem>(isEnemyBulletObstacleBroadPhaseEnabled_);
     stageRail_ = std::make_unique<StageRail>();
     stageRail_->Initialize(stageSettings_);
-    gameplayCamera_.Configure(stageSettings_.cameraRailPoints, stageSettings_.allRangeMode,
-        { stageId_ == "stage01", kRuinsEntryCameraStartDistance, kRuinsEntryEndDistance });
+    ConfigureMainGameplayCamera();
     // 通常画面は輪郭・霧・ブルームだけに固定する。
     ConfigureGameplayPostEffects();
     // =================================================
@@ -674,162 +565,18 @@ void GamePlayScene::Initialize()
 
     playerHud_.InitializeReticles();
 
-    // ホワイトPNG (resources/Textures/white.png) を使用した縦長ポーズUIスプライトの初期化
-    TextureManager::GetInstance()->LoadTexture("resources/Textures/white.png");
-
-    // 縦長背景パネル (280x380)
-    pauseMenuPanelSprite_ = std::make_unique<Sprite>();
-    pauseMenuPanelSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    pauseMenuPanelSprite_->SetSize({ 400.0f, 520.0f });
-    pauseMenuPanelSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseMenuPanelSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kInitializePauseMenuPanelSpritePositionX, WinApp::GetInstance()->kClientHeight / kInitializePauseMenuPanelSpritePositionY });
-    pauseMenuPanelSprite_->SetColor(kInitializePauseMenuPanelSpriteColor);
-    pauseMenuPanelSprite_->Update();
-
-    // 「再開」ボタン用枠
-    pauseResumeBtnSprite_ = std::make_unique<Sprite>();
-    pauseResumeBtnSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    pauseResumeBtnSprite_->SetSize({ 220.0f, 44.0f });
-    pauseResumeBtnSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseResumeBtnSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseResumeHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseResumeVerticalCenterDivisor - kPauseResumeRowOffset });
-    pauseResumeBtnSprite_->SetColor(kInitializePauseResumeBtnSpriteColor);
-    pauseResumeBtnSprite_->Update();
-
-    // 「リトライ」ボタン用枠
-    pauseRetryBtnSprite_ = std::make_unique<Sprite>();
-    pauseRetryBtnSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    pauseRetryBtnSprite_->SetSize({ 220.0f, 44.0f });
-    pauseRetryBtnSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseRetryBtnSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kInitializePauseRetryBtnSpritePositionX, WinApp::GetInstance()->kClientHeight / kInitializePauseRetryBtnSpritePositionY });
-    pauseRetryBtnSprite_->SetColor(kInitializePauseRetryBtnSpriteColor);
-    pauseRetryBtnSprite_->Update();
-
-    // 「タイトルに戻る」ボタン用枠
-    pauseTitleBtnSprite_ = std::make_unique<Sprite>();
-    pauseTitleBtnSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    pauseTitleBtnSprite_->SetSize({ 220.0f, 44.0f });
-    pauseTitleBtnSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseTitleBtnSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseTitleHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseTitleVerticalCenterDivisor + kPauseTitleMenuRowOffset });
-    pauseTitleBtnSprite_->SetColor(kInitializePauseTitleBtnSpriteColor);
-    pauseTitleBtnSprite_->Update();
-
-    pauseControlBtnSprite_ = std::make_unique<Sprite>();
-    pauseControlBtnSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    pauseControlBtnSprite_->SetSize({ 300.0f, 44.0f });
-    pauseControlBtnSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseControlBtnSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseControlHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseControlVerticalCenterDivisor + kPauseControlRowOffset });
-    pauseControlBtnSprite_->SetColor(kInitializePauseControlBtnSpriteColor);
-    pauseControlBtnSprite_->Update();
-
-    pauseTitleBtnSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseTitleHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseTitleVerticalCenterDivisor + kPauseTitleBottomRowOffset });
-    pauseTitleBtnSprite_->Update();
-
-    // -------------------------------------------------
-    // ポーズ用日本語テキストUI（Release構成対応 Text描画システム）
-    // -------------------------------------------------
-
-    pauseTitleText_ = std::make_unique<Text>();
-    pauseTitleText_->Initialize(kDefaultFont);
-    pauseTitleText_->SetText("PAUSE MENU");
-    pauseTitleText_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseTitleTextHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseTitleTextVerticalCenterDivisor - kPauseTitleTextRowOffset });
-    pauseTitleText_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseTitleText_->SetFontSize(34.0f);
-    pauseTitleText_->SetColor(kInitializePauseTitleTextColor);
-    pauseTitleText_->Update();
-
-    pauseResumeText_ = std::make_unique<Text>();
-    pauseResumeText_->Initialize(kDefaultFont);
-    pauseResumeText_->SetText("ゲーム再開 [TAB]");
-    pauseResumeText_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseResumeTextHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseResumeTextVerticalCenterDivisor - kPauseResumeTextRowOffset });
-    pauseResumeText_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseResumeText_->SetFontSize(22.0f);
-    pauseResumeText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-    pauseResumeText_->Update();
-
-    pauseRetryText_ = std::make_unique<Text>();
-    pauseRetryText_->Initialize(kDefaultFont);
-    pauseRetryText_->SetText("リトライ [R]");
-    pauseRetryText_->SetPosition({ WinApp::GetInstance()->kClientWidth / kInitializePauseRetryTextPositionX, WinApp::GetInstance()->kClientHeight / kInitializePauseRetryTextPositionY });
-    pauseRetryText_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseRetryText_->SetFontSize(22.0f);
-    pauseRetryText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-    pauseRetryText_->Update();
-
-    pauseTitleBtnText_ = std::make_unique<Text>();
-    pauseTitleBtnText_->Initialize(kDefaultFont);
-    pauseTitleBtnText_->SetText("タイトルに戻る [T]");
-    pauseTitleBtnText_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseTitleBtnTextHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseTitleBtnTextVerticalCenterDivisor + kPauseTitleTextMenuRowOffset });
-    pauseTitleBtnText_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseTitleBtnText_->SetFontSize(22.0f);
-    pauseTitleBtnText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-    pauseTitleBtnText_->Update();
-
-    pauseControlText_ = std::make_unique<Text>();
-    pauseControlText_->Initialize(kDefaultFont);
-    pauseControlText_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseControlTextHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseControlTextVerticalCenterDivisor + kPauseControlTextRowOffset });
-    pauseControlText_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseControlText_->SetFontSize(19.0f);
-    pauseControlText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-
-    pauseTitleBtnText_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseTitleBtnTextHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseTitleBtnTextVerticalCenterDivisor + kPauseTitleTextBottomRowOffset });
-    pauseTitleBtnText_->Update();
-
-    pauseSensitivityText_ = std::make_unique<Text>();
-    pauseSensitivityText_->Initialize(kDefaultFont);
-    pauseSensitivityText_->SetPosition({ WinApp::GetInstance()->kClientWidth / kPauseSensitivityHorizontalCenterDivisor, WinApp::GetInstance()->kClientHeight / kPauseSensitivityVerticalCenterDivisor + kPauseSensitivityRowOffset });
-    pauseSensitivityText_->SetAnchorPoint({ 0.5f, 0.5f });
-    pauseSensitivityText_->SetFontSize(16.0f);
-    pauseSensitivityText_->SetColor(kInitializePauseSensitivityTextColor);
-
-    for (int i = 0; i < 8; ++i) {
-        const auto rect = GetPauseAdjustmentRect(i / 2, i % 2 == 0 ? -1 : 1);
-        auto& sprite = pauseAdjustSprites_[i];
-        sprite = std::make_unique<Sprite>();
-        sprite->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-        sprite->SetPosition({rect.x, rect.y});
-        sprite->SetSize({rect.width, rect.height});
-        sprite->SetColor(kInitializeSpriteColor);
-        sprite->Update();
-        auto& text = pauseAdjustTexts_[i];
-        text = std::make_unique<Text>();
-        text->Initialize(kDefaultFont);
-        text->SetText(i % 2 == 0 ? "−" : "+");
-        text->SetAnchorPoint({0.5f, 0.5f});
-        text->SetPosition({rect.x + rect.width / kInitializeTextPositionX, rect.y + rect.height / kInitializeTextPositionY});
-        text->SetFontSize(24);
-        text->SetColor({1, 1, 1, 1});
-        text->Update();
-    }
+    pauseMenu_.Initialize(kDefaultFont, {
+        .adjustMouseSensitivity = std::bind_front(&GamePlayScene::AdjustPauseMouseSensitivity, this),
+        .toggleControlMode = std::bind_front(&GamePlayScene::TogglePauseControlMode, this),
+        .cycleCameraPreset = std::bind_front(&GamePlayScene::CyclePauseCameraPreset, this),
+        .adjustCameraDistance = std::bind_front(&GamePlayScene::AdjustPauseCameraDistance, this),
+        .adjustCameraFov = std::bind_front(&GamePlayScene::AdjustPauseCameraFov, this)
+    });
 
     playerHud_.InitializeWeaponPanel(kDefaultFont, kWeaponFont);
     railBranchHud_.Initialize(kDefaultFont, stageSettings_.railBranch.isEnabled);
 
-    score_ = 0;
-    HudFrame::Initialize(
-        scoreHudFrameSprites_, { 20.0f, 20.0f }, { 244.0f, 76.0f }, { 0.0f, 0.0f }, HudFrame::kPlayerActionCyan);
-    scoreHudBgSprite_ = std::make_unique<Sprite>();
-    scoreHudBgSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    scoreHudBgSprite_->SetSize({ 240.0f, 72.0f });
-    scoreHudBgSprite_->SetPosition(kInitializeScoreHudBgSpritePosition);
-    scoreHudBgSprite_->SetColor(HudFrame::kHudPanel);
-    scoreHudBgSprite_->Update();
-
-    scoreHudLabelText_ = std::make_unique<Text>();
-    scoreHudLabelText_->Initialize(kDefaultFont);
-    scoreHudLabelText_->SetText("SCORE");
-    scoreHudLabelText_->SetPosition(kInitializeScoreHudLabelTextPosition);
-    scoreHudLabelText_->SetFontSize(16.0f);
-    scoreHudLabelText_->SetColor(HudFrame::kPlayerActionCyan);
-    scoreHudLabelText_->Update();
-
-    scoreHudValueText_ = std::make_unique<Text>();
-    scoreHudValueText_->Initialize(kDefaultFont);
-    scoreHudValueText_->SetText("0");
-    scoreHudValueText_->SetPosition(kInitializeScoreHudValueTextPosition);
-    scoreHudValueText_->SetFontSize(28.0f);
-    scoreHudValueText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-    scoreHudValueText_->SetOutlineWidth(1.0f);
-    scoreHudValueText_->Update();
+    scoreHud_.Initialize(kDefaultFont);
 
     playerHud_.InitializeGauges();
 
@@ -852,8 +599,8 @@ void GamePlayScene::Initialize()
     player_->BlockFireUntilRelease();
     player_->SetCamera(camera_.get());
     player_->SetDebugCameraController(debugCameraController_.get());
-    player_->SetControlMode(gControlMode);
-    player_->SetMouseSensitivity(gMouseSensitivity);
+    player_->SetControlMode(controlMode_);
+    player_->SetMouseSensitivity(mouseSensitivity_);
     playerHud_.InitializePlayerState(*player_, kWeaponFont);
     lastPlayerHp_ = player_->GetCurrentHp();
     damageFlashRemainingSeconds_ = 0.0f;
@@ -893,18 +640,8 @@ void GamePlayScene::Initialize()
     }
 
     bossController_ = std::make_unique<BossEncounterController>();
-    bossController_->Initialize(
-        stageSettings_.bossType,
-        stageSettings_.bossSpawnDistance,
-        stageSettings_.bossPosition,
-        enemyBulletModel_,
-        player_.get(),
-        camera_.get(),
-        &stageRail_->GetMainRail(),
-        stageSettings_.bossRailAutoExtension,
-        stageSettings_.bossRailExtensionBuffer,
-        stageSettings_.floorHeight);
-    bossController_->ConfigurePresentation(bossSpotLightHandle_, bossPointLightHandle_, stageId_ == "stage03");
+    ConfigureBossEncounter(stageSettings_.bossType, stageSettings_.bossSpawnDistance,
+        stageSettings_.bossPosition, stageSettings_.bossRailAutoExtension);
 
     Logger::Log("GamePlayScene::Initialize: player initialized successfully");
     if (!stageSettings_.recoveryItemDistances.empty()) {
@@ -1012,6 +749,11 @@ void GamePlayScene::Initialize()
         player_->SetTranslate(pose.position);
         Logger::Log("[RuinsEntrySmoke] Started before the grand temple");
     }
+    if (isStageOpeningEnabled_ && stageId_ == "stage01" &&
+        std::wstring_view(GetCommandLineW()).find(L"--verify-") == std::wstring_view::npos) {
+        BeginStageOpening();
+        if (shouldStartInTraining_ && mainRailAfterOpening_) { BeginConnectedTraining(); }
+    }
     if (!stageSettings_.allRangeMode && !debugCameraController_->GetDebugMode()) {
         // 初回の機体更新が、ステージと無関係な初期カメラで画面内補正しないようにする。
         const StageRailPose pose = stageRail_->GetPose(railDistance_);
@@ -1046,6 +788,11 @@ void GamePlayScene::Update()
     fpsMonitor.SetCounter("Enemies", enemies_.size());
     fpsMonitor.SetCounter("EnemyBullets", enemyBulletManager_.GetBullets().size());
     fpsMonitor.SetCounter("StageObjects", levelObjects_.size());
+    if (hasStartedClearPresentation_) {
+        EffectManager::GetInstance()->Update();
+        UpdateClearPresentation();
+        return;
+    }
     if (UpdateTutorialPresentation()) return;
     // TABキーによるポーズメニュー（Pause Menu）切り替え
     Input* input = Input::GetInstance();
@@ -1065,79 +812,28 @@ void GamePlayScene::Update()
     }
     stepDevelopmentFrame_ = false;
 #endif
-    const bool disconnected = input != nullptr && input->WasActiveGamepadDisconnected();
-    bool pauseChanged = false;
-    if (disconnected) {
+    const PauseRequest pauseRequest = PauseMenu::GetPauseRequest(input);
+    const bool hasPauseRequest = pauseRequest != PauseRequest::None;
+    if (pauseRequest == PauseRequest::ControllerDisconnected) {
         SetPaused(true);
-        pauseChanged = true;
-    } else if (input != nullptr && (input->IsKeyTrigger(DIK_TAB) ||
-        input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_START))) {
+    } else if (pauseRequest == PauseRequest::Toggle) {
         SetPaused(!isPaused_);
-        pauseChanged = true;
         SoundManager::GetInstance()->Play("PauseToggle");
-    }
-    if (pauseChanged) {
-        if (stageId_ == "tutorial" && isPaused_ && !disconnected) {
+        if ((stageId_ == "tutorial" || IsConnectedTrainingActive()) && isPaused_) {
             tutorialController_.NotifyManualPauseOpened();
         }
-        ChangePauseState(PauseViewState::Menu);
+    }
+    if (hasPauseRequest) {
+        pauseMenu_.Reset();
         if (player_) player_->BlockFireUntilRelease();
     }
 
     SceneManager::GetInstance()->SetPauseMenuOpen(isPaused_);
     if (isPaused_) {
-        auto context = MakePauseContext();
-        const bool mouseHandled = !pauseChanged && HandlePauseMouseInput();
-        if (!pauseChanged && !mouseHandled && isPaused_ && input != nullptr) {
-            PauseStateInput pauseInput;
-            pauseInput.up = input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_DPAD_UP) || input->IsKeyTrigger(DIK_UP);
-            pauseInput.down = input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_DPAD_DOWN) || input->IsKeyTrigger(DIK_DOWN);
-            pauseInput.left = input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_DPAD_LEFT) ||
-                input->IsKeyTrigger(DIK_LEFT) || input->IsKeyTrigger(DIK_LBRACKET);
-            pauseInput.right = input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT) ||
-                input->IsKeyTrigger(DIK_RIGHT) || input->IsKeyTrigger(DIK_RBRACKET);
-            pauseInput.back = input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_B) ||
-                input->IsKeyTrigger(DIK_ESCAPE) || input->IsKeyTrigger(DIK_BACK);
-            pauseInput.confirm = input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_A) || input->IsKeyTrigger(DIK_RETURN);
-            pauseInput.settings = input->IsKeyTrigger(DIK_S);
-            pauseInput.retry = input->IsKeyTrigger(DIK_R);
-            pauseInput.title = input->IsKeyTrigger(DIK_T);
-            pauseState_->HandleInput(context, pauseInput);
-            pauseState_->HandleControlToggle(context, input->IsKeyTrigger(DIK_C));
+        if (!hasPauseRequest && input) {
+            HandlePauseMenuAction(pauseMenu_.HandleInput(*input));
         }
-        auto* graphicsRenderer = SceneManager::GetInstance()->GetRenderer();
-        static const char* aaNames[] = { "OFF", "DLAA", "FXAA", "DLAA + FXAA", "TAA", "TAA + FXAA" };
-        static const char* qualityNames[] = { "高品質", "標準", "軽量", "カスタム" };
-        const PauseDisplay display = pauseState_->GetDisplay({
-            pauseSelection_, input && input->IsUsingGamepad(), input && input->IsGamepadPitchInverted(),
-            input ? input->GetGamepadAimSensitivity() : 1.0f, gMouseSensitivity,
-            GifRecordingManager::GetInstance()->GetRecordingSeconds(), cameraPreferences_.PresetName(),
-            cameraPreferences_.distance, cameraPreferences_.verticalFovDegrees, cameraSaveSucceeded_,
-            graphicsRenderer ? aaNames[graphicsRenderer->GetAntiAliasingMode()] : "利用不可",
-            graphicsRenderer ? qualityNames[static_cast<int>(graphicsRenderer->GetRenderQualityPreset())] : "利用不可",
-            !graphicsRenderer || !graphicsRenderer->IsDlaaAvailable() ? "DLAA非対応環境では選択をスキップ" :
-                (graphicsRenderer->IsDlaaActive() ? "DLAA: 動作中" : "DLAA: 利用可能（現在は未動作）") });
-        Sprite* rowSprites[] = { pauseResumeBtnSprite_.get(), pauseRetryBtnSprite_.get(), pauseControlBtnSprite_.get(), pauseTitleBtnSprite_.get() };
-        for (int row = 0; row < 4; ++row) {
-            if (!rowSprites[row]) continue;
-            const auto rect = GetPauseRowRect(pauseState_->GetType(), row);
-            rowSprites[row]->SetPosition({rect.x + rect.width / kUpdateWidthDivisor, rect.y + rect.height / kUpdateHeightDivisor});
-            rowSprites[row]->SetSize({rect.width, rect.height});
-            rowSprites[row]->SetColor(row == pauseSelection_ ? kSelectedPauseRowColor : kUnselectedPauseRowColor);
-            rowSprites[row]->Update();
-        }
-        if (pauseTitleText_) pauseTitleText_->SetText(display.title);
-        if (pauseResumeText_) pauseResumeText_->SetText(display.rows[0]);
-        if (pauseRetryText_) pauseRetryText_->SetText(display.rows[1]);
-        if (pauseControlText_) pauseControlText_->SetText(display.rows[2]);
-        if (pauseTitleBtnText_) pauseTitleBtnText_->SetText(display.rows[3]);
-        if (pauseSensitivityText_) pauseSensitivityText_->SetText(display.hint);
-        if (pauseTitleText_) pauseTitleText_->Update();
-        if (pauseResumeText_) pauseResumeText_->Update();
-        if (pauseRetryText_) pauseRetryText_->Update();
-        if (pauseControlText_) pauseControlText_->Update();
-        if (pauseTitleBtnText_) pauseTitleBtnText_->Update();
-        if (pauseSensitivityText_) pauseSensitivityText_->Update();
+        pauseMenu_.UpdateDisplay(input, mouseSensitivity_, cameraPreferences_, cameraSaveSucceeded_);
 
         if (isPaused_) {
             SceneManager::GetInstance()->SetCameraShakeStrength(0.0f);
@@ -1157,52 +853,19 @@ void GamePlayScene::Update()
         return;
     }
 
-    if (clearPresentationStarted_) {
-        EffectManager::GetInstance()->Update();
-        UpdateClearPresentation();
-        return;
-    }
-
     // HPが尽きた後は通常のゲーム進行を止め、落下と爆発だけを更新する。
     if (player_ && player_->IsDead()) {
         playerHud_.HideGauges();
-        player_->StopEngineEffects();
         player_->Update();
 
         // 落下するPlayerとの距離を保ちながら、カメラも滑らかに追従する。
         if (camera_) {
-            const Vector3 playerPosition = player_->GetTranslate();
-            if (!hasPlayerDeathCameraState_) {
-                hasPlayerDeathCameraState_ = true;
-                playerDeathCameraOffset_ =
-                    camera_->GetTranslate() - playerPosition;
-                playerDeathCameraLookTarget_ = gameplayCamera_.GetLookAheadPosition();
-            }
-
-            const Vector3 targetCameraPosition =
-                playerPosition + playerDeathCameraOffset_;
-            const Vector3 cameraPosition = Lerp(
-                camera_->GetTranslate(),
-                targetCameraPosition,
-                GameTiming::CalculateFollowBlend(0.15f, TimeManager::GetInstance()->GetDeltaTime()));
-            playerDeathCameraLookTarget_ = Lerp(
-                playerDeathCameraLookTarget_,
-                playerPosition,
-                GameTiming::CalculateFollowBlend(kUpdatePlayerDeathCameraLookTargetDefault, TimeManager::GetInstance()->GetDeltaTime()));
-            camera_->LookAt(
-                cameraPosition,
-                playerDeathCameraLookTarget_);
-            camera_->Update();
+            gameplayCamera_.UpdateDeathFollow(
+                *camera_, player_->GetTranslate(), TimeManager::GetInstance()->GetDeltaTime());
         }
 
         if (player_->IsDeathExplosionReady()) {
-            if (!playerDeathExplosionPlayed_) {
-                playerDeathExplosionPlayed_ = true;
-                const Vector3 explosionPosition = player_->GetTranslate();
-                auto* effectManager = EffectManager::GetInstance();
-                effectManager->PlayEffect("ExplosionSmoke", explosionPosition);
-                effectManager->PlayEffect("ExplosionFlame", explosionPosition);
-                effectManager->PlayEffect("ExplosionSparks", explosionPosition);
+            if (player_->TryPlayDeathExplosion()) {
                 cameraShakeTime_ = kUpdateCameraShakeTimeDefault;
                 cameraShakeDuration_ = kUpdateCameraShakeDurationDefault;
                 cameraShakeStrength_ = 0.018f;
@@ -1223,19 +886,29 @@ void GamePlayScene::Update()
         UpdateCameraShakePostEffect();
         return;
     }
+    if (mainRailAfterOpening_ && railDistance_ >= stageRail_->GetTotalLength()) {
+        if (IsConnectedTrainingActive()) {
+            FinishConnectedTraining();
+        } else {
+            FinishStageOpening();
+        }
+    }
     // F3は他の操作と重複しない、Releaseでも使える浮上完了地点ワープ。
     if (Input::GetInstance()->IsKeyTrigger(DIK_F3)) {
         WarpToSurfaceExit();
     }
     // ReleaseビルドでもVキーでボス戦の開始位置へワープできる。
     if (stageSettings_.bossType != "None" && Input::GetInstance()->IsKeyTrigger(DIK_V)) {
+        if (mainRailAfterOpening_) { FinishStageOpening(); }
         railDistance_ = (std::max)(0.0f, stageSettings_.bossSpawnDistance);
         if (player_) {
             player_->SetTranslate(stageRail_->GetPositionByDistance(railDistance_));
         }
     }
-    if (stageId_ == "stage01" && UpdateRuinsEntry()) { return; }
-    stageObjectiveBanner_.Update(TimeManager::GetInstance()->GetDeltaTime());
+    if (!mainRailAfterOpening_ && stageId_ == "stage01" && UpdateRuinsEntry()) { return; }
+    if (!IsConnectedTrainingActive()) {
+        stageObjectiveBanner_.Update(TimeManager::GetInstance()->GetDeltaTime());
+    }
     player_->UpdateFlightActionState();
 
     // 敵全体の更新
@@ -1261,11 +934,20 @@ void GamePlayScene::Update()
         player_->GetTranslate(),
         currentRailForward);
 
-    enemySpawner_.UpdateSwarmWaves(railDistance_, currentRailPosition.y, stageSettings_.swarmWaveDistances,
-        bossController_->IsSpawned(), enemies_);
+    if (!mainRailAfterOpening_) {
+        enemySpawner_.UpdateSwarmWaves(railDistance_, currentRailPosition.y, stageSettings_.swarmWaveDistances,
+            bossController_->IsSpawned(), enemies_);
+    }
 
     // ボスを更新し、このフレームの演出を反映する。
     bossController_->Update(railDistance_);
+    if (mainRailAfterOpening_ && !IsConnectedTrainingActive() && !isStageOpeningRetreating_) {
+        const BaseBoss* activeBoss = GetActiveBoss();
+        if (railDistance_ >= stageSettings_.opening.retreatDistance ||
+            (activeBoss != nullptr && activeBoss->IsDead())) {
+            BeginStageOpeningRetreat();
+        }
+    }
     bossController_->ApplyPresentation(cameraShakeTime_, cameraShakeDuration_, cameraShakeStrength_);
     if (bossController_->DidExtendRailThisFrame()) {
         stageFloor_.ExtendToRailLength(stageRail_->GetTotalLength(), camera_->GetFarClip());
@@ -1337,36 +1019,16 @@ void GamePlayScene::Update()
     // 描画用カメラと仮想カメラの同期・更新
     UpdateCamera(currentPosition, forward, railRight, railUp, nextRailDistance);
     player_->UpdateAfterCamera(TimeManager::GetInstance()->GetDeltaTime());
-    UpdateRailBranchPresentation(nextRailDistance);
-    if (stageId_ == "tutorial" && !debugCameraController_->GetDebugMode()) {
-        tutorialController_.SetDefeatedTargets(tutorialDefeatedTargets_ &&
-            tutorialTargetStep_ == tutorialController_.GetCompletedCount() ? *tutorialDefeatedTargets_ : 0);
-        tutorialController_.Update(*input, *player_, TimeManager::GetInstance()->GetDeltaTime());
-        const int targetCount = tutorialController_.GetTargetCount();
-        const int step = tutorialController_.GetCompletedCount();
-        if (targetCount > 0 && tutorialTargetStep_ != step) {
-            tutorialTargetStep_ = step;
-            tutorialDefeatedTargets_ = std::make_shared<int>(0);
-            for (int slot = 0; slot < targetCount; ++slot) {
-                auto target = std::make_unique<TutorialTarget>(player_.get(), tutorialDefeatedTargets_,
-                    slot, targetCount, tutorialController_.HasMovingTargets());
-                target->Initialize(enemyBulletModel_);
-                enemies_.push_back(std::move(target));
-            }
-        }
-        if (tutorialController_.IsComplete() && tutorialGateDistance_ < 0.0f) {
-            // 訓練完了後、機体の少し前へゲートを開き、長い空走を避ける。
-            tutorialGateDistance_ = railDistance_ + kUpdateTutorialGateDistanceOffset;
-            for (auto& object : levelObjects_) {
-                if (object->GetModelFilePath() == "Environment/Tutorial/launch_gate.obj") {
-                    object->SetTranslate({ 0.0f, 0.0f, tutorialGateDistance_ - kUpdateObjectTranslateZ });
-                    object->SetColor(kUpdateObjectColor);
-                    object->Update();
-                }
-            }
-        }
+    if (!mainRailAfterOpening_) { UpdateRailBranchPresentation(nextRailDistance); }
+    const bool isPracticing = stageId_ == "tutorial" ||
+        (IsConnectedTrainingActive() && !isConnectedTrainingExiting_);
+    if (isPracticing && input && !debugCameraController_->GetDebugMode()) {
+        UpdateTutorialPractice(*input);
     }
-    if (stageFloor_.GetOceanSurface() && player_) {
+    if (IsConnectedTrainingActive() && input) {
+        UpdateConnectedTrainingPresentation(*input);
+    }
+    if (stageFloor_.GetOceanSurface() && player_ && !IsConnectedTrainingActive()) {
         const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
         const float seaHeight = stageSettings_.floorHeight;
         fishSchool_.UpdateMotion(currentPosition, forward, railRight, seaHeight, deltaTimeSeconds);
@@ -1431,7 +1093,10 @@ void GamePlayScene::Update()
     if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
         const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
         oceanSurface->Update(deltaTimeSeconds);
-        oceanSurface->UpdatePlayerWake(player_->GetTranslate(), player_->GetFlightForward(),!player_->IsDead(), deltaTimeSeconds);
+        if (!IsConnectedTrainingActive()) {
+            oceanSurface->UpdatePlayerWake(player_->GetTranslate(), player_->GetFlightForward(),
+                !player_->IsDead(), deltaTimeSeconds);
+        }
         if (auto* fearWorm = dynamic_cast<FearWormEnemy*>(GetActiveBoss())) {
             fearWorm->UpdateOceanInteraction(*oceanSurface, deltaTimeSeconds);
         }
@@ -1450,7 +1115,7 @@ void GamePlayScene::Update()
     }
     fishSchool_.UpdateModels();
     seabirds_.UpdateModels();
-    if (waterPillars_ && waterPillars_->Update(
+    if (!mainRailAfterOpening_ && waterPillars_ && waterPillars_->Update(
         railDistance_, TimeManager::GetInstance()->GetDeltaTime(), *player_)) {
         StartWaterDropEffect();
     }
@@ -1651,6 +1316,9 @@ float GamePlayScene::AdvanceRailDistance()
     }
     // 次フレームのレール上の進行距離を計算
     const float frameScale = TimeManager::GetInstance()->GetDeltaTime() * 60.0f;
+    if (IsConnectedTrainingActive()) {
+        return AdvanceConnectedTrainingDistance(frameScale);
+    }
     float nextDistance = railDistance_ +
         railSpeed_ * player_->GetForwardSpeedMultiplier() * frameScale;
     if (stageId_ == "tutorial") {
@@ -1659,6 +1327,7 @@ float GamePlayScene::AdvanceRailDistance()
     if (nextDistance > stageRail_->GetTotalLength()) {
         nextDistance = stageRail_->GetTotalLength();
     }
+    if (mainRailAfterOpening_) { return nextDistance; }
 
     const bool isBranchSelectionEnabled = player_->GetCurrentHp() > 0 && !debugCameraController_->GetDebugMode();
     stageRail_->UpdateBranches(railDistance_, nextDistance, player_->GetRailOffset(), isBranchSelectionEnabled);
@@ -1680,16 +1349,15 @@ float GamePlayScene::AdvanceRailDistance()
 void GamePlayScene::WarpToSurfaceExit()
 {
     if (stageId_ != "stage01" || !stageSettings_.railBranch.isEnabled || player_ == nullptr) { return; }
+    if (mainRailAfterOpening_) { FinishStageOpening(); }
     isRuinsEntryActive_ = false;
     stageRail_->ResetBranches(stageSettings_.railBranch, stageSettings_.ruinsBranch);
     railDistance_ = stageSettings_.railBranch.endDistance;
     player_->ClearHomingTargets();
     enemyBulletManager_.Clear();
     if (bossController_ && bossController_->IsSpawned()) {
-        bossController_->Initialize(stageSettings_.bossType, stageSettings_.bossSpawnDistance,
-            stageSettings_.bossPosition, enemyBulletModel_, player_.get(),
-            camera_.get(), &stageRail_->GetMainRail(), stageSettings_.bossRailAutoExtension,
-            stageSettings_.bossRailExtensionBuffer, stageSettings_.floorHeight);
+        ConfigureBossEncounter(stageSettings_.bossType, stageSettings_.bossSpawnDistance,
+            stageSettings_.bossPosition, stageSettings_.bossRailAutoExtension);
         stageRail_->GetMainRail().StopAutoExtension();
     }
     const StageRailPose pose = player_->WarpToRail(railDistance_);
@@ -1815,6 +1483,12 @@ bool GamePlayScene::UpdateRuinsEntry()
 }
 
 // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
+void GamePlayScene::ConfigureMainGameplayCamera()
+{
+    gameplayCamera_.Configure(stageSettings_.cameraRailPoints, stageSettings_.allRangeMode,
+        { stageId_ == "stage01", kRuinsEntryCameraStartDistance, kRuinsEntryEndDistance });
+}
+
 void GamePlayScene::UpdateCamera(const Vector3& position, const Vector3& forward,
     const Vector3& railRight, const Vector3& railUp, float railDistance)
 {
@@ -1904,12 +1578,15 @@ void GamePlayScene::Draw3D()
         levelMeshTimer->End();
         renderer->SetStageSubmittedLevelMeshCount(submittedLevelMeshCount);
     }
+    DrawConnectedTrainingGeometry();
     recoveryItems_.Draw();
     player_->Draw();
     sceneObjectManager_->Draw();
     stageFloor_.DrawPlane();
-    fishSchool_.Draw();
-    seabirds_.Draw();
+    if (!IsConnectedTrainingActive()) {
+        fishSchool_.Draw();
+        seabirds_.Draw();
+    }
     const bool shouldRecordEnemyGpuTime = renderer && renderer->IsDetailedStageGpuBenchmarkEnabled();
     if (shouldRecordEnemyGpuTime) {
         renderer->SetDetailedStagePosition(railDistance_, enemyBulletManager_.GetBullets().size());
@@ -2034,136 +1711,55 @@ void GamePlayScene::InitializeStageObjectiveBanner()
 }
 
 // 照準・HP・得点・通信パネルなど、画面に重ねる情報を描画する。
-void GamePlayScene::UpdateClearPresentation()
-{
-    constexpr float kPresentationFov = 0.6f;
-    constexpr float kPi = 3.14159265f;
-    if (!clearPresentationStarted_) {
-        clearPresentationStarted_ = true;
-        clearCameraStartPosition_ = camera_->GetTranslate();
-        const auto& world = camera_->GetWorldMatrix();
-        clearCameraStartTarget_ = clearCameraStartPosition_ +
-            Vector3 { world.m[2][0], world.m[2][1], world.m[2][2] } *
-            Vector3Length(player_->GetTranslate() - clearCameraStartPosition_);
-        clearCameraStartFov_ = camera_->GetFovY();
-        ResetGameplayPostEffects();
-        if (player_) { player_->StopEngineEffects(); }
-        clearFadeSprite_ = std::make_unique<Sprite>();
-        clearFadeSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-        clearFadeSprite_->SetPosition({ 0.0f, 0.0f });
-        clearFadeSprite_->SetSize({ 1280.0f, 720.0f });
-    }
-
-    clearPresentationTimer_ += TimeManager::GetInstance()->GetDeltaTime();
-    const float progress = std::clamp(clearPresentationTimer_ / kClearCameraMoveSeconds, 0.0f, 1.0f);
-    const float blend = progress * progress * (3.0f - 2.0f * progress);
-    const auto playerMatrix = MatrixMath::MakeAffineMatrix(
-        player_->GetScale(), player_->GetRotate(), player_->GetTranslate());
-    const Vector3 center = MatrixMath::Transform(clearPlayerBoundsCenter_, playerMatrix);
-    Vector3 right {}, up {};
-    const Vector3 forward = Normalize(player_->GetFlightForward());
-    StageRail::CalculateBasis(forward, right, up);
-    const Vector3 startOffset = clearCameraStartPosition_ - center;
-    const float startRight = Dot(startOffset, right);
-    const float startForward = Dot(startOffset, forward);
-    const float startAngle = std::atan2(startRight, startForward);
-    float angleDelta = kPi * 0.25f - startAngle;
-    while (angleDelta > kPi) angleDelta -= 2.0f * kPi;
-    while (angleDelta < -kPi) angleDelta += 2.0f * kPi;
-    const float angle = startAngle + angleDelta * blend;
-
-    // モデルの外接球と縦横の画角から、全体が収まる距離を確保する。
-    const Vector3 scale = player_->GetScale();
-    const float radius = (std::max)(0.1f, clearPlayerBoundsRadius_ *
-        (std::max)({ std::abs(scale.x), std::abs(scale.y), std::abs(scale.z) }));
-    const float halfFov = (std::min)(kPresentationFov * 0.5f,
-        std::atan(std::tan(kPresentationFov * 0.5f) * camera_->GetAspectRatio()));
-    const float distance = radius * 1.25f / std::sin(halfFov);
-    const float pullBack = 1.0f + 0.08f * (std::max)(0.0f, clearPresentationTimer_ - kClearCameraMoveSeconds);
-    const float horizontalDistance = std::sqrt(startRight * startRight + startForward * startForward) *
-        (1.0f - blend) + distance * pullBack * blend;
-    const float height = Dot(startOffset, up) * (1.0f - blend) + distance * 0.18f * blend;
-    camera_->SetFovY(clearCameraStartFov_ + (kPresentationFov - clearCameraStartFov_) * blend);
-    camera_->LookAt(center + (right * std::sin(angle) + forward * std::cos(angle)) *
-        horizontalDistance + up * height, Lerp(clearCameraStartTarget_, center, blend));
-    camera_->Update();
-    if (skyBox_) skyBox_->Update(camera_.get());
-
-    const float fade = std::clamp((clearPresentationTimer_ - kClearFadeStartSeconds) /
-        kClearFadeDurationSeconds, 0.0f, 1.0f);
-    clearFadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, fade });
-    clearFadeSprite_->Update();
-    if (fade >= 1.0f) {
-        PageTransition::RequestReveal({ 0.0f, 0.0f, 0.0f, 1.0f }, 0.4f);
-        SceneManager::GetInstance()->SetNextScene(std::make_unique<ClearScene>());
-    }
-}
-
 void GamePlayScene::Draw2D()
 {
-    if (isRuinsEntryActive_ && !isPaused_) { return; }
     SpriteManager::GetInstance()->PreDraw();
-    if (clearPresentationStarted_) {
-        if (clearFadeSprite_) clearFadeSprite_->Draw();
+    if (hasStartedClearPresentation_) {
+        DrawClearPresentation();
         return;
+    }
+    if (isRuinsEntryActive_ && !isPaused_) { return; }
+    if (isPaused_) {
+        pauseMenu_.DrawSprites();
+        TextRenderer::GetInstance()->PreDraw();
+        pauseMenu_.DrawText();
+        return;
+    }
+    const bool shouldDrawRailBranch = !mainRailAfterOpening_ && player_ && player_->GetCurrentHp() > 0;
+    if (shouldDrawRailBranch) {
+        railBranchHud_.DrawSprites(*stageRail_, railDistance_);
     }
     // testSprite_->Draw();
     if (GetActiveBoss() == nullptr || !GetActiveBoss()->IsDead()) {
         playerHud_.DrawReticles(*player_);
     }
 
-    // 全HUDは同じ濃紺パネル・アイボリー罫線・機能色アクセントを使う。
-    HudFrame::Draw(scoreHudFrameSprites_);
-    if (scoreHudBgSprite_) scoreHudBgSprite_->Draw();
-    playerHud_.DrawSprites(isPaused_);
-    const bool shouldDrawStageObjective = !isPaused_ && player_ && !player_->IsDead();
+    scoreHud_.DrawSprites();
+    playerHud_.DrawSprites(false);
+    const bool shouldDrawStageObjective = !IsConnectedTrainingActive() && player_ && !player_->IsDead();
     if (shouldDrawStageObjective) {
         stageObjectiveBanner_.DrawSprites();
     }
 
 
-    if (isPaused_) {
-        if (pauseMenuPanelSprite_) pauseMenuPanelSprite_->Draw();
-        if (pauseResumeBtnSprite_) pauseResumeBtnSprite_->Draw();
-        if (pauseRetryBtnSprite_) pauseRetryBtnSprite_->Draw();
-        if (pauseTitleBtnSprite_) pauseTitleBtnSprite_->Draw();
-        if (pauseControlBtnSprite_) pauseControlBtnSprite_->Draw();
-
-        for (int i = 0; i < 8; ++i) {
-            if (pauseState_->HasSensitivityControls(i / 2) && pauseAdjustSprites_[i]) pauseAdjustSprites_[i]->Draw();
-        }
-
-        // 独自TextRendererによるRelease構成対応の超高画質日本語テキスト描画
-        TextRenderer::GetInstance()->PreDraw();
-        if (pauseTitleText_) pauseTitleText_->Draw();
-        if (pauseResumeText_) pauseResumeText_->Draw();
-        if (pauseRetryText_) pauseRetryText_->Draw();
-        if (pauseTitleBtnText_) pauseTitleBtnText_->Draw();
-        if (pauseControlText_) pauseControlText_->Draw();
-        if (pauseSensitivityText_) pauseSensitivityText_->Draw();
-        for (int i = 0; i < 8; ++i) {
-            if (pauseState_->HasSensitivityControls(i / 2) && pauseAdjustTexts_[i]) pauseAdjustTexts_[i]->Draw();
-        }
-    } else {
-        // 通常プレイ中のテキスト描画
-        for (const auto& savePoint : savePoints_) {
-            savePoint->DrawArrivalPanel();
-        }
-        TextRenderer::GetInstance()->PreDraw();
-        for (std::unique_ptr<SavePoint>& savePoint : savePoints_) {
-            savePoint->Draw2D();
-        }
-        if (shouldDrawStageObjective) {
-            stageObjectiveBanner_.DrawText();
-        }
-        playerHud_.DrawText();
-        if (player_->GetCurrentHp() > 0) {
-            railBranchHud_.Draw(*stageRail_, railDistance_);
-        }
-        if (scoreHudLabelText_) scoreHudLabelText_->Draw();
-        if (scoreHudValueText_) scoreHudValueText_->Draw();
+    for (const auto& savePoint : savePoints_) {
+        savePoint->DrawArrivalPanel();
     }
-    if (stageId_ == "tutorial" && !isPaused_) {
+    TextRenderer::GetInstance()->PreDraw();
+    for (std::unique_ptr<SavePoint>& savePoint : savePoints_) {
+        savePoint->Draw2D();
+    }
+    if (shouldDrawStageObjective) {
+        stageObjectiveBanner_.DrawText();
+    }
+    playerHud_.DrawText();
+    if (shouldDrawRailBranch) {
+        railBranchHud_.DrawText(*stageRail_, railDistance_);
+    }
+    scoreHud_.DrawText();
+    const bool shouldDrawTutorial = stageId_ == "tutorial" ||
+        (IsConnectedTrainingActive() && !isConnectedTrainingExiting_);
+    if (shouldDrawTutorial) {
         TextRenderer::GetInstance()->PreDraw();
         if (tutorialTitleText_) tutorialTitleText_->Draw();
         if (tutorialExitTime_ < 0.0f) {
@@ -2178,27 +1774,67 @@ void GamePlayScene::Draw2D()
     }
 }
 
+void GamePlayScene::InitializeTutorialHud()
+{
+    tutorialTitleText_ = std::make_unique<Text>();
+    tutorialTitleText_->Initialize(kDefaultFont);
+    tutorialTitleText_->SetPosition({ 640.0f, 90.0f });
+    tutorialTitleText_->SetAnchorPoint({ 0.5f, 0.5f });
+    tutorialTitleText_->SetFontSize(24.0f);
+    tutorialTitleText_->SetColor(kInitializeTutorialPresentationTextColor);
+
+    tutorialCommPanel_ = std::make_unique<TutorialCommPanel>();
+    tutorialCommPanel_->Initialize();
+    tutorialController_.Initialize(*player_);
+    tutorialCommPanel_->SetProgress(0, TutorialController::kStepCount);
+
+    tutorialSkipText_ = std::make_unique<Text>();
+    tutorialSkipText_->Initialize(kDefaultFont);
+    tutorialSkipText_->SetPosition({ 1240.0f, 700.0f });
+    tutorialSkipText_->SetAnchorPoint({ 1.0f, 0.5f });
+    tutorialSkipText_->SetFontSize(18.0f);
+    tutorialSkipText_->SetColor(kInitializeTutorialPresentationTextColor);
+}
+
+void GamePlayScene::UpdateTutorialPractice(const Input& input)
+{
+    int defeatedTargets = 0;
+    if (tutorialDefeatedTargets_ && tutorialTargetStep_ == tutorialController_.GetCompletedCount()) {
+        defeatedTargets = *tutorialDefeatedTargets_;
+    }
+    tutorialController_.SetDefeatedTargets(defeatedTargets);
+    tutorialController_.Update(input, *player_, TimeManager::GetInstance()->GetDeltaTime());
+    const int targetCount = tutorialController_.GetTargetCount();
+    const int step = tutorialController_.GetCompletedCount();
+    if (targetCount > 0 && tutorialTargetStep_ != step) {
+        tutorialTargetStep_ = step;
+        tutorialDefeatedTargets_ = std::make_shared<int>(0);
+        for (int slot = 0; slot < targetCount; ++slot) {
+            auto target = std::make_unique<TutorialTarget>(player_.get(), tutorialDefeatedTargets_,
+                slot, targetCount, tutorialController_.HasMovingTargets());
+            target->Initialize(enemyBulletModel_);
+            enemies_.push_back(std::move(target));
+        }
+    }
+    if (stageId_ == "tutorial" && tutorialController_.IsComplete() && tutorialGateDistance_ < 0.0f) {
+        // 単体の訓練シーンでは、完了地点の少し先にゲートを表示する。
+        tutorialGateDistance_ = railDistance_ + kUpdateTutorialGateDistanceOffset;
+        for (auto& object : levelObjects_) {
+            if (object->GetModelFilePath() == "Environment/Tutorial/launch_gate.obj") {
+                object->SetTranslate({ 0.0f, 0.0f, tutorialGateDistance_ - kUpdateObjectTranslateZ });
+                object->SetColor(kUpdateObjectColor);
+                object->Update();
+            }
+        }
+    }
+}
+
 // 訓練の開始・成功・完了を示す表示と演出を準備する。
 void GamePlayScene::InitializeTutorialPresentation()
 {
     if (stageId_ != "tutorial") return;
     SceneManager::GetInstance()->SetSceneClearColor(kInitializeTutorialPresentationSetSceneClearColor);
-    const auto createText = [](const Vector2& position, float size) {
-        auto text = std::make_unique<Text>();
-        text->Initialize("resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
-        text->SetPosition(position);
-        text->SetAnchorPoint({ 0.5f, 0.5f });
-        text->SetFontSize(size);
-        text->SetColor(kInitializeTutorialPresentationTextColor);
-        return text;
-    };
-    tutorialTitleText_ = createText({ 640.0f, 90.0f }, 24.0f);
-    tutorialCommPanel_ = std::make_unique<TutorialCommPanel>();
-    tutorialCommPanel_->Initialize();
-    tutorialController_.Initialize(*player_);
-    tutorialCommPanel_->SetProgress(0, TutorialController::kStepCount);
-    tutorialSkipText_ = createText({ 1240.0f, 700.0f }, 18.0f);
-    tutorialSkipText_->SetAnchorPoint({ 1.0f, 0.5f });
+    InitializeTutorialHud();
     tutorialExitOverlay_ = std::make_unique<Sprite>();
     tutorialExitOverlay_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
     tutorialExitOverlay_->SetSize({ 1280.0f, 720.0f });
@@ -2226,7 +1862,8 @@ bool GamePlayScene::UpdateTutorialPresentation()
             : (tutorialIntroTime_ < kTutorialStartTitleEndSeconds ? "TRAINING START" : tutorialController_.GetTitle())));
     if (tutorialIntroTime_ >= kTutorialControlsEnableSeconds && tutorialExitTime_ < 0.0f && !isPaused_) {
         tutorialCommPanel_->ShowMessage(tutorialController_.GetInstructionText(*input),
-            tutorialController_.GetOperation(*input, *player_), tutorialController_.GetButtonHints(*input));
+            tutorialController_.GetOperation(*input, *player_), tutorialController_.GetButtonHints(*input),
+            tutorialController_.GetHoldProgress());
         tutorialCommPanel_->SetCompact(tutorialController_.IsCompact());
         tutorialCommPanel_->SetProgress(tutorialController_.GetCompletedCount(), TutorialController::kStepCount);
     } else {
@@ -2313,57 +1950,61 @@ void GamePlayScene::SetPaused(bool isPaused)
     sceneManager->SetPauseMenuOpen(isPaused_);
 }
 
-// ポーズ画面が参照・変更する値と操作を、一つの情報にまとめて渡す。
-PauseStateContext GamePlayScene::MakePauseContext()
+void GamePlayScene::HandlePauseMenuAction(PauseMenuAction action)
 {
-    PauseStateContext context { pauseSelection_ };
-    context.changeState = [this](PauseViewState state, int selection) { ChangePauseState(state, selection); };
-    context.menuActions = {
-        [this]() {
-            SetPaused(false);
-            if (player_) player_->BlockFireUntilRelease();
-            SoundManager::GetInstance()->Play("PauseToggle");
-        },
-        [this]() {
-            SetPaused(false);
-            ResetGameplayPostEffects();
-            SceneManager::GetInstance()->SetNextScene(std::make_unique<GamePlayScene>(stageId_));
-        },
-        [this]() { ChangePauseState(PauseViewState::Settings); },
-        [this]() {
-            SetPaused(false);
-            ResetGameplayPostEffects();
-            SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
-        }
-    };
-    context.adjustPad = [](float amount) {
-        auto* input = Input::GetInstance();
-        input->SetGamepadAimSensitivity(input->GetGamepadAimSensitivity() + amount);
-    };
-    context.adjustMouse = [this](float amount) {
-        gMouseSensitivity = std::clamp(gMouseSensitivity + amount, 0.5f, 2.0f);
-        if (player_) player_->SetMouseSensitivity(gMouseSensitivity);
-    };
-    context.togglePitch = []() { Input::GetInstance()->ToggleGamepadPitchInverted(); };
-    context.toggleControl = [this]() {
-        gControlMode = gControlMode == Player::ControlMode::KeyboardAndMouse ?
-            Player::ControlMode::Controller : Player::ControlMode::KeyboardAndMouse;
-        if (player_) player_->SetControlMode(gControlMode);
-    };
-    context.cycleAntiAliasing = [](int direction) {
-        if (auto* renderer = SceneManager::GetInstance()->GetRenderer()) renderer->CycleAntiAliasing(direction);
-    };
-    context.cycleRenderQuality = [](int direction) {
-        if (auto* renderer = SceneManager::GetInstance()->GetRenderer()) {
-            int current = static_cast<int>(renderer->GetRenderQualityPreset());
-            int next = current == 3 ? (direction < 0 ? 2 : 0) : (current + (direction < 0 ? 2 : 1)) % 3;
-            renderer->SetRenderQualityPreset(static_cast<RenderQualityPreset>(next));
-        }
-    };
-    context.cycleCameraPreset = [this](int direction) { cameraPreferences_.CyclePreset(direction); ApplyCameraPreferences(); };
-    context.adjustCameraDistance = [this](float amount) { cameraPreferences_.AdjustDistance(amount); ApplyCameraPreferences(); };
-    context.adjustCameraFov = [this](float amount) { cameraPreferences_.AdjustFov(amount); ApplyCameraPreferences(); };
-    return context;
+    switch (action) {
+    case PauseMenuAction::None:
+        return;
+    case PauseMenuAction::Resume:
+        SetPaused(false);
+        if (player_) player_->BlockFireUntilRelease();
+        SoundManager::GetInstance()->Play("PauseToggle");
+        return;
+    case PauseMenuAction::Retry:
+        SetPaused(false);
+        ResetGameplayPostEffects();
+        SceneManager::GetInstance()->SetNextScene(std::make_unique<GamePlayScene>(stageId_, IsConnectedTrainingActive()));
+        return;
+    case PauseMenuAction::ReturnToTitle:
+        SetPaused(false);
+        ResetGameplayPostEffects();
+        SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
+        return;
+    }
+}
+
+void GamePlayScene::AdjustPauseMouseSensitivity(float amount)
+{
+    mouseSensitivity_ = std::clamp(mouseSensitivity_ + amount, 0.5f, 2.0f);
+    if (player_) player_->SetMouseSensitivity(mouseSensitivity_);
+}
+
+void GamePlayScene::TogglePauseControlMode()
+{
+    if (controlMode_ == Player::ControlMode::KeyboardAndMouse) {
+        controlMode_ = Player::ControlMode::Controller;
+    } else {
+        controlMode_ = Player::ControlMode::KeyboardAndMouse;
+    }
+    if (player_) player_->SetControlMode(controlMode_);
+}
+
+void GamePlayScene::CyclePauseCameraPreset(int direction)
+{
+    cameraPreferences_.CyclePreset(direction);
+    ApplyCameraPreferences();
+}
+
+void GamePlayScene::AdjustPauseCameraDistance(float amount)
+{
+    cameraPreferences_.AdjustDistance(amount);
+    ApplyCameraPreferences();
+}
+
+void GamePlayScene::AdjustPauseCameraFov(float amount)
+{
+    cameraPreferences_.AdjustFov(amount);
+    ApplyCameraPreferences();
 }
 
 void GamePlayScene::ApplyCameraPreferences()
@@ -2376,55 +2017,6 @@ void GamePlayScene::ApplyCameraPreferences()
     if (!cameraSaveSucceeded_) Logger::Warning("Camera settings could not be saved");
     if (camera_) camera_->SetFovY(fovY);
     if (aimCamera_) aimCamera_->SetFovY(fovY);
-}
-
-// ポーズ画面の表示先と選択位置を切り替える。
-void GamePlayScene::ChangePauseState(PauseViewState state, int selection)
-{
-    auto context = MakePauseContext();
-    pauseState_->Exit(context);
-    pauseState_ = &GetPauseState(state);
-    pauseState_->Enter(context);
-    pauseSelection_ = selection;
-}
-
-// 設定画面から操舵感度を変更し、許可された範囲へ収める。
-void GamePlayScene::AdjustPauseSensitivity(float amount)
-{
-    auto context = MakePauseContext();
-    pauseState_->AdjustSensitivity(context, amount);
-}
-
-// ポーズ画面で選択中の項目を決定する。
-void GamePlayScene::ActivatePauseSelection()
-{
-    auto context = MakePauseContext();
-    pauseState_->Activate(context);
-}
-// Convert OS cursor coordinates to the same logical canvas used by pause sprites.
-bool GamePlayScene::HandlePauseMouseInput()
-{
-    auto* input = Input::GetInstance();
-    const HWND hwnd = WinApp::GetInstance()->GetHwnd();
-    if (!input || GetForegroundWindow() != hwnd) return false;
-    POINT point{};
-    RECT client{};
-    if (!GetCursorPos(&point) || !ScreenToClient(hwnd, &point) || !GetClientRect(hwnd, &client)
-        || client.right <= 0 || client.bottom <= 0) return false;
-    const float x = float(point.x) * WinApp::kClientWidth / client.right;
-    const float y = float(point.y) * WinApp::kClientHeight / client.bottom;
-    const auto hit = HitTestPauseButtons(*pauseState_, x, y);
-    const bool click = input->IsMouseTrigger(MouseButton::Left);
-    if (hit.row < 0) return false;
-    if (click || input->GetMouseDeltaX() != 0 || input->GetMouseDeltaY() != 0) pauseSelection_ = hit.row;
-    if (!click) return false;
-    pauseSelection_ = hit.row;
-    if (hit.adjustment != 0 || pauseState_->HasSensitivityControls(hit.row)) {
-        AdjustPauseSensitivity(hit.adjustment < 0 ? -0.1f : 0.1f);
-    } else {
-        ActivatePauseSelection();
-    }
-    return true;
 }
 
 // 開発用の画面に内部状態や調整項目を表示する。
@@ -2583,10 +2175,9 @@ void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
                 GetActiveBoss(),
                 destructibleLevelObjects_,
                 stageFloor_.GetCollisionPlane(), !stageRail_->IsLowerRouteActive(railDistance_), levelObjects_);
-        if (events.scoreAwarded != 0) {
-            score_ += events.scoreAwarded;
-            scoreHudValueText_->SetText(std::to_string(score_));
-            scoreHudValueText_->Update();
+        if (!IsConnectedTrainingActive()) {
+            scoreHud_.AddScore(events.scoreAwarded);
+            defeatedTargetCount_ += events.defeatedTargetCount;
         }
         const BaseBoss* activeBoss = GetActiveBoss();
         const bool enemyBulletsCollideWithObstacles = activeBoss == nullptr || activeBoss->IsDead();
@@ -2692,593 +2283,6 @@ void GamePlayScene::UpdateWaterDropEffect()
         PostEffectStage::AfterParticle);
 }
 
-#if defined(ENABLE_DEVELOPMENT_TOOLS)
-// 開発用パネルへこのシーンを登録し、内部状態の確認や設定変更を受け付ける。
-void GamePlayScene::RegisterDevelopmentPanel()
-{
-    DevelopmentWebPanel::GetInstance().RegisterSource(this, "gameplay", "ゲームプレイ", true,
-        &GamePlayScene::GetDevelopmentState, &GamePlayScene::GetDevelopmentControls,
-        &GamePlayScene::SetDevelopmentBool, &GamePlayScene::SetDevelopmentNumber,
-        &GamePlayScene::ExecuteDevelopmentCommand);
-}
-
-// 開発用パネルに表示する操作項目をJSONとして組み立てる。
-nlohmann::json GamePlayScene::GetDevelopmentControls() const
-{
-    static const nlohmann::json kControls = nlohmann::json::array({
-        {{"key", "controlMode"}, {"label", "操作モード"}, {"group", "操作・カメラ"}, {"type", "select"}, {"options", nlohmann::json::array({{{"value", 0.0}, {"label", "WASD＋マウス"}}, {{"value", 1.0}, {"label", "Controller"}}})}},
-        {{"key", "mouseSensitivity"}, {"label", "マウス感度"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0.5}, {"maximum", 2}, {"step", 0.1}},
-        {{"key", "cameraHeightFollowFactor"}, {"label", "高さ追従率"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "cameraLookUpFactor"}, {"label", "見上げ率"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0}, {"maximum", 2}, {"step", 0.01}},
-        {{"key", "cameraX"}, {"label", "カメラ位置 X"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", -10000}, {"maximum", 10000}, {"step", 0.1}},
-        {{"key", "cameraY"}, {"label", "カメラ位置 Y"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", -10000}, {"maximum", 10000}, {"step", 0.1}},
-        {{"key", "cameraZ"}, {"label", "カメラ位置 Z"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", -10000}, {"maximum", 10000}, {"step", 0.1}},
-        {{"key", "cameraRotX"}, {"label", "カメラ回転 X"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", -6.28}, {"maximum", 6.28}, {"step", 0.01}},
-        {{"key", "cameraRotY"}, {"label", "カメラ回転 Y"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", -6.28}, {"maximum", 6.28}, {"step", 0.01}},
-        {{"key", "cameraRotZ"}, {"label", "カメラ回転 Z"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", -6.28}, {"maximum", 6.28}, {"step", 0.01}},
-        {{"key", "cameraScaleX"}, {"label", "カメラ倍率 X"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 10}, {"step", 0.01}},
-        {{"key", "cameraScaleY"}, {"label", "カメラ倍率 Y"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 10}, {"step", 0.01}},
-        {{"key", "cameraScaleZ"}, {"label", "カメラ倍率 Z"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 10}, {"step", 0.01}},
-        {{"key", "cameraFovY"}, {"label", "視野角（rad）"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 3.13}, {"step", 0.01}},
-        {{"key", "cameraNearClip"}, {"label", "近クリップ"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0.001}, {"maximum", 10000}, {"step", 0.01}},
-        {{"key", "cameraFarClip"}, {"label", "遠クリップ"}, {"group", "操作・カメラ"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 10000}, {"step", 1}},
-        {{"key", "lightEnabled"}, {"label", "平行光"}, {"group", "平行光・環境光"}, {"type", "bool"}},
-        {{"key", "lightColorR"}, {"label", "光の色 R"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "lightColorG"}, {"label", "光の色 G"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "lightColorB"}, {"label", "光の色 B"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "lightIntensity"}, {"label", "光の強さ"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", 0}, {"maximum", 5}, {"step", 0.05}},
-        {{"key", "lightDirX"}, {"label", "光の向き X"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", -1}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "lightDirY"}, {"label", "光の向き Y"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", -1}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "lightDirZ"}, {"label", "光の向き Z"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", -1}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "ambientColorR"}, {"label", "環境光 R"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "ambientColorG"}, {"label", "環境光 G"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "ambientColorB"}, {"label", "環境光 B"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "ambientIntensity"}, {"label", "環境光の強さ"}, {"group", "平行光・環境光"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "pointEnabled"}, {"label", "点光源"}, {"group", "点光源"}, {"type", "bool"}},
-        {{"key", "pointColorR"}, {"label", "色 R"}, {"group", "点光源"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "pointColorG"}, {"label", "色 G"}, {"group", "点光源"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "pointColorB"}, {"label", "色 B"}, {"group", "点光源"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "pointPosX"}, {"label", "位置 X"}, {"group", "点光源"}, {"type", "number"}, {"minimum", -10}, {"maximum", 10}, {"step", 0.1}},
-        {{"key", "pointPosY"}, {"label", "位置 Y"}, {"group", "点光源"}, {"type", "number"}, {"minimum", -10}, {"maximum", 10}, {"step", 0.1}},
-        {{"key", "pointPosZ"}, {"label", "位置 Z"}, {"group", "点光源"}, {"type", "number"}, {"minimum", -10}, {"maximum", 10}, {"step", 0.1}},
-        {{"key", "pointIntensity"}, {"label", "強さ"}, {"group", "点光源"}, {"type", "number"}, {"minimum", 0}, {"maximum", 5}, {"step", 0.05}},
-        {{"key", "pointRadius"}, {"label", "半径"}, {"group", "点光源"}, {"type", "number"}, {"minimum", 0.1}, {"maximum", 30}, {"step", 0.1}},
-        {{"key", "pointDecay"}, {"label", "減衰"}, {"group", "点光源"}, {"type", "number"}, {"minimum", 0.1}, {"maximum", 5}, {"step", 0.1}},
-        {{"key", "spotEnabled"}, {"label", "スポットライト"}, {"group", "スポットライト"}, {"type", "bool"}},
-        {{"key", "spotColorR"}, {"label", "色 R"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "spotColorG"}, {"label", "色 G"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "spotColorB"}, {"label", "色 B"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", 0}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "spotPosX"}, {"label", "位置 X"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", -10}, {"maximum", 10}, {"step", 0.1}},
-        {{"key", "spotPosY"}, {"label", "位置 Y"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", -10}, {"maximum", 10}, {"step", 0.1}},
-        {{"key", "spotPosZ"}, {"label", "位置 Z"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", -10}, {"maximum", 10}, {"step", 0.1}},
-        {{"key", "spotDirX"}, {"label", "向き X"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", -1}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "spotDirY"}, {"label", "向き Y"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", -1}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "spotDirZ"}, {"label", "向き Z"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", -1}, {"maximum", 1}, {"step", 0.01}},
-        {{"key", "spotIntensity"}, {"label", "強さ"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", 0}, {"maximum", 10}, {"step", 0.05}},
-        {{"key", "spotDistance"}, {"label", "距離"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", 0.1}, {"maximum", 30}, {"step", 0.1}},
-        {{"key", "spotDecay"}, {"label", "減衰"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", 0.1}, {"maximum", 5}, {"step", 0.1}},
-        {{"key", "spotAngleDeg"}, {"label", "角度（度）"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", 2}, {"maximum", 90}, {"step", 1}},
-        {{"key", "spotFalloffStartDeg"}, {"label", "減衰開始角（度）"}, {"group", "スポットライト"}, {"type", "number"}, {"minimum", 1}, {"maximum", 89}, {"step", 1}},
-        {{"key", "invincibleMode"}, {"label", "無敵モード"}, {"type", "bool"}, {"group", "操作"}},
-        {{"key", "freeCamera"}, {"label", "自由カメラ"}, {"type", "bool"}, {"group", "操作"}},
-        {{"key", "paused"}, {"label", "一時停止"}, {"type", "bool"}, {"group", "操作"}},
-        {{"key", "cameraSpeed"}, {"label", "自由カメラ速度"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 1000}, {"step", 0.1}, {"group", "操作"}},
-        {{"key", "step"}, {"label", "1フレーム進める"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "returnCamera"}, {"label", "プレイヤーカメラに戻る"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "resetLight"}, {"label", "光をリセット"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "resetLightDirection"}, {"label", "光の向きをリセット"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "teleportBoss"}, {"label", "現在のボス付近へ"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "teleportJellyfish"}, {"label", "クラゲ付近へ"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "teleportBossArea"}, {"label", "ボス出現エリアへ"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "editorSave"}, {"label", "シーンを保存"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "editorLoad"}, {"label", "シーンを読み込む"}, {"type", "action"}, {"group", "操作"}},
-        {{"key", "showRail"}, {"label", "レール"}, {"type", "bool"}, {"group", "デバッグ表示"}},
-        {{"key", "showCollision"}, {"label", "当たり判定"}, {"type", "bool"}, {"group", "デバッグ表示"}},
-        {{"key", "showPlayer"}, {"label", "プレイヤー"}, {"type", "bool"}, {"group", "デバッグ表示"}},
-        {{"key", "showEnemy"}, {"label", "敵・ボス"}, {"type", "bool"}, {"group", "デバッグ表示"}},
-        {{"key", "showStage"}, {"label", "地形"}, {"type", "bool"}, {"group", "デバッグ表示"}},
-        {{"key", "showBullet"}, {"label", "弾"}, {"type", "bool"}, {"group", "デバッグ表示"}},
-        {{"key", "showIce"}, {"label", "クラゲの部位"}, {"type", "bool"}, {"group", "デバッグ表示"}},
-        {{"key", "collisionOverlay"}, {"label", "線を手前に表示"}, {"type", "bool"}, {"group", "デバッグ表示"}},
-        {{"key", "drawDistance"}, {"label", "当たり判定の表示距離"}, {"type", "number"}, {"minimum", 20}, {"maximum", 2000}, {"step", 10}, {"group", "デバッグ表示"}},
-        {{"key", "objectX"}, {"label", "位置 X"}, {"type", "number"}, {"minimum", -10000}, {"maximum", 10000}, {"step", 0.1}, {"group", "オブジェクト"}},
-        {{"key", "objectRotX"}, {"label", "回転 X"}, {"type", "number"}, {"minimum", -6.28}, {"maximum", 6.28}, {"step", 0.01}, {"group", "オブジェクト"}},
-        {{"key", "objectScaleX"}, {"label", "倍率 X"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 100}, {"step", 0.01}, {"group", "オブジェクト"}},
-        {{"key", "objectY"}, {"label", "位置 Y"}, {"type", "number"}, {"minimum", -10000}, {"maximum", 10000}, {"step", 0.1}, {"group", "オブジェクト"}},
-        {{"key", "objectRotY"}, {"label", "回転 Y"}, {"type", "number"}, {"minimum", -6.28}, {"maximum", 6.28}, {"step", 0.01}, {"group", "オブジェクト"}},
-        {{"key", "objectScaleY"}, {"label", "倍率 Y"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 100}, {"step", 0.01}, {"group", "オブジェクト"}},
-        {{"key", "objectZ"}, {"label", "位置 Z"}, {"type", "number"}, {"minimum", -10000}, {"maximum", 10000}, {"step", 0.1}, {"group", "オブジェクト"}},
-        {{"key", "objectRotZ"}, {"label", "回転 Z"}, {"type", "number"}, {"minimum", -6.28}, {"maximum", 6.28}, {"step", 0.01}, {"group", "オブジェクト"}},
-        {{"key", "objectScaleZ"}, {"label", "倍率 Z"}, {"type", "number"}, {"minimum", 0.01}, {"maximum", 100}, {"step", 0.01}, {"group", "オブジェクト"}},
-        {{"key", "gizmoMode"}, {"label", "ギズモ"}, {"group", "オブジェクト"}, {"type", "select"}, {"options", nlohmann::json::array({{{"value", 0}, {"label", "移動"}}, {{"value", 1}, {"label", "回転"}}, {{"value", 2}, {"label", "拡大縮小"}}})}},
-    });
-    nlohmann::json controls = kControls;
-    nlohmann::json options = nlohmann::json::array({{{"value",-1},{"label","未選択"}}});
-    const auto& objects = sceneObjectManager_->GetObjects();
-    for (std::size_t index = 0; index < objects.size(); ++index) {
-        options.push_back({{"value",index},{"label",objects[index]->GetName()}});
-    }
-    controls.push_back({{"key","objectSelect"},{"valueKey","selectedObject"},{"label","オブジェクト"},
-        {"type","select"},{"group","オブジェクト"},{"options",std::move(options)}});
-    int enemyIndex = 0;
-    for (const auto& enemy : enemies_) {
-        if (enemy->IsDead()) continue;
-        auto view = enemy->CreateDebugView();
-        if (!view || !view->HasMovementControls()) continue;
-        view->AppendControls(controls, enemyIndex++);
-    }    return controls;
-}
-
-// 開発パネルからの真偽値変更を、共通の設定反映処理へ渡す。
-bool GamePlayScene::SetDevelopmentBool(const std::string& key, bool isEnabled)
-{
-    if (isEnabled) { return ApplyDevelopmentAction(key, "true"); }
-    return ApplyDevelopmentAction(key, "false");
-}
-
-// 開発パネルからの数値変更を、共通の設定反映処理へ渡す。
-bool GamePlayScene::SetDevelopmentNumber(const std::string& key, double value)
-{
-    if (!std::isfinite(value)) { return false; }
-    return ApplyDevelopmentAction(key, nlohmann::json(value).dump());
-}
-
-// 開発パネルで指定されたコマンドを実行する。
-bool GamePlayScene::ExecuteDevelopmentCommand(const std::string& key)
-{
-    return ApplyDevelopmentAction(key, "");
-}
-
-// シーンの現在状態を、開発パネル向けのJSONへまとめる。
-nlohmann::json GamePlayScene::GetDevelopmentState() const
-{
-    const BaseBoss* boss = GetActiveBoss();
-    auto bossDebug = boss ? GetActiveBoss()->CreateDebugView() : nullptr;
-    const bool hasBossInspector = bossDebug && bossDebug->HasBossInspector();
-    nlohmann::json state = {
-        { "active", true },
-        { "freeCamera", debugCameraController_->GetDebugMode() },
-        { "cameraSpeed", debugCameraController_->GetMoveSpeed() },
-        { "paused", developmentPaused_ },
-        { "invincibleMode", player_->IsInvincibleMode() },
-        { "playerHp", player_->GetCurrentHp() },
-        { "playerMaxHp", player_->GetMaxHp() },
-        { "showRail", showRailDebug_ },
-        { "showCollision", showCollisionDebug_ },
-        { "showPlayer", showPlayerCollision_ },
-        { "showEnemy", showEnemyCollision_ },
-        { "showStage", showStageCollision_ },
-        { "showBullet", showBulletCollision_ },
-        { "showIce", showIceJellyfishCollision_ },
-        { "controlMode", static_cast<int>(gControlMode) },
-        { "mouseSensitivity", gMouseSensitivity },
-        { "cameraHeightFollowFactor", gameplayCamera_.GetFollowSettings().heightFollowFactor },
-        { "cameraLookUpFactor", gameplayCamera_.GetFollowSettings().lookUpFactor },
-        { "cameraX", camera_->GetTranslate().x }, { "cameraY", camera_->GetTranslate().y },
-        { "cameraZ", camera_->GetTranslate().z },
-        { "cameraRotX", camera_->GetRotate().x }, { "cameraRotY", camera_->GetRotate().y },
-        { "cameraRotZ", camera_->GetRotate().z },
-        { "cameraScaleX", camera_->GetScale().x }, { "cameraScaleY", camera_->GetScale().y },
-        { "cameraScaleZ", camera_->GetScale().z },
-        { "cameraFovY", camera_->GetFovY() }, { "cameraNearClip", camera_->GetNearClip() },
-        { "cameraFarClip", camera_->GetFarClip() },
-        { "lightEnabled", lightEnabled_ },
-        { "lightColorR", lightColor_.x }, { "lightColorG", lightColor_.y }, { "lightColorB", lightColor_.z },
-        { "lightIntensity", lightIntensity_ },
-        { "lightDirX", lightDir_.x }, { "lightDirY", lightDir_.y }, { "lightDirZ", lightDir_.z },
-        { "ambientColorR", ambientColor_.x }, { "ambientColorG", ambientColor_.y },
-        { "ambientColorB", ambientColor_.z }, { "ambientIntensity", ambientColor_.w },
-        { "pointEnabled", pointEnabled_ },
-        { "pointColorR", pointColor_.x }, { "pointColorG", pointColor_.y }, { "pointColorB", pointColor_.z },
-        { "pointPosX", pointPos_.x }, { "pointPosY", pointPos_.y }, { "pointPosZ", pointPos_.z },
-        { "pointIntensity", pointIntensity_ }, { "pointRadius", pointRadius_ }, { "pointDecay", pointDecay_ },
-        { "spotEnabled", spotEnabled_ },
-        { "spotColorR", spotColor_.x }, { "spotColorG", spotColor_.y }, { "spotColorB", spotColor_.z },
-        { "spotPosX", spotPos_.x }, { "spotPosY", spotPos_.y }, { "spotPosZ", spotPos_.z },
-        { "spotDirX", spotDir_.x }, { "spotDirY", spotDir_.y }, { "spotDirZ", spotDir_.z },
-        { "spotIntensity", spotIntensity_ }, { "spotDistance", spotDistance_ },
-        { "spotDecay", spotDecay_ }, { "spotAngleDeg", spotAngleDeg_ },
-        { "spotFalloffStartDeg", spotFalloffStartDeg_ },
-        { "collisionOverlay", collisionOverlay_ },
-        { "drawDistance", collisionDrawDistance_ },
-        { "railDistance", railDistance_ },
-        { "bossAvailable", boss != nullptr && !boss->IsDead() },
-        { "jellyfishAvailable", hasBossInspector && !boss->IsDead() },
-        { "bossZ", boss ? boss->GetPosition().z : 0.0f },
-        { "bossHp", hasBossInspector ? nlohmann::json(bossDebug->GetBossHp()) : nlohmann::json(nullptr) }
-    };
-    state["moveEnemies"] = nlohmann::json::array();
-    state["objects"] = nlohmann::json::array();
-    state["selectedObject"] = nullptr;
-    state["gizmoMode"] = static_cast<int>(editorManager_->GetGizmoMode());
-    const auto& sceneObjects = sceneObjectManager_->GetObjects();
-    for (std::size_t index = 0; index < sceneObjects.size(); ++index) {
-        const Object3d* object = sceneObjects[index].get();
-        state["objects"].push_back({{"index", index}, {"name", object->GetName()}});
-        if (object == editorManager_->GetSelectedObject()) {
-            state["selectedObject"] = index;
-            state["objectX"] = object->GetTranslate().x;
-            state["objectY"] = object->GetTranslate().y;
-            state["objectZ"] = object->GetTranslate().z;
-            state["objectRotX"] = object->GetRotate().x;
-            state["objectRotY"] = object->GetRotate().y;
-            state["objectRotZ"] = object->GetRotate().z;
-            state["objectScaleX"] = object->GetScale().x;
-            state["objectScaleY"] = object->GetScale().y;
-            state["objectScaleZ"] = object->GetScale().z;
-        }
-    }
-    int moveEnemyIndex = 0;
-    for (const auto& enemy : enemies_) {
-        if (enemy->IsDead()) continue;
-        auto view = enemy->CreateDebugView();
-        if (view && view->HasMovementControls()) {
-            state["moveEnemies"].push_back(view->GetState(moveEnemyIndex++));
-        }
-    }    for (const auto& enemy : state["moveEnemies"]) {
-        const std::string prefix = "enemy." + std::to_string(enemy["index"].get<int>()) + ".";
-        for (const char* field : {"pattern", "speed", "amplitude", "frequency"}) { state[prefix+field] = enemy[field]; }
-    }
-    return state;
-}
-
-// シーンの開発用状態をJSON文字列に変換する。
-std::string GamePlayScene::GetDevelopmentStateJson() const
-{
-    return GetDevelopmentState().dump();
-}
-
-// 指定されたキーと値を調べ、対応する検証用設定や操作へ反映する。
-bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::string& value)
-{
-    if ((key == "invincibleMode" || key == "lightEnabled" || key == "pointEnabled" || key == "spotEnabled" || key == "freeCamera" || key == "paused" || key == "showRail" || key == "showCollision" || key == "showPlayer" || key == "showEnemy" || key == "showStage" || key == "showBullet" || key == "showIce" || key == "collisionOverlay") && value != "true" && value != "false") { return false; }
-    const bool isEnabled = value == "true";
-    if (key == "invincibleMode") {
-        player_->SetInvincibleMode(isEnabled);
-        return true;
-    }
-    if (key == "editorSave") { editorManager_->SaveJson("resources/Scenes/TestScene.json"); return true; }
-    if (key == "editorLoad") { editorManager_->LoadJson("resources/Scenes/TestScene.json"); return true; }
-    if (key == "objectSelect" || key == "gizmoMode") {
-        char* end = nullptr;
-        const long index = std::strtol(value.c_str(), &end, 10);
-        if (end == value.c_str() || *end != '\0') return false;
-        if (key == "gizmoMode") {
-            if (index < 0 || index > 2) { return false; }
-            editorManager_->SetGizmoMode(static_cast<GizmoMode>(index));
-        } else if (index == -1) {
-            editorManager_->SetSelectedObject(nullptr);
-        } else if (index >= 0 && static_cast<std::size_t>(index) < sceneObjectManager_->GetObjects().size()) {
-            editorManager_->SetSelectedObject(sceneObjectManager_->GetObjects()[index].get());
-        } else { return false; }
-        return true;
-    }
-    if (key.starts_with("object")) {
-        Object3d* object = editorManager_->GetSelectedObject();
-        if (!object) return false;
-        char* end = nullptr;
-        const float number = std::strtof(value.c_str(), &end);
-        if (end == value.c_str() || *end != '\0' || !std::isfinite(number)) return false;
-        if (key != "objectX" && key != "objectY" && key != "objectZ" &&
-            key != "objectRotX" && key != "objectRotY" && key != "objectRotZ" &&
-            key != "objectScaleX" && key != "objectScaleY" && key != "objectScaleZ") { return false; }
-        Vector3 translate = object->GetTranslate();
-        Vector3 rotate = object->GetRotate();
-        Vector3 scale = object->GetScale();
-#define OBJECT_FIELD(name, field, low, high) if (key == name) { field = std::clamp(number, low, high); }
-        OBJECT_FIELD("objectX", translate.x, -kObjectPositionXLowerLimitMagnitude, kObjectPositionXUpperLimit)
-        OBJECT_FIELD("objectY", translate.y, -kObjectPositionYLowerLimitMagnitude, kObjectPositionYUpperLimit)
-        OBJECT_FIELD("objectZ", translate.z, -kObjectPositionZLowerLimitMagnitude, kObjectPositionZUpperLimit)
-        OBJECT_FIELD("objectRotX", rotate.x, -kObjectRotationXLowerLimitMagnitude, kObjectRotationXUpperLimit)
-        OBJECT_FIELD("objectRotY", rotate.y, -kObjectRotationYLowerLimitMagnitude, kObjectRotationYUpperLimit)
-        OBJECT_FIELD("objectRotZ", rotate.z, -kObjectRotationZLowerLimitMagnitude, kObjectRotationZUpperLimit)
-        OBJECT_FIELD("objectScaleX", scale.x, kObjectScaleXMinimum, kObjectScaleXMaximum)
-        OBJECT_FIELD("objectScaleY", scale.y, kObjectScaleYMinimum, kObjectScaleYMaximum)
-        OBJECT_FIELD("objectScaleZ", scale.z, kObjectScaleZMinimum, kObjectScaleZMaximum)
-#undef OBJECT_FIELD
-        object->SetTranslate(translate);
-        object->SetRotate(rotate);
-        object->SetScale(scale);
-        return true;
-    }
-    if (key.starts_with("enemy.")) {
-        const std::size_t separator = key.find('.', 6);
-        if (separator == std::string::npos) return false;
-        const std::string indexText = key.substr(6, separator - 6);
-        char* indexEnd = nullptr;
-        const long targetIndex = std::strtol(indexText.c_str(), &indexEnd, 10);
-        if (indexEnd == indexText.c_str() || *indexEnd != '\0' || targetIndex < 0) return false;
-        int currentIndex = 0;
-        for (const auto& enemy : enemies_) {
-            if (enemy->IsDead()) continue;
-            auto view = enemy->CreateDebugView();
-            if (!view || !view->HasMovementControls()) continue;
-            if (currentIndex++ != targetIndex) continue;
-            return view->Apply(key.substr(separator + 1), value);
-        }
-        return false;
-    }
-    if (key == "lightEnabled") { lightEnabled_ = isEnabled; ApplyDevelopmentLighting(); return true; }
-    if (key == "pointEnabled") { pointEnabled_ = isEnabled; ApplyDevelopmentLighting(); return true; }
-    if (key == "spotEnabled") { spotEnabled_ = isEnabled; ApplyDevelopmentLighting(); return true; }
-    if (key == "resetLightDirection") {
-        lightDir_ = VisualPresetLibrary::GetInstance().GetLighting(stageId_).direction;
-        ApplyDevelopmentLighting();
-        return true;
-    }
-    if (key == "resetLight") {
-        lightEnabled_ = true;
-        ApplyStageVisualPreset();
-        ApplyDevelopmentLighting();
-        return true;
-    }
-    char* settingEnd = nullptr;
-    const float number = std::strtof(value.c_str(), &settingEnd);
-    if (settingEnd != value.c_str() && *settingEnd == '\0' && std::isfinite(number)) {
-#define SET_LIGHT(name, field, low, high) if (key == name) { field = std::clamp(number, low, high); ApplyDevelopmentLighting(); return true; }
-#define SET_VALUE(name, field, low, high) if (key == name) { field = std::clamp(number, low, high); return true; }
-        SET_LIGHT("lightColorR", lightColor_.x, 0.0f, 1.0f)
-        SET_LIGHT("lightColorG", lightColor_.y, 0.0f, 1.0f)
-        SET_LIGHT("lightColorB", lightColor_.z, 0.0f, 1.0f)
-        SET_LIGHT("lightIntensity", lightIntensity_, 0.0f, kDirectionalIntensityMaximum)
-        SET_LIGHT("lightDirX", lightDir_.x, -1.0f, 1.0f)
-        SET_LIGHT("lightDirY", lightDir_.y, -1.0f, 1.0f)
-        SET_LIGHT("lightDirZ", lightDir_.z, -1.0f, 1.0f)
-        SET_LIGHT("ambientColorR", ambientColor_.x, 0.0f, 1.0f)
-        SET_LIGHT("ambientColorG", ambientColor_.y, 0.0f, 1.0f)
-        SET_LIGHT("ambientColorB", ambientColor_.z, 0.0f, 1.0f)
-        SET_LIGHT("ambientIntensity", ambientColor_.w, 0.0f, 1.0f)
-        SET_LIGHT("pointColorR", pointColor_.x, 0.0f, 1.0f)
-        SET_LIGHT("pointColorG", pointColor_.y, 0.0f, 1.0f)
-        SET_LIGHT("pointColorB", pointColor_.z, 0.0f, 1.0f)
-        SET_LIGHT("pointPosX", pointPos_.x, -kPointPositionXLowerLimitMagnitude, kPointPositionXUpperLimit)
-        SET_LIGHT("pointPosY", pointPos_.y, -kPointPositionYLowerLimitMagnitude, kPointPositionYUpperLimit)
-        SET_LIGHT("pointPosZ", pointPos_.z, -kPointPositionZLowerLimitMagnitude, kPointPositionZUpperLimit)
-        SET_LIGHT("pointIntensity", pointIntensity_, 0.0f, kPointIntensityMaximum)
-        SET_LIGHT("pointRadius", pointRadius_, kPointRadiusMinimumAction, kPointRadiusMaximumAction)
-        SET_LIGHT("pointDecay", pointDecay_, kPointDecayMinimum, kPointDecayMaximum)
-        SET_LIGHT("spotColorR", spotColor_.x, 0.0f, 1.0f)
-        SET_LIGHT("spotColorG", spotColor_.y, 0.0f, 1.0f)
-        SET_LIGHT("spotColorB", spotColor_.z, 0.0f, 1.0f)
-        SET_LIGHT("spotPosX", spotPos_.x, -kPointPositionXLowerLimitMagnitude, kPointPositionXUpperLimit)
-        SET_LIGHT("spotPosY", spotPos_.y, -kPointPositionYLowerLimitMagnitude, kPointPositionYUpperLimit)
-        SET_LIGHT("spotPosZ", spotPos_.z, -kPointPositionZLowerLimitMagnitude, kPointPositionZUpperLimit)
-        SET_LIGHT("spotDirX", spotDir_.x, -1.0f, 1.0f)
-        SET_LIGHT("spotDirY", spotDir_.y, -1.0f, 1.0f)
-        SET_LIGHT("spotDirZ", spotDir_.z, -1.0f, 1.0f)
-        SET_LIGHT("spotIntensity", spotIntensity_, 0.0f, kSpotIntensityMaximum)
-        SET_LIGHT("spotDistance", spotDistance_, kSpotDistanceMinimumAction, kSpotDistanceMaximumAction)
-        SET_LIGHT("spotDecay", spotDecay_, kSpotDecayMinimum, kSpotDecayMaximum)
-        if (key == "spotAngleDeg") {
-            spotAngleDeg_ = std::clamp(number, kSpotAngleMinimumDegrees, kSpotAngleMaximumDegrees);
-            spotFalloffStartDeg_ = (std::min)(spotFalloffStartDeg_, spotAngleDeg_ - 1.0f);
-            ApplyDevelopmentLighting();
-            return true;
-        }
-        if (key == "spotFalloffStartDeg") {
-            spotFalloffStartDeg_ = std::clamp(number, 1.0f, spotAngleDeg_ - 1.0f);
-            ApplyDevelopmentLighting();
-            return true;
-        }
-        SET_VALUE("cameraHeightFollowFactor", gameplayCamera_.GetFollowSettings().heightFollowFactor, 0.0f, 1.0f)
-        SET_VALUE("cameraLookUpFactor", gameplayCamera_.GetFollowSettings().lookUpFactor, 0.0f, kCameraLookUpMaximum)
-        if (key == "controlMode") {
-            if (number >= kApplyDevelopmentActionNumberThreshold) {
-                gControlMode = Player::ControlMode::Controller;
-            } else {
-                gControlMode = Player::ControlMode::KeyboardAndMouse;
-            }
-            player_->SetControlMode(gControlMode);
-            return true;
-        }
-        if (key == "mouseSensitivity") {
-            gMouseSensitivity = std::clamp(number, 0.5f, 2.0f);
-            player_->SetMouseSensitivity(gMouseSensitivity);
-            return true;
-        }
-        if (key == "cameraFovY") {
-            const float fovY = std::clamp(number, 0.01f, 3.13f);
-            gameplayCamera_.SetFovY(fovY);
-            camera_->SetFovY(fovY);
-            return true;
-        }
-        if (key == "cameraNearClip") { camera_->SetNearClip(std::clamp(number, 0.001f, camera_->GetFarClip() - 0.001f)); return true; }
-        if (key == "cameraFarClip") { camera_->SetFarClip(std::clamp(number, camera_->GetNearClip() + 0.001f, 10000.0f)); return true; }
-        if (debugCameraController_->GetDebugMode()) {
-            if (key == "cameraX" || key == "cameraY" || key == "cameraZ") {
-                Vector3 cameraPosition = camera_->GetTranslate();
-                const float positionValue = std::clamp(number, -10000.0f, 10000.0f);
-                if (key == "cameraX") { cameraPosition.x = positionValue; }
-                if (key == "cameraY") { cameraPosition.y = positionValue; }
-                if (key == "cameraZ") { cameraPosition.z = positionValue; }
-                camera_->SetTranslate(cameraPosition);
-                return true;
-            }
-            if (key == "cameraRotX" || key == "cameraRotY" || key == "cameraRotZ") {
-                Vector3 cameraRotation = camera_->GetRotate();
-                const float rotationValue = std::clamp(number, -6.28f, 6.28f);
-                if (key == "cameraRotX") { cameraRotation.x = rotationValue; }
-                if (key == "cameraRotY") { cameraRotation.y = rotationValue; }
-                if (key == "cameraRotZ") { cameraRotation.z = rotationValue; }
-                camera_->SetRotate(cameraRotation);
-                return true;
-            }
-        }
-        if (key == "cameraScaleX" || key == "cameraScaleY" || key == "cameraScaleZ") {
-            Vector3 scale = camera_->GetScale();
-            if (key == "cameraScaleX") scale.x = std::clamp(number, kCameraScaleXMinimum, kCameraScaleXMaximum);
-            if (key == "cameraScaleY") scale.y = std::clamp(number, kCameraScaleYMinimum, kCameraScaleYMaximum);
-            if (key == "cameraScaleZ") scale.z = std::clamp(number, kCameraScaleZMinimum, kCameraScaleZMaximum);
-            camera_->SetScale(scale);
-            return true;
-        }
-#undef SET_LIGHT
-#undef SET_VALUE
-    }
-    else if (key == "freeCamera") debugCameraController_->SetDebugMode(isEnabled);
-    else if (key == "returnCamera") debugCameraController_->SetDebugMode(false);
-    else if (key == "cameraSpeed") {
-        char* end = nullptr;
-        const float speed = std::strtof(value.c_str(), &end);
-        if (end == value.c_str() || *end != '\0' || !std::isfinite(speed)) { return false; }
-        debugCameraController_->SetMoveSpeed(speed);
-    }
-    else if (key == "paused") {
-        developmentPaused_ = isEnabled;
-        if (!isEnabled) stepDevelopmentFrame_ = false;
-    } else if (key == "step") {
-        if (!developmentPaused_) { return false; }
-        stepDevelopmentFrame_ = true;
-    } else if (key == "showRail") showRailDebug_ = isEnabled;
-    else if (key == "showCollision") showCollisionDebug_ = isEnabled;
-    else if (key == "showPlayer") showPlayerCollision_ = isEnabled;
-    else if (key == "showEnemy") showEnemyCollision_ = isEnabled;
-    else if (key == "showStage") showStageCollision_ = isEnabled;
-    else if (key == "showBullet") showBulletCollision_ = isEnabled;
-    else if (key == "showIce") showIceJellyfishCollision_ = isEnabled;
-    else if (key == "collisionOverlay") collisionOverlay_ = isEnabled;
-    else if (key == "drawDistance") {
-        char* end = nullptr;
-        const float distance = std::strtof(value.c_str(), &end);
-        if (end != value.c_str() && *end == '\0' && std::isfinite(distance)) {
-            collisionDrawDistance_ = std::clamp(distance, kCollisionDebugMinimumDistance, kCollisionDebugMaximumDistance);
-        } else { return false; }
-    } else if (key == "teleportBossArea") {
-        railDistance_ = kApplyDevelopmentActionRailDistanceDefault;
-    } else if (key == "teleportBoss") {
-        if (const BaseBoss* boss = GetActiveBoss()) {
-            railDistance_ = (std::max)(0.0f, boss->GetPosition().z - kApplyDevelopmentActionBossOffset);
-        } else { return false; }
-    } else if (key == "teleportJellyfish") {
-        if (auto view = GetActiveBoss() ? GetActiveBoss()->CreateDebugView() : nullptr;
-            view && view->HasBossInspector()) {
-            railDistance_ = (std::max)(0.0f, stageSettings_.bossPosition.z - kApplyDevelopmentActionRailDistanceOffset);
-        } else { return false; }
-    } else { return false; }
-    return true;
-}
-#endif
-
-#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
-// 開発中に障害物・敵・トリガーの当たり判定を可視化する。
-void GamePlayScene::DrawCollisionDebug()
-{
-    DebugRenderer* debugRenderer = DebugRenderer::GetInstance();
-    const bool previousOverlay = debugRenderer->IsWireframeOverlay();
-    debugRenderer->SetWireframeOverlay(collisionOverlay_);
-    const Vector3 cameraPosition = camera_->GetTranslate();
-    const auto isNearCamera = [&](const Vector3& position, float radius = 0.0f) {
-        const float dx = position.x - cameraPosition.x;
-        const float dy = position.y - cameraPosition.y;
-        const float dz = position.z - cameraPosition.z;
-        const float range = collisionDrawDistance_ + (std::max)(0.0f, radius);
-        return dx * dx + dy * dy + dz * dz <= range * range;
-    };
-    if (showEnemyCollision_ && showIceJellyfishCollision_) {
-        if (BaseBoss* boss = GetActiveBoss(); boss && isNearCamera(boss->GetPosition(), kBossCollisionDebugMargin)) {
-            if (auto view = boss->CreateDebugView(); view && view->HasBossInspector()) {
-                view->DrawCollisionDebug();
-            }
-        }
-    }
-    constexpr Vector4 kPlayerColor = { 0.0f, 1.0f, 0.0f, 1.0f };
-    constexpr Vector4 kEnemyColor = { 1.0f, 0.15f, 0.15f, 1.0f };
-    constexpr Vector4 kPlayerBulletColor = { 0.0f, 0.8f, 1.0f, 1.0f };
-    constexpr Vector4 kEnemyBulletColor = { 1.0f, 0.85f, 0.0f, 1.0f };
-    constexpr Vector4 kStageColliderColor = { 1.0f, 0.0f, 1.0f, 1.0f };
-    constexpr float kLineThickness = 3.0f;
-
-    if (showPlayerCollision_ && isNearCamera(player_->GetTranslate(), kPlayerEnemyCollisionRadius)) {
-        debugRenderer->AddWireSphere(
-            player_->GetTranslate(), kPlayerEnemyCollisionRadius * kDrawCollisionDebugDebugRendererAddWireSphereMultiplier,
-            kPlayerColor, kLineThickness);
-    }
-
-    if (showBulletCollision_) {
-      for (const std::unique_ptr<PlayerBullet>& bullet : player_->GetBullets()) {
-        if (bullet->IsAlive() && isNearCamera(bullet->GetPosition(), bullet->GetCollisionRadius())) {
-            debugRenderer->AddWireSphere(
-                bullet->GetPosition(),
-                bullet->GetCollisionRadius(),
-                kPlayerBulletColor,
-                kLineThickness);
-        }
-      }
-    }
-
-    if (showStageCollision_) {
-      for (const std::unique_ptr<Object3d>& levelObject : levelObjects_) {
-       for (size_t colliderIndex = 0; colliderIndex < levelObject->GetColliderCount(); ++colliderIndex) {
-        const BoxCollider* collider = levelObject->GetCollider(colliderIndex);
-        const Vector3 size = collider->GetSize();
-        const float radius = 0.5f * std::sqrt(size.x * size.x + size.y * size.y + size.z * size.z);
-        if (!isNearCamera(collider->GetCenter(), radius)) continue;
-        const OBB& box = collider->GetOBB();
-        debugRenderer->AddWireOBB(
-            box.center,
-            box.size,
-            box.orientation[0],
-            box.orientation[1],
-            box.orientation[2],
-            kStageColliderColor,
-            kLineThickness);
-       }
-      }
-    }
-
-    std::vector<EnemyCollisionPart> collisionParts;
-    if (showEnemyCollision_) {
-      for (const std::unique_ptr<BaseEnemy>& enemy : enemies_) {
-        if (enemy->IsDead()) {
-            continue;
-        }
-
-        collisionParts.clear();
-        enemy->GetCollisionParts(collisionParts);
-        for (const EnemyCollisionPart& part : collisionParts) {
-            if (!isNearCamera(part.position, part.radius)) continue;
-            if (part.isBox) {
-                debugRenderer->AddWireOBB(part.box.center, part.box.size,
-                    part.box.orientation[0], part.box.orientation[1], part.box.orientation[2], kEnemyColor);
-                continue;
-            }
-            debugRenderer->AddWireSphere(
-                part.position,
-                part.radius,
-                kEnemyColor,
-                kLineThickness);
-        }
-      }
-    }
-
-    if (showBulletCollision_) {
-      for (const std::unique_ptr<EnemyBullet>& bullet : enemyBulletManager_.GetBullets()) {
-        if (bullet->IsAlive() && isNearCamera(bullet->GetPosition(), bullet->GetCollisionRadius())) {
-            debugRenderer->AddWireSphere(
-                bullet->GetPosition(),
-                bullet->GetCollisionRadius() * kDrawCollisionDebugDebugRendererAddWireSphereMultiplier,
-                kEnemyBulletColor,
-                kLineThickness);
-        }
-      }
-    }
-
-    if (showEnemyCollision_ && GetActiveBoss() != nullptr && !GetActiveBoss()->IsDead()) {
-        collisionParts.clear();
-        GetActiveBoss()->GetCollisionParts(collisionParts);
-        for (const EnemyCollisionPart& part : collisionParts) {
-            if (!isNearCamera(part.position, part.radius)) continue;
-            debugRenderer->AddWireSphere(
-                part.position,
-                part.radius,
-                kEnemyColor,
-                kLineThickness);
-        }
-    }
-    debugRenderer->SetWireframeOverlay(previousOverlay);
-}
-#endif
-
 // プレイ専用の演出や外部登録を終了し、シーンのリソースを片付ける。
 void GamePlayScene::Finalize()
 {
@@ -3318,72 +2322,10 @@ void GamePlayScene::ConfigureGameplayPostEffects()
         // 局所的な海霧を確認しやすいよう、距離FOGだけを外す。
         sceneManager->RemovePostEffect(PostEffectType::Fog);
     }
-    UpdateWeaponHeatPostEffect();
-}
-
-// 武器の熱量から画面端の演出強度を計算し、過熱や冷却の変化を滑らかに見せる。
-void GamePlayScene::UpdateWeaponHeatPostEffect()
-{
-    SceneManager* sceneManager = SceneManager::GetInstance();
-    const float deltaTimeSeconds = (std::max)(TimeManager::GetInstance()->GetDeltaTime(), 0.0f);
-    constexpr float kOverheatFlashDurationSeconds = 0.28f;
-    constexpr float kRecoveryFlashDurationSeconds = 0.45f;
-    weaponOverheatFlashRemainingSeconds_ = (std::max)(
-        0.0f, weaponOverheatFlashRemainingSeconds_ - deltaTimeSeconds);
-    weaponRecoveryFlashRemainingSeconds_ = (std::max)(
-        0.0f, weaponRecoveryFlashRemainingSeconds_ - deltaTimeSeconds);
-    const bool isPlayerActive = player_ != nullptr && !player_->IsDead();
-    bool isOverheated = false;
-    if (isPlayerActive) {
-        isOverheated = player_->IsOverheated();
-        if (isOverheated && !wasWeaponOverheated_) {
-            weaponOverheatFlashRemainingSeconds_ = kOverheatFlashDurationSeconds;
-            weaponRecoveryFlashRemainingSeconds_ = 0.0f;
-            playerHeatSteamHandle_ = EffectManager::GetInstance()->AttachEffect(
-                "WeaponHeatSteam", player_.get());
-        } else if (!isOverheated && wasWeaponOverheated_) {
-            weaponRecoveryFlashRemainingSeconds_ = kRecoveryFlashDurationSeconds;
-        }
-    } else {
-        weaponOverheatFlashRemainingSeconds_ = 0.0f;
-        weaponRecoveryFlashRemainingSeconds_ = 0.0f;
+    Vector3 heatParameters {};
+    if (player_) {
+        heatParameters = player_->UpdateWeaponHeatEffects(TimeManager::GetInstance()->GetDeltaTime());
     }
-    wasWeaponOverheated_ = isOverheated;
-    if (!isOverheated && playerHeatSteamHandle_ != kInvalidEffectHandle) {
-        EffectManager::GetInstance()->StopEffect(playerHeatSteamHandle_);
-        playerHeatSteamHandle_ = kInvalidEffectHandle;
-    }
-
-    constexpr float kHeatWarningStartRatio = 0.50f;
-    constexpr float kHeatEdgeRiseRate = 4.0f;
-    constexpr float kHeatEdgeFadeRate = 3.0f;
-    constexpr float kHeatEdgeStopThreshold = 0.001f;
-    float targetHeatIntensity = 0.0f;
-    if (isPlayerActive) {
-        const float heatRatio = std::clamp(player_->GetHeatRatio(), 0.0f, 1.0f);
-        const float warningRatio = std::clamp(
-            (heatRatio - kHeatWarningStartRatio) / (1.0f - kHeatWarningStartRatio), 0.0f, 1.0f);
-        targetHeatIntensity = warningRatio * warningRatio * (3.0f - 2.0f * warningRatio);
-        if (isOverheated) {
-            targetHeatIntensity = 0.25f + 0.75f * targetHeatIntensity;
-        }
-    }
-    float heatEaseRate = kHeatEdgeRiseRate;
-    if (targetHeatIntensity < weaponHeatEdgeIntensity_) {
-        heatEaseRate = kHeatEdgeFadeRate;
-    }
-    weaponHeatEdgeIntensity_ += (targetHeatIntensity - weaponHeatEdgeIntensity_) *
-        (1.0f - std::exp(-heatEaseRate * (std::max)(deltaTimeSeconds, 0.0f)));
-    if (targetHeatIntensity == 0.0f && weaponHeatEdgeIntensity_ < kHeatEdgeStopThreshold) {
-        weaponHeatEdgeIntensity_ = 0.0f;
-    }
-    float recoverySignal = weaponRecoveryFlashRemainingSeconds_ / kRecoveryFlashDurationSeconds;
-    if (isOverheated) {
-        recoverySignal = -1.0f;
-    }
-    // Final-pass parameters: heat, onset flash, cooling (-1) or recovery flash (0..1).
-    const Vector3 heatParameters = { weaponHeatEdgeIntensity_,
-        weaponOverheatFlashRemainingSeconds_ / kOverheatFlashDurationSeconds, recoverySignal };
     sceneManager->SetPostEffectParameters(PostEffectType::ToneMap, heatParameters);
     sceneManager->SetPostEffectParameters(PostEffectType::FXAA, heatParameters);
 }
@@ -3434,14 +2376,9 @@ void GamePlayScene::ApplyStageVisualPreset()
 void GamePlayScene::ResetGameplayPostEffects()
 {
     underwaterPresentation_.Reset(GetSurfaceLightingSettings());
-    if (playerHeatSteamHandle_ != kInvalidEffectHandle) {
-        EffectManager::GetInstance()->StopEffect(playerHeatSteamHandle_);
-        playerHeatSteamHandle_ = kInvalidEffectHandle;
+    if (player_) {
+        player_->ResetWeaponHeatEffects();
     }
-    weaponHeatEdgeIntensity_ = 0.0f;
-    weaponOverheatFlashRemainingSeconds_ = 0.0f;
-    weaponRecoveryFlashRemainingSeconds_ = 0.0f;
-    wasWeaponOverheated_ = false;
     SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::ToneMap, {});
     SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::FXAA, {});
     SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::ElectricGateShock, {});
@@ -3800,8 +2737,7 @@ void GamePlayScene::UpdateRailBranchPresentation(float distance)
     if (!stageSettings_.railBranch.isEnabled || camera_ == nullptr || player_ == nullptr) {
         return;
     }
-    railBranchHud_.Update(*stageRail_, stageSettings_.railBranch, distance, player_->GetRailOffset().y,
-        stageSettings_.ruinsBranch.isForced);
+    railBranchHud_.Update(*stageRail_, stageSettings_.railBranch, distance, player_->GetRailOffset(), *camera_);
     underwaterPresentation_.UpdateFog(camera_->GetTranslate().y, TimeManager::GetInstance()->GetDeltaTime());
 }
 
