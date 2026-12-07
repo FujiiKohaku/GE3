@@ -16,6 +16,7 @@ class EnemySpawner {
     using EnemyList = std::vector<std::unique_ptr<BaseEnemy>>;
 
 public:
+    static const char* GetStrafeModelPath(const std::string& stageId);
     inline static constexpr const char* kTurretModelPaths[] = {
         "Enemy/Turret/TurretBase.obj", "Enemy/Turret/TurretYaw.obj", "Enemy/Turret/TurretBarrel.obj",
     };
@@ -23,13 +24,13 @@ public:
     void Initialize(const std::string& stageId, Model* enemyModel, Model* enemyBulletModel, Player* player);
     void SpawnLevelEnemy(const LevelData::ObjectData& placement, EnemyList& enemies) const;
     void SpawnPaintEnemy(const Vector3& position, EnemyList& enemies) const;
-    void UpdateSwarmWaves(float railDistance, float railHeight, const std::vector<float>& waveDistances,
+    void UpdateSwarmWaves(float railDistance, float railHeight, const std::vector<LevelData::SwarmWaveData>& waves,
         bool isBossSpawned, EnemyList& enemies);
-    void SyncSwarmWavesAfterWarp(float railDistance, const std::vector<float>& waveDistances);
+    void SyncSwarmWavesAfterWarp(float railDistance, const std::vector<LevelData::SwarmWaveData>& waves);
 
 private:
     void SpawnSwarmWave(SwarmFormationType formationType, int32_t travelDirection, float swarmHeight,
-        EnemyList& enemies) const;
+        const LevelData::SwarmWaveData& wave, EnemyList& enemies) const;
     void SpawnLoopEnemies(const Vector3& position, const Vector3& rotation,
         const LevelData::LoopEnemySpawnData& settings, EnemyList& enemies) const;
     void SpawnPaceEnemy(const Vector3& position, const Vector3& rotation,

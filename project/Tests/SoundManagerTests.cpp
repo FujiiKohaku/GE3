@@ -10,7 +10,7 @@ void Require(bool condition, const char* message)
     if (!condition) { throw std::runtime_error(message); }
 }
 
-int main()
+int main(int argc, char* argv[])
 {
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     try {
@@ -20,6 +20,11 @@ int main()
             unavailableResult == SoundRegistrationResult::AudioUnavailable, "Uninitialized audio must fail safely");
         sounds->Initialize();
         sounds->Initialize();
+        if (argc == 3) {
+            Require(sounds->PlayBgm(argv[1], 0.0f), "Title BGM playback failed");
+            Require(sounds->PlayBgm(argv[2], 0.0f), "Gameplay BGM playback failed");
+            sounds->StopBgm();
+        }
         Require(!sounds->Play("missing"), "Missing ID must be rejected");
         SoundRegistrationResult registrationResult {};
         Require(!sounds->Register("", "unused", 1.0f, 0.0f, &registrationResult) &&

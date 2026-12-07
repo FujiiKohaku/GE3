@@ -12,7 +12,6 @@
 BossEncounterController::BossEncounterController() = default;
 BossEncounterController::~BossEncounterController() = default;
 
-// ボス名と出現条件、外部オブジェクトへの参照を記録し、前回のボスを破棄する。
 void BossEncounterController::Initialize(
     const std::string& bossType,
     float spawnDistance,
@@ -148,37 +147,31 @@ void BossEncounterController::ApplyPresentation(
     }
 }
 
-// 現在所有しているボスを返す。呼び出し元へ所有権は渡さない。
 BaseBoss* BossEncounterController::GetActiveBoss() const
 {
     return activeBoss_.get();
 }
 
-// ボスの生成が完了しているかを返す。現在の生存状態とは別の情報。
 bool BossEncounterController::IsSpawned() const
 {
     return isSpawned_;
 }
 
-// 出現した瞬間だけを通知し、登場演出を重複して開始しないようにする。
 bool BossEncounterController::DidSpawnThisFrame() const
 {
     return didSpawnThisFrame_;
 }
 
-// 激昂へ切り替わったフレームを、効果音や演出の開始条件として返す。
 bool BossEncounterController::DidEnterMadModeThisFrame() const
 {
     return didEnterMadModeThisFrame_;
 }
 
-// 現在のボスからビームの命中状態を取得する。
 bool BossEncounterController::IsBeamHittingPlayer() const
 {
     return activeBoss_ != nullptr && activeBoss_->IsBeamHittingPlayer();
 }
 
-// この更新でレールが延びたかを返し、シーン側の追従処理につなげる。
 bool BossEncounterController::DidExtendRailThisFrame() const
 {
     return didExtendRailThisFrame_;

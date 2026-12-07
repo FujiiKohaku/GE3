@@ -36,6 +36,7 @@ void DebugCameraController::Update()
         return;
     }
 
+    /* デバッグカメラのキー切替を無効化。
     if (Input::GetInstance()->IsKeyPressed(DIK_F1)) {
         if (!isToggleKeyPressed_) {
             SetDebugMode(!isDebugMode_);
@@ -44,6 +45,7 @@ void DebugCameraController::Update()
     } else {
         isToggleKeyPressed_ = false;
     }
+    */
 
     if (!isDebugMode_) {
         return;

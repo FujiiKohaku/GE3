@@ -13,12 +13,14 @@ TitleViewState TitleMenuState::GetType() const
 
 void TitleMenuState::HandleInput(TitleScene& scene, const Input& input) const
 {
-    // 霧などの調整時に、OPEN OCEANへ直接進む。
+    /* 調整用の OPEN OCEAN 直行入力を無効化。
     if (input.IsKeyTrigger(DIK_O)) {
         SoundManager::GetInstance()->Play("UiConfirm");
         SceneManager::GetInstance()->SetNextScene(std::make_unique<LoadingScene>(
             std::make_unique<GamePlayScene>("stage04")));
-    } else if (input.IsKeyTrigger(DIK_SPACE) || input.IsKeyTrigger(DIK_RETURN) ||
+    }
+    */
+    if (input.IsKeyTrigger(DIK_SPACE) || input.IsKeyTrigger(DIK_RETURN) ||
         input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_A)) {
         scene.StartGame();
     } else if (input.IsKeyTrigger(DIK_S) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_Y)) {

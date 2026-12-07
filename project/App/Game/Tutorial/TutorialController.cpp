@@ -11,7 +11,6 @@ namespace {
 constexpr float kRequiredHoldSeconds = 1.5f;
 }
 
-// 先頭の項目へ戻し、プレイヤーの現在状態を使って訓練を開始する。
 void TutorialController::Initialize(const Player& player)
 {
     stepIndex_ = 0;
@@ -24,7 +23,6 @@ const TutorialController::StepData* TutorialController::GetCurrentStep() const
     return &GetSteps()[stepIndex_];
 }
 
-// 撃破数や経過時間をリセットし、新しい項目の開始時点の状態を記録する。
 void TutorialController::EnterStep(const Player& player)
 {
     defeatedTargets_ = 0;
@@ -34,7 +32,6 @@ void TutorialController::EnterStep(const Player& player)
     ResetStep();
 }
 
-// 方向入力・長押し・発熱などの達成記録を消し、前の項目の状態を持ち越さないようにする。
 void TutorialController::ResetStep()
 {
     hasAchievedStep_ = false;
@@ -45,7 +42,6 @@ void TutorialController::ResetStep()
     hasPauseOpened_ = false;
 }
 
-// 入力とプレイヤーの状態を、項目の達成判定に必要な値へまとめる。
 TutorialController::StepInput TutorialController::ReadStepInput(const Input& input, const Player& player) const
 {
     StepInput state;
@@ -68,7 +64,6 @@ TutorialController::StepInput TutorialController::ReadStepInput(const Input& inp
     return state;
 }
 
-// 成功表示中や武器が違う場合を除き、この項目で必要な標的数を返す。
 int TutorialController::GetTargetCount() const
 {
     const StepData* step = GetCurrentStep();
@@ -83,7 +78,6 @@ bool TutorialController::HasMovingTargets() const
     return step != nullptr && step->hasMovingTargets;
 }
 
-// 達成判定と成功表示の待ち時間を進める。成功表示を終えたら次の項目へ移る。
 void TutorialController::Update(const Input& input, const Player& player, float deltaTimeSeconds)
 {
     if (IsComplete() || player.IsDead()) { return; }
@@ -107,7 +101,6 @@ void TutorialController::Update(const Input& input, const Player& player, float 
     }
 }
 
-// 項目の種類に応じて、移動・射撃・冷却・長押しなどの達成条件を調べる。
 void TutorialController::UpdateStep(const StepInput& input, float deltaTimeSeconds)
 {
     const StepData* step = GetCurrentStep();
@@ -140,7 +133,6 @@ void TutorialController::UpdateStep(const StepInput& input, float deltaTimeSecon
     }
 }
 
-// 左右・上下の各方向を十分に入力したかを記録し、四方向が揃ったら達成にする。
 void TutorialController::UpdateMoveStep(const StepInput& input, float deltaTimeSeconds)
 {
     const float values[] = { -input.moveX, input.moveX, input.moveY, -input.moveY };
@@ -159,7 +151,6 @@ void TutorialController::UpdateMoveStep(const StepInput& input, float deltaTimeS
     hasAchievedStep_ = hasAchievedStep_ || completedDirections_ == 15;
 }
 
-// 押し続けた時間を数える。途中で離した場合は連続時間を数え直す。
 void TutorialController::UpdateHoldStep(bool isHeld, float deltaTimeSeconds)
 {
     if (isHeld) { holdTimeSeconds_ += deltaTimeSeconds; }
@@ -180,7 +171,6 @@ std::optional<float> TutorialController::GetHoldProgress() const
     return holdTimeSeconds_ / kRequiredHoldSeconds;
 }
 
-// ポーズの練習中だけ、手動でポーズを開いた事実を記録する。
 void TutorialController::NotifyManualPauseOpened()
 {
     const StepData* step = GetCurrentStep();
@@ -189,7 +179,6 @@ void TutorialController::NotifyManualPauseOpened()
     }
 }
 
-// 成功表示中の項目も完了数に含め、全項目数を超えない値を返す。
 int TutorialController::GetCompletedCount() const
 {
     int completedCount = stepIndex_;
@@ -197,7 +186,6 @@ int TutorialController::GetCompletedCount() const
     return (std::min)(kStepCount, completedCount);
 }
 
-// 標的練習中はレール進行を止め、それ以外でも次のチェックポイントを越えないようにする。
 float TutorialController::LimitRailDistance(float distance) const
 {
     const StepData* step = GetCurrentStep();
@@ -229,7 +217,6 @@ std::string TutorialController::GetOperation(const Input& input, const Player& p
     return GetStepOperation(ReadStepInput(input, player));
 }
 
-// 進捗や入力機器に合わせて、現在行う操作を説明する文章を作る。
 std::string TutorialController::GetStepOperation(const StepInput& input) const
 {
     const StepData* step = GetCurrentStep();
@@ -272,7 +259,6 @@ std::vector<std::string> TutorialController::GetButtonHints(const Input& input) 
     return GetStepButtonHints();
 }
 
-// 発熱後の案内変更を含め、現在の項目に表示するボタン一覧を返す。
 std::vector<std::string> TutorialController::GetStepButtonHints() const
 {
     const StepData* step = GetCurrentStep();
@@ -313,7 +299,6 @@ std::string TutorialController::GetGlyphText()
     return glyphText;
 }
 
-// 全項目の設定を一か所にまとめる。説明文や標的数を変更するときはこの表を編集する。
 const std::array<TutorialController::StepData, TutorialController::kStepCount>& TutorialController::GetSteps()
 {
     static const std::string kHomingInstruction = std::format(

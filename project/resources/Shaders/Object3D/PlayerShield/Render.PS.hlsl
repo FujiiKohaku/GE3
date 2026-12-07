@@ -17,6 +17,19 @@ float2 CalculateHexStroke(float2 position, out float2 cellCenter)
     return float2(smoothstep(0.34f, 0.40f, edgeDistance), smoothstep(0.42f, 0.47f, edgeDistance));
 }
 
+float2 CalculateShellPattern(float3 direction)
+{
+    // Blend the three local projections so the pattern wraps around the shield.
+    const float3 weights = pow(abs(direction), 8.0f);
+    const float3 blend = weights / max(dot(weights, float3(1.0f, 1.0f, 1.0f)), 0.001f);
+    const float3 patternPosition = direction * 5.2f;
+    float2 cellCenter;
+    const float2 xPattern = CalculateHexStroke(patternPosition.zy, cellCenter);
+    const float2 yPattern = CalculateHexStroke(patternPosition.xz, cellCenter);
+    const float2 zPattern = CalculateHexStroke(patternPosition.xy, cellCenter);
+    return xPattern * blend.x + yPattern * blend.y + zPattern * blend.z;
+}
+
 float4 main(ShieldVertexOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Target0
 {
     const float kHexGridScale = 6.5f;
@@ -92,10 +105,16 @@ float4 main(ShieldVertexOutput input, bool isFrontFace : SV_IsFrontFace) : SV_Ta
         const float skyReflection = smoothstep(0.43f, 0.60f, normal.y) *
             (1.0f - smoothstep(0.64f, 0.84f, normal.y)) * smoothstep(0.12f, 0.45f, facing);
         const float3 surfaceTint = lerp(float3(0.036f, 0.12f, 0.48f), float3(0.32f, 0.74f, 1.05f), skyFacing);
-        const float3 shellColor = surfaceTint + gMaterial.color.rgb * rim * 0.46f +
+        const float3 surfaceColor = surfaceTint +
             float3(0.65f, 0.83f, 1.0f) * highlight + float3(0.30f, 0.62f, 0.95f) * skyReflection;
-        const float shellOpacity = (0.045f + 0.19f * (1.0f - skyFacing) + 0.25f * rim +
-            0.19f * highlight + 0.13f * skyReflection) * gMaterial.color.a * (1.0f - impactOpacity);
+        const float2 pattern = CalculateShellPattern(localDirection) * smoothstep(0.04f, 0.32f, facing);
+        const float3 seamShadow = float3(0.045f, 0.075f, 0.13f);
+        const float3 patternColor = lerp(surfaceColor, seamShadow, 0.64f * pattern.x);
+        const float3 shellColor = lerp(patternColor, gMaterial.color.rgb, 0.72f * pattern.y);
+        const float surfaceOpacity = 0.045f + 0.19f * (1.0f - skyFacing) +
+            0.19f * highlight + 0.13f * skyReflection + 0.055f * rim;
+        const float shellOpacity = max(surfaceOpacity, 0.27f * pattern.x + 0.14f * pattern.y) *
+            gMaterial.color.a * (1.0f - impactOpacity);
         weightedColor += shellColor * shellOpacity;
         opacity += shellOpacity;
     }

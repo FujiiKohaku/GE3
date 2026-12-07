@@ -25,7 +25,7 @@ constexpr size_t kBreakFlashShaderRow = 0;
 constexpr size_t kImpactTimeShaderColumn = 3;
 
 constexpr Vector3 kFrontDirection { 0.0f, 0.0f, 1.0f };
-constexpr Vector3 kShieldColor { 0.45f, 0.65f, 1.8f };
+constexpr Vector3 kShieldPatternColor { 1.22f, 0.91f, 0.52f };
 constexpr float kActivationFlashSeconds = 0.18f;
 constexpr float kFadeDurationSeconds = 0.14f;
 constexpr float kBreakDurationSeconds = 0.54f;
@@ -243,8 +243,8 @@ void PlayerShield::Draw(const Vector3& playerPosition)
         brightness *= kLowDurabilityBrightness + kLowDurabilityPulseAmplitude *
             std::cos(activeSeconds_ * kLowDurabilityPulseRadiansPerSecond);
     }
-    shell_->SetColor({ kShieldColor.x * brightness, kShieldColor.y * brightness,
-        kShieldColor.z * brightness, fadeSeconds_ / kFadeDurationSeconds });
+    shell_->SetColor({ kShieldPatternColor.x * brightness, kShieldPatternColor.y * brightness,
+        kShieldPatternColor.z * brightness, fadeSeconds_ / kFadeDurationSeconds });
     const Sphere shieldSphere = GetCollisionSphere(playerPosition);
     const float radius = shieldSphere.radius;
     shell_->SetCustomWorldMatrix(MatrixMath::MakeAffineMatrix(

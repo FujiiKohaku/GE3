@@ -1,6 +1,6 @@
 # DASHENEMY
 
-Stage-independent cube enemy. Its spawn identifier is exactly `DASHENEMY`.
+Stage-independent charging enemy with a box collision shape. Its spawn identifier is exactly `DASHENEMY`.
 The model is a white-textured 4-unit cube made with ModelManager::CreateCube.
 It uses the player's flight basis rather than a fixed world axis or water level.
 

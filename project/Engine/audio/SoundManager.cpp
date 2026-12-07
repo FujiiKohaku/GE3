@@ -3,7 +3,45 @@
 #include "Engine/Logger/Logger.h"
 #include <algorithm>
 #include <cmath>
+#include <bcrypt.h>
+#include <fstream>
+#include <shlwapi.h>
+#pragma comment(lib, "bcrypt.lib")
+#pragma comment(lib, "shlwapi.lib")
 namespace {
+// The packaged audio starts with a 16-byte IV followed by AES-CBC ciphertext.
+// This key deters direct extraction of the assets from the game distribution.
+constexpr char kBgmAssetKey[] = "KohakuBgmAssets2026OpenTracksV1!";
+static_assert(sizeof(kBgmAssetKey) - 1 == 32);
+
+std::vector<BYTE> ReadBgmAsset(const std::string& filename)
+{
+    constexpr ULONG kIvSize = 16;
+    std::ifstream file(filename, std::ios::binary | std::ios::ate);
+    const auto size = file.tellg();
+    if (size <= kIvSize || size > 32 * 1024 * 1024) { return {}; }
+    std::vector<BYTE> encrypted(static_cast<size_t>(size));
+    file.seekg(0);
+    if (!file.read(reinterpret_cast<char*>(encrypted.data()), encrypted.size())) { return {}; }
+
+    BCRYPT_ALG_HANDLE algorithm = nullptr;
+    if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_AES_ALGORITHM, nullptr, 0) < 0) { return {}; }
+    BCRYPT_KEY_HANDLE key = nullptr;
+    const NTSTATUS setup = BCryptGenerateSymmetricKey(algorithm, &key, nullptr, 0,
+        reinterpret_cast<PUCHAR>(const_cast<char*>(kBgmAssetKey)), sizeof(kBgmAssetKey) - 1, 0);
+    std::vector<BYTE> decrypted(encrypted.size() - kIvSize);
+    ULONG decryptedSize = 0;
+    const NTSTATUS result = setup < 0 ? setup : BCryptDecrypt(key,
+        encrypted.data() + kIvSize, static_cast<ULONG>(decrypted.size()), nullptr,
+        encrypted.data(), kIvSize, decrypted.data(), static_cast<ULONG>(decrypted.size()),
+        &decryptedSize, BCRYPT_BLOCK_PADDING);
+    if (key != nullptr) { BCryptDestroyKey(key); }
+    BCryptCloseAlgorithmProvider(algorithm, 0);
+    if (result < 0) { return {}; }
+    decrypted.resize(decryptedSize);
+    return decrypted;
+}
+
 const char* RegistrationError(SoundRegistrationResult result)
 {
     switch (result) {
@@ -96,8 +134,6 @@ SoundData SoundManager::SoundLoadFile(const std::string& filename)
     StartupTimingScope audioDecodeScope("Audio.FileDecode");
     if (!EnsureInitialized()) { return SoundData {}; }
     HRESULT result;
-    SoundData soundData {};
-
     // パスをワイド文字列へ
     std::wstring path = StringUtility::ConvertString(filename);
 
@@ -108,9 +144,15 @@ SoundData SoundManager::SoundLoadFile(const std::string& filename)
         OutputDebugStringA(msg.c_str());
         return SoundData {};
     }
+    return DecodeAudio(reader.Get(), filename);
+}
+
+SoundData SoundManager::DecodeAudio(IMFSourceReader* reader, const std::string& filename)
+{
+    SoundData soundData {};
     // PCM指定
     Microsoft::WRL::ComPtr<IMFMediaType> pPCType;
-    result = MFCreateMediaType(&pPCType);
+    HRESULT result = MFCreateMediaType(&pPCType);
     if (FAILED(result)) { return SoundData {}; }
     result = pPCType->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Audio);
     if (FAILED(result)) { return SoundData {}; }
@@ -282,12 +324,62 @@ bool SoundManager::Play(const std::string& id)
     return true;
 }
 
+bool SoundManager::PlayBgm(const std::string& filename, float volume)
+{
+    StopBgm();
+    if (!EnsureInitialized() || !std::isfinite(volume)) { return false; }
+    const auto bytes = ReadBgmAsset(filename);
+    if (bytes.empty()) { return false; }
+
+    Microsoft::WRL::ComPtr<IStream> stream;
+    stream.Attach(SHCreateMemStream(bytes.data(), static_cast<UINT>(bytes.size())));
+    if (!stream) { return false; }
+    Microsoft::WRL::ComPtr<IMFByteStream> byteStream;
+    if (FAILED(MFCreateMFByteStreamOnStream(stream.Get(), &byteStream))) { return false; }
+    Microsoft::WRL::ComPtr<IMFAttributes> attributes;
+    if (FAILED(byteStream.As(&attributes)) ||
+        FAILED(attributes->SetString(MF_BYTESTREAM_CONTENT_TYPE, L"audio/mpeg")) ||
+        FAILED(attributes->SetString(MF_BYTESTREAM_ORIGIN_NAME, L"bgm.mp3"))) {
+        return false;
+    }
+    Microsoft::WRL::ComPtr<IMFSourceReader> reader;
+    if (FAILED(MFCreateSourceReaderFromByteStream(byteStream.Get(), nullptr, &reader))) { return false; }
+    bgmData_ = DecodeAudio(reader.Get(), filename);
+    if (bgmData_.buffer.empty() || bgmData_.buffer.size() > XAUDIO2_MAX_BUFFER_BYTES ||
+        FAILED(xAudio2->CreateSourceVoice(&bgmVoice_, &bgmData_.wfex))) {
+        StopBgm();
+        return false;
+    }
+
+    XAUDIO2_BUFFER buffer {};
+    buffer.pAudioData = bgmData_.buffer.data();
+    buffer.AudioBytes = static_cast<UINT32>(bgmData_.buffer.size());
+    buffer.LoopCount = XAUDIO2_LOOP_INFINITE;
+    if (FAILED(bgmVoice_->SubmitSourceBuffer(&buffer)) ||
+        FAILED(bgmVoice_->SetVolume(std::clamp(volume, 0.0f, 1.0f))) ||
+        FAILED(bgmVoice_->Start())) {
+        StopBgm();
+        return false;
+    }
+    return true;
+}
+
+void SoundManager::StopBgm()
+{
+    if (bgmVoice_ != nullptr) {
+        bgmVoice_->DestroyVoice();
+        bgmVoice_ = nullptr;
+    }
+    bgmData_ = {};
+}
+
 void SoundManager::Finalize()
 {
     EnsureInitialized();
     if (!instance_) {
         return;
     }
+    StopBgm();
 
     for (ActiveVoice& activeVoice : activeVoices_) {
         if (activeVoice.voice != nullptr) {

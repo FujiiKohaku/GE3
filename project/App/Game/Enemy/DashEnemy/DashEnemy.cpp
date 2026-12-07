@@ -6,6 +6,8 @@
 #include "Engine/Logger/Logger.h"
 
 namespace {
+constexpr float kBodyModelScale = DashEnemy::kBodySize * 0.5f;
+
 Matrix4x4 LineWorld(const Vector3& start, const Vector3& direction, float length, float width)
 {
     const Vector3 axis = std::abs(direction.y) > 0.99f ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };
@@ -24,20 +26,20 @@ Matrix4x4 LineWorld(const Vector3& start, const Vector3& direction, float length
 }
 }
 
-void DashEnemy::Initialize(Model* cube, Player* player, const LevelData::DashEnemySpawnData& settings)
+void DashEnemy::Initialize(Model* bodyModel, Model* warningModel, Player* player, const LevelData::DashEnemySpawnData& settings)
 {
-    BaseEnemy::Initialize(cube);
+    BaseEnemy::Initialize(bodyModel);
     InitializeHealth(settings.hp);
     player_ = player;
     motion_.Reset({}, settings);
-    transform_.scale = { kBodySize, kBodySize, kBodySize };
+    transform_.scale = { kBodyModelScale, kBodyModelScale, kBodyModelScale };
     object_->SetScale(transform_.scale);
     object_->SetEnableLighting(false);
     object_->SetNormalMapStrength(0);
     for (size_t index = 0; index < warningObjects_.size() + 1; ++index) {
         auto line = std::make_unique<Object3d>();
         line->Initialize(Object3dManager::GetInstance());
-        line->SetModel(cube);
+        line->SetModel(warningModel);
         line->SetPixelShaderPath("resources/Shaders/Object3D/DashWarning/Render.PS.hlsl");
         line->SetEnableLighting(false);
         line->SetTransparent(true);
@@ -99,6 +101,9 @@ void DashEnemy::UpdateVisuals()
     if (motion_.phase == DashPhase::Dash) { color = { 1, 0.04f, 0.02f, 1 }; }
     object_->SetColor(color);
     object_->SetTranslate(motion_.position);
+    const Vector3& facing = motion_.direction;
+    const float horizontal = std::hypot(facing.x, facing.z);
+    object_->SetRotate({ -std::atan2(facing.y, horizontal), -std::atan2(facing.x, facing.z), 0.0f });
     object_->Update();
     if (motion_.IsWarning()) {
         const Vector3 axis = std::abs(motion_.direction.y) > 0.99f ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };

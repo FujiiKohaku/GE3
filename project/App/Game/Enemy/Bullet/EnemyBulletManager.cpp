@@ -25,13 +25,11 @@ std::unique_ptr<NormalEnemyBullet> EnemyBulletManager::AcquireNormalBullet(Model
     return bullet;
 }
 
-// 敵弾を霧の影響から除外する設定を保持する。
 void EnemyBulletManager::SetFogExclusionEnabled(bool isEnabled)
 {
     fogExclusionEnabled_ = isEnabled;
 }
 
-// 新しい敵弾の所有権を受け取り、管理対象へ追加する。
 void EnemyBulletManager::Add(std::unique_ptr<EnemyBullet> bullet)
 {
     if (bullet) {
@@ -42,7 +40,6 @@ void EnemyBulletManager::Add(std::unique_ptr<EnemyBullet> bullet)
     }
 }
 
-// 敵弾を移動させ、寿命やプレイヤーとの位置関係から不要になった弾を削除する。
 void EnemyBulletManager::Update(const Vector3& playerPosition, const Vector3& playerForward)
 {
     constexpr float kBulletCullDistanceBehindPlayer = 120.0f;
@@ -65,7 +62,6 @@ void EnemyBulletManager::Update(const Vector3& playerPosition, const Vector3& pl
     std::erase_if(bullets_, [](const auto& bullet) { return !bullet || IsDeadBullet(bullet); });
 }
 
-// 管理中の敵弾を順に描画する。
 void EnemyBulletManager::Draw()
 {
     for (std::unique_ptr<EnemyBullet>& bullet : bullets_) {
@@ -73,13 +69,11 @@ void EnemyBulletManager::Draw()
     }
 }
 
-// 当たり判定用に敵弾一覧を参照させる。弾の所有権は管理側に残す。
 const std::vector<std::unique_ptr<EnemyBullet>>& EnemyBulletManager::GetBullets() const
 {
     return bullets_;
 }
 
-// 管理している敵弾をすべて破棄する。
 void EnemyBulletManager::Clear()
 {
     bullets_.clear();

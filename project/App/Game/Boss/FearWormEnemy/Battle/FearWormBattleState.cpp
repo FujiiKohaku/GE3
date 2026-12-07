@@ -95,7 +95,6 @@ FearWormMovementContext FearWormBattleState::CreateMovementContext(const FearWor
     return { basePosition, orbitAngle_, boss.parallelForwardOffset_ };
 }
 
-// 指定した部位の位置から、通常射撃用の弾を生成する。
 void FearWormBattleState::FireBullet(FearWormEnemy& boss, const Vector3& position)
 {
     // プレイヤーへの発射方向を求め、共通の弾生成処理へ渡す。
@@ -103,7 +102,6 @@ void FearWormBattleState::FireBullet(FearWormEnemy& boss, const Vector3& positio
     FireDirectionalBullet(boss, position, direction);
 }
 
-// 頭の向きと大きさを考慮して、弾を出す位置を求める。
 Vector3 FearWormBattleState::HeadMuzzlePosition(const FearWormEnemy& boss) const
 {
     // 頭部中心から照準方向へ発射口分だけ前進させる。
@@ -118,7 +116,6 @@ Vector3 FearWormBattleState::HeadMuzzlePosition(const FearWormEnemy& boss) const
     return position;
 }
 
-// 頭が照準方向を向くように描画用の回転角を計算する。
 Vector3 FearWormBattleState::HeadLookRotation() const
 {
     // 正規化した照準方向をピッチ角とヨー角へ変換する。
@@ -132,7 +129,6 @@ Vector3 FearWormBattleState::HeadLookRotation() const
     return rotate;
 }
 
-// 指定された位置と方向を使って弾を生成する。
 void FearWormBattleState::FireDirectionalBullet(FearWormEnemy& boss, const Vector3& position, const Vector3& direction,
     bool shouldPlayMuzzleEffect)
 {
@@ -154,13 +150,11 @@ void FearWormBattleState::FireDirectionalBullet(FearWormEnemy& boss, const Vecto
     }
 }
 
-// ビーム本体と溜め演出を描画するリソースを準備する。
 void FearWormBattleState::InitializeBeam(FearWormEnemy&)
 {
     beamActionState_.Initialize();
 }
 
-// 現在のビーム状態に必要な溜め演出や光線を描画する。
 void FearWormBattleState::DrawBeam(FearWormEnemy& boss)
 {
     if (boss.GetBossState() == FearWormEnemy::BossState::Wait || boss.segments_.empty()

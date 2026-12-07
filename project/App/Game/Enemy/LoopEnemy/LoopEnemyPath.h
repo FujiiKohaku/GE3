@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/math/MathStruct.h"
+#include "Engine/LevelEditor/LevelData.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -21,29 +22,36 @@ public:
     static constexpr float kHorizontalRadius = 16.0f;
     static constexpr float kVerticalRadius = 14.0f;
 
-    static LoopEnemyPathSample Sample(float elapsedSeconds, bool isEnteringFromLeft = false)
+    static float GetDuration(const LevelData::LoopEnemySpawnData& path)
+    {
+        return path.entrySeconds + path.loopSeconds + path.exitSeconds;
+    }
+
+    static LoopEnemyPathSample Sample(float elapsedSeconds, bool isEnteringFromLeft = false,
+        const LevelData::LoopEnemySpawnData& path = {})
     {
         if (!std::isfinite(elapsedSeconds)) { elapsedSeconds = 0.0f; }
-        const float timeSeconds = std::clamp(elapsedSeconds, 0.0f, kDurationSeconds);
-        const float angularSpeedRadiansPerSecond = 2.0f * std::numbers::pi_v<float> / kLoopDurationSeconds;
-        const float loopSpeed = kHorizontalRadius * angularSpeedRadiansPerSecond;
+        const float duration = GetDuration(path);
+        const float timeSeconds = std::clamp(elapsedSeconds, 0.0f, duration);
+        const float angularSpeedRadiansPerSecond = 2.0f * std::numbers::pi_v<float> / path.loopSeconds;
+        const float loopSpeed = path.horizontalRadius * angularSpeedRadiansPerSecond;
         LoopEnemyPathSample sample;
-        if (timeSeconds <= kEntryDurationSeconds) {
+        if (timeSeconds <= path.entrySeconds) {
             sample = SampleBezier({ 60.0f, 10.0f }, { 56.0f, 0.0f },
-                { loopSpeed * kEntryDurationSeconds / 3.0f, 0.0f }, {},
-                timeSeconds / kEntryDurationSeconds, kEntryDurationSeconds);
-        } else if (timeSeconds <= kEntryDurationSeconds + kLoopDurationSeconds) {
-            const float angleRadians = (timeSeconds - kEntryDurationSeconds) * angularSpeedRadiansPerSecond;
-            sample.position = { -kHorizontalRadius * std::sin(angleRadians),
-                kVerticalRadius * (1.0f - std::cos(angleRadians)) };
-            sample.velocity = { -kHorizontalRadius * std::cos(angleRadians) * angularSpeedRadiansPerSecond,
-                kVerticalRadius * std::sin(angleRadians) * angularSpeedRadiansPerSecond };
+                { loopSpeed * path.entrySeconds / 3.0f, 0.0f }, {},
+                timeSeconds / path.entrySeconds, path.entrySeconds);
+        } else if (timeSeconds <= path.entrySeconds + path.loopSeconds) {
+            const float angleRadians = (timeSeconds - path.entrySeconds) * angularSpeedRadiansPerSecond;
+            sample.position = { -path.horizontalRadius * std::sin(angleRadians),
+                path.verticalRadius * (1.0f - std::cos(angleRadians)) };
+            sample.velocity = { -path.horizontalRadius * std::cos(angleRadians) * angularSpeedRadiansPerSecond,
+                path.verticalRadius * std::sin(angleRadians) * angularSpeedRadiansPerSecond };
         } else {
-            const float progress = (timeSeconds - kEntryDurationSeconds - kLoopDurationSeconds) / kExitDurationSeconds;
-            sample = SampleBezier({}, { -loopSpeed * kExitDurationSeconds / 3.0f, 0.0f },
-                { -44.0f, -3.0f }, { -64.0f, -3.0f }, progress, kExitDurationSeconds);
+            const float progress = (timeSeconds - path.entrySeconds - path.loopSeconds) / path.exitSeconds;
+            sample = SampleBezier({}, { -loopSpeed * path.exitSeconds / 3.0f, 0.0f },
+                { -44.0f, -3.0f }, { -64.0f, -3.0f }, progress, path.exitSeconds);
         }
-        sample.hasFinished = elapsedSeconds >= kDurationSeconds;
+        sample.hasFinished = elapsedSeconds >= duration;
         if (isEnteringFromLeft) {
             sample.position.x = -sample.position.x;
             sample.velocity.x = -sample.velocity.x;

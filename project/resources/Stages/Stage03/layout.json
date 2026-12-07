@@ -1,4 +1,5 @@
 {
+  "swarmWaves": [{"distance": 450}, {"distance": 950}, {"distance": 1450}, {"distance": 1950}, {"distance": 2450}],
   "scene": [
     {
       "name": "Ice_Spire_00_L",
@@ -1130,6 +1131,15 @@
         "translation": [0.0, 2950.0, 12.0],
         "rotation": [0, 0, 0]
       }
-    }
+    },
+    {"name": "Enemy_Side_IceEntryWest", "type": "EnemySpawn", "file_name": "StrafeEnemy", "level": 1, "strafeEnemy": {"entrySide": "left", "activationDistance": 131, "durationSeconds": 2.45, "forwardOffset": 103, "offsetY": 6, "sideDistance": 52, "shotCount": 3, "fireStartProgress": 0.25, "fireEndProgress": 0.7}, "transform": {"translation": [0, 320, 4], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_IceSpireEast", "type": "EnemySpawn", "file_name": "DASHENEMY", "dashEnemy": {"activationDistance": 155, "forwardOffset": 112, "entrySeconds": 0.55, "trackingSeconds": 0.55, "lockSeconds": 0.85, "dashSpeed": 185, "dashDistance": 155, "recoverySeconds": 0.48, "exitSeconds": 0.4, "hp": 4, "damage": 1}, "transform": {"translation": [17, 650, 6], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_GlacierWest", "type": "EnemySpawn", "file_name": "LoopEnemy", "loopEnemy": {"count": 2, "entrySide": "left", "spawnIntervalSeconds": 0.7, "activationDistance": 135}, "transform": {"translation": [0, 895, 8], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_GlacierEast", "type": "EnemySpawn", "file_name": "PaceEnemy", "level": 1, "paceEnemy": {"entrySide": "right", "activationDistance": 133, "entryDurationSeconds": 1, "holdDurationSeconds": 2.1, "exitDurationSeconds": 0.9, "forwardOffset": 106, "offsetX": 6, "offsetY": 8, "swayAmplitude": 4, "swayPeriodSeconds": 3.7, "sideTravelDistance": 52}, "transform": {"translation": [0, 1200, 7], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_FrozenLakeWest", "type": "EnemySpawn", "file_name": "DASHENEMY", "dashEnemy": {"activationDistance": 155, "forwardOffset": 112, "entrySeconds": 0.55, "trackingSeconds": 0.55, "lockSeconds": 0.85, "dashSpeed": 185, "dashDistance": 155, "recoverySeconds": 0.48, "exitSeconds": 0.4, "hp": 4, "damage": 1}, "transform": {"translation": [-18, 1515, 5], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_FrozenLakeEast", "type": "EnemySpawn", "file_name": "StrafeEnemy", "level": 1, "strafeEnemy": {"entrySide": "right", "activationDistance": 131, "durationSeconds": 2.45, "forwardOffset": 103, "offsetY": 6, "sideDistance": 52, "shotCount": 3, "fireStartProgress": 0.25, "fireEndProgress": 0.7}, "transform": {"translation": [0, 1780, 6], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_IceValleyEast", "type": "EnemySpawn", "file_name": "LoopEnemy", "loopEnemy": {"count": 2, "entrySide": "right", "spawnIntervalSeconds": 0.7, "activationDistance": 135}, "transform": {"translation": [0, 2130, 8], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_IceValleyChargeEast", "type": "EnemySpawn", "file_name": "DASHENEMY", "dashEnemy": {"activationDistance": 155, "forwardOffset": 112, "entrySeconds": 0.55, "trackingSeconds": 0.55, "lockSeconds": 0.85, "dashSpeed": 185, "dashDistance": 155, "recoverySeconds": 0.48, "exitSeconds": 0.4, "hp": 4, "damage": 1}, "transform": {"translation": [18, 2380, 6], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_BossApproachWest", "type": "EnemySpawn", "file_name": "PaceEnemy", "level": 1, "paceEnemy": {"entrySide": "left", "activationDistance": 133, "entryDurationSeconds": 1, "holdDurationSeconds": 2.1, "exitDurationSeconds": 0.9, "forwardOffset": 106, "offsetX": -6, "offsetY": 8, "swayAmplitude": 4, "swayPeriodSeconds": 3.7, "sideTravelDistance": 52}, "transform": {"translation": [0, 2720, 7], "rotation": [0, 0, 0]}}
   ]
 }

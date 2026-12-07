@@ -44,7 +44,9 @@ public:
         SwarmFormationType formationType,
         int32_t slotIndex,
         int32_t travelDirection,
-        float baseHeight = 2.0f);
+        float baseHeight = 2.0f,
+        float forwardDistance = 120.0f,
+        float crossingSpeed = 12.0f);
 
     // 編隊内の移動と射撃を、基底クラスの更新経路で進める。
     void Update() override;

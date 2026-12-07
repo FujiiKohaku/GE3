@@ -1,6 +1,7 @@
 #include "LevelDataLoader.h"
 
 #include <cassert>
+#include <algorithm>
 #include <fstream>
 #include <cmath>
 #include "Engine/Logger/Logger.h"
@@ -74,6 +75,17 @@ LevelData::StrafeEnemySpawnData ReadStrafeEnemySettings(const nlohmann::json& ob
     settings.offsetX = ReadEnemyNumber(settingsJson, "offsetX", settings.offsetX, -80.0f, 80.0f, "StrafeEnemy");
     settings.offsetY = ReadEnemyNumber(settingsJson, "offsetY", settings.offsetY, -80.0f, 80.0f, "StrafeEnemy");
     settings.sideDistance = ReadEnemyNumber(settingsJson, "sideDistance", settings.sideDistance, 40.0f, 200.0f, "StrafeEnemy");
+    const auto readEndpoint = [&](const char* key) -> std::optional<Vector3> {
+        const auto point = settingsJson.find(key);
+        if (point == settingsJson.end() || !point->is_array() || point->size() != 3) return std::nullopt;
+        if (!std::all_of(point->begin(), point->end(), [](const auto& value) { return value.is_number(); })) return std::nullopt;
+        const Vector3 value{(*point)[0].get<float>(), (*point)[1].get<float>(), (*point)[2].get<float>()};
+        if (!std::isfinite(value.x) || !std::isfinite(value.y) || !std::isfinite(value.z)) return std::nullopt;
+        return value;
+    };
+    const auto entryPoint = readEndpoint("entryPoint");
+    const auto exitPoint = readEndpoint("exitPoint");
+    if (entryPoint && exitPoint) settings.endpoints = LevelData::StrafeEnemySpawnData::Endpoints{*entryPoint, *exitPoint};
     settings.fireStartProgress = ReadEnemyNumber(settingsJson, "fireStartProgress", settings.fireStartProgress, 0.0f, 0.9f, "StrafeEnemy");
     settings.fireEndProgress = ReadEnemyNumber(settingsJson, "fireEndProgress", settings.fireEndProgress, 0.0f, 0.9f, "StrafeEnemy");
     if (settingsJson.contains("shotCount")) {
@@ -158,6 +170,11 @@ LevelData::LoopEnemySpawnData ReadLoopEnemySettings(const nlohmann::json& object
             settings.activationDistance = distanceJson.get<float>();
         } else { Logger::Warning("Invalid LoopEnemy activationDistance; expected 40..150, using 120"); }
     }
+    settings.entrySeconds = ReadEnemyNumber(settingsJson, "entrySeconds", settings.entrySeconds, 1, 20, "LoopEnemy");
+    settings.loopSeconds = ReadEnemyNumber(settingsJson, "loopSeconds", settings.loopSeconds, 1, 30, "LoopEnemy");
+    settings.exitSeconds = ReadEnemyNumber(settingsJson, "exitSeconds", settings.exitSeconds, 1, 20, "LoopEnemy");
+    settings.horizontalRadius = ReadEnemyNumber(settingsJson, "horizontalRadius", settings.horizontalRadius, 2, 50, "LoopEnemy");
+    settings.verticalRadius = ReadEnemyNumber(settingsJson, "verticalRadius", settings.verticalRadius, 2, 50, "LoopEnemy");
     return settings;
 }
 
@@ -192,6 +209,33 @@ LevelData LevelDataLoader::Load(const std::string& filePath)
     file >> jsonData;
 
     LevelData levelData;
+    if (const auto waves = jsonData.find("swarmWaves"); waves != jsonData.end() && waves->is_array()) {
+        auto& loaded = levelData.swarmWaves.emplace();
+        for (const auto& entry : *waves) {
+            if (!entry.is_object()) continue;
+            LevelData::SwarmWaveData wave;
+            const auto distance = entry.find("distance");
+            if (distance == entry.end() || !distance->is_number()) continue;
+            wave.distance = distance->get<float>();
+            if (!std::isfinite(wave.distance) || wave.distance < 0.0f) continue;
+            const auto readInt = [&](const char* key, int fallback, int min, int max) {
+                const auto value = entry.find(key);
+                if (value == entry.end() || !value->is_number_integer()) return fallback;
+                const double number = value->get<double>();
+                return number >= min && number <= max ? static_cast<int>(number) : fallback;
+            };
+            wave.formation = readInt("formation", wave.formation, -1, 5);
+            wave.direction = readInt("direction", wave.direction, -1, 1);
+            wave.count = readInt("count", wave.count, 1, 18);
+            wave.heightOffset = ReadEnemyNumber(entry, "heightOffset", wave.heightOffset, -80, 80, "SwarmWave");
+            wave.forwardDistance = ReadEnemyNumber(entry, "forwardDistance", wave.forwardDistance, 10, 300, "SwarmWave");
+            wave.crossingSpeed = ReadEnemyNumber(entry, "crossingSpeed", wave.crossingSpeed, 1, 100, "SwarmWave");
+            loaded.push_back(wave);
+        }
+        std::stable_sort(loaded.begin(), loaded.end(), [](const auto& a, const auto& b) {
+            return a.distance < b.distance;
+        });
+    }
 
     if (jsonData.contains("scene")) {
         for (const nlohmann::json& objectJson : jsonData["scene"]) {

@@ -7,7 +7,6 @@
 #include "Engine/Time/TimeManager.h"
 #include <cmath>
 
-// 群れ用の弾の色や材質と、波状移動の初期状態を準備する。
 void SwarmPulseBullet::Initialize(Model* model)
 {
     transform_.scale = { 0.22f, 0.22f, 0.22f };
@@ -25,14 +24,12 @@ void SwarmPulseBullet::Initialize(Model* model)
     SetColor({ 1.0f, 0.0f, 0.0f, 1.0f });
 }
 
-// 発射位置を設定し、波状軌道の基準位置も揃える。
 void SwarmPulseBullet::SetTranslate(const Vector3& translate)
 {
     pathPosition_ = translate;
     EnemyBullet::SetTranslate(translate);
 }
 
-// 進行速度から、弾を揺らすための横方向などを求める。
 void SwarmPulseBullet::SetSwarmVelocity(const Vector3& velocity)
 {
     velocity_ = velocity;
@@ -50,13 +47,11 @@ void SwarmPulseBullet::SetSwarmVelocity(const Vector3& velocity)
     }
 }
 
-// 弾ごとの揺れの開始角度を設定し、弾幕にずれを付ける。
 void SwarmPulseBullet::SetWavePhase(float phase)
 {
     wavePhase_ = phase;
 }
 
-// 直進する基準位置に横方向の揺れを加えて、弾の現在位置を求める。
 void SwarmPulseBullet::Move()
 {
     const float timeScale = GetTimeScale();

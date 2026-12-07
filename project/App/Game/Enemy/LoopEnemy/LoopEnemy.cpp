@@ -39,11 +39,13 @@ void LoopEnemy::SetPosition(const Vector3& position)
     hasEscaped_ = false;
 }
 
-void LoopEnemy::ConfigureFlight(bool isEnteringFromLeft, float spawnDelaySeconds, float activationDistance)
+void LoopEnemy::ConfigureFlight(bool isEnteringFromLeft, float spawnDelaySeconds, float activationDistance,
+    const LevelData::LoopEnemySpawnData& path)
 {
     isEnteringFromLeft_ = isEnteringFromLeft;
     spawnDelaySeconds_ = std::clamp(spawnDelaySeconds, 0.0f, 150.0f);
     activationDistance_ = std::clamp(activationDistance, 40.0f, 150.0f);
+    path_ = path;
     elapsedSeconds_ = -spawnDelaySeconds_;
 }
 
@@ -91,7 +93,7 @@ void LoopEnemy::Update()
         Logger::Log("[LoopEnemy] Flight started: entrySide=" + entrySide +
             ", delaySeconds=" + std::to_string(spawnDelaySeconds_));
     }
-    if (elapsedSeconds_ >= LoopEnemyPath::kDurationSeconds) {
+    if (elapsedSeconds_ >= LoopEnemyPath::GetDuration(path_)) {
         Logger::Log("[LoopEnemy] Flight completed: one loop and exit");
         hasEscaped_ = true;
         SetDead(true);
@@ -102,7 +104,7 @@ void LoopEnemy::Update()
 
 void LoopEnemy::Move()
 {
-    const LoopEnemyPathSample sample = LoopEnemyPath::Sample(elapsedSeconds_, isEnteringFromLeft_);
+    const LoopEnemyPathSample sample = LoopEnemyPath::Sample(elapsedSeconds_, isEnteringFromLeft_, path_);
     transform_.translate = railOrigin_ + railRight_ * (centerOffset_.x + sample.position.x) +
         railUp_ * (centerOffset_.y + sample.position.y) + railForward_ * centerOffset_.z;
     const Vector3 direction = Normalize(railRight_ * sample.velocity.x + railUp_ * sample.velocity.y);

@@ -92,9 +92,7 @@ void StrafeEnemy::Move()
     const auto sample = StrafeEnemyPath::Sample(elapsedSeconds_, settings_);
     transform_.translate = railOrigin_ + railRight_ * sample.position.x +
         railUp_ * sample.position.y + railForward_ * sample.position.z;
-    Vector3 direction = railRight_ * -1.0f;
-    if (settings_.isEnteringFromLeft) { direction = railRight_; }
-    transform_.rotate = { 0.0f, -std::atan2(direction.x, direction.z), 0.0f };
+    transform_.rotate = StrafeEnemyPath::GetRotation(settings_, railRight_, railUp_, railForward_);
 }
 
 void StrafeEnemy::Attack()

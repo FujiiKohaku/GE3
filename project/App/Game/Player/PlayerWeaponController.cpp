@@ -27,7 +27,6 @@ constexpr float kAimDebugLineWidth = 3.0f;
 #endif
 }
 
-// 武器切替・冷却・ミサイル間隔を更新し、選択中の武器へ射撃入力を渡す。
 void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 {
 	// デバッグカメラ操作中でなければ、武器切替の入力を処理する
@@ -168,7 +167,6 @@ int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered,
 	}
 	return requestedShotCount;
 }
-// 機体の姿勢と状態を参照する。参照先のPlayerは、この管理クラスより長く生存する必要がある。
 PlayerWeaponController::PlayerWeaponController(const Player& player)
 	: transform_(player.transform_), player_(player)
 {
@@ -203,7 +201,6 @@ void PlayerWeaponController::ResetCombatState()
 #endif
 }
 
-// 新しいカメラを記録し、すでに発射済みの弾にも同じカメラを設定する。
 void PlayerWeaponController::SetCamera(Camera* camera)
 {
 	camera_ = camera;
@@ -232,7 +229,6 @@ bool PlayerWeaponController::IsPhysicalFireHeld(Input* input) const
 		|| input->IsGamepadRightTriggerPressed();
 }
 
-// 追尾ミサイル選択中だけ、ロック表示に必要な敵の位置を書き出す。
 void PlayerWeaponController::GetHomingLockPositions(std::vector<Vector3>& positions) const
 {
 	positions.clear();
@@ -255,7 +251,6 @@ void PlayerWeaponController::SubmitRaytracing(DxrRenderer& renderer) {
 	}
 }
 
-// 現在の武器へ発射を要求し、その武器固有の過熱やクールダウン判定を使う。
 bool PlayerWeaponController::FireBullet()
 {
 	if (player_.IsDead() || bulletModel_ == nullptr || camera_ == nullptr) { return false; }
@@ -283,7 +278,6 @@ bool PlayerWeaponController::FireBullet()
 	}
 	return true;
 }
-// 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
 void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 {
 
@@ -411,7 +405,6 @@ void PlayerWeaponController::UpdateBullets()
 }
 
 #ifdef _DEBUG
-// 照準レイと銃口からの射線を線で表示し、狙いのずれを確認できるようにする。
 void PlayerWeaponController::DrawAimDebugLines()
 {
 	if (shouldDrawDebugLines_) {

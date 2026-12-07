@@ -691,7 +691,6 @@ Vector3 Player::GetEngineExhaustDirection() const
     return Normalize(MatrixMath::Transform(Vector3 { 0.0f, 0.0f, -1.0f }, rotationMatrix));
 }
 
-// 使用中のパッドを優先し、パッドでなければ設定された操作方式を選ぶ。
 Player::ControlInputType Player::GetControlInputType(const Input& input) const
 {
     if (input.IsUsingGamepad()) {
@@ -710,7 +709,6 @@ Vector2 Player::ReadKeyboardSteering(const Input& input)
     return steering;
 }
 
-// 照準の画面位置を機体の左右・上下の操舵入力へ変換する。
 Player::ControlInput Player::UpdateAimSteering(const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds)
 {
@@ -718,7 +716,6 @@ Player::ControlInput Player::UpdateAimSteering(const Vector2& screenSizePixels,
     return { movement_.GetSteeringInput(), kAimRailResponse };
 }
 
-// キーボード・マウス・パッドの違いを、移動処理が共通に扱える入力へまとめる。
 Player::ControlInput Player::GetControlInput(const Input& input, const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds)
 {
@@ -837,19 +834,16 @@ void Player::InitializeMovement()
     movement_.InitializeMovement(transform_);
 }
 
-// 外部から設定された機体位置を、レール基準の移動状態へ反映する。
 void Player::SynchronizePosition()
 {
     movement_.SynchronizePosition(transform_);
 }
 
-// 外部から設定された回転角を、全方向飛行の機首方向へ反映する。
 void Player::SynchronizeOrientation()
 {
     movement_.SynchronizeOrientation(transform_);
 }
 
-// 操作入力を読み、レール飛行か全方向飛行かに応じて移動処理を選ぶ。
 void Player::UpdateMovement(Input* input)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -870,13 +864,11 @@ void Player::UpdateMovement(Input* input)
     flightVisualVertical_ += (verticalInput - flightVisualVertical_) * limbBlend;
 }
 
-// レール基準位置と操縦によるずれを合成し、画面内に収まる機体位置を決める。
 void Player::ApplyRailPosition()
 {
     movement_.ApplyRailPosition(transform_);
 }
 
-// 死亡や操作停止時に、速度とロールなどの移動状態を解除する。
 void Player::StopMovement()
 {
     shield_.Reset();
@@ -1025,20 +1017,17 @@ void Player::SetMouseSensitivity(float sensitivity)
     movement_.SetMouseSensitivity(sensitivity);
 }
 
-// 照準の中心からのずれにデッドゾーンと感度を反映し、操舵入力を滑らかにする。
 void Player::UpdateSteering(const Vector2& aimPosition, const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds, bool isGamepad)
 {
     movement_.UpdateSteering(aimPosition, screenSizePixels, isAllRangeMode, deltaTimeSeconds, isGamepad);
 }
 
-// レールの基準位置に左右・上下のずれを加え、ワールド位置へ変換する。
 Vector3 Player::CalculateRailWorldPosition(const Vector3& railOffset) const
 {
     return movement_.CalculateRailWorldPosition(railOffset);
 }
 
-// 機体の大きさとカメラ投影を考慮し、画面からはみ出ないレール上のずれへ補正する。
 Vector3 Player::ClampRailOffsetToScreen(const Vector3& railOffset) const
 {
     return movement_.ClampRailOffsetToScreen(railOffset);

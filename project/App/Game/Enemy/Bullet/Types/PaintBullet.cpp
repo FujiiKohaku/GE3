@@ -1,7 +1,6 @@
 // プレイヤーへの命中時に、画面のペイント演出を要求する敵弾を定義する。
 #include "PaintBullet.h"
 
-// ペイント弾の大きさ・色・威力と描画設定を適用する。
 void PaintBullet::Initialize(Model* model)
 {
     // プレイヤー後方へ抜けるまでは残し、最長時間だけ安全装置として設ける。
@@ -19,7 +18,6 @@ void PaintBullet::Initialize(Model* model)
     SetColor({ 1.0f, 0.0f, 0.0f, 1.0f });
 }
 
-// 命中をペイント弾として通知し、シーン側の画面汚れ演出につなげる。
 EnemyBulletHitEffect PaintBullet::OnHitPlayer(const Vector3& position)
 {
     EnemyBullet::OnHitPlayer(position);

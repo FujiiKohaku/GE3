@@ -23,6 +23,9 @@ public:
     virtual ShadowSettings GetShadowSettings() const { return {}; }
     virtual void DrawParticle() = 0;
     virtual void DrawImGui() = 0;
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    virtual bool WantsDevelopmentCursor() const { return false; }
+#endif
 
     // 仮想デストラクタ（必須）
     virtual ~BaseScene() = default;

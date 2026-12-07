@@ -100,7 +100,6 @@ void WarmUpStage01Pipeline(std::size_t index)
 }
 }
 
-// 読み込み画面を準備し、遷移先に必要なリソースの読み込みを開始する。
 void LoadingScene::Initialize()
 {
     loadingStart_ = std::chrono::steady_clock::now();
@@ -131,7 +130,6 @@ void LoadingScene::Initialize()
     loadingText_->Update();
 }
 
-// 読み込みの完了を確認し、必要な文字も準備してから遷移先へ進む。
 void LoadingScene::Update()
 {
     const auto updateStart = std::chrono::steady_clock::now();
@@ -278,7 +276,6 @@ void LoadingScene::UpdateShaderWarmUp()
     }
 }
 
-// 読み込み中の表示を画面へ描画する。
 void LoadingScene::Draw2D()
 {
     SpriteManager::GetInstance()->PreDraw();

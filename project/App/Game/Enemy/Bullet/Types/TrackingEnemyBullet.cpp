@@ -18,7 +18,6 @@ constexpr float kPassCheckDelay = 0.25f;     // プレイヤー方向へ向き�
 constexpr float kMaximumLeadSeconds = 1.0f;
 }
 
-// 追尾時間や旋回に使う状態を初期化し、追尾弾の見た目を設定する。
 void TrackingEnemyBullet::Initialize(Model* model)
 {
     transform_.scale = { 0.45f, 0.45f, 0.45f }; // ミサイルらしく少し目立たせる
@@ -34,7 +33,6 @@ void TrackingEnemyBullet::Initialize(Model* model)
     SetCastShadow(false);
 }
 
-// 追尾の経過時間を進め、通常の弾更新へつなげる。
 void TrackingEnemyBullet::Update()
 {
     if (!IsAlive()) {
@@ -52,7 +50,6 @@ void TrackingEnemyBullet::Update()
     }
 }
 
-// 追尾可能な間は狙いへ方向を曲げ、追尾終了後は現在の速度方向へ進む。
 void TrackingEnemyBullet::Move()
 {
     const float timeScale = GetTimeScale();

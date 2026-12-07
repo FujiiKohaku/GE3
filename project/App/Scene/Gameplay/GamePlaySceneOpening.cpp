@@ -8,6 +8,7 @@
 namespace {
 constexpr float kOpeningJoinPositionTolerance = 0.1f;
 constexpr float kOpeningJoinMinimumForwardDot = 0.995f;
+constexpr float kOpeningEnemyViewDistance = 650.0f;
 }
 
 void GamePlayScene::ConfigureBossEncounter(const std::string& bossType, float spawnDistance,
@@ -46,6 +47,9 @@ void GamePlayScene::BeginStageOpening()
     mainRailAfterOpening_ = std::move(stageRail_);
     stageRail_ = std::move(openingRail);
     mainEnemiesAfterOpening_.swap(enemies_);
+    for (const auto& enemy : mainEnemiesAfterOpening_) {
+        enemy->PreparePlacementVisual();
+    }
     isStageOpeningRetreating_ = false;
     railDistance_ = 0.0f;
     player_->SetStageRail(*stageRail_);
@@ -67,6 +71,12 @@ void GamePlayScene::BeginStageOpening()
     ConfigureBossEncounter(stageSettings_.bossType, opening.bossSpawnDistance, opening.bossPosition, false);
     stageObjectiveBanner_.Initialize(stageSettings_.name, "操舵で攻撃をかわし、照準を合わせて応戦せよ");
     Logger::Log("[StageOpening] Opening encounter started");
+}
+
+bool GamePlayScene::ShouldDrawOpeningEnemy(const BaseEnemy& enemy) const
+{
+    const Vector3 offset = enemy.GetPosition() - camera_->GetTranslate();
+    return Dot(offset, offset) <= kOpeningEnemyViewDistance * kOpeningEnemyViewDistance;
 }
 
 void GamePlayScene::ClearStageOpeningCombat()

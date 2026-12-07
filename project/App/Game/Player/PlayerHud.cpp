@@ -325,6 +325,8 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera)
     }
     lastShieldRatio_ = shieldRatio;
     playerShieldPipsSprite_->SetPosition(uiPosition);
+    constexpr Vector4 kActiveShieldPipColor{1.0f, 0.72f, 0.27f, 1.0f};
+    playerShieldPipsSprite_->SetColor(player.IsShieldActive() ? kActiveShieldPipColor : HudFrame::kPlayerActionCyan);
     playerShieldPipsSprite_->SetEffectThreshold(player.GetShieldDisplayRatio());
     playerShieldPipsSprite_->SetEffectStrength(shieldPipFlashSeconds_ / kShieldPipFlashDuration);
     playerShieldPipsSprite_->Update();

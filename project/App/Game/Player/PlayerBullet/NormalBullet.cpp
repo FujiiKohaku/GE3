@@ -36,13 +36,11 @@ void NormalBullet::AlignToFlight(const Vector3& velocity)
 	};
 }
 
-// 共通の移動と寿命処理を使い、通常弾を進める。
 void NormalBullet::Update()
 {
 	BaseBullet::Update();
 }
 
-// 通常弾の命中位置へヒットエフェクトを出す。
 void NormalBullet::OnHitEnemy(const Vector3& position)
 {
 	EffectManager::GetInstance()->PlayEffect("NormalBulletHit",position);

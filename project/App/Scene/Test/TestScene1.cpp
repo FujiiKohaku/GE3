@@ -172,7 +172,6 @@ void ApplyKneePoleCorrection(
 }
 }
 
-// 検証対象のモデル・地形・アニメーションと、操作・描画の設定を準備する。
 void TestScene1::Initialize()
 {
     // カメラの初期化
@@ -371,7 +370,6 @@ void TestScene1::Initialize()
 #endif
 }
 
-// 開発用の入力を処理し、モデルの移動・アニメーション・足の接地補正と演出を更新する。
 void TestScene1::Update()
 {
     // タイトルシーンに戻る
@@ -1026,7 +1024,6 @@ void TestScene1::DrawImGui()
         "%.3f");
     ImGui::Text("WASD/QE: Move Debug Camera");
     ImGui::Text("Right Mouse Drag: Rotate Debug Camera");
-    ImGui::Text("F1: Toggle Debug Camera");
     ImGui::Text("F4: Toggle Skeleton Debug");
     ImGui::Text("SPACE: Jump");
     ImGui::Text("Fixed SneakWalk: skeleton debug display");
@@ -1061,7 +1058,6 @@ void TestScene1::DrawImGui()
 }
 
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
-// 開発用パネルへこのシーンを登録し、内部状態の確認や設定変更を受け付ける。
 void TestScene1::RegisterDevelopmentPanel()
 {
     DevelopmentWebPanel::GetInstance().RegisterSource(this, "test", "テストシーン", true,
@@ -1070,7 +1066,6 @@ void TestScene1::RegisterDevelopmentPanel()
         &TestScene1::ExecuteDevelopmentCommand);
 }
 
-// 開発用パネルに表示する操作項目をJSONとして組み立てる。
 nlohmann::json TestScene1::GetDevelopmentControls() const
 {
     static const nlohmann::json kControls = nlohmann::json::array({
@@ -1104,27 +1099,23 @@ nlohmann::json TestScene1::GetDevelopmentControls() const
     return controls;
 }
 
-// 開発パネルからの真偽値変更を、共通の設定反映処理へ渡す。
 bool TestScene1::SetDevelopmentBool(const std::string& key, bool isEnabled)
 {
     if (isEnabled) { return ApplyDevelopmentAction(key, "true"); }
     return ApplyDevelopmentAction(key, "false");
 }
 
-// 開発パネルからの数値変更を、共通の設定反映処理へ渡す。
 bool TestScene1::SetDevelopmentNumber(const std::string& key, double value)
 {
     if (!std::isfinite(value)) { return false; }
     return ApplyDevelopmentAction(key, nlohmann::json(value).dump());
 }
 
-// 開発パネルで指定されたコマンドを実行する。
 bool TestScene1::ExecuteDevelopmentCommand(const std::string& key)
 {
     return ApplyDevelopmentAction(key, "");
 }
 
-// シーンの現在状態を、開発パネル向けのJSONへまとめる。
 nlohmann::json TestScene1::GetDevelopmentState() const
 {
     nlohmann::json state = {
@@ -1152,13 +1143,11 @@ nlohmann::json TestScene1::GetDevelopmentState() const
     return state;
 }
 
-// シーンの開発用状態をJSON文字列に変換する。
 std::string TestScene1::GetDevelopmentStateJson() const
 {
     return GetDevelopmentState().dump();
 }
 
-// 指定されたキーと値を調べ、対応する検証用設定や操作へ反映する。
 bool TestScene1::ApplyDevelopmentAction(const std::string& key, const std::string& value)
 {
     if ((key == "enableFootIK" || key == "showFootIKDebug" || key == "showFieldDebug" || key == "showSkeletonDebug") && value != "true" && value != "false") { return false; }
@@ -1197,7 +1186,6 @@ bool TestScene1::ApplyDevelopmentAction(const std::string& key, const std::strin
 }
 #endif
 
-// 検証用のエフェクトやモデル、外部登録を終了する。
 void TestScene1::Finalize()
 {
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
@@ -1271,7 +1259,6 @@ void TestScene1::Finalize()
     lightManager->SetSpotLightDistance(7.0f);
 }
 
-// 手などの取り付け先の姿勢から、刀の位置と向きを更新する。
 void TestScene1::UpdateKatanaAttachment()
 {
     if (!katanaObj_ || !playerActor_ || !playerActor_->GetObject()) {
@@ -1311,7 +1298,6 @@ void TestScene1::UpdateKatanaAttachment()
     katanaObj_->Update();
 }
 
-// アニメーション内のイベントを受け取り、攻撃や効果音・エフェクトの開始へつなげる。
 void TestScene1::ProcessAnimationEvents()
 {
     if (!playerActor_ || !playerActor_->GetPlayAnimation()) {
@@ -1426,7 +1412,6 @@ void TestScene1::ProcessAnimationEvents()
     }
 }
 
-// 移動状態に応じて砂煙などの追従エフェクトを更新する。
 void TestScene1::UpdateMovementEffects()
 {
     EffectManager* effectManager = EffectManager::GetInstance();
@@ -1477,7 +1462,6 @@ void TestScene1::UpdateMovementEffects()
     }
 }
 
-// ダッシュ開始の瞬間にだけ、勢いを示すエフェクトを出す。
 void TestScene1::PlayDashStartBurst()
 {
     EffectManager* effectManager = EffectManager::GetInstance();
@@ -1524,7 +1508,6 @@ void TestScene1::PlayDashStartBurst()
         burstPosition + Vector3{ 0.0f, 0.04f, 0.0f });
 }
 
-// 移動に追従するループエフェクトを停止する。
 void TestScene1::StopMovementEffects()
 {
     EffectManager* effectManager = EffectManager::GetInstance();
@@ -1538,7 +1521,6 @@ void TestScene1::StopMovementEffects()
     }
 }
 
-// 指定した位置付近の地形を調べ、接地位置と面の向きを求める。
 bool TestScene1::SampleTerrainSurface(
     float worldX,
     float worldZ,
@@ -1713,7 +1695,6 @@ bool TestScene1::SampleTerrainSurface(
     return true;
 }
 
-// 足裏の複数地点から地形を調べ、足を置く面の位置と向きを求める。
 bool TestScene1::SampleFootSoleSurface(
     const Vector3& footJointPosition,
     float& worldHeight,
@@ -1789,7 +1770,6 @@ bool TestScene1::SampleFootSoleSurface(
     return false;
 }
 
-// 腰側・膝・足先の関係から、目標位置に足を置くための脚の姿勢を計算する。
 void TestScene1::SolveLegIK(
     const std::string& upperLegName,
     const std::string& lowerLegName,
@@ -1915,7 +1895,6 @@ void TestScene1::SolveLegIK(
     playerActor_->ApplySkeletonPose(pose);
 }
 
-// 左右の足が地面に沿うように、地形の高さと傾きをボーンへ反映する。
 void TestScene1::ApplyFootIK()
 {
     if (!enableFootIK_ ||
@@ -2110,7 +2089,6 @@ void TestScene1::ApplyFootIK()
     }
 }
 
-// 指定したボーンを探し、見つかった場合にワールド位置を書き出す。
 bool TestScene1::TryGetJointWorldPosition(
     const std::string& jointName,
     Vector3& worldPosition) const
@@ -2142,7 +2120,6 @@ bool TestScene1::TryGetJointWorldPosition(
     return true;
 }
 
-// 砂ゴーレムの各ボーンを現在の検証設定に合わせて配置する。
 void TestScene1::UpdateSandGolemSkeletonPose()
 {
     if (!isSandGolemMode_ ||
@@ -2199,7 +2176,6 @@ void TestScene1::UpdateSandGolemSkeletonPose()
     }
 }
 
-// 開発画面で選択された画面効果とパラメーターを適用する。
 void TestScene1::ApplySelectedPostEffect()
 {
     SceneManager* sceneManager = SceneManager::GetInstance();
@@ -2214,7 +2190,6 @@ void TestScene1::ApplySelectedPostEffect()
     sceneManager->SetBlackHoleStrength(1.0f);
 }
 
-// 現在のモデルからボーン名を集め、開発画面で選択できるようにする。
 void TestScene1::UpdateBoneNames()
 {
     if (!showSkeletonDebug_) {

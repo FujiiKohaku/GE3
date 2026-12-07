@@ -153,6 +153,18 @@ void GamePlayScene::CreateConnectedTrainingGeometry(const StageRailPose& gatePos
     connectedTrainingObjects_.push_back(std::move(rift));
 
     const Vector3 trainingStart = stageRail_->GetPositionByDistance(0.0f);
+    constexpr Vector4 kMarkerBaseColor { 0.026f, 0.10f, 0.19f, 1.0f };
+    constexpr Vector4 kMarkerLightColor { 0.08f, 0.64f, 0.92f, 1.0f };
+    for (float distance : { 130.0f, 300.0f, 480.0f, 650.0f, 805.0f }) {
+        for (float side : { -1.0f, 1.0f }) {
+            const Vector3 floorPosition = trainingStart + gatePose.forward * distance
+                + gatePose.right * (side * 48.0f) - gatePose.up * kTrainingFloorDrop;
+            connectedTrainingObjects_.push_back(CreateTrainingObject(wall, *camera_,
+                floorPosition + gatePose.up * 14.0f, rotation, { 7.0f, 28.0f, 10.0f }, kMarkerBaseColor));
+            connectedTrainingObjects_.push_back(CreateTrainingObject(wall, *camera_,
+                floorPosition + gatePose.up * 28.0f, rotation, { 8.0f, 3.0f, 11.0f }, kMarkerLightColor));
+        }
+    }
     connectedTrainingObjects_.push_back(CreateTrainingObject(models->Load(kTrainingRingsModel), *camera_,
         trainingStart, rotation, { 1.0f, 0.8f, kDecorativeCourseScale }, { 0.08f, 0.34f, 0.52f, 1.0f }));
 }

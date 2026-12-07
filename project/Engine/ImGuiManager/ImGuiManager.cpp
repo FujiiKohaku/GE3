@@ -62,6 +62,13 @@ void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] 
     std::filesystem::create_directories("generated/config");
     io.IniFilename = "generated/config/imgui.ini";
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    io.FontDefault = io.Fonts->AddFontDefault();
+    constexpr const char* japaneseFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
+    if (std::filesystem::exists(japaneseFont)) {
+        developmentJapaneseFont_ = io.Fonts->AddFontFromFileTTF(japaneseFont, 18.0f);
+    }
+#endif
 
     // Win32側の初期化
     ImGui_ImplWin32_Init(winApp_->GetHwnd());

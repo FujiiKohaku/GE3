@@ -41,6 +41,8 @@ public:
     void SetAppearanceTarget(const Vector3& position) { appearanceTarget_ = position; }
     // 生存中だけ移動・攻撃・アニメーションを進め、外見パーツを追従させる。
     virtual void Update();
+    // 攻撃や移動を進めずに、配置済みの姿を描画できる状態にする。
+    void PreparePlacementVisual() { UpdateRenderTransform(1.0f, 0.0f); }
     virtual void Draw();
     virtual void SubmitRaytracing(DxrRenderer& renderer);
     virtual void DrawShadow(ShadowMapRenderer& renderer);

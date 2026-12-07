@@ -9,7 +9,8 @@ public:
     std::string_view GetAppearanceId() const override { return "LoopEnemy"; }
     void Initialize(Model* model, Model* bulletModel, Player* player);
     void SetPosition(const Vector3& position) override;
-    void ConfigureFlight(bool isEnteringFromLeft, float spawnDelaySeconds, float activationDistance);
+    void ConfigureFlight(bool isEnteringFromLeft, float spawnDelaySeconds, float activationDistance,
+        const LevelData::LoopEnemySpawnData& path = {});
     void Update() override;
     void Draw() override;
     void DrawShadow(ShadowMapRenderer& renderer) override;
@@ -30,6 +31,7 @@ private:
     float elapsedSeconds_ = 0.0f;
     float spawnDelaySeconds_ = 0.0f;
     float activationDistance_ = 120.0f;
+    LevelData::LoopEnemySpawnData path_;
     bool isEnteringFromLeft_ = false;
     bool hasTriggeredFlight_ = false;
     bool hasStartedFlight_ = false;

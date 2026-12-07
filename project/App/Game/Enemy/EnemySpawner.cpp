@@ -18,7 +18,6 @@
 #include <utility>
 
 namespace {
-constexpr int32_t kSwarmMembersPerWave = 18;
 constexpr float kSwarmRailHeightOffset = 2.0f;
 constexpr float kSwarmFallbackHeight = 2.0f;
 constexpr float kFallbackEnemySwayAmplitude = 8.0f;
@@ -113,52 +112,54 @@ void EnemySpawner::SpawnPaintEnemy(const Vector3& position, EnemyList& enemies) 
     enemies.push_back(std::move(enemy));
 }
 
-void EnemySpawner::UpdateSwarmWaves(float railDistance, float railHeight, const std::vector<float>& waveDistances,
+void EnemySpawner::UpdateSwarmWaves(float railDistance, float railHeight, const std::vector<LevelData::SwarmWaveData>& waves,
     bool isBossSpawned, EnemyList& enemies)
 {
-    if (player_ == nullptr || player_->IsDead() || isBossSpawned || nextSwarmWaveIndex_ >= waveDistances.size()) {
+    if (player_ == nullptr || player_->IsDead() || isBossSpawned || nextSwarmWaveIndex_ >= waves.size()) {
         return;
     }
 
-    while (nextSwarmWaveIndex_ + 1 < waveDistances.size() &&
-        railDistance >= waveDistances[nextSwarmWaveIndex_ + 1]) {
+    while (nextSwarmWaveIndex_ + 1 < waves.size() &&
+        railDistance >= waves[nextSwarmWaveIndex_ + 1].distance &&
+        waves[nextSwarmWaveIndex_].distance < waves[nextSwarmWaveIndex_ + 1].distance) {
         ++nextSwarmWaveIndex_;
     }
-    if (railDistance < waveDistances[nextSwarmWaveIndex_]) {
+    const auto& wave = waves[nextSwarmWaveIndex_];
+    if (railDistance < wave.distance) {
         return;
     }
 
-    const SwarmFormationType formationType = kSwarmFormations[nextSwarmWaveIndex_ % std::size(kSwarmFormations)];
-    int32_t travelDirection = 1;
-    if (nextSwarmWaveIndex_ % 2 != 0) {
-        travelDirection = -1;
-    }
+    const size_t formationIndex = wave.formation < 0
+        ? nextSwarmWaveIndex_ % std::size(kSwarmFormations) : static_cast<size_t>(wave.formation);
+    const SwarmFormationType formationType = kSwarmFormations[formationIndex];
+    const int32_t travelDirection = wave.direction != 0 ? wave.direction : (nextSwarmWaveIndex_ % 2 == 0 ? 1 : -1);
     float swarmHeight = kSwarmFallbackHeight;
     if (stageId_ == "stage01") {
         swarmHeight = railHeight + kSwarmRailHeightOffset;
     }
-    SpawnSwarmWave(formationType, travelDirection, swarmHeight, enemies);
+    SpawnSwarmWave(formationType, travelDirection, swarmHeight + wave.heightOffset, wave, enemies);
     ++nextSwarmWaveIndex_;
 }
 
-void EnemySpawner::SyncSwarmWavesAfterWarp(float railDistance, const std::vector<float>& waveDistances)
+void EnemySpawner::SyncSwarmWavesAfterWarp(float railDistance, const std::vector<LevelData::SwarmWaveData>& waves)
 {
     nextSwarmWaveIndex_ = static_cast<size_t>(
-        std::upper_bound(waveDistances.begin(), waveDistances.end(), railDistance) - waveDistances.begin());
+        std::upper_bound(waves.begin(), waves.end(), railDistance,
+            [](float distance, const auto& wave) { return distance < wave.distance; }) - waves.begin());
 }
 
 void EnemySpawner::SpawnSwarmWave(SwarmFormationType formationType, int32_t travelDirection, float swarmHeight,
-    EnemyList& enemies) const
+    const LevelData::SwarmWaveData& wave, EnemyList& enemies) const
 {
     if (enemyModel_ == nullptr || enemyBulletModel_ == nullptr) {
         return;
     }
 
-    const auto groupState = std::make_shared<SwarmGroupState>(kSwarmMembersPerWave);
-    for (int32_t slotIndex = 0; slotIndex < kSwarmMembersPerWave; ++slotIndex) {
+    const auto groupState = std::make_shared<SwarmGroupState>(wave.count);
+    for (int32_t slotIndex = 0; slotIndex < wave.count; ++slotIndex) {
         auto enemy = std::make_unique<SwarmEnemy>();
         enemy->Initialize(enemyModel_, enemyBulletModel_, player_, groupState, formationType,
-            slotIndex, travelDirection, swarmHeight);
+            slotIndex, travelDirection, swarmHeight, wave.forwardDistance, wave.crossingSpeed);
         ConfigureEnemyAppearance(*enemy);
         enemies.push_back(std::move(enemy));
     }
@@ -168,14 +169,15 @@ void EnemySpawner::SpawnSwarmWave(SwarmFormationType formationType, int32_t trav
 void EnemySpawner::SpawnLoopEnemies(const Vector3& position, const Vector3& rotation,
     const LevelData::LoopEnemySpawnData& settings, EnemyList& enemies) const
 {
-    Model* boxModel = ModelManager::GetInstance()->CreateCube("resources/Textures/white.png");
+    Model* model = ModelManager::GetInstance()->Load(stageId_ == "stage03"
+        ? "Enemy/Frozen/SwarmEnemy.obj" : "Enemy/Ruins/SwarmEnemy.obj");
     for (int enemyIndex = 0; enemyIndex < settings.count; ++enemyIndex) {
         std::unique_ptr<LoopEnemy> enemy = std::make_unique<LoopEnemy>();
-        enemy->Initialize(boxModel, enemyBulletModel_, player_);
+        enemy->Initialize(model, enemyBulletModel_, player_);
         enemy->SetPosition(position);
         enemy->SetRotate(rotation);
         enemy->ConfigureFlight(settings.isEnteringFromLeft,
-            settings.spawnIntervalSeconds * static_cast<float>(enemyIndex), settings.activationDistance);
+            settings.spawnIntervalSeconds * static_cast<float>(enemyIndex), settings.activationDistance, settings);
         enemies.push_back(std::move(enemy));
     }
 }
@@ -183,9 +185,10 @@ void EnemySpawner::SpawnLoopEnemies(const Vector3& position, const Vector3& rota
 void EnemySpawner::SpawnPaceEnemy(const Vector3& position, const Vector3& rotation,
     const LevelData::PaceEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const
 {
-    Model* cubeModel = ModelManager::GetInstance()->CreateCube("resources/Textures/white.png");
+    Model* model = ModelManager::GetInstance()->Load(stageId_ == "stage03"
+        ? "Enemy/Frozen/NormalEnemy.obj" : "Enemy/Ruins/NormalEnemy.obj");
     std::unique_ptr<PaceEnemy> enemy = std::make_unique<PaceEnemy>();
-    enemy->Initialize(cubeModel, enemyBulletModel_, player_);
+    enemy->Initialize(model, enemyBulletModel_, player_);
     enemy->ApplySettings(normalEnemyLevels_.GetSettings(enemyLevel));
     enemy->SetRadialShotEnabled(false);
     enemy->SetPosition(position);
@@ -211,15 +214,24 @@ void EnemySpawner::SpawnTurretEnemy(const Vector3& position, const Vector3& rota
 void EnemySpawner::SpawnDashEnemy(const Vector3& position, const LevelData::DashEnemySpawnData& settings, EnemyList& enemies) const
 {
     auto enemy = std::make_unique<DashEnemy>();
-    enemy->Initialize(ModelManager::GetInstance()->CreateCube("resources/Textures/white.png"), player_, settings);
+    auto* models = ModelManager::GetInstance();
+    const char* bodyPath = "Enemy/Ruins/ArmoredEnemy.obj";
+    if (stageId_ == "stage01") { bodyPath = "Boss/FearWorm/Head/FearWormHead_0.obj"; }
+    if (stageId_ == "stage03") { bodyPath = "Enemy/Frozen/ArmoredEnemy.obj"; }
+    enemy->Initialize(models->Load(bodyPath), models->CreateCube("resources/Textures/white.png"), player_, settings);
     enemy->SetPosition(position);
     enemies.push_back(std::move(enemy));
+}
+
+const char* EnemySpawner::GetStrafeModelPath(const std::string& stageId)
+{
+    return stageId == "stage03" ? "Enemy/Frozen/MoveEnemy.obj" : "Enemy/Ruins/MoveEnemy.obj";
 }
 
 void EnemySpawner::SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
     const LevelData::StrafeEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const
 {
-    Model* model = ModelManager::GetInstance()->CreateCube("resources/Textures/white.png");
+    Model* model = ModelManager::GetInstance()->Load(GetStrafeModelPath(stageId_));
     std::unique_ptr<StrafeEnemy> enemy = std::make_unique<StrafeEnemy>();
     enemy->Initialize(model, enemyBulletModel_, player_, normalEnemyLevels_.GetSettings(enemyLevel));
     enemy->SetPosition(position);

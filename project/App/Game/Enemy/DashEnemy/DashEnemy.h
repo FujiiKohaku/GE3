@@ -9,7 +9,7 @@ public:
     static constexpr float kBodySize = 4.0f;
     static constexpr float kAttackRadius = 2.0f;
     std::string_view GetAppearanceId() const override { return "DASHENEMY"; }
-    void Initialize(Model* cube, Player* player, const LevelData::DashEnemySpawnData& settings);
+    void Initialize(Model* bodyModel, Model* warningModel, Player* player, const LevelData::DashEnemySpawnData& settings);
     void SetPosition(const Vector3& position) override;
     Vector3 GetPosition() const override { return motion_.position; }
     void Update() override;

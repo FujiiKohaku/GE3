@@ -101,7 +101,6 @@ void BaseBullet::SetColor(const Vector4& color)
     object_->Update();
 }
 
-// 配置位置を変更し、初回の移動区間が不自然にならないよう前回位置も合わせる。
 void BaseBullet::SetTranslate(const Vector3& translate)
 {
     transform_.translate = translate;
@@ -127,13 +126,11 @@ void BaseBullet::Move()
     transform_.translate.z += velocity_.z * timeScale;
 }
 
-// 弾を消滅扱いにする。実際の所有オブジェクトの削除は管理側が行う。
 void BaseBullet::SetDead()
 {
     isAlive_ = false;
 }
 
-// 弾を霧の影響に含めるかを設定し、描画オブジェクトへ反映する。
 void BaseBullet::SetFogEnabled(bool enabled)
 {
     fogEnabled_ = enabled;
@@ -155,7 +152,6 @@ void BaseBullet::SetEnableLighting(bool enable)
     }
 }
 
-// 弾の見た目に使うピクセルシェーダーを切り替える。
 void BaseBullet::SetPixelShaderPath(const std::string& pixelShaderPath)
 {
     if (object_ != nullptr) {
@@ -170,7 +166,6 @@ void BaseBullet::SetTransparent(bool transparent)
     }
 }
 
-// 半透明の弾が深度を書き込むかを変更し、他の描画との重なり方を調整する。
 void BaseBullet::SetTransparentDepthWrite(bool enable)
 {
     if (object_ != nullptr) {

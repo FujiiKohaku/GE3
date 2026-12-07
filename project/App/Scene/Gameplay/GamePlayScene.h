@@ -2,6 +2,7 @@
 #pragma once
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
 #include "externals/json.hpp"
+#include "Engine/Development/CodexEditorClient.h"
 #endif
 #include "Engine/3D/SkinningObject3d.h"
 #include "Engine/3D/SkinningObject3dManager.h"
@@ -135,6 +136,9 @@ public:
     void DrawParticle() override;
     void DrawImGui() override;
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
+    bool WantsDevelopmentCursor() const override { return enemyPlacementOpen_ || enemyPlacementToolbarHovered_; }
+#endif
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発用パネルへこのシーンを登録し、内部状態の確認や設定変更を受け付ける。
     void RegisterDevelopmentPanel();
     // 開発用パネルに表示する操作項目をJSONとして組み立てる。
@@ -173,8 +177,6 @@ private:
     static constexpr float kPlayerDamageFlashDurationSeconds = 0.35f;
     static constexpr float kPlayerDamageFlashStrength = 0.85f;
 
-    // スウォーム
-
     // 水柱ヒット時の画面水滴
     static constexpr float kWaterDropEffectDuration = 4.0f;
 
@@ -189,6 +191,7 @@ private:
     void LoadStageSettings();
     std::vector<LoadingAsset> loadingAssets_;
     std::unique_ptr<LevelData> preparedLevelData_;
+    std::vector<LevelData::SwarmWaveData> swarmWaves_;
     std::optional<Animation> preparedFlightAnimation_;
     std::size_t nextLoadingAssetIndex_ = 0;
     double loadingAssetCpuMs_ = 0.0;
@@ -222,13 +225,14 @@ private:
     // Updateメソッドの処理分割用ヘルパー関数
     float AdvanceRailDistance();
     void BeginStageOpening();
+    bool ShouldDrawOpeningEnemy(const BaseEnemy& enemy) const;
     void BeginStageOpeningRetreat();
     void FinishStageOpening();
     void ClearStageOpeningCombat();
     void ConfigureMainGameplayCamera();
     void ConfigureBossEncounter(const std::string& bossType, float spawnDistance,
         const Vector3& spawnPosition, bool shouldExtendRail);
-    // Releaseでも使える、ステージ1の浮上完了地点への確認用ショートカット。
+    // ステージ1の浮上完了地点へ移動する確認用処理。
     void WarpToSurfaceExit();
     // レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
     StageRailPose UpdatePlayerTransform(float railDistance);
@@ -275,17 +279,11 @@ private:
     StageUnderwaterPresentation underwaterPresentation_;
     float railDistance_ = 0.0f;
     float railSpeed_ = GamePlaySceneTuning::kDefaultsRailSpeedDefault;
-    // ------------------------------
     // カメラ / デバッグカメラコントローラー
-    // ------------------------------
     std::unique_ptr<Camera> camera_;
     std::unique_ptr<DebugCameraController> debugCameraController_;
-    // ------------------------------
     // 3dオブジェクト
-    // ------------------------------
 
-    // std::unique_ptr<Object3d> terrain_;
-    // std::unique_ptr<Object3d> plane_;
     StageFloor stageFloor_;
     FishSchool fishSchool_;
     Seabirds seabirds_;
@@ -310,47 +308,33 @@ private:
     static inline Player::ControlMode controlMode_ = Player::ControlMode::Controller;
     static inline float mouseSensitivity_ = 1.0f;
 
-    // ------------------------------
     // 2dオブジェクト
-    // ------------------------------
     std::unique_ptr<Sprite> testSprite_;
     PlayerHud playerHud_;
     StageObjectiveBanner stageObjectiveBanner_;
     ScoreHud scoreHud_;
-    // ------------------------------
     // BGM / SE
-    // ------------------------------
     SoundData bgm;
 
-    // ------------------------------
     // Light
-    // ------------------------------
     bool sphereLighting = true;
     float lightIntensity = 1.0f;
     Vector3 lightDir = { 0.0f, -1.0f, 0.0f };
 
-    // ------------------------------
     // transform
-    // ------------------------------
     Vector3 spherePos = { 0.0f, 0.0f, 0.0f };
     Vector3 sphereRotate = { 0.0f, 0.0f, 0.0f };
     Vector3 sphereScale = { 1.0f, 1.0f, 1.0f };
 
-    // ------------------------------
     // Terrain Transform
-    // ------------------------------
     Vector3 terrainPos = { 0.0f, -10.0f, 0.0f };
     Vector3 terrainRotate = { 0.0f, 0.0f, 0.0f };
     Vector3 terrainScale = { 1.0f, 1.0f, 1.0f };
-    // ------------------------------
     // Plane Transform
-    // ------------------------------
     Vector3 planePos = { 0.0f, 0.0f, 0.0f };
     Vector3 planeRotate = { 0.0f, std::numbers::pi_v<float>, 0.0f };
     Vector3 planeScale = { 1.0f, 1.0f, 1.0f };
-    // ------------------------------
     // playerTransform
-    // ------------------------------
     float r = 0.0f;
 
     Vector3 cameraRotate_ = { 0.0f, 0.0f, 0.0f };
@@ -425,6 +409,44 @@ private:
     bool showBulletCollision_ = false;
     bool collisionOverlay_ = true;
     float collisionDrawDistance_ = GamePlaySceneTuning::kDefaultsCollisionDrawDistanceDefault;
+#endif
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    void DrawEnemyPlacementEditor();
+    void DrawCodexPlacementChat(nlohmann::ordered_json* enemy);
+    void SetEnemyPlacementMode(bool enabled);
+    bool enemyPlacementOpen_ = false;
+    bool enemyPlacementToolbarHovered_ = false;
+    DebugCameraController enemyPlacementCamera_;
+    Vector3 enemyPlacementReturnPosition_{};
+    Vector3 enemyPlacementReturnRotation_{};
+    nlohmann::ordered_json enemyPlacementLayout_;
+    std::string enemyPlacementSource_;
+    std::string enemyPlacementStatus_;
+    int selectedEnemyPlacement_ = -1;
+    bool enemyPlacementDirty_ = false;
+    bool placingNewEnemy_ = false;
+    int selectedSwarmWave_ = 0;
+    int newEnemyType_ = 0;
+    float newEnemyDistance_ = 80.0f;
+    int strafeEditPoint_ = 0;
+    int strafePreviewSelection_ = -1;
+    float strafePreviewTime_ = 0.0f;
+    bool strafePreviewPlaying_ = false;
+    bool strafePreviewActive_ = false;
+    bool strafePreviewVisible_ = false;
+    std::unique_ptr<Object3d> strafePreviewModel_;
+    CodexEditorClient codexPlacementClient_;
+    bool codexPlacementChatOpen_ = false;
+    bool codexPlacementTargetWave_ = false;
+    bool codexPendingWave_ = false;
+    bool codexUndoWave_ = false;
+    char codexPlacementInput_[2048]{};
+    std::vector<std::pair<std::string, std::string>> codexPlacementHistory_;
+    nlohmann::ordered_json codexPendingEnemy_;
+    nlohmann::ordered_json codexUndoEnemy_;
+    nlohmann::ordered_json codexAppliedEnemy_;
+    int codexPendingIndex_ = -1;
+    int codexUndoIndex_ = -1;
 #endif
 
     // カメラシェイク演出用

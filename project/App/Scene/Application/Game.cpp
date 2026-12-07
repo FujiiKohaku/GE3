@@ -248,7 +248,6 @@ void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
     Logger::Log("Game Initialize End");
 }
 
-// 入力と各管理機能を更新し、現在のシーンを一フレーム進める。
 void Game::Update()
 {
     FpsMonitor::GetInstance().BeginFrame();
@@ -301,6 +300,7 @@ void Game::Update()
     DevelopmentWebPanel::GetInstance().Poll();
 #endif
 
+    /* カーソル表示とデバッグUIの確認用入力を無効化。
     if (Input::GetInstance()->IsKeyTrigger(DIK_F2)) {
         isMouseCursorVisible_ = !isMouseCursorVisible_;
     }
@@ -313,6 +313,7 @@ void Game::Update()
         DebugRenderer::GetInstance()->SetVisible(showDebugUI_);
 #endif
     }
+    */
 
     if (Input::GetInstance()->IsKeyTrigger(DIK_ESCAPE) && !SceneManager::GetInstance()->IsPauseMenuOpen()) {
         Logger::Log("Escape exit confirmation opened");
@@ -346,10 +347,6 @@ void Game::Update()
         SceneManager::GetInstance()->Update();
     }
     
-    const bool shouldShowCursor = isMouseCursorVisible_ || SceneManager::GetInstance()->IsPauseMenuOpen();
-    WinApp* window = WinApp::GetInstance();
-    if (shouldShowCursor != window->IsCursorVisible()) { window->SetCursorVisible(shouldShowCursor); }
-
     DebugRenderer::GetInstance()->Update();
     
 #ifdef USE_IMGUI
@@ -362,6 +359,14 @@ void Game::Update()
     }
 #endif
 #endif
+
+    const auto* sceneManager = SceneManager::GetInstance();
+    bool shouldShowCursor = isMouseCursorVisible_ || sceneManager->IsPauseMenuOpen();
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    shouldShowCursor = shouldShowCursor || sceneManager->WantsDevelopmentCursor();
+#endif
+    WinApp* window = WinApp::GetInstance();
+    if (shouldShowCursor != window->IsCursorVisible()) { window->SetCursorVisible(shouldShowCursor); }
     
     {
         ProfilerScope scope("Renderer");
@@ -384,7 +389,6 @@ void Game::Update()
     Profiler::GetInstance()->EndFrame();
 }
 
-// 描画処理を実行し、更新済みのゲーム画面を表示する。
 void Game::Draw()
 {
     auto& monitor = FpsMonitor::GetInstance();
@@ -398,7 +402,6 @@ void Game::Draw()
     monitor.EndFrame();
 }
 
-// シーンやエンジン機能を終了し、確保したリソースを解放する。
 void Game::Finalize()
 {
     WinApp::GetInstance()->SetCursorVisible(true);
@@ -453,7 +456,6 @@ void Game::Finalize()
 }
 
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
-// 性能計測ログを記録するための出力先と開始状態を準備する。
 void Game::InitializePerformanceLog()
 {
     SYSTEM_INFO systemInfo {};
@@ -468,7 +470,6 @@ void Game::InitializePerformanceLog()
     performanceLogFrameCount_ = 0;
 }
 
-// フレームの計測値を集計し、一定の間隔で性能ログへ書き出す。
 void Game::UpdatePerformanceLog()
 {
     performanceLogFrameCount_++;

@@ -2,6 +2,7 @@
 #include "../math/EngineStruct.h"
 #include <string>
 #include <vector>
+#include <optional>
 
 struct LevelData {
 
@@ -20,6 +21,10 @@ struct LevelData {
     };
 
     struct StrafeEnemySpawnData {
+        struct Endpoints {
+            Vector3 entry;
+            Vector3 exit;
+        };
         bool isEnteringFromLeft = false;
         float activationDistance = 120.0f;
         float durationSeconds = 4.0f;
@@ -30,6 +35,7 @@ struct LevelData {
         int shotCount = 3;
         float fireStartProgress = 0.25f;
         float fireEndProgress = 0.75f;
+        std::optional<Endpoints> endpoints;
     };
 
     struct PaceEnemySpawnData {
@@ -51,7 +57,23 @@ struct LevelData {
         bool isEnteringFromLeft = false;
         float spawnIntervalSeconds = 0.6f;
         float activationDistance = 120.0f;
+        float entrySeconds = 2.0f;
+        float loopSeconds = 4.0f;
+        float exitSeconds = 2.0f;
+        float horizontalRadius = 16.0f;
+        float verticalRadius = 14.0f;
     };
+
+    struct SwarmWaveData {
+        float distance = 0.0f;
+        int formation = -1;
+        int direction = 0;
+        int count = 18;
+        float heightOffset = 0.0f;
+        float forwardDistance = 120.0f;
+        float crossingSpeed = 12.0f;
+    };
+    std::optional<std::vector<SwarmWaveData>> swarmWaves;
 
     struct ObjectData {
 

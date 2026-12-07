@@ -9,7 +9,6 @@
 #include "Engine/Time/TimeManager.h"
 #include <cmath>
 
-// 移動の開始位置とパターン、射撃用のモデルやプレイヤー参照を準備する。
 void MoveEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
 {
     BaseEnemy::Initialize(model);
@@ -29,14 +28,12 @@ void MoveEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
     startPosition_ = transform_.translate;
 }
 
-// 基底クラスを通じて、この敵の移動・射撃・見た目を更新する。
 void MoveEnemy::Update()
 {
     // 親クラスの更新処理を呼び出す
     BaseEnemy::Update();
 }
 
-// 選択された移動パターンに応じて、開始位置からの変位を求める。
 Vector3 MoveEnemy::CalculateMovementPosition(MovePattern pattern, const Vector3& startPosition,
     float elapsedSeconds, float speed, float amplitude, float frequency)
 {
@@ -61,7 +58,6 @@ Vector3 MoveEnemy::CalculateMovementPosition(MovePattern pattern, const Vector3&
     return position;
 }
 
-// 経過時間を進め、選択した軌道上の位置へ本体を移動する。
 void MoveEnemy::Move()
 {
     if (isStartPositionInitialized_ == false) {
@@ -74,7 +70,6 @@ void MoveEnemy::Move()
     transform_.translate = CalculateMovementPosition(
         movePattern_, startPosition_, moveTime_, moveSpeed_, amplitude_, frequency_);
 }
-// プレイヤーとの距離や向きを確認し、射撃可能な場合だけ発射タイマーを進める。
 void MoveEnemy::Attack()
 {
     if (player_ == nullptr) {
@@ -99,7 +94,6 @@ void MoveEnemy::Attack()
     }
 }
 
-// 現在位置からプレイヤーを狙う弾を生成する。
 void MoveEnemy::FireBullet()
 {
     if (player_ == nullptr) {

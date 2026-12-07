@@ -19,6 +19,7 @@
     <ClCompile Include="$(projectRootPath)Engine\audio\SoundManager.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\StringUtility\StringUtility.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Logger\Logger.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\StartupTiming.cpp" />
     <ClCompile Include="$(projectRootPath)Tests\SoundManagerTests.cpp" />
   </ItemGroup>
 </Project>

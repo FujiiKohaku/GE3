@@ -72,9 +72,13 @@ bool TestSmoothTransitions()
 
 bool TestSpawnSettingsLoading()
 {
-    const nlohmann::json sceneJson = nlohmann::json::parse(R"({"scene":[
+    const nlohmann::json sceneJson = nlohmann::json::parse(R"({"swarmWaves":[
+        {"distance":400,"count":6,"formation":3,"direction":-1,"heightOffset":12,"forwardDistance":90,"crossingSpeed":24},
+        {"distance":100,"count":100,"formation":8,"crossingSpeed":0},
+        {"distance":-1}
+    ],"scene":[
         {"type":"EnemySpawn","file_name":"LoopEnemy"},
-        {"type":"EnemySpawn","file_name":"LoopEnemy","loopEnemy":{"count":3,"entrySide":"left","spawnIntervalSeconds":0.75,"activationDistance":140}},
+        {"type":"EnemySpawn","file_name":"LoopEnemy","loopEnemy":{"count":3,"entrySide":"left","spawnIntervalSeconds":0.75,"activationDistance":140,"entrySeconds":3,"loopSeconds":6,"exitSeconds":4,"horizontalRadius":20,"verticalRadius":25}},
         {"type":"EnemySpawn","file_name":"LoopEnemy","loopEnemy":{"count":16,"entrySide":"right","spawnIntervalSeconds":0,"activationDistance":40}},
         {"type":"EnemySpawn","file_name":"LoopEnemy","loopEnemy":{"count":0,"entrySide":"bad","spawnIntervalSeconds":-1,"activationDistance":1000}},
         {"type":"EnemySpawn","file_name":"LoopEnemy","loopEnemy":{"count":9999999999999999999,"entrySide":5,"spawnIntervalSeconds":"bad","activationDistance":null}},
@@ -91,6 +95,13 @@ bool TestSpawnSettingsLoading()
     const LevelData levelData = loader.Load(testPath.string());
     std::filesystem::remove(testPath);
     if (levelData.objects.size() != 8 || levelData.enemies.size() != 8) { return false; }
+    if (!levelData.swarmWaves || levelData.swarmWaves->size() != 2) { return false; }
+    const auto& defaultWave = levelData.swarmWaves->front();
+    const auto& customWave = levelData.swarmWaves->back();
+    if (defaultWave.distance != 100 || defaultWave.count != 18 || defaultWave.formation != -1 ||
+        defaultWave.crossingSpeed != 12 || customWave.distance != 400 || customWave.count != 6 ||
+        customWave.formation != 3 || customWave.direction != -1 || customWave.heightOffset != 12 ||
+        customWave.forwardDistance != 90 || customWave.crossingSpeed != 24) { return false; }
     for (std::size_t index = 0; index < levelData.objects.size(); ++index) {
         const LevelData::LoopEnemySpawnData& objectSettings = levelData.objects[index].loopEnemy;
         const LevelData::LoopEnemySpawnData& enemySettings = levelData.enemies[index].loopEnemy;
@@ -100,6 +111,11 @@ bool TestSpawnSettingsLoading()
         if (index == 1) {
             if (objectSettings.count != 3 || !objectSettings.isEnteringFromLeft ||
                 !IsClose(objectSettings.spawnIntervalSeconds, 0.75f) || !IsClose(objectSettings.activationDistance, 140.0f)) { return false; }
+            const auto quarter = LoopEnemyPath::Sample(4.5f, true, objectSettings);
+            const auto top = LoopEnemyPath::Sample(6.0f, true, objectSettings);
+            if (!IsClose(quarter.position.x, 20.0f) || !IsClose(top.position.y, 50.0f) ||
+                !IsClose(LoopEnemyPath::GetDuration(objectSettings), 13.0f) ||
+                !LoopEnemyPath::Sample(13.0f, true, objectSettings).hasFinished) { return false; }
         } else if (index == 2) {
             if (objectSettings.count != 16 || objectSettings.isEnteringFromLeft ||
                 !IsClose(objectSettings.spawnIntervalSeconds, 0.0f) || !IsClose(objectSettings.activationDistance, 40.0f)) { return false; }

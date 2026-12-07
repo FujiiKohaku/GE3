@@ -12,7 +12,6 @@ constexpr float kRowDetailRightInset = 12.0f;
 constexpr float kAdjustmentWidth = 25.0f;
 }
 
-// 上下入力で選択位置を移動し、決定・キャンセルを現在のポーズ状態へ渡す。
 void BasePauseState::Navigate(PauseStateContext& context, const PauseStateInput& input) const
 {
     const int rowCount = GetRowCount();

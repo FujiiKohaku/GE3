@@ -100,10 +100,13 @@ public:
     bool RegisterSounds(std::initializer_list<SoundRegistration> sounds);
     // Returns false for missing IDs or calls suppressed by the playback interval.
     bool Play(const std::string& id);
+    bool PlayBgm(const std::string& filename, float volume);
+    void StopBgm();
 
 private:
     void InitializeAudio();
     bool EnsureInitialized();
+    SoundData DecodeAudio(IMFSourceReader* reader, const std::string& filename);
     bool mediaFoundationStarted_ = false;
     struct RegisteredSound {
         SoundData data;
@@ -118,6 +121,8 @@ private:
 
     Microsoft::WRL::ComPtr<IXAudio2> xAudio2;
     IXAudio2MasteringVoice* masterVoice = nullptr;
+    IXAudio2SourceVoice* bgmVoice_ = nullptr;
+    SoundData bgmData_;
     struct ActiveVoice {
         IXAudio2SourceVoice* voice = nullptr;
         std::unique_ptr<SoundVoiceCallback> callback;

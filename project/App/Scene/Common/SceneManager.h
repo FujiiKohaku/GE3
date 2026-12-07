@@ -38,6 +38,9 @@ public:
     Renderer* GetRenderer() const { return renderer_; }
     void SetPauseMenuOpen(bool open) { isPauseMenuOpen_ = open; }
     bool IsPauseMenuOpen() const { return isPauseMenuOpen_; }
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    bool WantsDevelopmentCursor() const { return scene_ && scene_->WantsDevelopmentCursor(); }
+#endif
     FogVolumeManager* GetFogVolumeManager() const;
     VolumetricLightRenderer* GetVolumetricLightRenderer() const;
     static constexpr float kDefaultCameraShakeStrength = 0.008f;

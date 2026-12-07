@@ -119,7 +119,6 @@ void HomingMissileBullet::OnHitEnemy(const Vector3& position)
 	EffectManager::GetInstance()->PlayEffect("NormalBulletImpactFlash", position);
 }
 
-// ロック対象と候補一覧を記録する。候補一覧は弱参照で保持し、寿命を引き延ばさない。
 void HomingMissileBullet::SetTarget(CombatTarget* target,
 	const std::shared_ptr<const std::vector<CombatTarget*>>& activeTargets, int32_t partIndex)
 {
@@ -129,7 +128,6 @@ void HomingMissileBullet::SetTarget(CombatTarget* target,
 	targetPassCount_ = 0;
 }
 
-// 対象の生存を確認して進行方向を曲げ、接近時の補正と通過回数によって追尾を制御する。
 void HomingMissileBullet::Move()
 {
 	const std::shared_ptr<const std::vector<CombatTarget*>> activeTargets = activeTargets_.lock();

@@ -339,3 +339,4 @@ logs/
 
 # プロジェクト内の実行時出力（キャプチャ・ログ・ローカル設定）
 /project/generated/
+/project/resources/Audio/Bgm/*.bgm

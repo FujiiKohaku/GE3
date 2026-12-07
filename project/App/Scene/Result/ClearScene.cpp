@@ -8,7 +8,6 @@
 
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/audio/SoundManager.h"
-// クリア画面の画像・文字・配置を準備する。
 void ClearScene::Initialize()
 {
     returnGuideText_ = std::make_unique<Text>();
@@ -36,7 +35,6 @@ void ClearScene::Initialize()
     titleSprite_->SetSize({ 1280.0f, 720.0f });
 }
 
-// クリア画面の入力を受け付け、選ばれた画面への遷移を予約する。
 void ClearScene::Update()
 {
     if (Input::GetInstance()->IsKeyTrigger(DIK_SPACE) ||

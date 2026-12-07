@@ -411,7 +411,6 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdateCombatCollisions(
     return events;
 }
 
-// ステージ内のトリガーとの接触を調べ、ゲーム進行に使うイベントを返す。
 GameplayCollisionEvents GameplayCollisionSystem::UpdateTriggers(
     Player& player,
     std::vector<StageTrigger>& triggers)
@@ -446,7 +445,6 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdateTriggers(
     return events;
 }
 
-// 照準が参照するレイ判定の対象を、現在の障害物・敵・ボスの配置で登録し直す。
 void GameplayCollisionSystem::SyncRaycastTargets(
     const std::vector<std::unique_ptr<BaseEnemy>>& enemies,
     const CombatTarget* boss)

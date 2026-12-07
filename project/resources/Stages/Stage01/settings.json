@@ -51,7 +51,7 @@
   "rail": {
     "length": 14000.0,
     "point_interval": 50.0,
-    "speed": 0.8,
+    "speed": 1.2,
     "height_range": {
       "minimum_offset_y": -15.0,
       "maximum_offset_y": 15.0,
@@ -378,7 +378,6 @@
     "floor_texture": "resources/Textures/floor_dirt_gemini.jpg",
     "floor_height": -30.0
   },
-  "swarm_wave_distances": [5280],
   "recovery_items": [
     [-5.0, -18.5, 410.0],
     [5.0, -18.5, 1040.0],

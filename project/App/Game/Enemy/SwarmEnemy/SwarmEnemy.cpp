@@ -18,7 +18,6 @@ constexpr float kAttackIntervalBase = 0.90f;
 constexpr int32_t kMaximumShots = 2;
 }
 
-// 編隊の基準位置・個体番号・進行方向などを記録し、群れの一体として配置する。
 void SwarmEnemy::Initialize(
     Model* model,
     Model* bulletModel,
@@ -27,7 +26,9 @@ void SwarmEnemy::Initialize(
     SwarmFormationType formationType,
     int32_t slotIndex,
     int32_t travelDirection,
-    float baseHeight)
+    float baseHeight,
+    float forwardDistance,
+    float crossingSpeed)
 {
     BaseEnemy::Initialize(model);
 
@@ -38,6 +39,8 @@ void SwarmEnemy::Initialize(
     slotIndex_ = slotIndex;
     travelDirection_ = travelDirection;
     baseHeight_ = baseHeight;
+    forwardDistance_ = forwardDistance;
+    crossingSpeed_ = crossingSpeed;
     if (player_ != nullptr) {
         previousPlayerPositionZ_ = player_->GetTranslate().z;
         forwardPositionZ_ = previousPlayerPositionZ_ + forwardDistance_;
@@ -71,13 +74,11 @@ void SwarmEnemy::Initialize(
     }
 }
 
-// 編隊内の移動と射撃を、基底クラスの更新経路で進める。
 void SwarmEnemy::Update()
 {
     BaseEnemy::Update();
 }
 
-// 見た目に対応する現在の位置と半径を、当たり判定として書き出す。
 void SwarmEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     if (isFading_) {
@@ -91,7 +92,6 @@ void SwarmEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
     parts.push_back(part);
 }
 
-// 編隊の移動と個体ごとの揺れを合成し、担当位置へ追従させる。
 void SwarmEnemy::Move()
 {
     if (player_ == nullptr) {
@@ -151,7 +151,6 @@ void SwarmEnemy::Move()
     }
 }
 
-// 外見を変更し、群れの表示に必要な設定を反映する。
 void SwarmEnemy::SetAppearance(Model* model)
 {
     BaseEnemy::SetAppearance(model);
@@ -159,7 +158,6 @@ void SwarmEnemy::SetAppearance(Model* model)
     baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 }
 
-// 編隊の進行状態や発射間隔を調べ、移動しながら撃つ弾を生成する。
 void SwarmEnemy::Attack()
 {
     if (IsDead()) {
@@ -197,7 +195,6 @@ void SwarmEnemy::Attack()
     attackTimer_ = intervalSeconds - std::fmod(-attackTimer_, intervalSeconds);
 }
 
-// 群れの一体を撃破した際の演出を開始する。
 void SwarmEnemy::OnDeath()
 {
     if (!groupState_) {
@@ -210,7 +207,6 @@ void SwarmEnemy::OnDeath()
     BaseEnemy::OnDeath();
 }
 
-// 群れの進行方向などをもとに、揺れながら飛ぶ弾を発射する。
 void SwarmEnemy::FireMovingBullet()
 {
     if (player_ == nullptr) {
@@ -246,14 +242,12 @@ void SwarmEnemy::FireMovingBullet()
     EffectManager::GetInstance()->PlayEffect("WormShotFlash", transform_.translate);
 }
 
-// 現在の編隊形状における、この個体の相対位置を求める。
 Vector3 SwarmEnemy::CalculateFormationOffset() const
 {
     const FormationContext context { slotIndex_, travelDirection_, moveTime_ };
     return CalculateFormationOffset(formationType_, context);
 }
 
-// 個体番号を角度へ割り当て、渦状の編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateSpiralOffset(const FormationContext& context)
 {
     float slotRate =
@@ -268,7 +262,6 @@ Vector3 SwarmEnemy::CalculateSpiralOffset(const FormationContext& context)
     return offset;
 }
 
-// 個体を行と列へ割り当て、壁状の編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateWallOffset(const FormationContext& context)
 {
     constexpr int32_t kColumnCount = 6;
@@ -283,7 +276,6 @@ Vector3 SwarmEnemy::CalculateWallOffset(const FormationContext& context)
     return offset;
 }
 
-// 文字や記号を形作る編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateGlyphOffset(const FormationContext& context)
 {
     constexpr int32_t kLeftBranchCount = 9;
@@ -314,7 +306,6 @@ Vector3 SwarmEnemy::CalculateGlyphOffset(const FormationContext& context)
     return offset;
 }
 
-// 菱形に広がる編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateDiamondOffset(const FormationContext& context)
 {
     int32_t row = 0;
@@ -354,7 +345,6 @@ Vector3 SwarmEnemy::CalculateDiamondOffset(const FormationContext& context)
     return offset;
 }
 
-// 波状に並ぶ編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateWaveOffset(const FormationContext& context)
 {
     float slotCenter =
@@ -371,7 +361,6 @@ Vector3 SwarmEnemy::CalculateWaveOffset(const FormationContext& context)
     return offset;
 }
 
-// 矢印状に並ぶ編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateArrowOffset(const FormationContext& context)
 {
     constexpr int32_t kWingCount = 9;
@@ -401,7 +390,6 @@ Vector3 SwarmEnemy::CalculateArrowOffset(const FormationContext& context)
     return offset;
 }
 
-// 現在の編隊形状における、この個体の相対位置を求める。
 Vector3 SwarmEnemy::CalculateFormationOffset(SwarmFormationType type, const FormationContext& context)
 {
     switch (type) {
@@ -415,7 +403,6 @@ Vector3 SwarmEnemy::CalculateFormationOffset(SwarmFormationType type, const Form
     }
 }
 
-// 編隊の種類に対応する表示色を返す。
 Vector4 SwarmEnemy::GetFormationColor(SwarmFormationType type)
 {
     switch (type) {

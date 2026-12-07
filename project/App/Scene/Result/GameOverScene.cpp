@@ -8,7 +8,6 @@
 
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/audio/SoundManager.h"
-// ゲームオーバー表示と再挑戦・タイトルへ戻る操作案内を準備する。
 void GameOverScene::Initialize()
 {
     SoundManager::GetInstance()->RegisterSounds({
@@ -40,7 +39,6 @@ void GameOverScene::Initialize()
     retryGuideText_->SetOutlineWidth(1.0f);
 }
 
-// 再挑戦なら同じステージを開き直し、戻る操作ならタイトルへの遷移を予約する。
 void GameOverScene::Update()
 {
     if (Input::GetInstance()->IsKeyTrigger(DIK_R) ||

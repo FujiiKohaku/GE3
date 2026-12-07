@@ -6,7 +6,6 @@ constexpr Vector4 kNormalEnemyBulletColor { 0.48f, 0.0f, 0.0f, 1.0f };
 constexpr Vector3 kNormalEnemyBulletRenderScale { 0.70f, 0.70f, 0.70f };
 }
 
-// 通常の敵弾として使う色・大きさ・描画設定を適用する。
 void NormalEnemyBullet::Initialize(Model* model)
 {
     transform_.scale = kNormalEnemyBulletRenderScale;

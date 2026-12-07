@@ -1,6 +1,5 @@
 // エンジン機能とシーンを起動し、毎フレームの入力・更新・描画と終了時の解放を統括する。
 #pragma once
-// ======================= 標準ライブラリ ==========================
 #define _USE_MATH_DEFINES
 #include <cassert>
 #include <chrono>
@@ -12,7 +11,6 @@
 #include <vector>
 #include <wrl.h>
 
-// ======================= Windows・DirectX関連 =====================
 #include <Windows.h>
 #include <d3d12.h>
 #include <dbghelp.h>
@@ -20,17 +18,14 @@
 #include <dxgi1_6.h>
 #include <dxgidebug.h>
 
-// ======================= DirectXTex / ImGui =======================
 #include "DirectXTex/DirectXTex.h"
 #include "DirectXTex/d3dx12.h"
 
-// ======================= リンカオプション =========================
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
-// ======================= 自作エンジン関連 =========================
 #include "Engine/3D/Model.h"
 #include "Engine/3D/ModelCommon.h"
 #include "Engine/3D/ModelManager.h"
@@ -64,14 +59,10 @@
 #include "Engine/3D/SkinningObject3dManager.h"
 #include "Engine/3D/SkyBox/SkyBoxManager.h"
 #include "Engine/Renderer/Renderer.h"
-// ================================================================
 // Game クラス
-// ================================================================
 class Game {
 public:
-    // ------------------------------
     // 基本処理
-    // ------------------------------
     void Initialize(bool showWindow = true, bool shouldStartFullscreen = false);
     void ShowMainWindow();
     // 入力と各管理機能を更新し、現在のシーンを一フレーム進める。
@@ -104,27 +95,20 @@ private:
 
     ImGuiManager* imguiManager_ = nullptr;
 
-    // ------------------------------
     // Core システム
-    // ------------------------------
 
-    // ------------------------------
     // グラフィック / モデル
-    // ------------------------------
     ModelCommon modelCommon_;
 
     // game
-    // GamePlayScene* scene_;
     TitleScene* scene_;
-    // ------------------------------
     // ゲーム状態
-    // ------------------------------
     bool isEnd_ = false;
 
     bool endRequest_ = false;
     std::unique_ptr<Renderer> renderer_;
 
-    bool isMouseCursorVisible_ = false; // F2 preference
+    bool isMouseCursorVisible_ = false;
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     bool showDebugUI_ = false;
 #else

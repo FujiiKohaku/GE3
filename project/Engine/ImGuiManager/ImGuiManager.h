@@ -26,6 +26,9 @@ public:
     void Begin();
     void End();
     void Draw();
+#if defined(USE_IMGUI) && defined(ENABLE_DEVELOPMENT_TOOLS)
+    ImFont* GetDevelopmentJapaneseFont() const { return developmentJapaneseFont_; }
+#endif
 
 private:
     // ===== Singleton Only =====
@@ -42,6 +45,9 @@ public:
     ~ImGuiManager() = default;
 
 private:
+#if defined(USE_IMGUI) && defined(ENABLE_DEVELOPMENT_TOOLS)
+    ImFont* developmentJapaneseFont_ = nullptr;
+#endif
     WinApp* winApp_ = nullptr;
     DirectXCommon* dxCommon_ = nullptr;
     SrvManager* srvManager_ = nullptr;

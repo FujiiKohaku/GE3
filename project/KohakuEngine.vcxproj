@@ -260,6 +260,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\BasePauseState.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenu.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Development\CodexEditorClient.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Application\Game.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\Profiler.cpp" />
@@ -483,6 +484,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Tutorial\TutorialController.h" />
     <ClInclude Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.h" />
     <ClInclude Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Development\CodexEditorClient.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Application\Game.h" />
     <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\Profiler.h" />
     <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\CPUProfiler.h" />

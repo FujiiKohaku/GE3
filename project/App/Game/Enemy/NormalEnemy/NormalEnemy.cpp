@@ -18,7 +18,6 @@ namespace {
 constexpr Vector3 kNormalEnemyRenderScale { 3.0f, 3.0f, 3.0f };
 }
 
-// 通常敵の初期HP・弾速・発射間隔と、射撃に使う参照を設定する。
 void NormalEnemy::Initialize(
     Model* model,
     Model* bulletModel,
@@ -40,13 +39,11 @@ void NormalEnemy::Initialize(
     isRadialShotEnabled_ = true;
 }
 
-// 基底クラスの移動・攻撃・外見更新を使って、通常敵を一フレーム進める。
 void NormalEnemy::Update()
 {
     BaseEnemy::Update();
 }
 
-// 設定値を検証してからHP・弾速・発射間隔へ反映し、不正な設定は従来値へ戻す。
 void NormalEnemy::ApplySettings(const NormalEnemySettings& settings)
 {
     NormalEnemySettings appliedSettings = settings;
@@ -76,7 +73,6 @@ void NormalEnemy::SetFireInterval(int32_t fireIntervalFrames)
     fireIntervalSeconds_ = static_cast<float>(fireIntervalFrames) / 60.0f;
 }
 
-// プレイヤーの前方かつ射程内にいる場合だけ発射タイマーを進める。
 void NormalEnemy::Attack()
 {
     if (player_ == nullptr) {
@@ -100,7 +96,6 @@ void NormalEnemy::Attack()
     }
 }
 
-// プレイヤーへ向かう弾と、設定に応じた放射状の追加弾を発射する。
 void NormalEnemy::FireBullet()
 {
     if (player_ == nullptr) {
@@ -165,7 +160,6 @@ void NormalEnemy::FireBullet()
     }
 }
 
-// 指定方向へ飛ぶ敵弾を生成し、弾管理へ引き渡す。
 void NormalEnemy::SpawnBullet(const Vector3& direction, bool shouldPlayShotSound)
 {
     auto bullet = AcquireNormalBullet(bulletModel_);

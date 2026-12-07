@@ -24,7 +24,6 @@
     "floor_enabled": false,
     "floor_height": -38.0
   },
-  "swarm_wave_distances": [],
   "recovery_items": [],
   "recovery_item_distances": [],
   "paint_enemy_distances": []

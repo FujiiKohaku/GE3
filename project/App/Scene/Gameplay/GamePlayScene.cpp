@@ -135,15 +135,6 @@ constexpr float kTutorialControlsEnableSeconds = 1.5f;
 constexpr float kUpdateTutorialPresentationTutorialExitOverlayColorRed = 0.015f;
 constexpr float kUpdateTutorialPresentationTutorialExitOverlayColorGreen = 0.02f;
 constexpr float kUpdateTutorialPresentationTutorialExitOverlayColorBlue = 0.04f;
-constexpr float kBossWarningTextRedGreenComponent = 0.2f;
-constexpr float kBossHeadHpGreenComponent = 0.6f;
-constexpr float kBossHeadHpPanelRed = 0.1f;
-constexpr float kBossHeadHpPanelBlue = 0.3f;
-constexpr float kBossHpPanelAlpha = 0.4f;
-constexpr float kBossHpSeparatorThickness = 2.0f;
-constexpr float kCameraFollowEditorStep = 0.01f;
-constexpr float kDrawImGuiRailDistanceOffset = 130.0f;
-constexpr float kDrawImGuiRailDistanceDefault = 1750.0f;
 constexpr float kUpdatePlayerDamagePostEffectsVignetteStrengthDefault = 0.45f;
 constexpr float kElectricGateShockDurationSeconds = 0.30f;
 constexpr float kUpdatePlayerDamagePostEffectsVignetteStrengthOffset = 0.25f;
@@ -158,8 +149,6 @@ constexpr float kFrozenObjectRoughness = 0.78f;
 constexpr float kFrozenObjectSpecularStrength = 0.25f;
 constexpr float kFrozenObjectShininess = 24.0f;
 constexpr int kLowHpWarningThreshold = 3;
-constexpr int kHpSeparatorRgb = 10;
-constexpr int kHpSeparatorAlpha = 255;
 }
 
 namespace {
@@ -324,7 +313,6 @@ void GamePlayScene::PrepareEnemyBulletTrails()
     hasPreparedEnemyBulletTrails_ = true;
 }
 
-// ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
 void GamePlayScene::Initialize()
 {
     const auto initializationStart = std::chrono::steady_clock::now();
@@ -368,9 +356,7 @@ void GamePlayScene::Initialize()
     ConfigureMainGameplayCamera();
     // 通常画面は輪郭・霧・ブルームだけに固定する。
     ConfigureGameplayPostEffects();
-    // =================================================
     // Camera
-    // =================================================
     Logger::Log("GamePlayScene::Initialize: Starting camera initialization");
     camera_ = std::make_unique<Camera>();
     camera_->Initialize();
@@ -400,15 +386,11 @@ void GamePlayScene::Initialize()
 
     SkinningObject3dManager::GetInstance()->SetDefaultCamera(camera_.get());
     Object3dManager::GetInstance()->SetDefaultCamera(camera_.get());
-    // =================================================
     // Managers
-    // =================================================
     // EffectManager本体はゲーム起動時に初期化済みなので、
     // このシーンで使用するカメラだけを設定する。
     EffectManager::GetInstance()->SetCamera(camera_.get());
-    // =================================================
     // SkinningObject3d
-    // =================================================
 
     TextureManager::GetInstance()->LoadTexture("resources/Textures/BaseColor_Cube.png");
     TextureManager::GetInstance()->LoadTexture(stageSettings_.skybox);
@@ -432,18 +414,14 @@ void GamePlayScene::Initialize()
         }
     }
     enemyBulletModel_ = ModelManager::GetInstance()->Load("Enemy/Bullet/LowPolySphere/lowPolySphere.obj");
-    // =================================================
     // Particle
-    // =================================================
 
     EulerTransform t { };
     t.translate = { 0.0f, 0.0f, 0.0f };
     t.scale = kInitializetScale;
     Vector3 position { 0.0f, 1.0f, 0.0f };
 
-    // =================================================
     // Light
-    // =================================================
 
     ApplyStageVisualPreset();
 
@@ -554,14 +532,9 @@ void GamePlayScene::Initialize()
         lights->SetPointLightShadowEnabled(bossPointLightHandle_, true);
     }
 
-    // =================================================
     // Sound
-    // =================================================
-    // bgm = SoundManager::GetInstance()->SoundLoadFile("resources/Sounds/BGM.wav");
-    // SoundManager::GetInstance()->SoundPlayWave(bgm);
+    SoundManager::GetInstance()->PlayBgm("resources/Audio/Bgm/gameplay.bgm", 0.20f);
 
-    /*testSprite_ = std::make_unique<Sprite>();
-    testSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/uvChecker.png");*/
 
     playerHud_.InitializeReticles();
 
@@ -588,9 +561,7 @@ void GamePlayScene::Initialize()
     skyBox_->SetTexture(stageSettings_.skybox);
     Logger::Log("GamePlayScene::Initialize: skyBox initialization finished");
 
-    // =================================================
     // Playerクラス
-    // =================================================
     Logger::Log("GamePlayScene::Initialize: Starting player initialization");
     player_ = std::make_unique<Player>();
     player_->SetStageRail(*stageRail_);
@@ -614,6 +585,14 @@ void GamePlayScene::Initialize()
         preparedLevelData_ = std::make_unique<LevelData>(LevelDataLoader{}.Load(stageSettings_.layoutFile));
     }
     const LevelData& levelData = *preparedLevelData_;
+    swarmWaves_.clear();
+    if (levelData.swarmWaves) {
+        swarmWaves_ = *levelData.swarmWaves;
+    } else {
+        for (float distance : stageSettings_.swarmWaveDistances) {
+            swarmWaves_.push_back({distance});
+        }
+    }
 
     if (!levelData.playerSpawns.empty()) {
         const LevelData::PlayerSpawnData& spawn = levelData.playerSpawns[0];
@@ -771,7 +750,6 @@ void GamePlayScene::Initialize()
 #endif
 }
 
-// エンカウンターが所有しているボスを参照する。シーン自身はボスを所有しない。
 BaseBoss* GamePlayScene::GetActiveBoss() const
 {
     if (bossController_ == nullptr) {
@@ -780,7 +758,6 @@ BaseBoss* GamePlayScene::GetActiveBoss() const
     return bossController_->GetActiveBoss();
 }
 
-// ポーズや演出の状態を確認し、レール・機体・敵・判定・カメラ・UIを更新する。
 void GamePlayScene::Update()
 {
     auto& fpsMonitor = FpsMonitor::GetInstance();
@@ -788,6 +765,18 @@ void GamePlayScene::Update()
     fpsMonitor.SetCounter("Enemies", enemies_.size());
     fpsMonitor.SetCounter("EnemyBullets", enemyBulletManager_.GetBullets().size());
     fpsMonitor.SetCounter("StageObjects", levelObjects_.size());
+    Input* input = Input::GetInstance();
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (input && input->IsKeyTrigger(DIK_F4) &&
+        (enemyPlacementOpen_ || (!isPaused_ && !hasStartedClearPresentation_))) {
+        SetEnemyPlacementMode(!enemyPlacementOpen_);
+    }
+    if (enemyPlacementOpen_) {
+        if (!ImGui::GetIO().WantTextInput) enemyPlacementCamera_.Update();
+        camera_->Update();
+        return;
+    }
+#endif
     if (hasStartedClearPresentation_) {
         EffectManager::GetInstance()->Update();
         UpdateClearPresentation();
@@ -795,7 +784,6 @@ void GamePlayScene::Update()
     }
     if (UpdateTutorialPresentation()) return;
     // TABキーによるポーズメニュー（Pause Menu）切り替え
-    Input* input = Input::GetInstance();
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     if (input != nullptr && input->IsKeyTrigger(DIK_F6)) {
         developmentPaused_ = !developmentPaused_;
@@ -893,11 +881,12 @@ void GamePlayScene::Update()
             FinishStageOpening();
         }
     }
-    // F3は他の操作と重複しない、Releaseでも使える浮上完了地点ワープ。
+    /* ステージ確認用のワープ入力を無効化。
+    // F3: 浮上完了地点へワープ。
     if (Input::GetInstance()->IsKeyTrigger(DIK_F3)) {
         WarpToSurfaceExit();
     }
-    // ReleaseビルドでもVキーでボス戦の開始位置へワープできる。
+    // V: ボス戦の開始位置へワープ。
     if (stageSettings_.bossType != "None" && Input::GetInstance()->IsKeyTrigger(DIK_V)) {
         if (mainRailAfterOpening_) { FinishStageOpening(); }
         railDistance_ = (std::max)(0.0f, stageSettings_.bossSpawnDistance);
@@ -905,6 +894,7 @@ void GamePlayScene::Update()
             player_->SetTranslate(stageRail_->GetPositionByDistance(railDistance_));
         }
     }
+    */
     if (!mainRailAfterOpening_ && stageId_ == "stage01" && UpdateRuinsEntry()) { return; }
     if (!IsConnectedTrainingActive()) {
         stageObjectiveBanner_.Update(TimeManager::GetInstance()->GetDeltaTime());
@@ -935,7 +925,7 @@ void GamePlayScene::Update()
         currentRailForward);
 
     if (!mainRailAfterOpening_) {
-        enemySpawner_.UpdateSwarmWaves(railDistance_, currentRailPosition.y, stageSettings_.swarmWaveDistances,
+        enemySpawner_.UpdateSwarmWaves(railDistance_, currentRailPosition.y, swarmWaves_,
             bossController_->IsSpawned(), enemies_);
     }
 
@@ -1055,7 +1045,6 @@ void GamePlayScene::Update()
     ConfigureGameplayPostEffects();
 
     // ペイントポストエフェクトのタイマー更新（時間経過で垂れて落ちる）
-    // ★加点要素: BoxFilter (3点) をインク付着時の油分視界ぼやけとして同時適用し、時間経過で徐々に減衰フェードアウト！
     if (isPaintEffectActive_) {
         paintEffectTimer_ += TimeManager::GetInstance()->GetDeltaTime();
         float progress = paintEffectTimer_ / paintEffectDuration_;
@@ -1150,11 +1139,8 @@ void GamePlayScene::Update()
     ApplyDevelopmentLighting();
 #elif defined(USE_IMGUI)
 
-    // player_->DrawImGui();
 
-    // ==================================
     // Lighting Panel（ライト操作パネル）
-    // ==================================
     ImGui::Begin("Lighting Control");
 
     // ---- ライトの ON / OFF ----
@@ -1302,9 +1288,6 @@ void GamePlayScene::Update()
 
     underwaterPresentation_.ApplyLighting(GetSurfaceLightingSettings());
 
-    // terrain_->SetTranslate(terrainPos);
-    // terrain_->SetRotate(terrainRotate);
-    // terrain_->SetScale(terrainScale);
 #pragma endregion
 }
 
@@ -1361,7 +1344,7 @@ void GamePlayScene::WarpToSurfaceExit()
         stageRail_->GetMainRail().StopAutoExtension();
     }
     const StageRailPose pose = player_->WarpToRail(railDistance_);
-    enemySpawner_.SyncSwarmWavesAfterWarp(railDistance_, stageSettings_.swarmWaveDistances);
+    enemySpawner_.SyncSwarmWavesAfterWarp(railDistance_, swarmWaves_);
     debugCameraController_->SetDebugMode(false);
     gameplayCamera_.ResetFollow();
     cameraShakeTime_ = cameraShakeDuration_ = cameraShakeStrength_ = 0.0f;
@@ -1370,7 +1353,6 @@ void GamePlayScene::WarpToSurfaceExit()
     Logger::Log("[SurfaceWarp] F3: warped to surface exit at " + std::to_string(railDistance_));
 }
 
-// レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
 StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance)
 {
     std::vector<CombatTarget*> homingTargets;
@@ -1509,7 +1491,6 @@ void GamePlayScene::UpdateCamera(const Vector3& position, const Vector3& forward
     gameplayCamera_.Update(*camera_, *aimCamera_, *stageRail_, frame);
 }
 
-// ステージ内で出現する水柱の配置と出現条件を準備する。
 void GamePlayScene::InitializeWaterPillars()
 {
     struct Placement {
@@ -1538,7 +1519,6 @@ void GamePlayScene::InitializeWaterPillars()
     }
 }
 
-// 背景・ステージ・機体・敵などの立体物を、各描画経路へ渡す。
 void GamePlayScene::Draw3D()
 {
     auto* renderer = SceneManager::GetInstance()->GetRenderer();
@@ -1554,16 +1534,12 @@ void GamePlayScene::Draw3D()
 
     Object3dManager::GetInstance()->PreDraw();
 
-    // Object3dManager::GetInstance()->SetGlowPSO();
     for (std::unique_ptr<SavePoint>& savePoint : savePoints_) {
         savePoint->Draw3D();
     }
     for (std::unique_ptr<ElectricGate>& gate : electricGates_) {
         gate->Draw();
     }
-    // Object3dManager::GetInstance()->SetNormalPSO();
-    // Object3dManager::GetInstance()->SetBlendMode(kBlendModeMultiply);
-    // terrain_->Draw();
     GpuTimestampTimer* levelMeshTimer = nullptr;
     if (renderer) { levelMeshTimer = renderer->GetStageLevelMeshTimer(); }
     if (levelMeshTimer) { levelMeshTimer->Begin(); }
@@ -1584,6 +1560,12 @@ void GamePlayScene::Draw3D()
     sceneObjectManager_->Draw();
     stageFloor_.DrawPlane();
     stageFloor_.DrawBossScenery(*camera_, railDistance_);
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (enemyPlacementOpen_ && strafePreviewVisible_ && strafePreviewModel_) {
+        Object3dManager::GetInstance()->PreDraw();
+        strafePreviewModel_->Draw();
+    }
+#endif
     if (!IsConnectedTrainingActive()) {
         fishSchool_.Draw();
         seabirds_.Draw();
@@ -1595,6 +1577,9 @@ void GamePlayScene::Draw3D()
     }
     for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
         enemy->Draw();
+    }
+    for (const auto& enemy : mainEnemiesAfterOpening_) {
+        if (ShouldDrawOpeningEnemy(*enemy)) { enemy->Draw(); }
     }
     enemyBulletManager_.Draw();
 
@@ -1608,6 +1593,9 @@ void GamePlayScene::Draw3D()
         waterPillars_->Draw();
         Object3dManager::GetInstance()->PreDraw();
     }
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (enemyPlacementOpen_) return;
+#endif
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     if (DebugRenderer::GetInstance()->IsVisible()) {
         if (showRailDebug_) {
@@ -1621,7 +1609,6 @@ void GamePlayScene::Draw3D()
 
 }
 
-// レイトレーシングに参加する立体物を登録する。通常描画の可視判定とは別に扱う。
 bool GamePlayScene::SubmitRaytracingScene(DxrRenderer& renderer) {
     for (const auto& object : levelObjects_) {
         if (object) { object->SubmitRaytracing(renderer); }
@@ -1635,6 +1622,9 @@ bool GamePlayScene::SubmitRaytracingScene(DxrRenderer& renderer) {
     for (const auto& enemy : enemies_) {
         if (enemy) { enemy->SubmitRaytracing(renderer); }
     }
+    for (const auto& enemy : mainEnemiesAfterOpening_) {
+        if (ShouldDrawOpeningEnemy(*enemy)) { enemy->SubmitRaytracing(renderer); }
+    }
     for (const auto& bullet : enemyBulletManager_.GetBullets()) {
         if (bullet) { bullet->SubmitRaytracing(renderer); }
     }
@@ -1645,6 +1635,9 @@ bool GamePlayScene::SubmitRaytracingScene(DxrRenderer& renderer) {
 // このシーンで使用するパーティクルを描画する。
 void GamePlayScene::DrawParticle()
 {
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (enemyPlacementOpen_) return;
+#endif
     enemyBulletTrailRenderer_.Draw(*camera_, enemyBulletManager_.GetBullets());
     EffectManager::GetInstance()->PreDraw();
     EffectManager::GetInstance()->Draw();
@@ -1711,9 +1704,11 @@ void GamePlayScene::InitializeStageObjectiveBanner()
     stageObjectiveBanner_.Initialize(stageName, objective);
 }
 
-// 照準・HP・得点・通信パネルなど、画面に重ねる情報を描画する。
 void GamePlayScene::Draw2D()
 {
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (enemyPlacementOpen_) return;
+#endif
     SpriteManager::GetInstance()->PreDraw();
     if (hasStartedClearPresentation_) {
         DrawClearPresentation();
@@ -1730,7 +1725,6 @@ void GamePlayScene::Draw2D()
     if (shouldDrawRailBranch) {
         railBranchHud_.DrawSprites(*stageRail_, railDistance_);
     }
-    // testSprite_->Draw();
     if (GetActiveBoss() == nullptr || !GetActiveBoss()->IsDead()) {
         playerHud_.DrawReticles(*player_);
     }
@@ -1830,7 +1824,6 @@ void GamePlayScene::UpdateTutorialPractice(const Input& input)
     }
 }
 
-// 訓練の開始・成功・完了を示す表示と演出を準備する。
 void GamePlayScene::InitializeTutorialPresentation()
 {
     if (stageId_ != "tutorial") return;
@@ -1851,7 +1844,6 @@ void GamePlayScene::InitializeTutorialPresentation()
     UpdateTutorialPresentation();
 }
 
-// チュートリアルの進行に合わせて案内を切り替え、開始や完了の演出を進める。
 bool GamePlayScene::UpdateTutorialPresentation()
 {
     if (stageId_ != "tutorial" || !tutorialTitleText_) return false;
@@ -2020,143 +2012,7 @@ void GamePlayScene::ApplyCameraPreferences()
     if (aimCamera_) aimCamera_->SetFovY(fovY);
 }
 
-// 開発用の画面に内部状態や調整項目を表示する。
-void GamePlayScene::DrawImGui()
-{
-#ifdef USE_IMGUI
-    if (isPaused_) return; // Native UI handles all pause mouse input, including Release.
-#endif
-#if defined(ENABLE_DEVELOPMENT_TOOLS) && !defined(_DEBUG)
-    // Keep the TAB pause menu. F10 can reveal older ImGui tools when needed.
-    if (!DevelopmentWebPanel::GetInstance().IsLegacyUiVisible()) {
-        editorManager_->DrawGizmo(camera_.get());
-        return;
-    }
-#endif
-#ifdef USE_IMGUI
-    // ボス出現時、画面上部中央にスタイリッシュな2本の横長HPバーをHUD風にオーバーレイ表示する
-    if (GetActiveBoss() != nullptr && !GetActiveBoss()->IsDeathSequenceFinished()) {
-        ImGuiViewport* viewport = ImGui::GetMainViewport();
-        // 画面上部中央付近に横幅550pxで表示
-        ImVec2 windowPos = ImVec2(viewport->Pos.x + viewport->Size.x * 0.5f - 275.0f, viewport->Pos.y + 40.0f);
-        ImGui::SetNextWindowPos(windowPos, ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(550.0f, 95.0f), ImGuiCond_Always);
-        
-        // 背景・タイトルバー・枠線などを非表示にして、HUDスプライトのように見せる
-        ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoTitleBar | 
-                                       ImGuiWindowFlags_NoResize | 
-                                       ImGuiWindowFlags_NoMove | 
-                                       ImGuiWindowFlags_NoScrollbar | 
-                                       ImGuiWindowFlags_NoSavedSettings | 
-                                       ImGuiWindowFlags_NoBackground;
 
-        if (ImGui::Begin("Boss HP HUD", nullptr, windowFlags)) {
-            // ボス名称
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, kBossWarningTextRedGreenComponent, kBossWarningTextRedGreenComponent, 1.0f));
-            const char* debugBossName = "FEAR WORM";
-            if (stageSettings_.bossType == "IceJellyfish") {
-                debugBossName = "ICE JELLYFISH";
-            }
-            ImGui::Text("BOSS: %s", debugBossName);
-            ImGui::PopStyleColor();
-
-            // 頭部HPバー (ネオンブルー)
-            float headFraction = GetActiveBoss()->GetHeadHpFraction();
-            ImGui::Text(stageSettings_.bossType == "IceJellyfish" ? "CORE HP  " : "HEAD CORE  ");
-            ImGui::SameLine();
-            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(kBossWarningTextRedGreenComponent, kBossHeadHpGreenComponent, 1.0f, 1.0f)); // ネオンブルー
-            ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(kBossHeadHpPanelRed, kBossWarningTextRedGreenComponent, kBossHeadHpPanelBlue, kBossHpPanelAlpha));       // 暗い青背景
-            ImGui::ProgressBar(headFraction, ImVec2(-1, 14.0f), "");
-            ImGui::PopStyleColor(2);
-
-            // 胴体HPバー (ネオンレッド + 胴体数に応じた9分割の区切り線)
-            float bodyFraction = GetActiveBoss()->GetBodyHpFraction();
-            ImGui::Text(stageSettings_.bossType == "IceJellyfish" ? "TENTACLES  " : "BODY SHIELD");
-            ImGui::SameLine();
-            
-            ImVec2 barPosMin = ImGui::GetCursorScreenPos();
-            
-            ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(1.0f, kBossWarningTextRedGreenComponent, kBossWarningTextRedGreenComponent, 1.0f)); // ネオンレッド
-            ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(kBossHeadHpPanelBlue, kBossHeadHpPanelRed, kBossHeadHpPanelRed, kBossHpPanelAlpha));       // 暗い赤背景
-            ImGui::ProgressBar(bodyFraction, ImVec2(-1, 14.0f), "");
-            ImGui::PopStyleColor(2);
-
-            // 直前に描画したProgressBarの領域を取得して、9分割(8本の縦線)で区切る
-            ImVec2 barPosMax = ImGui::GetItemRectMax();
-            float barWidth = barPosMax.x - barPosMin.x;
-            const int kSegmentDivisions = stageSettings_.bossType == "IceJellyfish" ? 6 : 9;
-            ImDrawList* drawList = ImGui::GetWindowDrawList();
-            ImU32 lineColor = IM_COL32(kHpSeparatorRgb, kHpSeparatorRgb, kHpSeparatorRgb, kHpSeparatorAlpha); // ほぼ黒のシャープな区切り線
-
-            for (int i = 1; i < kSegmentDivisions; ++i) {
-                float splitX = barPosMin.x + (barWidth * i / static_cast<float>(kSegmentDivisions));
-                drawList->AddLine(
-                    ImVec2(splitX, barPosMin.y),
-                    ImVec2(splitX, barPosMax.y),
-                    lineColor,
-                    kBossHpSeparatorThickness // 2pxの太さでしっかり区切る
-                );
-            }
-        }
-        ImGui::End();
-    }
-
-    camera_->DrawImGui();
-    editorManager_->DrawImGui();
-    editorManager_->DrawGizmo(camera_.get());
-    player_->DrawImGui();
-
-    ImGui::Begin("MoveEnemy Adjuster");
-    int32_t moveEnemyCount = 0;
-    for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
-        if (!enemy->IsDead()) {
-            auto debugView = enemy->CreateDebugView();
-            if (debugView && debugView->HasMovementControls()) {
-                char label[64];
-                sprintf_s(label, "MoveEnemy [%d]", moveEnemyCount);
-                if (ImGui::TreeNode(label)) {
-                    debugView->DrawInspector();
-                    ImGui::TreePop();
-                }
-                moveEnemyCount = moveEnemyCount + 1;
-            }
-        }
-    }
-    if (moveEnemyCount == 0) {
-        ImGui::Text("No active MoveEnemy found.");
-    }
-    ImGui::End();
-
-    ImGui::Begin("Camera Adjuster");
-    ImGui::DragFloat("Height Follow Factor", &gameplayCamera_.GetFollowSettings().heightFollowFactor, kCameraFollowEditorStep, 0.0f, 1.0f);
-    ImGui::DragFloat("Look Up Factor", &gameplayCamera_.GetFollowSettings().lookUpFactor, 0.01f, 0.0f, 2.0f);
-    ImGui::End();
-
-    ImGui::Begin("Debug Teleport Menu");
-    if (auto view = GetActiveBoss() ? GetActiveBoss()->CreateDebugView() : nullptr;
-        view && view->HasBossInspector()) {
-        view->DrawBossInspector(showIceJellyfishCollision_, railDistance_, stageSettings_.bossPosition);
-    }
-    if (GetActiveBoss() != nullptr) {
-        ImGui::Text("Boss Z: %.2f", GetActiveBoss()->GetPosition().z);
-        if (ImGui::Button("Teleport to Boss")) {
-            float bossZ = GetActiveBoss()->GetPosition().z;
-            railDistance_ = bossZ - kDrawImGuiRailDistanceOffset;
-            if (railDistance_ < 0.0f) {
-                railDistance_ = 0.0f;
-            }
-        }
-    } else {
-        ImGui::Text("Boss has not spawned yet.");
-        if (ImGui::Button("Warp to Boss Area (Trigger Spawn)")) {
-            railDistance_ = kDrawImGuiRailDistanceDefault;
-        }
-    }
-    ImGui::End();
-#endif
-}
-
-// 衝突システムの結果を受け取り、得点・ダメージ演出・ステージイベントへ反映する。
 void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
 {
     FpsScope fpsScope("Gameplay.Collision");
@@ -2204,7 +2060,6 @@ void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
 
 }
 
-// ペイント弾の命中を受けて、画面に付着したような表示を開始する。
 void GamePlayScene::StartPaintHitEffect()
 {
     if (isPaintEffectActive_) {
@@ -2249,14 +2104,12 @@ void GamePlayScene::StartPaintHitEffect()
     SceneManager::GetInstance()->SetPaintIntensity(1.0f);
 }
 
-// 水滴が画面に付く演出を開始する。
 void GamePlayScene::StartWaterDropEffect()
 {
     waterDropEffectTimer_ = kWaterDropEffectDuration;
     SceneManager::GetInstance()->SetWaterEffectIntensity(1.0f);
 }
 
-// 水滴演出の経過時間と表示の強さを更新する。
 void GamePlayScene::UpdateWaterDropEffect()
 {
     SceneManager* sceneManager = SceneManager::GetInstance();
@@ -2284,9 +2137,9 @@ void GamePlayScene::UpdateWaterDropEffect()
         PostEffectStage::AfterParticle);
 }
 
-// プレイ専用の演出や外部登録を終了し、シーンのリソースを片付ける。
 void GamePlayScene::Finalize()
 {
+    SoundManager::GetInstance()->StopBgm();
     SetPaused(false);
     SceneManager::GetInstance()->SetPauseMenuOpen(false);
     LightManager::GetInstance()->RemoveSpotLight(bossSpotLightHandle_);
@@ -2309,7 +2162,6 @@ void GamePlayScene::Finalize()
     EffectManager::GetInstance()->StopAllEffects();
     EffectManager::GetInstance()->SetCamera(nullptr);
 
-    // SoundManager::GetInstance()->SoundUnload(&bgm);
 }
 
 // プレイ中の画面効果を組み合わせる。
@@ -2331,7 +2183,6 @@ void GamePlayScene::ConfigureGameplayPostEffects()
     sceneManager->SetPostEffectParameters(PostEffectType::FXAA, heatParameters);
 }
 
-// 開発用パネルで指定した照明設定を描画へ反映する。
 void GamePlayScene::ApplyDevelopmentLighting()
 {
     LightManager* lightManager = LightManager::GetInstance();
@@ -2362,7 +2213,6 @@ void GamePlayScene::ApplyDevelopmentLighting()
         std::numbers::pi_v<float> / 180.0f));
 }
 
-// ステージに指定された照明・霧・画面効果のプリセットを適用する。
 void GamePlayScene::ApplyStageVisualPreset()
 {
     const LightingPreset lighting = VisualPresetLibrary::GetInstance().GetLighting(stageId_);
@@ -2373,7 +2223,6 @@ void GamePlayScene::ApplyStageVisualPreset()
     LightManager::GetInstance()->ApplyLightingPreset(VisualPresetLibrary::GetInstance().GetLighting(stageId_));
 }
 
-// プレイ専用の画面効果を解除し、次の画面へ設定を残さないようにする。
 void GamePlayScene::ResetGameplayPostEffects()
 {
     underwaterPresentation_.Reset(GetSurfaceLightingSettings());
@@ -2463,7 +2312,6 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
     }
 }
 
-// 被弾や演出による揺れの強さを更新し、画面効果に反映する。
 void GamePlayScene::UpdateCameraShakePostEffect()
 {
     SceneManager* sceneManager = SceneManager::GetInstance();
@@ -2508,7 +2356,6 @@ void GamePlayScene::UpdateCameraShakePostEffect()
     }
 }
 
-// 減速の開始と継続に合わせて、視点や機体の反応を調整する。
 void GamePlayScene::UpdateBrakeReaction(bool isPlayerBraking)
 {
     if (isPlayerBraking && !wasPlayerBraking_) {
@@ -2540,7 +2387,6 @@ void GamePlayScene::UpdateBrakeReaction(bool isPlayerBraking)
     brakeFovStrength_ += (targetStrength - brakeFovStrength_) * fovBlendRatio;
 }
 
-// 配置データの種類に応じてモデル・障害物・トリガーなどを生成する。
 void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
 {
     gameplayCamera_.ClearCameraPoint();
@@ -2708,7 +2554,6 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
     }
 }
 
-// レベルから生成したオブジェクトと、それに付随する判定情報を破棄する。
 void GamePlayScene::ClearLevelObjects()
 {
     if (gameplayCollisionSystem_ != nullptr) { gameplayCollisionSystem_->ClearPlayerBulletMeshes(); }
@@ -2729,6 +2574,9 @@ void GamePlayScene::DrawShadow(ShadowMapRenderer& renderer)
     for (const auto& object : levelObjects_) { object->DrawShadow(renderer); }
     if (player_) { player_->DrawShadow(renderer); }
     for (const auto& enemy : enemies_) { enemy->DrawShadow(renderer); }
+    for (const auto& enemy : mainEnemiesAfterOpening_) {
+        if (ShouldDrawOpeningEnemy(*enemy)) { enemy->DrawShadow(renderer); }
+    }
     if (GetActiveBoss() != nullptr) { GetActiveBoss()->DrawShadow(renderer); }
 }
 

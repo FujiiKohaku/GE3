@@ -11,6 +11,7 @@ public:
     SettingsEdit& operator=(const SettingsEdit&) = delete;
     ~SettingsEdit() { Commit(); }
     T& Get() { return value_; }
+    const T& Get() const { return value_; }
     bool Commit() { const bool accepted = commit_(original_, value_); if (accepted) original_ = value_; return accepted; }
 private:
     T original_;
