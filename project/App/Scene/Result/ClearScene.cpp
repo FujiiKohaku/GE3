@@ -40,7 +40,7 @@ void ClearScene::Update()
     if (Input::GetInstance()->IsKeyTrigger(DIK_SPACE) ||
         Input::GetInstance()->IsGamepadButtonTrigger(XINPUT_GAMEPAD_A) ||
         Input::GetInstance()->IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
-        SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
+        SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>(TitleScene::Entry::AfterClear));
     }
     titleSprite_->Update();
     if (Input::GetInstance()->IsUsingGamepad()) {

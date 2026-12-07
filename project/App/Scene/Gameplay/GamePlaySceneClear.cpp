@@ -115,7 +115,7 @@ void GamePlayScene::UpdateClearPresentation()
         clearFadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, opacity });
         if (clearExitSeconds_ >= kExitFadeSeconds) {
             PageTransition::RequestReveal(kFadeColor, kExitFadeSeconds);
-            SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
+            SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>(TitleScene::Entry::AfterClear));
         }
         return;
     }

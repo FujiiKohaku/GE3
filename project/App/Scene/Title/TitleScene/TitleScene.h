@@ -17,8 +17,9 @@
 
 class TitleScene : public BaseScene {
 public:
-    explicit TitleScene(bool shouldOpenStageSelect = false)
-        : shouldOpenStageSelect_(shouldOpenStageSelect) {}
+    enum class Entry { Title, StageSelect, AfterClear };
+
+    explicit TitleScene(Entry entry = Entry::Title) : entry_(entry) {}
 
     // タイトルの背景・UI・ステージ情報を準備し、入場時の表示状態を選ぶ。
     void Initialize() override;
@@ -183,7 +184,7 @@ private:
 
     ViewState viewState_ = ViewState::Title;
     static bool hasStartedTutorial_;
-    bool shouldOpenStageSelect_ = false;
+    Entry entry_ = Entry::Title;
     const BaseTitleState* currentState_ = nullptr;
     float animationTime_ = 0.0f;
     float idleTime_ = 0.0f;

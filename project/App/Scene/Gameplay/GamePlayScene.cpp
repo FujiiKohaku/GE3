@@ -886,15 +886,27 @@ void GamePlayScene::Update()
     if (Input::GetInstance()->IsKeyTrigger(DIK_F3)) {
         WarpToSurfaceExit();
     }
-    // V: ボス戦の開始位置へワープ。
-    if (stageSettings_.bossType != "None" && Input::GetInstance()->IsKeyTrigger(DIK_V)) {
-        if (mainRailAfterOpening_) { FinishStageOpening(); }
-        railDistance_ = (std::max)(0.0f, stageSettings_.bossSpawnDistance);
-        if (player_) {
-            player_->SetTranslate(stageRail_->GetPositionByDistance(railDistance_));
-        }
-    }
     */
+    // V: ボスの登場直前まで進む。
+    constexpr float kBossWarpLeadDistance = 60.0f;
+    const float bossWarpDistance = (std::max)(0.0f, stageSettings_.bossSpawnDistance - kBossWarpLeadDistance);
+    if (input && input->IsKeyTrigger(DIK_V) && stageSettings_.bossType != "None" &&
+        (IsConnectedTrainingActive() || mainRailAfterOpening_ || railDistance_ < bossWarpDistance)) {
+        if (IsConnectedTrainingActive()) { FinishConnectedTraining(); }
+        if (mainRailAfterOpening_) { FinishStageOpening(); }
+        isRuinsEntryActive_ = false;
+        stageRail_->ResetBranches(stageSettings_.railBranch, stageSettings_.ruinsBranch);
+        railDistance_ = bossWarpDistance;
+        player_->ClearHomingTargets();
+        enemyBulletManager_.Clear();
+        const StageRailPose pose = player_->WarpToRail(railDistance_);
+        enemySpawner_.SyncSwarmWavesAfterWarp(railDistance_, swarmWaves_);
+        debugCameraController_->SetDebugMode(false);
+        gameplayCamera_.ResetFollow();
+        cameraShakeTime_ = cameraShakeDuration_ = cameraShakeStrength_ = 0.0f;
+        UpdateCamera(pose.position, pose.forward, pose.right, pose.up, railDistance_);
+        UpdateRailBranchPresentation(railDistance_);
+    }
     if (!IsConnectedTrainingActive() && !mainRailAfterOpening_ && stageId_ == "stage01" && UpdateRuinsEntry()) { return; }
     if (!IsConnectedTrainingActive()) {
         stageObjectiveBanner_.Update(TimeManager::GetInstance()->GetDeltaTime());
@@ -1490,7 +1502,8 @@ void GamePlayScene::UpdateCamera(const Vector3& position, const Vector3& forward
         .brakeReactionStrength = brakeReactionStrength_,
         .brakeFovStrength = brakeFovStrength_,
         .brakeKickRemainingSeconds = brakeCameraKickRemainingSeconds_,
-        .isDebugMode = debugCameraController_->GetDebugMode()
+        .isDebugMode = debugCameraController_->GetDebugMode(),
+        .nextRail = openingRailAfterTraining_.get()
     };
     gameplayCamera_.Update(*camera_, *aimCamera_, *stageRail_, frame);
 }

@@ -18,6 +18,7 @@ struct GameplayCameraFrame {
     float brakeFovStrength = 0.0f;
     float brakeKickRemainingSeconds = 0.0f;
     bool isDebugMode = false;
+    const StageRail* nextRail = nullptr;
 };
 
 struct GameplayCameraFollowSettings {

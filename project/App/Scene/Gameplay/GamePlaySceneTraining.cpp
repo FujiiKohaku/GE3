@@ -141,10 +141,14 @@ void GamePlayScene::CreateConnectedTrainingGeometry(const StageRailPose& gatePos
 
     const float floorWidth = 2.0f * kTrainingRiftHalfWidth;
     const Vector3 floorRotation { rotation.x + std::numbers::pi_v<float> * 0.5f, rotation.y, rotation.z };
+    Vector3 floorCenter = midPoint - gatePose.up * kTrainingFloorDrop;
+    if (!mainRailAfterOpening_) {
+        floorCenter.y = stageSettings_.floorHeight;
+    }
     auto floor = CreateTrainingObject(
         models->CreatePlane("resources/Textures/white.png",
             floorWidth / kTrainingFloorTileSize, roomLength / kTrainingFloorTileSize),
-        *camera_, midPoint - gatePose.up * kTrainingFloorDrop, floorRotation,
+        *camera_, floorCenter, floorRotation,
         { floorWidth, roomLength, 1.0f }, kFloorColor);
     floor->SetMaterial(kTrainingFloorMaterial);
     connectedTrainingObjects_.push_back(std::move(floor));
@@ -160,12 +164,13 @@ void GamePlayScene::CreateConnectedTrainingGeometry(const StageRailPose& gatePos
     connectedTrainingObjects_.push_back(std::move(rift));
 
     const Vector3 trainingStart = stageRail_->GetPositionByDistance(0.0f);
+    const Vector3 floorOffset = floorCenter - midPoint;
     constexpr Vector4 kMarkerBaseColor { 0.026f, 0.10f, 0.19f, 1.0f };
     constexpr Vector4 kMarkerLightColor { 0.08f, 0.64f, 0.92f, 1.0f };
     for (float distance : { 130.0f, 300.0f, 480.0f, 650.0f, 805.0f }) {
         for (float side : { -1.0f, 1.0f }) {
             const Vector3 floorPosition = trainingStart + gatePose.forward * distance
-                + gatePose.right * (side * 48.0f) - gatePose.up * kTrainingFloorDrop;
+                + gatePose.right * (side * 48.0f) + floorOffset;
             connectedTrainingObjects_.push_back(CreateTrainingObject(wall, *camera_,
                 floorPosition + gatePose.up * 14.0f, rotation, { 7.0f, 28.0f, 10.0f }, kMarkerBaseColor));
             connectedTrainingObjects_.push_back(CreateTrainingObject(wall, *camera_,

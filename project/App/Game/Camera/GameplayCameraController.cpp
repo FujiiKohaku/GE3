@@ -164,7 +164,12 @@ void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, con
 
     const Vector3 railCameraPosition = cameraRail_.GetBasePosition(
         frame.railDistance, frame.position, frame.railRight, frame.railUp, frame.forward);
-    const Vector3 lookAheadPosition = stageRail.GetPositionByDistance(frame.railDistance + kLookAheadDistance);
+    const float lookAheadDistance = frame.railDistance + kLookAheadDistance;
+    const float distancePastRailEnd = lookAheadDistance - stageRail.GetTotalLength();
+    // 自機が出口を通る前から、先読みだけを次のレールへつなぐ。
+    const Vector3 lookAheadPosition = frame.nextRail && distancePastRailEnd > 0.0f
+        ? frame.nextRail->GetPositionByDistance(distancePastRailEnd)
+        : stageRail.GetPositionByDistance(lookAheadDistance);
 
     if (!frame.isDebugMode) {
         Vector3 cameraForward = frame.forward;

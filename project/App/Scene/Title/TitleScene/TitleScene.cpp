@@ -311,7 +311,7 @@ void TitleScene::Initialize()
     InitializeInterface();
     InitializeStageSelection();
     ChangeState(ViewState::Title);
-    if (shouldOpenStageSelect_) {
+    if (entry_ == Entry::StageSelect) {
         ChangeState(ViewState::StageSelect);
         UpdateStageSelection(0.0f);
     }
@@ -1049,7 +1049,7 @@ void TitleScene::Update()
 void TitleScene::StartGame()
 {
     if (viewState_ != ViewState::Title) return;
-    if (hasStartedTutorial_) {
+    if (hasStartedTutorial_ && entry_ != Entry::AfterClear) {
         StartStageSelectTransition();
         return;
     }
