@@ -10,6 +10,7 @@ constexpr float kPauseHorizontalCenter = 640.0f;
 constexpr float kRowDetailHeight = 28.0f;
 constexpr float kRowDetailRightInset = 12.0f;
 constexpr float kAdjustmentWidth = 25.0f;
+constexpr bool kShowGraphicsSettings = false;
 }
 
 void BasePauseState::Navigate(PauseStateContext& context, const PauseStateInput& input) const
@@ -51,6 +52,7 @@ public:
 class PauseSettingsState final : public BasePauseState {
 public:
     PauseViewState GetType() const override { return PauseViewState::Settings; }
+    int GetRowCount() const override { return kShowGraphicsSettings ? 4 : 3; }
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -0.1f);
@@ -61,7 +63,7 @@ public:
     void Activate(PauseStateContext& context) const override {
         if (context.selection == 0) context.changeState(PauseViewState::Controller, 0);
         if (context.selection == 1) context.togglePitch();
-        if (context.selection == 3) context.changeState(PauseViewState::Graphics, 0);
+        if (kShowGraphicsSettings && context.selection == 3) context.changeState(PauseViewState::Graphics, 0);
     }
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
         if (context.selection == 2) context.adjustMouse(amount);
@@ -71,13 +73,16 @@ public:
         if (triggered) context.toggleControl();
     }
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
-        PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度", "映像設定" },
+        PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度" },
             "↑↓ 選択 / ←→ 感度 / ENTER 決定 / ESC 戻る\nC マウス操作切替",
-            { "ENTER", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * 100.0f + 0.5f)) + "%", "ENTER" } };
+            { "ENTER", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * 100.0f + 0.5f)) + "%" } };
         if (input.gamepad) {
             display.hint = "十字キー 選択・感度 / A 決定 / B 戻る";
             display.rowDetails[0] = "A";
-            display.rowDetails[3] = "A";
+        }
+        if (kShowGraphicsSettings) {
+            display.rows[3] = "映像設定";
+            display.rowDetails[3] = input.gamepad ? "A" : "ENTER";
         }
         if (input.invertedPitch) { display.rowDetails[1] = "反転"; }
         display.hint += "\nGIF録画: " + std::to_string(input.gifRecordingSeconds) + "秒（5 / 10 / 15 / 30秒）";
@@ -161,13 +166,13 @@ public:
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -1);
         if (input.right) AdjustSensitivity(context, 1);
-        if (input.back) context.changeState(PauseViewState::Settings, 3);
+        if (input.back) context.changeState(PauseViewState::Settings, kShowGraphicsSettings ? 3 : 2);
         else if (input.confirm) Activate(context);
     }
     void Activate(PauseStateContext& context) const override {
         if (context.selection < 2) AdjustSensitivity(context, 1);
         if (context.selection == 2) context.changeState(PauseViewState::Camera, 0);
-        if (context.selection == 3) context.changeState(PauseViewState::Settings, 3);
+        if (context.selection == 3) context.changeState(PauseViewState::Settings, kShowGraphicsSettings ? 3 : 2);
     }
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
         const int direction = amount < 0 ? -1 : 1;

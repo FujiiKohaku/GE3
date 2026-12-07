@@ -57,17 +57,18 @@ int main()
     const auto settingsDisplay = state->GetDisplay({true, true, pad, mouse});
     assert(settingsDisplay.title == "設定" && settingsDisplay.rows[0] == "コントローラー" &&
         settingsDisplay.rows[1] == "上下操作" && settingsDisplay.rows[2] == "マウス感度");
+    assert(state->GetRowCount() == 3 && settingsDisplay.rows[3].empty() && settingsDisplay.rowDetails[3].empty());
     assert(settingsDisplay.rowDetails[0] == "A" && settingsDisplay.rowDetails[1] == "反転" &&
         settingsDisplay.rowDetails[2] == "90%");
     input = {}; input.back = true; state->HandleInput(context, input);
     assert(state->GetType() == PauseViewState::Menu && selection == 2);
     state->HandleControlToggle(context, true); assert(toggles == 1);
     state->Activate(context); assert(state->GetType() == PauseViewState::Settings && selection == 0);
+    input = {}; input.up = true; state->HandleInput(context, input); assert(selection == 2);
+    input = {}; input.down = true; state->HandleInput(context, input); assert(selection == 0);
     selection = 3; state->Activate(context);
-    assert(state->GetType() == PauseViewState::Graphics && selection == 0);
+    assert(state->GetType() == PauseViewState::Settings);
     input = {}; input.back = true; state->HandleInput(context, input);
-    assert(state->GetType() == PauseViewState::Settings && selection == 3);
-    state->HandleInput(context, input);
     assert(state->GetType() == PauseViewState::Menu && selection == 2);
     const auto menuDisplay = state->GetDisplay({false, false, 1.0f, 1.0f});
     assert(menuDisplay.title == "PAUSE MENU" && menuDisplay.rows[2] == "設定" && menuDisplay.rowDetails[2] == "S / ENTER");
@@ -112,5 +113,7 @@ int main()
     }
     const auto removedRow = GetPauseRowRect(PauseViewState::Controller, controller.GetRowCount());
     assert(HitTestPauseButtons(controller, removedRow.x, removedRow.y).row == -1);
+    const auto graphicsRow = GetPauseRowRect(PauseViewState::Settings, 3);
+    assert(HitTestPauseButtons(settings, graphicsRow.x, graphicsRow.y).row == -1);
     std::cout << "PauseState tests passed (including mouse picking and button boundaries)\n";
 }

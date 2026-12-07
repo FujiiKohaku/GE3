@@ -84,6 +84,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
     cruiseLimbJoints_.clear();
     flightVisualVertical_ = 0.0f;
     flightVisualBank_ = 0.0f;
+    wingFinSteering_ = 0.0f;
     if (!flightModelPath.empty()) {
         flightVisual_ = std::make_unique<AnimationActor>();
         flightVisual_->Initialize(flightModelPath, std::move(preparedFlightAnimation));
@@ -178,7 +179,7 @@ void Player::ApplyCruisePose(Skeleton& skeleton)
 {
     const float steering = flightVisualBank_ / kMaxVisualBankRadians;
     UpdateCruiseLimbPose(skeleton, steering);
-    UpdateWingFinPose(skeleton, steering);
+    UpdateWingFinPose(skeleton, wingFinSteering_);
 }
 
 // PlayerEntryState
@@ -439,6 +440,7 @@ void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDir
         transform_.rotate.z + std::remainder(-transform_.rotate.z, kFullTurnRadians) * blend
     };
     flightVisualBank_ = std::lerp(flightVisualBank_, 0.0f, blend);
+    wingFinSteering_ = std::lerp(wingFinSteering_, 0.0f, blend);
     SetRotate(rotation);
     SetTranslate(position);
     if (flightVisual_) {
@@ -855,9 +857,15 @@ void Player::UpdateMovement(Input* input)
 
 
     constexpr float kVisualBankResponse = 11.0f;
-    const float targetBank = kMaxVisualBankRadians * std::clamp(control.steering.x, -1.0f, 1.0f);
+    const float horizontalInput = std::clamp(control.steering.x, -1.0f, 1.0f);
+    const float targetBank = kMaxVisualBankRadians * horizontalInput;
     const float bankBlend = 1.0f - std::exp(-kVisualBankResponse * deltaTimeSeconds);
     flightVisualBank_ += (targetBank - flightVisualBank_) * bankBlend;
+
+    constexpr float kWingFinResponse = 36.0f;
+    const float wingFinBlend = 1.0f - std::exp(-kWingFinResponse * deltaTimeSeconds);
+    wingFinSteering_ += (horizontalInput - wingFinSteering_) * wingFinBlend;
+
     const float verticalInput = std::clamp(control.steering.y, -1.0f, 1.0f);
     constexpr float kLimbResponse = 7.0f;
     const float limbBlend = 1.0f - std::exp(-kLimbResponse * deltaTimeSeconds);
@@ -874,6 +882,7 @@ void Player::StopMovement()
     shield_.Reset();
     flightVisualVertical_ = 0.0f;
     flightVisualBank_ = 0.0f;
+    wingFinSteering_ = 0.0f;
 }
 
 Vector3 Player::GetAutomaticMovementVelocity() const

@@ -98,6 +98,7 @@ public:
         : stageId_(stageId), shouldStartInTraining_(shouldStartInTraining) {}
 
     static std::unique_ptr<GamePlayScene> CreateStage01Training();
+    static constexpr bool kSkipStage01OpeningForPlaytest = true;
 
     // 分岐案内の文字をロード画面で準備する。シーン初期化前に呼び出せる。
     void PrepareLoadingFont() const;

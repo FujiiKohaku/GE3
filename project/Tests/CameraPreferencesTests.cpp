@@ -27,11 +27,9 @@ int main() {
         { std::ofstream invalid(path); invalid << R"({"distance":0,"vertical_fov_degrees":180})"; }
         Check(!loaded.Load(path) && loaded.verticalFovDegrees < 26, "Invalid settings fallback");
         std::filesystem::remove(path);
-        int selection = 3; PauseStateContext context{selection};
-        PauseViewState state = PauseViewState::Settings;
+        int selection = 0; PauseStateContext context{selection};
+        PauseViewState state = PauseViewState::Graphics;
         context.changeState = [&](PauseViewState next, int row) { state = next; selection = row; };
-        GetPauseState(PauseViewState::Settings).Activate(context);
-        Check(state == PauseViewState::Graphics && selection == 0, "Settings graphics entry");
         auto& graphics = GetPauseState(PauseViewState::Graphics);
         int aaDirection = 0, qualityDirection = 0;
         context.cycleAntiAliasing = [&](int d) { aaDirection = d; };
@@ -57,7 +55,8 @@ int main() {
         Check(state == PauseViewState::Graphics && selection == 2, "Camera back input");
         graphicsInput = {}; graphicsInput.back = true;
         graphics.HandleInput(context, graphicsInput);
-        Check(state == PauseViewState::Settings && selection == 3, "Graphics back input");
+        Check(state == PauseViewState::Settings &&
+            selection == GetPauseState(PauseViewState::Settings).GetRowCount() - 1, "Graphics back input");
         std::cout << "PASS: camera presets, adjustment limits, persistent settings, fallback and pause navigation\n";
         return 0;
     } catch (const std::exception& error) { std::cerr << error.what() << '\n'; return 1; }

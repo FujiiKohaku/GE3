@@ -307,6 +307,7 @@ private:
     std::unique_ptr<Object3d> object_;
     std::unique_ptr<AnimationActor> flightVisual_;
     float flightVisualBank_ = 0.0f;
+    float wingFinSteering_ = 0.0f;
     struct WingFinJoint {
         int32_t index;
         Quaternion restRotation;

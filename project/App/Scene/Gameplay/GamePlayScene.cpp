@@ -728,10 +728,10 @@ void GamePlayScene::Initialize()
         player_->SetTranslate(pose.position);
         Logger::Log("[RuinsEntrySmoke] Started before the grand temple");
     }
-    if (isStageOpeningEnabled_ && stageId_ == "stage01" &&
+    if (stageId_ == "stage01" &&
         std::wstring_view(GetCommandLineW()).find(L"--verify-") == std::wstring_view::npos) {
-        BeginStageOpening();
-        if (shouldStartInTraining_ && mainRailAfterOpening_) { BeginConnectedTraining(); }
+        if (isStageOpeningEnabled_ && !kSkipStage01OpeningForPlaytest) { BeginStageOpening(); }
+        if (shouldStartInTraining_) { BeginConnectedTraining(); }
     }
     if (!stageSettings_.allRangeMode && !debugCameraController_->GetDebugMode()) {
         // 初回の機体更新が、ステージと無関係な初期カメラで画面内補正しないようにする。
@@ -874,7 +874,7 @@ void GamePlayScene::Update()
         UpdateCameraShakePostEffect();
         return;
     }
-    if (mainRailAfterOpening_ && railDistance_ >= stageRail_->GetTotalLength()) {
+    if ((IsConnectedTrainingActive() || mainRailAfterOpening_) && railDistance_ >= stageRail_->GetTotalLength()) {
         if (IsConnectedTrainingActive()) {
             FinishConnectedTraining();
         } else {
@@ -895,7 +895,7 @@ void GamePlayScene::Update()
         }
     }
     */
-    if (!mainRailAfterOpening_ && stageId_ == "stage01" && UpdateRuinsEntry()) { return; }
+    if (!IsConnectedTrainingActive() && !mainRailAfterOpening_ && stageId_ == "stage01" && UpdateRuinsEntry()) { return; }
     if (!IsConnectedTrainingActive()) {
         stageObjectiveBanner_.Update(TimeManager::GetInstance()->GetDeltaTime());
     }
@@ -924,7 +924,7 @@ void GamePlayScene::Update()
         player_->GetTranslate(),
         currentRailForward);
 
-    if (!mainRailAfterOpening_) {
+    if (!IsConnectedTrainingActive() && !mainRailAfterOpening_) {
         enemySpawner_.UpdateSwarmWaves(railDistance_, currentRailPosition.y, swarmWaves_,
             bossController_->IsSpawned(), enemies_);
     }
@@ -991,25 +991,27 @@ void GamePlayScene::Update()
     // 進行距離を更新
     railDistance_ = nextRailDistance;
 
-    for (std::unique_ptr<SavePoint>& savePoint : savePoints_) {
-        if (savePoint->Update(player_->GetTranslate(), TimeManager::GetInstance()->GetDeltaTime())) {
-            Logger::Log("[SavePoint] Checkpoint reached in " + stageId_);
+    if (!IsConnectedTrainingActive()) {
+        for (const auto& savePoint : savePoints_) {
+            if (savePoint->Update(player_->GetTranslate(), TimeManager::GetInstance()->GetDeltaTime())) {
+                Logger::Log("[SavePoint] Checkpoint reached in " + stageId_);
+            }
         }
-    }
 
-    for (std::unique_ptr<ElectricGate>& gate : electricGates_) {
-        gate->Update(player_->GetTranslate(), TimeManager::GetInstance()->GetDeltaTime());
-        if (gate->CheckCollision(previousPlayerPosition, player_->GetTranslate()) &&
-            player_->ApplyDamage(ElectricGate::kContactDamage)) {
-            electricGateShockRemainingSeconds_ = kElectricGateShockDurationSeconds;
-            EffectManager::GetInstance()->PlayEffect("DamageHit", player_->GetTranslate());
+        for (const auto& gate : electricGates_) {
+            gate->Update(player_->GetTranslate(), TimeManager::GetInstance()->GetDeltaTime());
+            if (gate->CheckCollision(previousPlayerPosition, player_->GetTranslate()) &&
+                player_->ApplyDamage(ElectricGate::kContactDamage)) {
+                electricGateShockRemainingSeconds_ = kElectricGateShockDurationSeconds;
+                EffectManager::GetInstance()->PlayEffect("DamageHit", player_->GetTranslate());
+            }
         }
     }
 
     // 描画用カメラと仮想カメラの同期・更新
     UpdateCamera(currentPosition, forward, railRight, railUp, nextRailDistance);
     player_->UpdateAfterCamera(TimeManager::GetInstance()->GetDeltaTime());
-    if (!mainRailAfterOpening_) { UpdateRailBranchPresentation(nextRailDistance); }
+    if (!IsConnectedTrainingActive() && !mainRailAfterOpening_) { UpdateRailBranchPresentation(nextRailDistance); }
     const bool isPracticing = stageId_ == "tutorial" ||
         (IsConnectedTrainingActive() && !isConnectedTrainingExiting_);
     if (isPracticing && input && !debugCameraController_->GetDebugMode()) {
@@ -1104,11 +1106,13 @@ void GamePlayScene::Update()
     }
     fishSchool_.UpdateModels();
     seabirds_.UpdateModels();
-    if (!mainRailAfterOpening_ && waterPillars_ && waterPillars_->Update(
+    if (!IsConnectedTrainingActive() && !mainRailAfterOpening_ && waterPillars_ && waterPillars_->Update(
         railDistance_, TimeManager::GetInstance()->GetDeltaTime(), *player_)) {
         StartWaterDropEffect();
     }
-    recoveryItems_.Update(*player_, TimeManager::GetInstance()->GetDeltaTime());
+    if (!IsConnectedTrainingActive()) {
+        recoveryItems_.Update(*player_, TimeManager::GetInstance()->GetDeltaTime());
+    }
     stageFloor_.UpdatePlane();
 
 
@@ -1534,32 +1538,35 @@ void GamePlayScene::Draw3D()
 
     Object3dManager::GetInstance()->PreDraw();
 
-    for (std::unique_ptr<SavePoint>& savePoint : savePoints_) {
-        savePoint->Draw3D();
-    }
-    for (std::unique_ptr<ElectricGate>& gate : electricGates_) {
-        gate->Draw();
+    const bool showStageObjects = !IsConnectedTrainingActive();
+    if (showStageObjects) {
+        for (const auto& savePoint : savePoints_) { savePoint->Draw3D(); }
+        for (const auto& gate : electricGates_) { gate->Draw(); }
     }
     GpuTimestampTimer* levelMeshTimer = nullptr;
     if (renderer) { levelMeshTimer = renderer->GetStageLevelMeshTimer(); }
     if (levelMeshTimer) { levelMeshTimer->Begin(); }
     const bool shouldCullLevelMeshes = isLevelMeshCullingEnabled_ && stageId_ == "stage01";
     size_t submittedLevelMeshCount = 0;
-    for (const auto& levelObject : levelObjects_) {
-        if (shouldCullLevelMeshes && !levelObject->IsVisible(*camera_)) { continue; }
-        levelObject->Draw();
-        ++submittedLevelMeshCount;
+    if (showStageObjects) {
+        for (const auto& levelObject : levelObjects_) {
+            if (shouldCullLevelMeshes && !levelObject->IsVisible(*camera_)) { continue; }
+            levelObject->Draw();
+            ++submittedLevelMeshCount;
+        }
     }
     if (levelMeshTimer) {
         levelMeshTimer->End();
         renderer->SetStageSubmittedLevelMeshCount(submittedLevelMeshCount);
     }
     DrawConnectedTrainingGeometry();
-    recoveryItems_.Draw();
+    if (showStageObjects) { recoveryItems_.Draw(); }
     player_->Draw();
-    sceneObjectManager_->Draw();
-    stageFloor_.DrawPlane();
-    stageFloor_.DrawBossScenery(*camera_, railDistance_);
+    if (showStageObjects) {
+        sceneObjectManager_->Draw();
+        stageFloor_.DrawPlane();
+        stageFloor_.DrawBossScenery(*camera_, railDistance_);
+    }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     if (enemyPlacementOpen_ && strafePreviewVisible_ && strafePreviewModel_) {
         Object3dManager::GetInstance()->PreDraw();
@@ -1578,8 +1585,10 @@ void GamePlayScene::Draw3D()
     for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
         enemy->Draw();
     }
-    for (const auto& enemy : mainEnemiesAfterOpening_) {
-        if (ShouldDrawOpeningEnemy(*enemy)) { enemy->Draw(); }
+    if (showStageObjects) {
+        for (const auto& enemy : mainEnemiesAfterOpening_) {
+            if (ShouldDrawOpeningEnemy(*enemy)) { enemy->Draw(); }
+        }
     }
     enemyBulletManager_.Draw();
 
@@ -1589,7 +1598,7 @@ void GamePlayScene::Draw3D()
     if (shouldRecordEnemyGpuTime) { renderer->GetStageEnemyTimer().End(); }
 
     // 不透明物の深度がそろってから水柱を合成する。
-    if (waterPillars_) {
+    if (showStageObjects && waterPillars_) {
         waterPillars_->Draw();
         Object3dManager::GetInstance()->PreDraw();
     }
@@ -1610,20 +1619,22 @@ void GamePlayScene::Draw3D()
 }
 
 bool GamePlayScene::SubmitRaytracingScene(DxrRenderer& renderer) {
-    for (const auto& object : levelObjects_) {
-        if (object) { object->SubmitRaytracing(renderer); }
+    if (!IsConnectedTrainingActive()) {
+        for (const auto& object : levelObjects_) {
+            if (object) { object->SubmitRaytracing(renderer); }
+        }
+        recoveryItems_.SubmitRaytracing(renderer);
+        fishSchool_.SubmitRaytracing(renderer);
+        seabirds_.SubmitRaytracing(renderer);
+        if (sceneObjectManager_) { sceneObjectManager_->SubmitRaytracing(renderer); }
+        for (const auto& enemy : mainEnemiesAfterOpening_) {
+            if (ShouldDrawOpeningEnemy(*enemy)) { enemy->SubmitRaytracing(renderer); }
+        }
     }
-    recoveryItems_.SubmitRaytracing(renderer);
     stageFloor_.SubmitRaytracing(renderer);
-    fishSchool_.SubmitRaytracing(renderer);
-    seabirds_.SubmitRaytracing(renderer);
     if (player_) { player_->SubmitRaytracing(renderer); }
-    if (sceneObjectManager_) { sceneObjectManager_->SubmitRaytracing(renderer); }
     for (const auto& enemy : enemies_) {
         if (enemy) { enemy->SubmitRaytracing(renderer); }
-    }
-    for (const auto& enemy : mainEnemiesAfterOpening_) {
-        if (ShouldDrawOpeningEnemy(*enemy)) { enemy->SubmitRaytracing(renderer); }
     }
     for (const auto& bullet : enemyBulletManager_.GetBullets()) {
         if (bullet) { bullet->SubmitRaytracing(renderer); }
@@ -1721,7 +1732,8 @@ void GamePlayScene::Draw2D()
         pauseMenu_.DrawText();
         return;
     }
-    const bool shouldDrawRailBranch = !mainRailAfterOpening_ && player_ && player_->GetCurrentHp() > 0;
+    const bool shouldDrawRailBranch = !IsConnectedTrainingActive() && !mainRailAfterOpening_ &&
+        player_ && player_->GetCurrentHp() > 0;
     if (shouldDrawRailBranch) {
         railBranchHud_.DrawSprites(*stageRail_, railDistance_);
     }
@@ -1737,12 +1749,12 @@ void GamePlayScene::Draw2D()
     }
 
 
-    for (const auto& savePoint : savePoints_) {
-        savePoint->DrawArrivalPanel();
+    if (!IsConnectedTrainingActive()) {
+        for (const auto& savePoint : savePoints_) { savePoint->DrawArrivalPanel(); }
     }
     TextRenderer::GetInstance()->PreDraw();
-    for (std::unique_ptr<SavePoint>& savePoint : savePoints_) {
-        savePoint->Draw2D();
+    if (!IsConnectedTrainingActive()) {
+        for (const auto& savePoint : savePoints_) { savePoint->Draw2D(); }
     }
     if (shouldDrawStageObjective) {
         stageObjectiveBanner_.DrawText();
@@ -2016,6 +2028,13 @@ void GamePlayScene::ApplyCameraPreferences()
 void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
 {
     FpsScope fpsScope("Gameplay.Collision");
+
+    if (IsConnectedTrainingActive() && gameplayCollisionSystem_) {
+        std::vector<DestructibleLevelObject> noDestructibles;
+        gameplayCollisionSystem_->UpdatePlayerBulletCollisions(
+            *player_, enemies_, nullptr, noDestructibles, nullptr, false, {});
+        return;
+    }
 
     if (gameplayCollisionSystem_ != nullptr) {
         gameplayCollisionSystem_->UpdateEnemyMovementCollisions(enemies_, levelObjects_);
@@ -2571,12 +2590,14 @@ void GamePlayScene::ClearLevelObjects()
 // 影を落とす対象のモデルを、影用の描画処理へ渡す。
 void GamePlayScene::DrawShadow(ShadowMapRenderer& renderer)
 {
-    for (const auto& object : levelObjects_) { object->DrawShadow(renderer); }
+    if (!IsConnectedTrainingActive()) {
+        for (const auto& object : levelObjects_) { object->DrawShadow(renderer); }
+        for (const auto& enemy : mainEnemiesAfterOpening_) {
+            if (ShouldDrawOpeningEnemy(*enemy)) { enemy->DrawShadow(renderer); }
+        }
+    }
     if (player_) { player_->DrawShadow(renderer); }
     for (const auto& enemy : enemies_) { enemy->DrawShadow(renderer); }
-    for (const auto& enemy : mainEnemiesAfterOpening_) {
-        if (ShouldDrawOpeningEnemy(*enemy)) { enemy->DrawShadow(renderer); }
-    }
     if (GetActiveBoss() != nullptr) { GetActiveBoss()->DrawShadow(renderer); }
 }
 

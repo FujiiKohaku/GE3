@@ -86,6 +86,12 @@ void GamePlayScene::BeginConnectedTraining()
     trainingRail->Initialize(trainingSettings);
     openingRailAfterTraining_ = std::move(stageRail_);
     stageRail_ = std::move(trainingRail);
+    if (!mainRailAfterOpening_) {
+        mainEnemiesAfterOpening_.swap(enemies_);
+        for (const auto& enemy : mainEnemiesAfterOpening_) {
+            enemy->PreparePlacementVisual();
+        }
+    }
 
     isConnectedTrainingExiting_ = false;
     trainingRiftOpeningSeconds_ = 0.0f;
@@ -99,7 +105,8 @@ void GamePlayScene::BeginConnectedTraining()
     CreateConnectedTrainingGeometry(gatePose);
 
     if (OceanSurface* ocean = stageFloor_.GetOceanSurface()) {
-        const float mainLength = (std::max)(stageSettings_.railLength, mainRailAfterOpening_->GetTotalLength());
+        const StageRail& mainRail = mainRailAfterOpening_ ? *mainRailAfterOpening_ : *openingRailAfterTraining_;
+        const float mainLength = (std::max)(stageSettings_.railLength, mainRail.GetTotalLength());
         ocean->SetStartZ(gatePose.position.z);
         stageFloor_.ExtendToRailLength(mainLength, camera_->GetFarClip());
     }
@@ -244,11 +251,24 @@ void GamePlayScene::FinishConnectedTraining()
     railDistance_ = 0.0f;
     player_->SetStageRail(*stageRail_);
     player_->RefreshRailFrame(railDistance_);
-    const StageOpeningSettings& opening = stageSettings_.opening;
-    ConfigureBossEncounter(stageSettings_.bossType, opening.bossSpawnDistance, opening.bossPosition, false);
     openingRailAfterTraining_.reset();
     trainingRift_ = nullptr;
-    Logger::Log("[TrainingRift] Crossed into the opening encounter");
+    if (mainRailAfterOpening_) {
+        const StageOpeningSettings& opening = stageSettings_.opening;
+        ConfigureBossEncounter(stageSettings_.bossType, opening.bossSpawnDistance, opening.bossPosition, false);
+        Logger::Log("[TrainingRift] Crossed into the opening encounter");
+    } else {
+        if (OceanSurface* ocean = stageFloor_.GetOceanSurface()) {
+            const float farClip = camera_->GetFarClip();
+            ocean->SetStartZ(stageRail_->GetPose(0.0f).position.z - farClip);
+            stageFloor_.ExtendToRailLength((std::max)(stageSettings_.railLength, stageRail_->GetTotalLength()), farClip);
+        }
+        mainEnemiesAfterOpening_.swap(enemies_);
+        ConfigureBossEncounter(stageSettings_.bossType, stageSettings_.bossSpawnDistance,
+            stageSettings_.bossPosition, stageSettings_.bossRailAutoExtension);
+        InitializeStageObjectiveBanner();
+        Logger::Log("[TrainingRift] Crossed directly into the main stage");
+    }
 }
 
 void GamePlayScene::DrawConnectedTrainingGeometry()

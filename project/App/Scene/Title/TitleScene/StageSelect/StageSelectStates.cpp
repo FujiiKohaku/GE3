@@ -97,7 +97,7 @@ void StageConfirmState::Update(TitleScene& scene, float deltaTimeSeconds) const
     if (progress >= 1.0f && !scene.stageTransitionQueued_) {
         scene.stageTransitionQueued_ = true;
         const auto& stageId = scene.stages_[scene.currentStageIndex_].id;
-        if (stageId == "tutorial") {
+        if (stageId == "tutorial" || (stageId == "stage01" && GamePlayScene::kSkipStage01OpeningForPlaytest)) {
             SceneManager::GetInstance()->SetNextScene(std::make_unique<LoadingScene>(
                 GamePlayScene::CreateStage01Training(), true));
         } else {
