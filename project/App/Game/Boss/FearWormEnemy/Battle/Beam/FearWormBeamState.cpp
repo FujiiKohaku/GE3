@@ -8,12 +8,14 @@
 #include <cmath>
 #include "../State/FearWormTiming.h"
 
+// フィアワームビームの状態を初期化する。
 void FearWormBeamState::Initialize()
 {
     beam_.Initialize();
     Reset();
 }
 
+// フィアワームビームの状態を初期状態に戻す。
 void FearWormBeamState::Reset()
 {
     isFinished_ = false;
@@ -26,6 +28,7 @@ void FearWormBeamState::Reset()
     beam_.Reset();
 }
 
+// フィアワームビームの状態に入るときの処理を行う。
 void FearWormBeamState::Enter(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     Stop();
@@ -37,6 +40,7 @@ void FearWormBeamState::Enter(FearWormBattleState& battle, FearWormEnemy& boss)
     }
 }
 
+// フィアワームビームの状態を更新する。
 void FearWormBeamState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -58,6 +62,7 @@ void FearWormBeamState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
     beam_.UpdateVisual(deltaTimeSeconds);
 }
 
+// 威嚇中心を計算する。
 Vector3 FearWormBeamState::CalculateIntimidationCenter(const FearWormBattleState& battle, const FearWormEnemy& boss) const
 {
     constexpr float kCenterHeightOffset = 8.0f;
@@ -65,6 +70,7 @@ Vector3 FearWormBeamState::CalculateIntimidationCenter(const FearWormBattleState
     return context.playerPosition + Vector3 { 0.0f, kCenterHeightOffset, context.forwardOffset };
 }
 
+// 移動を更新する。
 void FearWormBeamState::UpdateMovement(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     if (phase_ == Phase::Centering || phase_ == Phase::Intimidating) {
@@ -89,16 +95,19 @@ void FearWormBeamState::UpdateMovement(FearWormBattleState& battle, FearWormEnem
     boss.FollowAttackDepth(target.z, boss.GetAttackMovementSpeedRate());
 }
 
+// フィアワームビームの状態を抜けるときの処理を行う。
 void FearWormBeamState::Exit(FearWormBattleState&, FearWormEnemy&)
 {
     Stop();
 }
 
+// 照準頭部が必要かを返す。
 bool FearWormBeamState::ShouldAimHead(const FearWormEnemy& boss) const
 {
     return !boss.HasAttackBodyParts() && IsAiming();
 }
 
+// フィアワームビームの状態を停止する。
 void FearWormBeamState::Stop()
 {
     phase_ = Phase::Wait;
@@ -109,6 +118,7 @@ void FearWormBeamState::Stop()
     beam_.Stop();
 }
 
+// フィアワームビームの状態を描画する。
 void FearWormBeamState::Draw()
 {
     if (IsAiming()) {
@@ -116,6 +126,7 @@ void FearWormBeamState::Draw()
     }
 }
 
+// レイトレーシングの描画対象に登録する。
 void FearWormBeamState::SubmitRaytracing(DxrRenderer& renderer)
 {
     if (IsAiming()) {
@@ -123,6 +134,7 @@ void FearWormBeamState::SubmitRaytracing(DxrRenderer& renderer)
     }
 }
 
+// 段階を更新する。
 void FearWormBeamState::UpdatePhase(FearWormBattleState& battle, FearWormEnemy& boss, float deltaTime)
 {
     switch (phase_) {
@@ -144,12 +156,14 @@ void FearWormBeamState::UpdatePhase(FearWormBattleState& battle, FearWormEnemy& 
     }
 }
 
+// 待機を更新する。
 void FearWormBeamState::UpdateWait(FearWormBattleState& battle, FearWormEnemy& boss, float)
 {
     beam_.SetDimensions(0.0f, 0.0f);
     if (elapsedSeconds_ >= 4.0f) ChangePhase(battle, boss, Phase::Charge);
 }
 
+// チャージを更新する。
 void FearWormBeamState::UpdateCharge(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
 {
     beam_.SetDimensions(0.0f, 0.0f);
@@ -164,6 +178,7 @@ void FearWormBeamState::UpdateCharge(FearWormBattleState& battle, FearWormEnemy&
     if (elapsedSeconds_ >= 1.5f) ChangePhase(battle, boss, Phase::Fire);
 }
 
+// 射撃を更新する。
 void FearWormBeamState::UpdateFire(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
 {
     beam_.SetDimensions((std::min)(400.0f, beam_.GetLength() + 1000.0f * dt), 3.5f);
@@ -178,6 +193,7 @@ void FearWormBeamState::UpdateFire(FearWormBattleState& battle, FearWormEnemy& b
     if (elapsedSeconds_ >= 3.0f) ChangePhase(battle, boss, Phase::FadeOut);
 }
 
+// フェード外を更新する。
 void FearWormBeamState::UpdateFadeOut(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
 {
     beam_.SetDimensions(beam_.GetLength(), (std::max)(0.0f, beam_.GetWidth() - 8.0f * dt));
@@ -187,6 +203,7 @@ void FearWormBeamState::UpdateFadeOut(FearWormBattleState& battle, FearWormEnemy
     if (elapsedSeconds_ >= 0.5f) ChangePhase(battle, boss, Phase::Wait);
 }
 
+// 段階を切り替える。
 void FearWormBeamState::ChangePhase(FearWormBattleState& battle, FearWormEnemy& boss, Phase state)
 {
     if (phase_ == state) return;

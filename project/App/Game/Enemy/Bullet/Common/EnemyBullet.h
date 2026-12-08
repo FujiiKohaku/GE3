@@ -17,13 +17,18 @@ class EnemyBullet : public BaseBullet {
 public:
     static constexpr size_t kMaxTrailPoints = 8;
 
+    // 敵弾のインスタンスを破棄する。
     virtual ~EnemyBullet() = default;
 
     // 共通の弾を初期化し、敵弾の材質や霧設定を適用する。
     void Initialize(Model* model) override;
+    // 位置を設定する。
     void SetTranslate(const Vector3& translate) override;
+    // 軌跡を更新する。
     void UpdateTrail();
+    // 軌跡の点を返す。
     std::span<const Vector3> GetTrailPoints() const { return { trailPoints_.data(), trailPointCount_ }; }
+    // 軌跡スタイルを返す。
     const EnemyBulletTrailStyle& GetTrailStyle() const { return trailStyle_; }
 
     // 標準の敵弾では追加の画面演出を要求しない。

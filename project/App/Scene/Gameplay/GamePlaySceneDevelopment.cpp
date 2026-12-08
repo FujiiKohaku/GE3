@@ -65,6 +65,7 @@ constexpr EnemyPlacementType kEnemyPlacementTypes[] = {
     {"LoopEnemy", "旋回飛行敵", "L", IM_COL32(136, 224, 236, 255), "横から進入し、一周旋回してから離脱します。"},
 };
 
+// 配置の種類を探す。
 const EnemyPlacementType& FindPlacementType(const std::string& fileName)
 {
     for (const auto& type : kEnemyPlacementTypes) {
@@ -73,12 +74,14 @@ const EnemyPlacementType& FindPlacementType(const std::string& fileName)
     return kEnemyPlacementTypes[0];
 }
 
+// 出現の位置を返す。
 Vector3 GetSpawnPosition(const PlacementJson& entry)
 {
     const auto& position = entry["transform"]["translation"];
     return {position[0].get<float>(), position[2].get<float>(), position[1].get<float>()};
 }
 
+// 出現の位置を設定する。
 void SetSpawnPosition(PlacementJson& entry, const Vector3& position)
 {
     entry["transform"]["translation"] = {position.x, position.z, position.y};
@@ -101,6 +104,7 @@ constexpr StrafeRouteField kStrafeRouteFields[] = {
     {"durationSeconds", "横切る時間（秒）", &LevelData::StrafeEnemySpawnData::durationSeconds, 1.0f, 20.0f},
 };
 
+// 横移動のルートを読み取る。
 LevelData::StrafeEnemySpawnData ReadStrafeRoute(const PlacementJson& entry)
 {
     LevelData::StrafeEnemySpawnData settings;
@@ -128,6 +132,7 @@ LevelData::StrafeEnemySpawnData ReadStrafeRoute(const PlacementJson& entry)
     return settings;
 }
 
+// 横移動のルートを保存する。
 void SaveStrafeRoute(PlacementJson& entry, const LevelData::StrafeEnemySpawnData& settings)
 {
     auto& config = entry["strafeEnemy"];
@@ -146,6 +151,7 @@ void SaveStrafeRoute(PlacementJson& entry, const LevelData::StrafeEnemySpawnData
     }
 }
 
+// 配置浮動小数点を編集する。
 bool EditPlacementFloat(PlacementJson& config, const char* key, const char* label, float fallback,
     float minimum, float maximum)
 {
@@ -162,6 +168,7 @@ bool EditPlacementFloat(PlacementJson& config, const char* key, const char* labe
     return changed;
 }
 
+// 配置整数を読み取る。
 int ReadPlacementInt(const PlacementJson& config, const char* key, int fallback, int minimum, int maximum)
 {
     const auto field = config.find(key);
@@ -170,6 +177,7 @@ int ReadPlacementInt(const PlacementJson& config, const char* key, int fallback,
     return value >= minimum && value <= maximum ? static_cast<int>(value) : fallback;
 }
 
+// 配置整数を編集する。
 bool EditPlacementInt(PlacementJson& config, const char* key, const char* label, int fallback, int minimum, int maximum)
 {
     int value = ReadPlacementInt(config, key, fallback, minimum, maximum);
@@ -178,6 +186,7 @@ bool EditPlacementInt(PlacementJson& config, const char* key, const char* label,
     return true;
 }
 
+// 登場側面を編集する。
 bool EditEntrySide(PlacementJson& config)
 {
     const auto side = config.find("entrySide");
@@ -187,6 +196,7 @@ bool EditEntrySide(PlacementJson& config)
     return true;
 }
 
+// 追加敵の設定を描画する。
 bool DrawAdditionalEnemySettings(PlacementJson& enemy, const std::string& type)
 {
     const char* key = nullptr;
@@ -243,6 +253,7 @@ bool DrawAdditionalEnemySettings(PlacementJson& enemy, const std::string& type)
     return changed;
 }
 
+// 群れ波一覧を読み取る。
 PlacementJson ReadSwarmWaveList(const PlacementJson& layout, const std::vector<float>& legacyDistances)
 {
     auto waves = PlacementJson::array();
@@ -258,6 +269,7 @@ PlacementJson ReadSwarmWaveList(const PlacementJson& layout, const std::vector<f
     return waves;
 }
 
+// 敵の種類に対応する配置設定のJSONキーを返す。
 const char* CodexSettingsKey(const std::string& type)
 {
     if (type == "StrafeEnemy") return "strafeEnemy";
@@ -267,11 +279,13 @@ const char* CodexSettingsKey(const std::string& type)
     return nullptr;
 }
 
+// 3D座標のX・Y・Z成分を配置用のJSONに変換する。
 PlacementJson CodexPoint(const Vector3& point)
 {
     return {{"x", point.x}, {"y", point.y}, {"z", point.z}};
 }
 
+// Codexフィールドを組み立てる。
 PlacementJson BuildCodexFields(const PlacementJson& target, const std::string& type, bool wave, float railLength)
 {
     PlacementJson fields = PlacementJson::object();
@@ -367,6 +381,7 @@ PlacementJson BuildCodexFields(const PlacementJson& target, const std::string& t
     return fields;
 }
 
+// Codexフィールドを適用する。
 bool ApplyCodexFields(PlacementJson& target, const std::string& type, const PlacementJson& fields, const PlacementJson& changes)
 {
     const char* settingsKey = CodexSettingsKey(type);
@@ -430,6 +445,7 @@ bool ApplyCodexFields(PlacementJson& target, const std::string& type, const Plac
     return true;
 }
 
+// 群れ波の設定を描画する。
 bool DrawSwarmWaveSettings(PlacementJson& layout, const std::vector<float>& legacyDistances,
     int& selected, float currentDistance, float railLength)
 {
@@ -519,6 +535,7 @@ StageRailPose EstimateStrafeTrigger(const StageRail& rail, const Vector3& anchor
     return rail.GetPose(0.0f);
 }
 
+// 出現固定を描画する。
 void DrawSpawnPin(ImDrawList& drawList, ImVec2 position, const EnemyPlacementType& type, bool highlighted)
 {
     constexpr ImU32 background = IM_COL32(14, 20, 31, 255);
@@ -533,12 +550,14 @@ void DrawSpawnPin(ImDrawList& drawList, ImVec2 position, const EnemyPlacementTyp
         type.color, type.icon);
 }
 
+// 配置ファイルを読み取る。
 std::string ReadPlacementFile(const std::filesystem::path& path)
 {
     std::ifstream file(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 
+// 敵配置を集める。
 void CollectEnemyPlacements(PlacementJson& objects, std::vector<PlacementJson*>& placements)
 {
     if (!objects.is_array()) return;
@@ -560,6 +579,7 @@ void CollectEnemyPlacements(PlacementJson& objects, std::vector<PlacementJson*>&
 }
 }
 
+// 敵配置のモードを設定する。
 void GamePlayScene::SetEnemyPlacementMode(bool enabled)
 {
     if (enemyPlacementOpen_ == enabled || !camera_) return;
@@ -586,6 +606,7 @@ void GamePlayScene::SetEnemyPlacementMode(bool enabled)
     enemyPlacementOpen_ = enabled;
 }
 
+// 敵配置エディターを描画する。
 void GamePlayScene::DrawEnemyPlacementEditor()
 {
     ImGui::PushFont(ImGuiManager::GetInstance()->GetDevelopmentJapaneseFont(), 18.0f);
@@ -1159,6 +1180,7 @@ void GamePlayScene::DrawEnemyPlacementEditor()
     restoreStyle();
 }
 
+// Codex用の配置チャットを描画する。
 void GamePlayScene::DrawCodexPlacementChat(PlacementJson* enemy)
 {
     if (!codexPlacementChatOpen_ && codexPendingIndex_ < 0) return;
@@ -1993,6 +2015,7 @@ namespace {
 constexpr float kBossCollisionDebugMargin = 100.0f;
 constexpr float kDrawCollisionDebugDebugRendererAddWireSphereMultiplier = 0.5f;
 
+// 対象の半径も含めて、カメラから描画距離内にあるかを返す。
 bool IsNearCamera(const Vector3& cameraPosition, float drawDistance, const Vector3& position, float radius)
 {
     const float dx = position.x - cameraPosition.x;

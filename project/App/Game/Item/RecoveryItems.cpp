@@ -18,6 +18,7 @@ constexpr int kHealAmount = 5;
 constexpr const char* kPickupEffectName = "HealPickup";
 }
 
+// RecoveryItemsを初期化する。
 void RecoveryItems::Initialize(const std::vector<Vector3>& positions)
 {
     for (const Item& item : items_) {
@@ -50,6 +51,7 @@ void RecoveryItems::Initialize(const std::vector<Vector3>& positions)
     }
 }
 
+// RecoveryItemsを更新する。
 void RecoveryItems::Update(Player& player, float deltaTimeSeconds)
 {
     const Vector3 playerPosition = player.GetTranslate();
@@ -89,6 +91,7 @@ void RecoveryItems::Update(Player& player, float deltaTimeSeconds)
     }
 }
 
+// RecoveryItemsを描画する。
 void RecoveryItems::Draw() const
 {
     for (const Item& item : items_) {
@@ -98,6 +101,7 @@ void RecoveryItems::Draw() const
     }
 }
 
+// レイトレーシングの描画対象に登録する。
 void RecoveryItems::SubmitRaytracing(DxrRenderer& renderer) const
 {
     for (const Item& item : items_) {

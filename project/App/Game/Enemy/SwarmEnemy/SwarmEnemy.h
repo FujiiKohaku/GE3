@@ -13,17 +13,23 @@ enum class SwarmFormationType { Spiral, Wall, Glyph, Diamond, Wave, Arrow };
 
 class SwarmGroupState {
 public:
+    // 群れグループの状態のインスタンスを作る。
     explicit SwarmGroupState(int32_t totalCount = 0)
         : totalCount_((std::max)(0, totalCount)), activeCount_(totalCount_) {}
+    // 除去を記録する。
     void RecordRemoval(bool escaped)
     {
         if (activeCount_ <= 0) { return; }
         --activeCount_;
         if (escaped) { ++escapedCount_; } else { ++defeatedCount_; }
     }
+    // 合計数を返す。
     int32_t GetTotalCount() const { return totalCount_; }
+    // 有効の数を返す。
     int32_t GetActiveCount() const { return activeCount_; }
+    // 撃破の数を返す。
     int32_t GetDefeatedCount() const { return defeatedCount_; }
+    // 離脱の数を返す。
     int32_t GetEscapedCount() const { return escapedCount_; }
 private:
     int32_t totalCount_ = 0;
@@ -34,6 +40,7 @@ private:
 
 class SwarmEnemy : public BaseEnemy {
 public:
+    // 出現データでこの敵の種類を識別するIDを返す。
     std::string_view GetAppearanceId() const override { return "SwarmEnemy"; }
     // 編隊の基準位置・個体番号・進行方向などを記録し、群れの一体として配置する。
     void Initialize(
@@ -56,6 +63,7 @@ public:
     void GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const override;
 
 private:
+    // 群れ隊形テストを実行する。
     friend bool RunSwarmFormationTests();
     static constexpr int32_t kSwarmMemberCount = 18;
     struct FormationContext {

@@ -45,6 +45,7 @@ void CheckInitializeTime(const char* name, std::chrono::steady_clock::time_point
 }
 
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
+// Windowsのファイル時刻の上位・下位ビットを64ビット値にまとめる。
 uint64_t FileTimeToUint64(const FILETIME& fileTime)
 {
     return
@@ -52,6 +53,7 @@ uint64_t FileTimeToUint64(const FILETIME& fileTime)
         static_cast<uint64_t>(fileTime.dwLowDateTime);
 }
 
+// 現在処理CPUの時間を返す。
 uint64_t GetCurrentProcessCpuTime()
 {
     FILETIME creationTime {};
@@ -248,6 +250,7 @@ void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
     Logger::Log("Game Initialize End");
 }
 
+// 入力と各管理機能を更新し、現在のシーンを一フレーム進める。
 void Game::Update()
 {
     FpsMonitor::GetInstance().BeginFrame();
@@ -389,6 +392,7 @@ void Game::Update()
     Profiler::GetInstance()->EndFrame();
 }
 
+// 描画処理を実行し、更新済みのゲーム画面を表示する。
 void Game::Draw()
 {
     auto& monitor = FpsMonitor::GetInstance();
@@ -402,6 +406,7 @@ void Game::Draw()
     monitor.EndFrame();
 }
 
+// シーンやエンジン機能を終了し、確保したリソースを解放する。
 void Game::Finalize()
 {
     WinApp::GetInstance()->SetCursorVisible(true);
@@ -456,6 +461,7 @@ void Game::Finalize()
 }
 
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
+// 性能計測ログを記録するための出力先と開始状態を準備する。
 void Game::InitializePerformanceLog()
 {
     SYSTEM_INFO systemInfo {};
@@ -470,6 +476,7 @@ void Game::InitializePerformanceLog()
     performanceLogFrameCount_ = 0;
 }
 
+// フレームの計測値を集計し、一定の間隔で性能ログへ書き出す。
 void Game::UpdatePerformanceLog()
 {
     performanceLogFrameCount_++;
@@ -531,6 +538,7 @@ void Game::UpdatePerformanceLog()
 }
 #endif
 
+// メインウィンドウを表示する。
 void Game::ShowMainWindow()
 {
     StartupTimingScope startupScope("Game.ShowWindow");

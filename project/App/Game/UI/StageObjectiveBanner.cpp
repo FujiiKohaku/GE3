@@ -19,6 +19,7 @@ constexpr float kSlideOutSeconds = 0.3f;
 constexpr float kTotalSeconds = kDelaySeconds + kSlideInSeconds + kHoldSeconds + kSlideOutSeconds;
 }
 
+// ステージ目標バナーを初期化する。
 void StageObjectiveBanner::Initialize(const std::string& stageName, const std::string& objective)
 {
     elapsedSeconds_ = 0.0f;
@@ -56,6 +57,7 @@ void StageObjectiveBanner::Initialize(const std::string& stageName, const std::s
     objectiveText_->Update();
 }
 
+// ステージ目標バナーを更新する。
 void StageObjectiveBanner::Update(float deltaTimeSeconds)
 {
     isVisible_ = false;
@@ -93,6 +95,7 @@ void StageObjectiveBanner::Update(float deltaTimeSeconds)
     isVisible_ = true;
 }
 
+// スプライトを描画する。
 void StageObjectiveBanner::DrawSprites()
 {
     if (!isVisible_) { return; }
@@ -100,6 +103,7 @@ void StageObjectiveBanner::DrawSprites()
     accentSprite_->Draw();
 }
 
+// テキストを描画する。
 void StageObjectiveBanner::DrawText()
 {
     if (!isVisible_) { return; }

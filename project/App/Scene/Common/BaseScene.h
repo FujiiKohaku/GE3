@@ -11,19 +11,28 @@ public:
     // 各シーンが必ず実装すべき基本処理
     virtual void Initialize() = 0;
 
+    // シーンの基底クラスの終了処理を行う。
     virtual void Finalize() = 0;
 
+    // シーンの基底クラスを更新する。
     virtual void Update() = 0;
 
+    // 画面に重ねる2D要素を描画する。
     virtual void Draw2D() = 0;
+    // シーン内の3D要素を描画する。
     virtual void Draw3D() = 0;
     // Submit all RT participants independently of raster visibility. False retains Draw compatibility.
     virtual bool SubmitRaytracingScene(DxrRenderer&) { return false; }
+    // この実装では描画影を行わない。
     virtual void DrawShadow(ShadowMapRenderer&) {}
+    // 影の設定を返す。
     virtual ShadowSettings GetShadowSettings() const { return {}; }
+    // パーティクルを描画する。
     virtual void DrawParticle() = 0;
+    // ImGuiの編集・確認用UIを描画する。
     virtual void DrawImGui() = 0;
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
+    // 開発カーソルが必要かを返す。
     virtual bool WantsDevelopmentCursor() const { return false; }
 #endif
 

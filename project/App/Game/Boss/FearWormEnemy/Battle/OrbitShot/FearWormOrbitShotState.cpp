@@ -9,6 +9,7 @@
 #include "../State/FearWormTiming.h"
 #include <algorithm>
 
+// フィアワーム周回射撃の状態を初期状態に戻す。
 void FearWormOrbitShotState::Reset()
 {
     isFinished_ = false;
@@ -16,12 +17,14 @@ void FearWormOrbitShotState::Reset()
     fireElapsedSeconds_ = 0.0f;
 }
 
+// フィアワーム周回射撃の状態に入るときの処理を行う。
 void FearWormOrbitShotState::Enter(FearWormBattleState& battle, FearWormEnemy&)
 {
     Reset();
     battle.movementPattern_ = FearWormBattleState::MovementPattern::Orbit;
 }
 
+// フィアワーム周回射撃の状態を更新する。
 void FearWormOrbitShotState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float actionDeltaSeconds = TimeManager::GetInstance()->GetDeltaTime() * boss.GetAttackMovementSpeedRate();
@@ -41,6 +44,7 @@ void FearWormOrbitShotState::Update(FearWormBattleState& battle, FearWormEnemy& 
     isFinished_ = elapsedSeconds_ >= battle.movementPatternDuration_;
 }
 
+// フィアワーム周回射撃の状態を抜けるときの処理を行う。
 void FearWormOrbitShotState::Exit(FearWormBattleState&, FearWormEnemy&)
 {
     elapsedSeconds_ = 0.0f;

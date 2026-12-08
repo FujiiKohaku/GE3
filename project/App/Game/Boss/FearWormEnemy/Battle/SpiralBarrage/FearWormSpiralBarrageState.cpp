@@ -9,6 +9,7 @@
 #include "../State/FearWormTiming.h"
 #include <algorithm>
 
+// フィアワームらせん弾幕の状態を初期状態に戻す。
 void FearWormSpiralBarrageState::Reset()
 {
     isFinished_ = false;
@@ -18,12 +19,14 @@ void FearWormSpiralBarrageState::Reset()
     fireElapsedSeconds_ = 0.0f;
 }
 
+// フィアワームらせん弾幕の状態に入るときの処理を行う。
 void FearWormSpiralBarrageState::Enter(FearWormBattleState& battle, FearWormEnemy&)
 {
     Reset();
     battle.movementPattern_ = FearWormBattleState::MovementPattern::Spiral;
 }
 
+// フィアワームらせん弾幕の状態を更新する。
 void FearWormSpiralBarrageState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -38,11 +41,13 @@ void FearWormSpiralBarrageState::Update(FearWormBattleState& battle, FearWormEne
     isFinished_ = elapsedSeconds_ >= kThreatDurationSeconds + kSpiralDurationSeconds;
 }
 
+// フィアワームらせん弾幕の状態を抜けるときの処理を行う。
 void FearWormSpiralBarrageState::Exit(FearWormBattleState&, FearWormEnemy&)
 {
     fireElapsedSeconds_ = 0.0f;
 }
 
+// 弾幕を発射する。
 void FearWormSpiralBarrageState::FireBarrage(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     // 最初の2秒間（威嚇中）は弾を撃たずにプレイヤーに猶予を与える
@@ -88,6 +93,7 @@ void FearWormSpiralBarrageState::FireBarrage(FearWormBattleState& battle, FearWo
     }
 }
 
+// 対象を計算する。
 Vector3 FearWormSpiralBarrageState::CalculateTarget(const FearWormMovementContext& context,
     float elapsedSeconds, float spiralAngleRadians)
 {

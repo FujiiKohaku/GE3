@@ -7,5 +7,6 @@ class NormalEnemyBullet : public EnemyBullet {
 public:
     // 通常の敵弾として使う色・大きさ・描画設定を適用する。
     void Initialize(Model* model) override;
+    // 用の再利用を初期状態に戻す。
     void ResetForReuse(Model* model);
 };

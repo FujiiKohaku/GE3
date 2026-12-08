@@ -1,6 +1,7 @@
 #include "FearWormMovement.h"
 #include <cmath>
 
+// 周回の対象を計算する。
 Vector3 FearWormMovement::CalculateOrbitTarget(const FearWormMovementContext& context)
 {
     Vector3 result = context.playerPosition;
@@ -22,6 +23,7 @@ Vector3 FearWormMovement::CalculateOrbitTarget(const FearWormMovementContext& co
     return result;
 }
 
+// ドリフトの対象を計算する。
 Vector3 FearWormMovement::CalculateDriftTarget(const FearWormMovementContext& context)
 {
     Vector3 result = context.playerPosition;

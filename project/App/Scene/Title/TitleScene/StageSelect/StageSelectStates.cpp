@@ -16,6 +16,7 @@ constexpr float kUpdateDistanceProgressDivisor = 0.96f;
 TitleViewState StageSelectState::GetType() const
 { return TitleViewState::StageSelect; }
 
+// 入力を処理する。
 void StageSelectState::HandleInput(TitleScene& scene, const Input& input) const
 {
     if (input.IsKeyTrigger(DIK_BACK) || input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B)) {
@@ -35,6 +36,7 @@ void StageSelectState::HandleInput(TitleScene& scene, const Input& input) const
     }
 }
 
+// ステージ選択の状態を更新する。
 void StageSelectState::Update(TitleScene& scene, float dt) const
 { scene.UpdateStageSelection(dt); }
 
@@ -42,6 +44,7 @@ void StageSelectState::Update(TitleScene& scene, float dt) const
 StageSelectTransitionState::StageSelectTransitionState(bool isEntering) : isEntering_(isEntering)
 {}
 
+// 種類を返す。
 TitleViewState StageSelectTransitionState::GetType() const
 {
     if (isEntering_) {
@@ -50,12 +53,14 @@ TitleViewState StageSelectTransitionState::GetType() const
     return TitleViewState::LeavingStageSelect;
 }
 
+// ステージ選択遷移の状態に入るときの処理を行う。
 void StageSelectTransitionState::Enter(TitleScene& scene) const
 {
     BaseTitleState::Enter(scene);
     if (!isEntering_) SoundManager::GetInstance()->Play("UiSelect");
 }
 
+// ステージ選択遷移の状態を更新する。
 void StageSelectTransitionState::Update(TitleScene& scene, float deltaTimeSeconds) const
 {
     scene.animationTime_ += deltaTimeSeconds;
@@ -82,12 +87,14 @@ void StageSelectTransitionState::Update(TitleScene& scene, float deltaTimeSecond
 TitleViewState StageConfirmState::GetType() const
 { return TitleViewState::ConfirmingStage; }
 
+// ステージConfirmの状態に入るときの処理を行う。
 void StageConfirmState::Enter(TitleScene& scene) const
 {
     BaseTitleState::Enter(scene);
     SoundManager::GetInstance()->Play("UiConfirm");
 }
 
+// ステージConfirmの状態を更新する。
 void StageConfirmState::Update(TitleScene& scene, float deltaTimeSeconds) const
 {
     scene.animationTime_ += deltaTimeSeconds;
@@ -106,6 +113,7 @@ void StageConfirmState::Update(TitleScene& scene, float deltaTimeSeconds) const
     }
 }
 
+// ステージ選択の状態を返す。
 const BaseTitleState& GetStageSelectState(TitleViewState type)
 {
     static const StageSelectTransitionState enterStage(true), leaveStage(false);

@@ -7,6 +7,7 @@
 #include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
 #include <algorithm>
 
+// ステージUnderwater演出に設定を反映する。
 void StageUnderwaterPresentation::Configure(bool isEnabled, float surfaceHeight)
 {
     isEnabled_ = isEnabled;
@@ -16,6 +17,7 @@ void StageUnderwaterPresentation::Configure(bool isEnabled, float surfaceHeight)
     surfaceFog_.reset();
 }
 
+// 霧を更新する。
 void StageUnderwaterPresentation::UpdateFog(float cameraHeight, float deltaTimeSeconds)
 {
     if (!isEnabled_) {
@@ -76,6 +78,7 @@ void StageUnderwaterPresentation::UpdateFog(float cameraHeight, float deltaTimeS
     volume->SetAnisotropy(surface.anisotropy + (kUnderwaterAnisotropy - surface.anisotropy) * blend_);
 }
 
+// 照明を適用する。
 void StageUnderwaterPresentation::ApplyLighting(const StageUnderwaterLightingSettings& lighting) const
 {
     if (!isEnabled_) {
@@ -100,6 +103,7 @@ void StageUnderwaterPresentation::ApplyLighting(const StageUnderwaterLightingSet
         Lerp(surface.groundColor, { 0.035f, 0.10f, 0.14f }, blend_));
 }
 
+// ステージUnderwater演出を初期状態に戻す。
 void StageUnderwaterPresentation::Reset(const StageUnderwaterLightingSettings& lighting)
 {
     blend_ = 0.0f;
@@ -112,6 +116,7 @@ void StageUnderwaterPresentation::Reset(const StageUnderwaterLightingSettings& l
     RestoreSurfaceFog(*sceneManager, sceneManager->GetFogVolumeManager(), volume);
 }
 
+// 水面霧を復元する。
 void StageUnderwaterPresentation::RestoreSurfaceFog(
     SceneManager& sceneManager, FogVolumeManager* fog, VolumetricLightRenderer* volume)
 {

@@ -7,9 +7,12 @@
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/3D/ModelManager.h"
 
+// フィアワーム飛び出し外の状態のインスタンスを作る。
 FearWormJumOutState::FearWormJumOutState() = default;
+// フィアワーム飛び出し外の状態のインスタンスを破棄する。
 FearWormJumOutState::~FearWormJumOutState() = default;
 
+// フィアワーム飛び出し外の状態に入るときの処理を行う。
 void FearWormJumOutState::Enter(FearWormEntryState& entry, FearWormEnemy& boss)
 {
     isSurfaceVisible_ = false;
@@ -22,6 +25,7 @@ void FearWormJumOutState::Enter(FearWormEntryState& entry, FearWormEnemy& boss)
     UpdateSurface(entry, boss);
 }
 
+// フィアワーム飛び出し外の状態を更新する。
 void FearWormJumOutState::Update(FearWormEntryState& entry, FearWormEnemy& boss)
 {
     entry.UpdateSegmentPositions(boss);
@@ -58,6 +62,7 @@ void FearWormJumOutState::PlaySplashIfNeeded(FearWormEntryState& entry, FearWorm
 }
 
 
+// フィアワーム飛び出し外の状態を初期化する。
 void FearWormJumOutState::Initialize()
 {
     surface_ = std::make_unique<Object3d>();
@@ -74,6 +79,7 @@ void FearWormJumOutState::Initialize()
     surface_->SetScale(kSurfaceScale);
 }
 
+// 水面を更新する。
 void FearWormJumOutState::UpdateSurface(FearWormEntryState& entry, FearWormEnemy& boss)
 {
     if (!surface_ || !boss.player_) { return; }
@@ -90,6 +96,7 @@ void FearWormJumOutState::UpdateSurface(FearWormEntryState& entry, FearWormEnemy
     surface_->Update();
 }
 
+// フィアワーム飛び出し外の状態を描画する。
 void FearWormJumOutState::Draw()
 {
     if (isSurfaceVisible_ && surface_) {

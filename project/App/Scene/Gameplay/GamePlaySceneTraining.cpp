@@ -36,6 +36,7 @@ constexpr const char* kRiftVertexShader = "resources/Shaders/Object3D/TrainingRi
 constexpr const char* kTrainingFloorMaterial = "resources/Shaders/Object3D/TrainingFloor";
 constexpr const char* kTrainingRingsModel = "Environment/Tutorial/training_rings.obj";
 
+// 訓練オブジェクトを作成する。
 std::unique_ptr<Object3d> CreateTrainingObject(Model* model, Camera& camera,
     const Vector3& position, const Vector3& rotation, const Vector3& scale, const Vector4& color)
 {
@@ -58,6 +59,7 @@ std::unique_ptr<Object3d> CreateTrainingObject(Model* model, Camera& camera,
 }
 }
 
+// ステージ01訓練を作成する。
 std::unique_ptr<GamePlayScene> GamePlayScene::CreateStage01Training()
 {
     auto scene = std::make_unique<GamePlayScene>("stage01", true);
@@ -65,11 +67,13 @@ std::unique_ptr<GamePlayScene> GamePlayScene::CreateStage01Training()
     return scene;
 }
 
+// 接続済み訓練アセットを予約する。
 void GamePlayScene::QueueConnectedTrainingAssets()
 {
     loadingAssets_.push_back({ LoadingAssetType::Model, kTrainingRingsModel });
 }
 
+// 接続済み訓練を開始する。
 void GamePlayScene::BeginConnectedTraining()
 {
     const StageRailPose gatePose = stageRail_->GetPose(0.0f);
@@ -113,6 +117,7 @@ void GamePlayScene::BeginConnectedTraining()
     Logger::Log("[TrainingRift] Training and Stage 1 share the same scene");
 }
 
+// 接続済み訓練形状を作成する。
 void GamePlayScene::CreateConnectedTrainingGeometry(const StageRailPose& gatePose)
 {
     constexpr float kDecorativeCourseScale = 0.22f;
@@ -181,6 +186,7 @@ void GamePlayScene::CreateConnectedTrainingGeometry(const StageRailPose& gatePos
         trainingStart, rotation, { 1.0f, 0.8f, kDecorativeCourseScale }, { 0.08f, 0.34f, 0.52f, 1.0f }));
 }
 
+// 接続済み訓練演出を更新する。
 void GamePlayScene::UpdateConnectedTrainingPresentation(const Input& input)
 {
     const bool shouldSkip = input.IsKeyTrigger(DIK_RETURN) ||
@@ -223,6 +229,7 @@ void GamePlayScene::UpdateConnectedTrainingPresentation(const Input& input)
     tutorialSkipText_->Update();
 }
 
+// 接続済み訓練の距離を進める。
 float GamePlayScene::AdvanceConnectedTrainingDistance(float frameScale) const
 {
     const float railLength = stageRail_->GetTotalLength();
@@ -247,6 +254,7 @@ float GamePlayScene::AdvanceConnectedTrainingDistance(float frameScale) const
     return (std::max)(railDistance_, tutorialController_.LimitRailDistance(referenceDistance) * kTrainingCheckpointScale);
 }
 
+// 接続済み訓練を完了する。
 void GamePlayScene::FinishConnectedTraining()
 {
     player_->ClearHomingTargets();
@@ -276,6 +284,7 @@ void GamePlayScene::FinishConnectedTraining()
     }
 }
 
+// 接続済み訓練形状を描画する。
 void GamePlayScene::DrawConnectedTrainingGeometry()
 {
     // 通過後も、追従カメラが出口の外へ出るまで訓練室を描画する。

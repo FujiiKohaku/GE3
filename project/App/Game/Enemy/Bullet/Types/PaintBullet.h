@@ -5,7 +5,9 @@
 
 class PaintBullet : public EnemyBullet {
 public:
+    // ペイント弾のインスタンスを作る。
     PaintBullet() = default;
+    // ペイント弾のインスタンスを破棄する。
     ~PaintBullet() override = default;
 
     // ペイント弾の大きさ・色・威力と描画設定を適用する。

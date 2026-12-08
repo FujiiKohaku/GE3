@@ -7,6 +7,7 @@
 TitleViewState SettingsState::GetType() const
 { return TitleViewState::Settings; }
 
+// 入力を処理する。
 void SettingsState::HandleInput(TitleScene& scene, const Input& input) const
 {
     if (input.IsKeyTrigger(DIK_BACK) || input.IsKeyTrigger(DIK_S) ||
@@ -23,9 +24,11 @@ void SettingsState::HandleInput(TitleScene& scene, const Input& input) const
 
 }
 
+// 設定の状態を更新する。
 void SettingsState::Update(TitleScene& scene, float) const
 { scene.UpdateSettingsCamera(); }
 
+// 設定の状態を返す。
 const BaseTitleState& GetSettingsState(TitleViewState type)
 {
     static const SettingsTransitionState enterSettings(true), leaveSettings(false);

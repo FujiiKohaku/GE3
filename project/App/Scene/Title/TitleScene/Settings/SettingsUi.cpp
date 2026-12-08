@@ -44,6 +44,7 @@ constexpr float kUpdateInterfaceSettingsBackTextColorGreen = 0.84f;
 constexpr float kUpdateInterfaceSettingsBackTextColorBlue = 0.94f;
 }
 
+// 設定UIを初期化する。
 void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
 {
     settingsShortcutText_ = std::make_unique<Text>();
@@ -90,6 +91,7 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
 
 }
 
+// 設定UIを更新する。
 void SettingsUi::Update(const Input* input, float settingsAmount, float titleOffset, float titleAlpha)
 {
     const bool isGamepad = input->IsUsingGamepad();
@@ -141,6 +143,7 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
 
 }
 
+// オブジェクトを更新する。
 void SettingsUi::UpdateObjects()
 {
     settingsBackdrop_->Update();
@@ -151,17 +154,20 @@ void SettingsUi::UpdateObjects()
     settingsBackText_->Update();
 }
 
+// 背景を描画する。
 void SettingsUi::DrawBackground()
 {
     settingsBackdrop_->Draw();
     settingsAccent_->Draw();
 }
 
+// ショートカットを描画する。
 void SettingsUi::DrawShortcut()
 {
     settingsShortcutText_->Draw();
 }
 
+// 設定テキストを描画する。
 void SettingsUi::DrawSettingsText()
 {
     settingsTitleText_->Draw();

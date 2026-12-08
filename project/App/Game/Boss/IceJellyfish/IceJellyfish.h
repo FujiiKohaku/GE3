@@ -21,7 +21,9 @@ class Player;
 class IceJellyfish final : public BaseBoss {
 public:
     enum class BossState { Wait, Entry, Battle, Dead };
+    // アイスジェリーフィッシュのインスタンスを作る。
     IceJellyfish();
+    // ボスの状態を返す。
     BossState GetBossState() const { return state_; }
     static constexpr float kMaxHp = 120.0f;
     static constexpr size_t kTentacleCount = IceJellyfishPoseController::kTentacleCount;
@@ -30,6 +32,7 @@ public:
 
     using PresentationPositions = BossPresentationPositions;
 
+    // 演出を返す。
     BossPresentation GetPresentation(bool didEnterMadMode) const override;
     // ボスの現在位置に合わせて、ライトと霧の位置を計算する。
     PresentationPositions GetPresentationPositions() const;
@@ -38,11 +41,15 @@ public:
     void Initialize(Camera* camera, Model* bulletModel, Player* player);
     // 生存状態を確認し、攻撃の進行と部位の姿勢を更新する。
     void Update() override;
+    // 現在表示するモデルや追加パーツを描画する。
     void Draw() override;
+    // レイトレーシングの描画対象に登録する。
     void SubmitRaytracing(DxrRenderer& renderer) override;
+    // 影を生成するためにモデルを描画する。
     void DrawShadow(ShadowMapRenderer& renderer) override;
     // 配置の基準位置を変更し、部位の位置も更新する。
     void SetPosition(const Vector3& position) override;
+    // 現在位置を返す。
     Vector3 GetPosition() const override { return basePosition_; }
 
     // 弾の移動区間と各部位を調べ、最も手前で当たった部位を返す。
@@ -52,10 +59,12 @@ public:
     void OnBulletHit(int32_t partIndex, float damage, const Vector3& position) override;
     // 照準が頭や触手を狙えるように、各部位をレイ判定へ登録する。
     void RegisterRaycastTargets(CollisionObjectId& nextObjectId) const override;
+    // 弾が障害物に遮られるかを確認する必要があるかを返す。
     bool RequiresBulletOcclusionCheck() const override { return true; }
     // 部位や特殊攻撃の当たり判定を、開発用の線で可視化する。
     void DrawCollisionDebug() const;
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    // デバッグ表示を作成する。
     std::unique_ptr<BaseEnemyDebugView> CreateDebugView() override;
 #endif
 
@@ -68,24 +77,36 @@ public:
     // 防御中の部位に命中したことを、エフェクトで伝える。
     void OnCollisionPartGuarded(int32_t partIndex, const Vector3& position) override;
 
+    // 撃破演出が終わったかを返す。
     bool IsDeathSequenceFinished() const override { return deadState_.IsDeathSequenceFinished(); }
+    // 怒り状態が続いているかを返す。
     bool IsMadModeActive() const override { return GetHealth() <= kMaxHp * kMadModeHealthThreshold; }
+    // ビームがプレイヤーに当たっているかを返す。
     bool IsBeamHittingPlayer() const override { return false; }
     // 頭の残りHPをHUD用の割合として返す。
     float GetHeadHpFraction() const override;
     // 触手などの残りHPをHUD用の割合として返す。
     float GetBodyHpFraction() const override;
+    // HPを返す。
     float GetHp() const { return GetHealth(); }
 
     // 攻撃用の読み取りと操作。モデル配列やプレイヤー自体は公開しない。
     bool HasAttackTarget() const { return player_ != nullptr; }
+    // 攻撃対象の位置を返す。
     Vector3 GetAttackTargetPosition() const;
+    // 攻撃胴体の位置を返す。
     Vector3 GetAttackBodyPosition() const { return bodyPosition_; }
+    // 攻撃ホバー中心を返す。
     Vector3 GetAttackHoverCenter() const { return { hoverCenterX_, hoverCenterY_, 0.0f }; }
+    // 攻撃弾モデルを返す。
     Model* GetAttackBulletModel() const { return bulletModel_; }
+    // 攻撃区間の位置を返す。
     Vector3 GetAttackSegmentPosition(size_t tentacle, size_t segment) const;
+    // プレイヤーがいる場合に攻撃ダメージを与え、適用できたかを返す。
     bool ApplyAttackDamageToPlayer(int damage);
+    // 攻撃弾を出現させる。
     void SpawnAttackBullet(std::unique_ptr<EnemyBullet> bullet);
+    // 指定した触手の節が破壊されずに残っているかを調べる。
     bool IsSegmentAlive(size_t tentacle, size_t segment) const;
 
 private:
@@ -94,16 +115,25 @@ private:
     friend class IceJellyfishEntryState;
     friend class IceJellyfishBattleState;
     friend class IceJellyfishDeadState;
+    // アイスジェリーフィッシュの状態テストを実行する。
     friend bool RunIceJellyfishStateTests();
     static constexpr int32_t kMaxStateUpdatesPerFrame = 3;
+    // 状態を切り替える。
     void ChangeState(BossState state);
+    // 状態を初期状態に戻す。
     void ResetStates();
+    // 状態を更新する。
     void UpdateState();
+    // 撃破が起きたときに状態や表示を反映する。
     void OnDeath() override;
+    // Jellyfish攻撃テストを実行する。
     friend bool RunJellyfishAttackTests();
+    // アイスジェリーフィッシュ当たり判定テストを実行する。
     friend int RunIceJellyfishCollisionTests();
 
+    // 当たり判定箱を生成する。
     static OBB MakeCollisionBox(const Matrix4x4& world, const Vector3& center, const Vector3& size);
+    // 傘衝突形状を組み立てる。
     static void BuildBellColliders(const Matrix4x4& bellWorld, float pulse, std::vector<OBB>& boxes, const Vector4& animation = {});
     static constexpr float kMadModeHealthThreshold = 0.35f;
     static constexpr float kHoverDistance = 125.0f;

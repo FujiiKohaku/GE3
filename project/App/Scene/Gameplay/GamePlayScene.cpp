@@ -165,6 +165,7 @@ void GamePlayScene::PrepareLoadingFont() const
     RailBranchHud::PrepareFont(kDefaultFont);
 }
 
+// ステージの設定を読み込む。
 void GamePlayScene::LoadStageSettings()
 {
     StageCatalog* stageCatalog = StageCatalog::GetInstance();
@@ -191,6 +192,7 @@ void GamePlayScene::LoadStageSettings()
     hasLoadedStageSettings_ = true;
 }
 
+// ロードリソースを開始する。
 void GamePlayScene::BeginLoadingResources()
 {
     if (!isResourcePreloadEnabled_ || stageId_ != "stage01" || hasLoadedStageSettings_) {
@@ -254,6 +256,7 @@ void GamePlayScene::BeginLoadingResources()
     }
 }
 
+// ロードリソースを更新する。
 void GamePlayScene::UpdateLoadingResources()
 {
     if (AreLoadingResourcesReady()) { return; }
@@ -295,17 +298,20 @@ void GamePlayScene::UpdateLoadingResources()
     }
 }
 
+// ロードリソースの進行度を返す。
 float GamePlayScene::GetLoadingResourceProgress() const
 {
     if (loadingAssets_.empty()) { return 1.0f; }
     return static_cast<float>(nextLoadingAssetIndex_) / static_cast<float>(loadingAssets_.size());
 }
 
+// ロードリソースの準備ができているかを返す。
 bool GamePlayScene::AreLoadingResourcesReady() const
 {
     return nextLoadingAssetIndex_ == loadingAssets_.size();
 }
 
+// 敵弾軌跡を準備する。
 void GamePlayScene::PrepareEnemyBulletTrails()
 {
     if (hasPreparedEnemyBulletTrails_) { return; }
@@ -313,6 +319,7 @@ void GamePlayScene::PrepareEnemyBulletTrails()
     hasPreparedEnemyBulletTrails_ = true;
 }
 
+// ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
 void GamePlayScene::Initialize()
 {
     const auto initializationStart = std::chrono::steady_clock::now();
@@ -750,6 +757,7 @@ void GamePlayScene::Initialize()
 #endif
 }
 
+// エンカウンターが所有しているボスを参照する。シーン自身はボスを所有しない。
 BaseBoss* GamePlayScene::GetActiveBoss() const
 {
     if (bossController_ == nullptr) {
@@ -758,6 +766,7 @@ BaseBoss* GamePlayScene::GetActiveBoss() const
     return bossController_->GetActiveBoss();
 }
 
+// ポーズや演出の状態を確認し、レール・機体・敵・判定・カメラ・UIを更新する。
 void GamePlayScene::Update()
 {
     auto& fpsMonitor = FpsMonitor::GetInstance();
@@ -1345,6 +1354,7 @@ float GamePlayScene::AdvanceRailDistance()
     return nextDistance;
 }
 
+// ステージ1の浮上完了地点へ移動する確認用処理。
 void GamePlayScene::WarpToSurfaceExit()
 {
     if (stageId_ != "stage01" || !stageSettings_.railBranch.isEnabled || player_ == nullptr) { return; }
@@ -1369,6 +1379,7 @@ void GamePlayScene::WarpToSurfaceExit()
     Logger::Log("[SurfaceWarp] F3: warped to surface exit at " + std::to_string(railDistance_));
 }
 
+// レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
 StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance)
 {
     std::vector<CombatTarget*> homingTargets;
@@ -1487,6 +1498,7 @@ void GamePlayScene::ConfigureMainGameplayCamera()
         { stageId_ == "stage01", kRuinsEntryCameraStartDistance, kRuinsEntryEndDistance });
 }
 
+// 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
 void GamePlayScene::UpdateCamera(const Vector3& position, const Vector3& forward,
     const Vector3& railRight, const Vector3& railUp, float railDistance)
 {
@@ -1508,6 +1520,7 @@ void GamePlayScene::UpdateCamera(const Vector3& position, const Vector3& forward
     gameplayCamera_.Update(*camera_, *aimCamera_, *stageRail_, frame);
 }
 
+// ステージ内で出現する水柱の配置と出現条件を準備する。
 void GamePlayScene::InitializeWaterPillars()
 {
     struct Placement {
@@ -1536,6 +1549,7 @@ void GamePlayScene::InitializeWaterPillars()
     }
 }
 
+// シーン内の3D要素を描画する。
 void GamePlayScene::Draw3D()
 {
     auto* renderer = SceneManager::GetInstance()->GetRenderer();
@@ -1631,6 +1645,7 @@ void GamePlayScene::Draw3D()
 
 }
 
+// レイトレーシングに参加する立体物を登録する。通常描画の可視判定とは別に扱う。
 bool GamePlayScene::SubmitRaytracingScene(DxrRenderer& renderer) {
     if (!IsConnectedTrainingActive()) {
         for (const auto& object : levelObjects_) {
@@ -1728,6 +1743,7 @@ void GamePlayScene::InitializeStageObjectiveBanner()
     stageObjectiveBanner_.Initialize(stageName, objective);
 }
 
+// 画面に重ねる2D要素を描画する。
 void GamePlayScene::Draw2D()
 {
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
@@ -1794,6 +1810,7 @@ void GamePlayScene::Draw2D()
     }
 }
 
+// チュートリアルHUDを初期化する。
 void GamePlayScene::InitializeTutorialHud()
 {
     tutorialTitleText_ = std::make_unique<Text>();
@@ -1816,6 +1833,7 @@ void GamePlayScene::InitializeTutorialHud()
     tutorialSkipText_->SetColor(kInitializeTutorialPresentationTextColor);
 }
 
+// チュートリアル練習を更新する。
 void GamePlayScene::UpdateTutorialPractice(const Input& input)
 {
     int defeatedTargets = 0;
@@ -1849,6 +1867,7 @@ void GamePlayScene::UpdateTutorialPractice(const Input& input)
     }
 }
 
+// 訓練の開始・成功・完了を示す表示と演出を準備する。
 void GamePlayScene::InitializeTutorialPresentation()
 {
     if (stageId_ != "tutorial") return;
@@ -1869,6 +1888,7 @@ void GamePlayScene::InitializeTutorialPresentation()
     UpdateTutorialPresentation();
 }
 
+// チュートリアルの進行に合わせて案内を切り替え、開始や完了の演出を進める。
 bool GamePlayScene::UpdateTutorialPresentation()
 {
     if (stageId_ != "tutorial" || !tutorialTitleText_) return false;
@@ -1948,6 +1968,7 @@ bool GamePlayScene::UpdateTutorialPresentation()
 
 // ボスの部位HPを表示用の割合へ変換し、HPバーの表示状態を更新する。
 
+// ポーズ前の画面効果を保存し、再開時に登録順・有効状態も復元する。
 void GamePlayScene::SetPaused(bool isPaused)
 {
     if (isPaused_ == isPaused) {
@@ -1968,6 +1989,7 @@ void GamePlayScene::SetPaused(bool isPaused)
     sceneManager->SetPauseMenuOpen(isPaused_);
 }
 
+// ポーズメニュー行動を処理する。
 void GamePlayScene::HandlePauseMenuAction(PauseMenuAction action)
 {
     switch (action) {
@@ -1991,12 +2013,14 @@ void GamePlayScene::HandlePauseMenuAction(PauseMenuAction action)
     }
 }
 
+// ポーズマウス感度を調整する。
 void GamePlayScene::AdjustPauseMouseSensitivity(float amount)
 {
     mouseSensitivity_ = std::clamp(mouseSensitivity_ + amount, 0.5f, 2.0f);
     if (player_) player_->SetMouseSensitivity(mouseSensitivity_);
 }
 
+// ポーズ操作のモードのオンとオフを切り替える。
 void GamePlayScene::TogglePauseControlMode()
 {
     if (controlMode_ == Player::ControlMode::KeyboardAndMouse) {
@@ -2007,24 +2031,28 @@ void GamePlayScene::TogglePauseControlMode()
     if (player_) player_->SetControlMode(controlMode_);
 }
 
+// ポーズカメラプリセットを順に切り替える。
 void GamePlayScene::CyclePauseCameraPreset(int direction)
 {
     cameraPreferences_.CyclePreset(direction);
     ApplyCameraPreferences();
 }
 
+// ポーズカメラの距離を調整する。
 void GamePlayScene::AdjustPauseCameraDistance(float amount)
 {
     cameraPreferences_.AdjustDistance(amount);
     ApplyCameraPreferences();
 }
 
+// ポーズカメラ視野角を調整する。
 void GamePlayScene::AdjustPauseCameraFov(float amount)
 {
     cameraPreferences_.AdjustFov(amount);
     ApplyCameraPreferences();
 }
 
+// カメラ環境設定を適用する。
 void GamePlayScene::ApplyCameraPreferences()
 {
     const float fovY = cameraPreferences_.FovRadians();
@@ -2038,6 +2066,7 @@ void GamePlayScene::ApplyCameraPreferences()
 }
 
 
+// 衝突システムの結果を受け取り、得点・ダメージ演出・ステージイベントへ反映する。
 void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
 {
     FpsScope fpsScope("Gameplay.Collision");
@@ -2092,6 +2121,7 @@ void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
 
 }
 
+// ペイント弾の命中を受けて、画面に付着したような表示を開始する。
 void GamePlayScene::StartPaintHitEffect()
 {
     if (isPaintEffectActive_) {
@@ -2136,12 +2166,14 @@ void GamePlayScene::StartPaintHitEffect()
     SceneManager::GetInstance()->SetPaintIntensity(1.0f);
 }
 
+// 水滴が画面に付く演出を開始する。
 void GamePlayScene::StartWaterDropEffect()
 {
     waterDropEffectTimer_ = kWaterDropEffectDuration;
     SceneManager::GetInstance()->SetWaterEffectIntensity(1.0f);
 }
 
+// 水滴演出の経過時間と表示の強さを更新する。
 void GamePlayScene::UpdateWaterDropEffect()
 {
     SceneManager* sceneManager = SceneManager::GetInstance();
@@ -2169,6 +2201,7 @@ void GamePlayScene::UpdateWaterDropEffect()
         PostEffectStage::AfterParticle);
 }
 
+// プレイ専用の演出や外部登録を終了し、シーンのリソースを片付ける。
 void GamePlayScene::Finalize()
 {
     SoundManager::GetInstance()->StopBgm();
@@ -2215,6 +2248,7 @@ void GamePlayScene::ConfigureGameplayPostEffects()
     sceneManager->SetPostEffectParameters(PostEffectType::FXAA, heatParameters);
 }
 
+// 開発用パネルで指定した照明設定を描画へ反映する。
 void GamePlayScene::ApplyDevelopmentLighting()
 {
     LightManager* lightManager = LightManager::GetInstance();
@@ -2245,6 +2279,7 @@ void GamePlayScene::ApplyDevelopmentLighting()
         std::numbers::pi_v<float> / 180.0f));
 }
 
+// ステージに指定された照明・霧・画面効果のプリセットを適用する。
 void GamePlayScene::ApplyStageVisualPreset()
 {
     const LightingPreset lighting = VisualPresetLibrary::GetInstance().GetLighting(stageId_);
@@ -2255,6 +2290,7 @@ void GamePlayScene::ApplyStageVisualPreset()
     LightManager::GetInstance()->ApplyLightingPreset(VisualPresetLibrary::GetInstance().GetLighting(stageId_));
 }
 
+// プレイ専用の画面効果を解除し、次の画面へ設定を残さないようにする。
 void GamePlayScene::ResetGameplayPostEffects()
 {
     underwaterPresentation_.Reset(GetSurfaceLightingSettings());
@@ -2344,6 +2380,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
     }
 }
 
+// 被弾や演出による揺れの強さを更新し、画面効果に反映する。
 void GamePlayScene::UpdateCameraShakePostEffect()
 {
     SceneManager* sceneManager = SceneManager::GetInstance();
@@ -2388,6 +2425,7 @@ void GamePlayScene::UpdateCameraShakePostEffect()
     }
 }
 
+// 減速の開始と継続に合わせて、視点や機体の反応を調整する。
 void GamePlayScene::UpdateBrakeReaction(bool isPlayerBraking)
 {
     if (isPlayerBraking && !wasPlayerBraking_) {
@@ -2419,6 +2457,7 @@ void GamePlayScene::UpdateBrakeReaction(bool isPlayerBraking)
     brakeFovStrength_ += (targetStrength - brakeFovStrength_) * fovBlendRatio;
 }
 
+// 配置データの種類に応じてモデル・障害物・トリガーなどを生成する。
 void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
 {
     gameplayCamera_.ClearCameraPoint();
@@ -2586,6 +2625,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
     }
 }
 
+// レベルから生成したオブジェクトと、それに付随する判定情報を破棄する。
 void GamePlayScene::ClearLevelObjects()
 {
     if (gameplayCollisionSystem_ != nullptr) { gameplayCollisionSystem_->ClearPlayerBulletMeshes(); }
@@ -2624,6 +2664,7 @@ void GamePlayScene::UpdateRailBranchPresentation(float distance)
     underwaterPresentation_.UpdateFog(camera_->GetTranslate().y, TimeManager::GetInstance()->GetDeltaTime());
 }
 
+// 水面照明の設定を返す。
 StageUnderwaterLightingSettings GamePlayScene::GetSurfaceLightingSettings() const
 {
     return { lightColor_, lightDir_, lightIntensity_, ambientColor_, lightEnabled_ };

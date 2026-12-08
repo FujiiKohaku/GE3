@@ -11,6 +11,7 @@
 #include <cmath>
 #include <algorithm>
 
+// フィアワーム線ミサイルの状態を初期状態に戻す。
 void FearWormLineMissileState::Reset(size_t segmentCount)
 {
     isFinished_ = false;
@@ -22,12 +23,14 @@ void FearWormLineMissileState::Reset(size_t segmentCount)
     targetIndices_.reserve(segmentCount);
 }
 
+// フィアワーム線ミサイルの状態に入るときの処理を行う。
 void FearWormLineMissileState::Enter(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     Reset(boss.GetAttackSegmentCount());
     battle.movementPattern_ = FearWormBattleState::MovementPattern::Line;
 }
 
+// フィアワーム線ミサイルの状態を更新する。
 void FearWormLineMissileState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -68,6 +71,7 @@ void FearWormLineMissileState::Update(FearWormBattleState& battle, FearWormEnemy
     }
 }
 
+// フィアワーム線ミサイルの状態を抜けるときの処理を行う。
 void FearWormLineMissileState::Exit(FearWormBattleState&, FearWormEnemy&)
 {
     targetIndices_.clear();
@@ -76,6 +80,7 @@ void FearWormLineMissileState::Exit(FearWormBattleState&, FearWormEnemy&)
     formationElapsedSeconds_ = 0.0f;
 }
 
+// 単発ミサイルを発射する。
 void FearWormLineMissileState::FireSingleMissile(FearWormBattleState& battle, FearWormEnemy& boss, size_t segmentIndex)
 {
     if (!boss.HasAttackTarget() || battle.GetBulletModel() == nullptr) {
@@ -96,6 +101,7 @@ void FearWormLineMissileState::FireSingleMissile(FearWormBattleState& battle, Fe
     boss.SpawnAttackBullet(std::move(bullet));
 }
 
+// 対象を計算する。
 Vector3 FearWormLineMissileState::CalculateTarget(const FearWormMovementContext& context)
 {
     Vector3 result = context.playerPosition;
@@ -105,11 +111,13 @@ Vector3 FearWormLineMissileState::CalculateTarget(const FearWormMovementContext&
     return result;
 }
 
+// 隊形ブレンドを計算する。
 float FearWormLineMissileState::CalculateFormationBlend(float transitionSeconds)
 {
     return (std::min)(transitionSeconds / kFormationDurationSeconds, 1.0f);
 }
 
+// 隊形の位置を計算する。
 Vector3 FearWormLineMissileState::CalculateFormationPosition(const Vector3& headPosition,
     int32_t segmentOrder, float segmentSpacing, float movementElapsedSeconds,
     const Vector3& followPosition, float formationBlend)
@@ -125,16 +133,19 @@ Vector3 FearWormLineMissileState::CalculateFormationPosition(const Vector3& head
     return Lerp(followPosition, posLine, formationBlend);
 }
 
+// 隊形を更新する。
 void FearWormLineMissileState::UpdateFormation(float deltaTimeSeconds)
 {
     formationElapsedSeconds_ += deltaTimeSeconds;
 }
 
+// 隊形ブレンドを返す。
 float FearWormLineMissileState::GetFormationBlend() const
 {
     return CalculateFormationBlend(formationElapsedSeconds_);
 }
 
+// 隊形の位置を計算する。
 Vector3 FearWormLineMissileState::CalculateFormationPosition(const FearWormFormationContext& context,
     const Vector3& followPosition, float formationBlend) const
 {

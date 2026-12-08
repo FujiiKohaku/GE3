@@ -12,23 +12,41 @@ class Player;
 // ビーム本体の描画資源、姿勢とアニメーション、接触判定を扱う。
 class FearWormBeam {
 public:
+    // フィアワームビームのインスタンスを作る。
     FearWormBeam();
+    // フィアワームビームのインスタンスを破棄する。
     ~FearWormBeam();
+    // フィアワームビームを初期化する。
     void Initialize();
+    // フィアワームビームを初期状態に戻す。
     void Reset();
+    // フィアワームビームを停止する。
     void Stop();
+    // ヒットの状態を消去する。
     void ClearHitState();
+    // 寸法を設定する。
     void SetDimensions(float length, float width);
+    // 姿勢を設定する。
     void SetPose(const Vector3& position, const Vector3& direction);
+    // 現在位置を返す。
     const Vector3& GetPosition() const { return position_; }
+    // 方向を返す。
     const Vector3& GetDirection() const { return direction_; }
+    // 長さを返す。
     float GetLength() const { return length_; }
+    // 幅を返す。
     float GetWidth() const { return width_; }
+    // 命中プレイヤーの状態かを返す。
     bool IsHittingPlayer() const { return isHittingPlayer_; }
+    // 表示を更新する。
     void UpdateVisual(float deltaTimeSeconds);
+    // 球と交差するかを返す。
     bool IntersectsSphere(const Vector3& spherePosition, float sphereRadius) const;
+    // 当たり判定を確認する。
     void CheckCollision(Player* player);
+    // フィアワームビームを描画する。
     void Draw();
+    // レイトレーシングの描画対象に登録する。
     void SubmitRaytracing(DxrRenderer& renderer);
 
 private:

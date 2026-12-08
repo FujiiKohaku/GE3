@@ -22,11 +22,13 @@ public:
     static constexpr float kHorizontalRadius = 16.0f;
     static constexpr float kVerticalRadius = 14.0f;
 
+    // 継続時間を返す。
     static float GetDuration(const LevelData::LoopEnemySpawnData& path)
     {
         return path.entrySeconds + path.loopSeconds + path.exitSeconds;
     }
 
+    // 周回敵の経路を指定条件でサンプリングする。
     static LoopEnemyPathSample Sample(float elapsedSeconds, bool isEnteringFromLeft = false,
         const LevelData::LoopEnemySpawnData& path = {})
     {
@@ -60,6 +62,7 @@ public:
     }
 
 private:
+    // ベジェ曲線を指定条件でサンプリングする。
     static LoopEnemyPathSample SampleBezier(const Vector2& first, const Vector2& second,
         const Vector2& third, const Vector2& fourth, float progress, float durationSeconds)
     {

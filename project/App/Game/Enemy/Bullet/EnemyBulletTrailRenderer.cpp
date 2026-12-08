@@ -12,6 +12,7 @@ namespace {
 constexpr float kTrailWidthScale = 1.3f;
 constexpr float kTrailOpacity = 0.80f;
 
+// クリップ平面を返す。
 Vector4 GetClipPlane(const Matrix4x4& matrix, size_t axis, float axisScale, float wScale)
 {
     const Vector3 normal {
@@ -24,6 +25,7 @@ Vector4 GetClipPlane(const Matrix4x4& matrix, size_t axis, float axisScale, floa
         (matrix.m[3][axis] * axisScale + matrix.m[3][3] * wScale) * inverseLength };
 }
 
+// 軌跡が表示されているかを返す。
 bool IsTrailVisible(const EnemyBullet& bullet, const std::array<Vector4, 6>& clipPlanes)
 {
     // Every rendered point lies within the maximum path length from the head.
@@ -39,6 +41,7 @@ bool IsTrailVisible(const EnemyBullet& bullet, const std::array<Vector4, 6>& cli
 }
 }
 
+// 敵弾軌跡レンダラーを初期化する。
 void EnemyBulletTrailRenderer::Initialize()
 {
     auto* dx = DirectXCommon::GetInstance();
@@ -104,6 +107,7 @@ void EnemyBulletTrailRenderer::Initialize()
     ReserveUploadBuffer(kInitialBulletCapacity * (kVerticesPerTrail * sizeof(Vertex) + kIndicesPerTrail * sizeof(uint32_t)));
 }
 
+// 敵弾軌跡レンダラーを描画する。
 void EnemyBulletTrailRenderer::Draw(const Camera& camera, const std::vector<std::unique_ptr<EnemyBullet>>& bullets)
 {
     if (bullets.empty()) { return; }
@@ -144,6 +148,7 @@ void EnemyBulletTrailRenderer::Draw(const Camera& camera, const std::vector<std:
     commands->DrawIndexedInstanced(static_cast<UINT>(indices_.size()), 1, 0, 0, 0);
 }
 
+// 軌跡を追加する。
 void EnemyBulletTrailRenderer::AppendTrail(const EnemyBullet& bullet, const Vector3& cameraPosition, const Vector3& cameraRight)
 {
     const auto history = bullet.GetTrailPoints();
@@ -198,6 +203,7 @@ void EnemyBulletTrailRenderer::AppendTrail(const EnemyBullet& bullet, const Vect
     }
 }
 
+// アップロードバッファーの容量を確保する。
 void EnemyBulletTrailRenderer::ReserveUploadBuffer(size_t requiredBytes)
 {
     if (requiredBytes <= uploadCapacityBytes_) { return; }

@@ -62,6 +62,7 @@ constexpr Vector4 kHudBrass { 0.714f, 0.541f, 0.290f, 1.0f };
 constexpr int kLowHpWarningThreshold = 3;
 constexpr Vector4 kDangerVermilion { 1.000f, 0.353f, 0.239f, 1.0f };
 
+// プレイヤーへのUIを投影する。
 std::optional<Vector2> ProjectPlayerToUi(const Player& player, const Camera& camera)
 {
     const Vector3 playerPosition = player.GetTranslate();
@@ -72,6 +73,7 @@ std::optional<Vector2> ProjectPlayerToUi(const Player& player, const Camera& cam
     return WinApp::GetInstance()->ClientToUi(camera.WorldToScreen(playerPosition));
 }
 
+// プレイヤーゲージを作成する。
 std::unique_ptr<Sprite> CreatePlayerGauge(float rotation, const Vector4& color, const char* pixelShader)
 {
     auto gauge = std::make_unique<Sprite>();
@@ -89,6 +91,7 @@ std::unique_ptr<Sprite> CreatePlayerGauge(float rotation, const Vector4& color, 
 }
 }
 
+// レティクルを初期化する。
 void PlayerHud::InitializeReticles()
 {
     aimSprite_ = std::make_unique<Sprite>();
@@ -145,6 +148,7 @@ void PlayerHud::InitializeReticles()
     }
 }
 
+// 武器パネルを初期化する。
 void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weaponFont)
 {
     // 画面左下に表示する現在武器HUD
@@ -181,6 +185,7 @@ void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weapo
     weaponHudNameText_->Update();
 }
 
+// ゲージを初期化する。
 void PlayerHud::InitializeGauges()
 {
     constexpr float kGaugeRotation = std::numbers::pi_v<float> / 2.0f;
@@ -191,6 +196,7 @@ void PlayerHud::InitializeGauges()
     arePlayerGaugesVisible_ = false;
 }
 
+// プレイヤーの状態を初期化する。
 void PlayerHud::InitializePlayerState(const Player& player, const char* weaponFont)
 {
     lastShieldRatio_ = player.GetShieldRatio();
@@ -225,6 +231,7 @@ void PlayerHud::InitializePlayerState(const Player& player, const char* weaponFo
     weaponSwitchNameText_->Update();
 }
 
+// 武器アイコンを更新する。
 void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bool isBossDefeated)
 {
     isWeaponSwitchVisible_ = false;
@@ -291,6 +298,7 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
     isWeaponSwitchVisible_ = true;
 }
 
+// ゲージを更新する。
 void PlayerHud::UpdateGauges(const Player& player, const Camera& camera)
 {
     arePlayerGaugesVisible_ = false;
@@ -333,6 +341,7 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera)
     arePlayerGaugesVisible_ = true;
 }
 
+// レティクルを更新する。
 void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
 {
     // レティクル（AimSprite）のスクリーン位置更新
@@ -402,6 +411,7 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
     }
 }
 
+// 武器の名前を更新する。
 void PlayerHud::UpdateWeaponName(const Player& player)
 {
     if (weaponHudNameText_) {
@@ -410,6 +420,7 @@ void PlayerHud::UpdateWeaponName(const Player& player)
     }
 }
 
+// レティクルを描画する。
 void PlayerHud::DrawReticles(const Player& player) const
 {
     // 遠方の武器照準を先に描き、近距離の枠を手前に重ねる。
@@ -430,6 +441,7 @@ void PlayerHud::DrawReticles(const Player& player) const
     }
 }
 
+// スプライトを描画する。
 void PlayerHud::DrawSprites(bool isPaused) const
 {
     HudFrame::Draw(weaponHudFrameSprites_);
@@ -444,6 +456,7 @@ void PlayerHud::DrawSprites(bool isPaused) const
     }
 }
 
+// テキストを描画する。
 void PlayerHud::DrawText() const
 {
     if (weaponHudLabelText_) weaponHudLabelText_->Draw();

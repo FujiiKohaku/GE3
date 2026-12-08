@@ -19,6 +19,7 @@ class TitleScene : public BaseScene {
 public:
     enum class Entry { Title, StageSelect, AfterClear };
 
+    // タイトル画面のインスタンスを作る。
     explicit TitleScene(Entry entry = Entry::Title) : entry_(entry) {}
 
     // タイトルの背景・UI・ステージ情報を準備し、入場時の表示状態を選ぶ。
@@ -27,13 +28,19 @@ public:
     void Finalize() override;
     // 現在のタイトル状態へ入力と更新を渡し、背景とUIの演出を進める。
     void Update() override;
+    // 画面に重ねる2D要素を描画する。
     void Draw2D() override;
+    // シーン内の3D要素を描画する。
     void Draw3D() override;
+    // 描画対象をレイトレーシング用のシーンへ登録する。
     bool SubmitRaytracingScene(DxrRenderer& renderer) override;
+    // 影を生成するためにモデルを描画する。
     void DrawShadow(ShadowMapRenderer& renderer) override;
     // タイトル背景に適した影の描画範囲と設定を返す。
     ShadowSettings GetShadowSettings() const override;
+    // このクラスではこの描画経路を使用しないため、処理を行わない。
     void DrawParticle() override;
+    // ImGuiの編集・確認用UIを描画する。
     void DrawImGui() override;
 
 private:
@@ -45,6 +52,7 @@ private:
     friend class StageSelectTransitionState;
     friend class SettingsTransitionState;
     friend class StageConfirmState;
+    // タイトルの状態テストを実行する。
     friend bool RunTitleStateTests();
 #if defined(KOHAKU_RENDER_TESTS)
     friend class TitleSceneRenderTest;

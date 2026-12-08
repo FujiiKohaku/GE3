@@ -12,6 +12,7 @@ struct CameraRailPoint {
 
 class CameraRail : public Rail {
 public:
+    // 値が有効かを返す。
     static bool IsValid(const std::vector<CameraRailPoint>& points)
     {
         if (points.empty()) { return true; }
@@ -32,6 +33,7 @@ public:
         return isZero(points.front().offset) && isZero(points.back().offset);
     }
 
+    // カメラレールに設定を反映する。
     bool Configure(const std::vector<CameraRailPoint>& points)
     {
         Rail::Initialize();
@@ -44,6 +46,7 @@ public:
         return true;
     }
 
+    // オフセットの位置のプレイヤーの距離を返す。
     Vector3 GetOffsetAtPlayerDistance(float distance) const
     {
         if (distances_.empty() || distance <= distances_.front() ||
@@ -62,6 +65,7 @@ public:
             static_cast<float>(distances_.size() - 1));
     }
 
+    // 基準位置を返す。
     Vector3 GetBasePosition(float playerDistance, const Vector3& mainPosition,
         const Vector3& right, const Vector3& up, const Vector3& forward) const
     {

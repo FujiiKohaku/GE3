@@ -19,19 +19,28 @@ public:
     void NotifyManualPauseOpened();
     // 成功表示中や武器が違う場合を除き、この項目で必要な標的数を返す。
     int GetTargetCount() const;
+    // 移動中の対象があるかを返す。
     bool HasMovingTargets() const;
+    // 撃破の対象を設定する。
     void SetDefeatedTargets(int count) { defeatedTargets_ = count; }
+    // チュートリアルコントローラーが完了したかを返す。
     bool IsComplete() const { return stepIndex_ >= kStepCount; }
+    // コンパクトの状態かを返す。
     bool IsCompact() const { return false; }
     // 成功表示中の項目も完了数に含め、全項目数を超えない値を返す。
     int GetCompletedCount() const;
+    // 長押しの進行度を返す。
     std::optional<float> GetHoldProgress() const;
     static constexpr int kStepCount = 7;
     // 標的練習中はレール進行を止め、それ以外でも次のチェックポイントを越えないようにする。
     float LimitRailDistance(float distance) const;
+    // タイトルを返す。
     std::string GetTitle() const;
+    // 操作説明テキストを返す。
     std::string GetInstructionText(const Input& input) const;
+    // 操作を返す。
     std::string GetOperation(const Input& input, const Player& player) const;
+    // ボタンヒントを返す。
     std::vector<std::string> GetButtonHints(const Input& input) const;
     // 項目切替時の文字生成を避けるため、ロード中に使用文字を準備する。
     static std::string GetGlyphText();
@@ -68,6 +77,7 @@ private:
     };
     // 全項目の設定を一か所にまとめる。説明文や標的数を変更するときはこの表を編集する。
     static const std::array<StepData, kStepCount>& GetSteps();
+    // 現在手順を返す。
     const StepData* GetCurrentStep() const;
     // 入力とプレイヤーの状態を、項目の達成判定に必要な値へまとめる。
     StepInput ReadStepInput(const Input& input, const Player& player) const;

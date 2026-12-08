@@ -5,7 +5,9 @@
 
 class FearWormWaitState final : public FearWormState {
 public:
+    // 開始の位置を設定する。
     void SetStartPosition(const Vector3& position) { startPosition_ = position; }
+    // フィアワーム待機状態を更新する。
     void Update(FearWormEnemy& boss) override;
 
 private:

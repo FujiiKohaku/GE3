@@ -7,9 +7,13 @@
 
 class StageObjectiveBanner {
 public:
+    // ステージ目標バナーを初期化する。
     void Initialize(const std::string& stageName, const std::string& objective);
+    // ステージ目標バナーを更新する。
     void Update(float deltaTimeSeconds);
+    // スプライトを描画する。
     void DrawSprites();
+    // テキストを描画する。
     void DrawText();
 
 private:

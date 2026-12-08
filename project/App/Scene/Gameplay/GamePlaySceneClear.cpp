@@ -30,6 +30,7 @@ constexpr Vector2 kRightAnchor { 1.0f, 0.5f };
 constexpr Vector4 kResultWhite { 0.92f, 0.97f, 1.0f, 1.0f };
 constexpr Vector4 kFadeColor { 0.0f, 0.0f, 0.0f, 1.0f };
 
+// 結果テキストを作成する。
 std::unique_ptr<Text> CreateResultText(const std::string& label, const Vector2& position,
     const Vector2& anchor, float fontSize, const Vector4& color)
 {
@@ -45,6 +46,7 @@ std::unique_ptr<Text> CreateResultText(const std::string& label, const Vector2& 
 }
 }
 
+// ステージを描画したまま機体へ回り込み、リザルトを重ねる。
 void GamePlayScene::BeginClearPresentation()
 {
     hasStartedClearPresentation_ = true;
@@ -95,6 +97,7 @@ void GamePlayScene::BeginClearPresentation()
     clearFadeSprite_->Update();
 }
 
+// クリア演出を更新する。
 void GamePlayScene::UpdateClearPresentation()
 {
     if (!hasStartedClearPresentation_) { BeginClearPresentation(); }
@@ -137,6 +140,7 @@ void GamePlayScene::UpdateClearPresentation()
     }
 }
 
+// クリアカメラを更新する。
 void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
 {
     constexpr float kPresentationFov = 0.6f;
@@ -179,6 +183,7 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
     if (skyBox_) { skyBox_->Update(camera_.get()); }
 }
 
+// クリア演出を描画する。
 void GamePlayScene::DrawClearPresentation() const
 {
     if (hasSkippedClearResults_ || clearPresentationSeconds_ >= kTitleRevealSeconds) {

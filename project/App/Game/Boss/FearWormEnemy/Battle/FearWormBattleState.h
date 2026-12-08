@@ -24,16 +24,27 @@ class DxrRenderer;
 // 移動と攻撃をまとめた行動の選択、共通の座標計算と描画資源を管理する。
 class FearWormBattleState final : public FearWormState {
 public:
+    // フィアワーム戦闘の状態のインスタンスを作る。
     FearWormBattleState();
+    // フィアワーム戦闘の状態のインスタンスを破棄する。
     ~FearWormBattleState() override;
+    // フィアワーム戦闘の状態を初期化する。
     void Initialize(Model* bulletModel);
+    // フィアワーム戦闘の状態を初期状態に戻す。
     void Reset(FearWormEnemy& boss);
+    // 開始周回の角度ラジアンを設定する。
     void SetStartOrbitAngleRadians(float orbitAngleRadians);
+    // 撃破演出に入る前に進行中の攻撃とビームを止める。
     void StopAttacksForDeath(FearWormEnemy& boss);
+    // 怒り状態が続いているかを返す。
     bool IsMadModeActive() const { return currentAction_ != nullptr && actionType_ == ActionType::SpiralBarrage; }
+    // ビームがプレイヤーに当たっているかを返す。
     bool IsBeamHittingPlayer() const { return beamActionState_.IsHittingPlayer(); }
+    // フィアワーム戦闘の状態に入るときの処理を行う。
     void Enter(FearWormEnemy& boss) override;
+    // フィアワーム戦闘の状態を更新する。
     void Update(FearWormEnemy& boss) override;
+    // フィアワーム戦闘の状態を抜けるときの処理を行う。
     void Exit(FearWormEnemy& boss) override;
 
 private:
@@ -46,10 +57,15 @@ private:
     friend class FearWormLineMissileState;
     friend class FearWormSpiralBarrageState;
     friend class FearWormBeamState;
+    // フィアワーム戦闘行動テストを実行する。
     friend bool RunFearWormBattleActionTests();
+    // ビームの状態テストを実行する。
     friend bool RunBeamStateTests();
+    // フィアワーム移動テストを実行する。
     friend bool RunFearWormMovementTests();
+    // フィアワーム登場テストを実行する。
     friend bool RunFearWormEntryTests();
+    // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();
 
     // 戦闘専用の設定値。
@@ -67,6 +83,7 @@ private:
 
     // 攻撃側で計算した目標へ、共通の追従処理を適用する。
     void UpdateBattleMovement(FearWormEnemy& boss, const Vector3& target);
+    // 頭部の位置を設定する。
     void SetHeadPosition(FearWormEnemy& boss, const Vector3& position);
     // 座標計算の実装は各攻撃と共通軌道へ委譲する。
     static Vector3 CalculateFearWormTarget(FearWormMovementType type, const FearWormMovementContext& context,
@@ -88,18 +105,27 @@ private:
     void DrawBeam(FearWormEnemy& boss);
     // 共通の胴体追従へ、攻撃用の隊形を合成する。
     float GetFormationBlend() const;
+    // 隊形の位置を計算する。
     Vector3 CalculateFormationPosition(const FearWormEnemy& boss, int32_t segmentOrder,
         const Vector3& followPosition, float formationBlend) const;
     // 共通の見た目を基準に、攻撃による色・拡縮・照準を反映する。
     Vector4 HeadAttackColor(const Vector4& baseColor) const;
+    // 頭部チャージパルスを適用する。
     float ApplyHeadChargePulse(float basePulse) const;
+    // 照準頭部が必要かを返す。
     bool ShouldAimHead(const FearWormEnemy& boss) const;
+    // レイトレーシングの描画対象に登録する。
     void SubmitRaytracing(FearWormEnemy& boss, DxrRenderer& renderer);
 
+    // 行動を切り替える。
     void ChangeAction(ActionType type, FearWormEnemy& boss);
+    // 行動を完了する。
     void FinishAction(FearWormEnemy& boss);
+    // 弾モデルを返す。
     Model* GetBulletModel() const { return bulletModel_; }
+    // 射撃が可能かを返す。
     bool CanFire(const FearWormEnemy& boss) const;
+    // 発射区間を選択する。
     int32_t SelectFiringSegment(FearWormEnemy& boss);
 
     // 行動は各ボスが所有し、切り替え時の動的確保は行わない。

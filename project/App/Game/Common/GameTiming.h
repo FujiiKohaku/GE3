@@ -9,11 +9,13 @@ class GameTiming {
 public:
     static constexpr float kReferenceFramesPerSecond = 60.0f;
 
+    // 基準手順を計算する。
     static float CalculateReferenceStep(float deltaTimeSeconds)
     {
         return (std::max)(deltaTimeSeconds, 0.0f) * kReferenceFramesPerSecond;
     }
 
+    // 追従ブレンドを計算する。
     static float CalculateFollowBlend(float referenceBlend, float deltaTimeSeconds)
     {
         if (deltaTimeSeconds <= 0.0f) {

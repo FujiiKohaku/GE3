@@ -8,6 +8,7 @@ constexpr float kPassedDistance = 30.0f;
 constexpr float kTeleportDistance = 240.0f;
 }
 
+// 往復敵を初期化する。
 void PaceEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
 {
     transform_ = {};
@@ -23,6 +24,7 @@ void PaceEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
     isPacing_ = false;
 }
 
+// 位置を設定する。
 void PaceEnemy::SetPosition(const Vector3& position)
 {
     BaseEnemy::SetPosition(position);
@@ -32,6 +34,7 @@ void PaceEnemy::SetPosition(const Vector3& position)
     isPacing_ = false;
 }
 
+// 飛行に設定を反映する。
 void PaceEnemy::ConfigureFlight(const LevelData::PaceEnemySpawnData& settings)
 {
     settings_ = settings;
@@ -41,6 +44,7 @@ void PaceEnemy::ConfigureFlight(const LevelData::PaceEnemySpawnData& settings)
     }
 }
 
+// レールの座標系を更新する。
 void PaceEnemy::UpdateRailFrame()
 {
     railForward_ = Normalize(player_->GetFlightForward());
@@ -54,6 +58,7 @@ void PaceEnemy::UpdateRailFrame()
         railUp_ * railOffset.y - railForward_ * railOffset.z;
 }
 
+// 往復敵を更新する。
 void PaceEnemy::Update()
 {
     if (IsDead() || player_ == nullptr || player_->IsDead()) { return; }
@@ -78,32 +83,38 @@ void PaceEnemy::Update()
     NormalEnemy::Update();
 }
 
+// 移動処理を進めて位置を更新する。
 void PaceEnemy::Move()
 {
     transform_.translate = railOrigin_ + railRight_ * flightOffset_.x +
         railUp_ * flightOffset_.y + railForward_ * flightOffset_.z;
 }
 
+// 往復移動中に通常敵の射撃処理を行う。
 void PaceEnemy::Attack()
 {
     if (isPacing_) { NormalEnemy::Attack(); }
 }
 
+// 往復敵を描画する。
 void PaceEnemy::Draw()
 {
     if (hasStartedFlight_) { BaseEnemy::Draw(); }
 }
 
+// 影を生成するためにモデルを描画する。
 void PaceEnemy::DrawShadow(ShadowMapRenderer& renderer)
 {
     if (hasStartedFlight_) { BaseEnemy::DrawShadow(renderer); }
 }
 
+// レイトレーシングの描画対象に登録する。
 void PaceEnemy::SubmitRaytracing(DxrRenderer& renderer)
 {
     if (hasStartedFlight_) { BaseEnemy::SubmitRaytracing(renderer); }
 }
 
+// 当たり判定に使うパーツを出力先に追加する。
 void PaceEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     if (!hasStartedFlight_ || IsDead()) { return; }

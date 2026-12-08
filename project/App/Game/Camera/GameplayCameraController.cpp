@@ -19,6 +19,7 @@ constexpr float kAllRangeLookAheadDistance = 60.0f;
 constexpr float kDeathFollowRate = 0.15f;
 }
 
+// ゲームプレイカメラコントローラーに設定を反映する。
 void GameplayCameraController::Configure(const std::vector<CameraRailPoint>& railPoints, bool isAllRangeMode,
     const GameplayCameraRuinsSettings& ruinsSettings)
 {
@@ -28,12 +29,14 @@ void GameplayCameraController::Configure(const std::vector<CameraRailPoint>& rai
     hasDeathFollowState_ = false;
 }
 
+// 視野角Yを設定する。
 void GameplayCameraController::SetFovY(float fovY)
 {
     normalFovY_ = fovY;
     currentFovY_ = fovY;
 }
 
+// カメラ地点を消去する。
 void GameplayCameraController::ClearCameraPoint()
 {
     cameraPoint_.reset();
@@ -41,6 +44,7 @@ void GameplayCameraController::ClearCameraPoint()
     cameraPointElapsedSeconds_ = 0.0f;
 }
 
+// カメラ地点を設定する。
 void GameplayCameraController::SetCameraPoint(const Vector3& position, const Vector3& target, float durationSeconds)
 {
     cameraPoint_ = CameraPoint{ position, target, durationSeconds };
@@ -48,6 +52,7 @@ void GameplayCameraController::SetCameraPoint(const Vector3& position, const Vec
     cameraPointElapsedSeconds_ = 0.0f;
 }
 
+// 追従の初期値を設定する。
 void GameplayCameraController::SeedFollow(const Vector3& position, const Vector3& target)
 {
     smoothedPosition_ = position;
@@ -55,6 +60,7 @@ void GameplayCameraController::SeedFollow(const Vector3& position, const Vector3
     hasFollowState_ = true;
 }
 
+// 対象を追従する。
 void GameplayCameraController::FollowTargets(const Vector3& position, const Vector3& target, float blend)
 {
     if (!hasFollowState_) {
@@ -65,6 +71,7 @@ void GameplayCameraController::FollowTargets(const Vector3& position, const Vect
     smoothedLookAheadPosition_ = Lerp(smoothedLookAheadPosition_, target, blend);
 }
 
+// ゲームプレイカメラコントローラーを更新する。
 void GameplayCameraController::Update(
     Camera& camera, Camera& aimCamera, const StageRail& stageRail, const GameplayCameraFrame& frame)
 {
@@ -91,6 +98,7 @@ void GameplayCameraController::Update(
     UpdateRail(camera, aimCamera, stageRail, frame, backwardOffset);
 }
 
+// 撃破追従を更新する。
 void GameplayCameraController::UpdateDeathFollow(
     Camera& camera, const Vector3& playerPosition, float deltaTimeSeconds)
 {
@@ -109,6 +117,7 @@ void GameplayCameraController::UpdateDeathFollow(
     camera.Update();
 }
 
+// 全方位を更新する。
 void GameplayCameraController::UpdateAllRange(
     Camera& camera, Camera& aimCamera, const GameplayCameraFrame& frame, float backwardOffset)
 {
@@ -135,6 +144,7 @@ void GameplayCameraController::UpdateAllRange(
     aimCamera.Update();
 }
 
+// カメラ地点を更新する。
 void GameplayCameraController::UpdateCameraPoint(Camera& camera, const CameraPoint& point, float deltaTimeSeconds)
 {
     if (!hasCameraPointStart_) {
@@ -154,6 +164,7 @@ void GameplayCameraController::UpdateCameraPoint(Camera& camera, const CameraPoi
     camera.Update();
 }
 
+// レールを更新する。
 void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, const StageRail& stageRail,
     const GameplayCameraFrame& frame, float backwardOffset)
 {

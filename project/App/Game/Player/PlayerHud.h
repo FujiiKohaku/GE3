@@ -11,19 +11,31 @@ class Player;
 // 機体の照準・武器・耐久状態を画面に表示する。
 class PlayerHud {
 public:
+    // レティクルを初期化する。
     void InitializeReticles();
+    // 武器パネルを初期化する。
     void InitializeWeaponPanel(const char* defaultFont, const char* weaponFont);
+    // ゲージを初期化する。
     void InitializeGauges();
+    // プレイヤーの状態を初期化する。
     void InitializePlayerState(const Player& player, const char* weaponFont);
 
+    // レティクルを更新する。
     void UpdateReticles(const Player& player, const Camera& camera);
+    // 武器の名前を更新する。
     void UpdateWeaponName(const Player& player);
+    // 武器アイコンを更新する。
     void UpdateWeaponIcons(const Player& player, const Camera& camera, bool isBossDefeated);
+    // ゲージを更新する。
     void UpdateGauges(const Player& player, const Camera& camera);
+    // ゲージを非表示にする。
     void HideGauges() { arePlayerGaugesVisible_ = false; }
 
+    // レティクルを描画する。
     void DrawReticles(const Player& player) const;
+    // スプライトを描画する。
     void DrawSprites(bool isPaused) const;
+    // テキストを描画する。
     void DrawText() const;
 
 private:

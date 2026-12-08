@@ -181,6 +181,7 @@ const Vector3 kStageConfirmTarget = { 0.0f, 7.0f, -48.0f };
 const Vector3 kSettingsEye = { -78.0f, 34.0f, -58.0f };
 const Vector3 kSettingsTarget = { -24.0f, 3.0f, -4.0f };
 
+// 格納庫目の経路を評価する。
 Vector3 EvaluateHangarEyePath(float pathTime)
 {
     pathTime = std::clamp(pathTime, 0.0f, 1.0f);
@@ -212,6 +213,7 @@ Vector3 EvaluateHangarEyePath(float pathTime)
         localTime);
 }
 
+// 格納庫の対象の経路を評価する。
 Vector3 EvaluateHangarTargetPath(float pathTime)
 {
     // 外周では格納庫中央を見続け、正面に揃ってから奥へ視線を送る。
@@ -224,6 +226,7 @@ Vector3 EvaluateHangarTargetPath(float pathTime)
     return Lerp(kHangarFocusTarget, kStageEntryTarget, localTime);
 }
 
+// 格納庫の経路の時間別の距離を探す。
 float FindHangarPathTimeByDistance(float distanceProgress)
 {
     constexpr int kSampleCount = 128;
@@ -268,6 +271,7 @@ float FindHangarPathTimeByDistance(float distanceProgress)
 
 bool TitleScene::hasStartedTutorial_ = false;
 
+// タイトルの背景・UI・ステージ情報を準備し、入場時の表示状態を選ぶ。
 void TitleScene::Initialize()
 {
     StartupTimingScope startupScope("Title.Total");
@@ -347,6 +351,7 @@ void TitleScene::Initialize()
     SceneManager::GetInstance()->SetPostEffectType(PostEffectType::Copy);
 }
 
+// 基地の共通背景として使うモデルを生成し、位置・向き・大きさを設定する。
 Object3d* TitleScene::AddBaseObject(
     const std::string& modelPath,
     const Vector3& position,
@@ -378,6 +383,7 @@ Object3d* TitleScene::AddBaseObject(
     return result;
 }
 
+// ステージ紹介用の部屋にモデルを追加し、遷移中の配置情報も保存する。
 Object3d* TitleScene::AddStageRoomObject(
     std::vector<StageRoomObject>& roomObjects,
     const std::string& modelPath,
@@ -424,6 +430,7 @@ Object3d* TitleScene::AddStageRoomObject(
     return result;
 }
 
+// タイトル背景の基地を構成する建物や小物を配置する。
 void TitleScene::InitializeLaunchBase()
 {
     StartupTimingScope startupScope("Title.LaunchBase");
@@ -599,6 +606,7 @@ void TitleScene::InitializeLaunchBase()
     InitializeStageRoomSets();
 }
 
+// 各ステージを紹介する部屋ごとに、背景モデルの組み合わせを作る。
 void TitleScene::InitializeStageRoomSets()
 {
     StartupTimingScope startupScope("Title.StageRoomSets");
@@ -752,6 +760,7 @@ void TitleScene::InitializeStageRoomSets()
     }
 }
 
+// タイトル・設定画面の文字やパネルなどを準備する。
 void TitleScene::InitializeInterface()
 {
     StartupTimingScope startupScope("Title.Interface");
@@ -782,6 +791,7 @@ void TitleScene::InitializeInterface()
 
 }
 
+// ステージ一覧から選択画面に必要なカードと表示情報を準備する。
 void TitleScene::InitializeStageSelection()
 {
     StartupTimingScope startupScope("Title.StageSelection");
@@ -852,6 +862,7 @@ void TitleScene::InitializeStageSelection()
     RefreshStageSelectionText();
 }
 
+// 選択中のステージに合わせて名前と説明文を更新する。
 void TitleScene::RefreshStageSelectionText()
 {
     if (stages_.empty()) {
@@ -871,6 +882,7 @@ void TitleScene::RefreshStageSelectionText()
         stages_.size()));
 }
 
+// ステージIDに対応する部屋のオブジェクト一覧を探す。対応する部屋がなければnullptrを返す。
 std::vector<TitleScene::StageRoomObject>*
 TitleScene::FindStageRoomObjects(const std::string& stageId)
 {
@@ -883,6 +895,7 @@ TitleScene::FindStageRoomObjects(const std::string& stageId)
     return nullptr;
 }
 
+// ステージIDに対応する部屋のオブジェクト一覧を探す。対応する部屋がなければnullptrを返す。
 const std::vector<TitleScene::StageRoomObject>*
 TitleScene::FindStageRoomObjects(const std::string& stageId) const
 {
@@ -895,6 +908,7 @@ TitleScene::FindStageRoomObjects(const std::string& stageId) const
     return nullptr;
 }
 
+// 左右のステージ切替を開始し、遷移元と遷移先の配置を記録する。
 void TitleScene::StartStageRoomTransition(int direction)
 {
     if (stages_.empty() || stageRoomTransitionActive_) {
@@ -920,6 +934,7 @@ void TitleScene::StartStageRoomTransition(int direction)
     SoundManager::GetInstance()->Play("UiSelect");
 }
 
+// 部屋に属するモデル群を、切替演出中の位置と見た目へ揃える。
 void TitleScene::UpdateStageRoomObjectGroup(
     std::vector<StageRoomObject>& roomObjects,
     float offsetX,
@@ -947,6 +962,7 @@ void TitleScene::UpdateStageRoomObjectGroup(
     }
 }
 
+// 部屋を入れ替えるアニメーションを進め、完了時に選択を確定する。
 void TitleScene::UpdateStageRoomTransition(float deltaTime)
 {
     if (stages_.empty()) {
@@ -1022,6 +1038,7 @@ void TitleScene::UpdateStageRoomTransition(float deltaTime)
     }
 }
 
+// 現在のタイトル状態へ入力と更新を渡し、背景とUIの演出を進める。
 void TitleScene::Update()
 {
     FpsMonitor::GetInstance().SetContext("Title");
@@ -1046,6 +1063,7 @@ void TitleScene::Update()
     UpdateInterface(deltaTime);
 }
 
+// チュートリアルの進行状況などに応じて、ゲーム開始後の行き先を決める。
 void TitleScene::StartGame()
 {
     if (viewState_ != ViewState::Title) return;
@@ -1056,6 +1074,7 @@ void TitleScene::StartGame()
     StartTutorial();
 }
 
+// チュートリアルへ進むための開始演出に切り替える。
 void TitleScene::StartTutorial()
 {
     if (viewState_ != ViewState::Title) return;
@@ -1063,6 +1082,7 @@ void TitleScene::StartTutorial()
     ChangeState(ViewState::StartingTutorial);
 }
 
+// 訓練開始前のカメラと機体アニメーションの初期状態を作る。
 void TitleScene::InitializeTutorialAnimation()
 {
     StartupTimingScope startupScope("Title.TutorialAnimation");
@@ -1085,6 +1105,7 @@ void TitleScene::InitializeTutorialAnimation()
     simulationText_->SetFontSize(26.0f);
 }
 
+// Stateが決めた進行度を、訓練への出発演出へ反映する。
 void TitleScene::UpdateTutorialStartPresentation(float progress)
 {
     const float eased = Easing::SmoothStep(progress);
@@ -1105,6 +1126,7 @@ void TitleScene::UpdateTutorialStartPresentation(float progress)
     simulationText_->Update();
 }
 
+// タイトルからステージ選択へ移る演出を開始する。
 void TitleScene::StartStageSelectTransition()
 {
     if (viewState_ != ViewState::Title) {
@@ -1115,6 +1137,7 @@ void TitleScene::StartStageSelectTransition()
     ChangeState(ViewState::EnteringStageSelect);
 }
 
+// ステージ選択からタイトルへ戻る演出を開始する。
 void TitleScene::StartTitleReturn()
 {
     if (viewState_ != ViewState::StageSelect) {
@@ -1123,6 +1146,7 @@ void TitleScene::StartTitleReturn()
     ChangeState(ViewState::LeavingStageSelect);
 }
 
+// 選んだステージを確定し、出発の演出へ進める。
 void TitleScene::ConfirmStage()
 {
     if (viewState_ != ViewState::StageSelect || stages_.empty()) {
@@ -1131,6 +1155,7 @@ void TitleScene::ConfirmStage()
     ChangeState(ViewState::ConfirmingStage);
 }
 
+// 設定画面を開く・閉じる方向を記録し、画面遷移を開始する。
 void TitleScene::StartSettingsTransition(bool opening)
 {
     if (opening && viewState_ != ViewState::Title) {
@@ -1148,6 +1173,7 @@ void TitleScene::StartSettingsTransition(bool opening)
     }
 }
 
+// タイトル待機中のカメラを更新する。
 void TitleScene::UpdateTitleCamera(float deltaTime)
 {
     (void)deltaTime;
@@ -1156,6 +1182,7 @@ void TitleScene::UpdateTitleCamera(float deltaTime)
     camera_->Update();
 }
 
+// タイトルとステージ選択の間で、カメラや表示位置を滑らかに切り替える。
 void TitleScene::UpdateStageSelectTransitionCamera(float distanceProgress)
 {
     // ベジェ曲線の時刻ではなく移動距離を基準に進め、速度むらをなくす。
@@ -1168,6 +1195,7 @@ void TitleScene::UpdateStageSelectTransitionCamera(float distanceProgress)
     camera_->Update();
 }
 
+// ステージ選択中の表示と背景の動きを更新する。
 void TitleScene::UpdateStageSelection(float deltaTime)
 {
     (void)deltaTime;
@@ -1206,6 +1234,7 @@ void TitleScene::UpdateStageSelection(float deltaTime)
     camera_->Update();
 }
 
+// Stateが決めた進行度を、ステージ出発時のカメラへ反映する。
 void TitleScene::UpdateStageConfirmationCamera(float progress)
 {
     const float eased = Easing::SmoothStep(progress);
@@ -1229,6 +1258,7 @@ void TitleScene::UpdateSettingsTransitionCamera(float settingsAmount, float prog
     camera_->Update();
 }
 
+// 現在の状態と遷移の進み具合を、各UIの位置・透明度へ反映する。
 void TitleScene::UpdateInterface(float deltaTime)
 {
     const Input* input = Input::GetInstance();
@@ -1453,6 +1483,7 @@ void TitleScene::Draw3D()
     DrawVisibleRoomObjects(nullptr);
 }
 
+// 指定されたステージ紹介部屋のモデル群を描画する。
 void TitleScene::DrawRoomObjects(
     const std::vector<StageRoomObject>* roomObjects, ShadowMapRenderer* shadows)
 {
@@ -1466,6 +1497,7 @@ void TitleScene::DrawRoomObjects(
     }
 }
 
+// 部屋のモデルをレイトレーシング用のシーンへ登録する。
 void TitleScene::SubmitRaytracingRoom(const std::vector<StageRoomObject>* roomObjects, DxrRenderer& renderer) {
     if (!roomObjects) { return; }
     for (const StageRoomObject& roomObject : *roomObjects) {
@@ -1489,6 +1521,7 @@ bool TitleScene::SubmitRaytracingScene(DxrRenderer& renderer) {
     return true;
 }
 
+// 遷移元と遷移先を考慮し、今必要な部屋だけを通常描画または影描画へ渡す。
 void TitleScene::DrawVisibleRoomObjects(ShadowMapRenderer* shadows)
 {
 
@@ -1520,6 +1553,7 @@ void TitleScene::DrawShadow(ShadowMapRenderer& renderer)
     DrawVisibleRoomObjects(&renderer);
 }
 
+// タイトル背景に適した影の描画範囲と設定を返す。
 ShadowSettings TitleScene::GetShadowSettings() const
 {
     ShadowSettings settings;
@@ -1532,6 +1566,7 @@ ShadowSettings TitleScene::GetShadowSettings() const
     return settings;
 }
 
+// 表示中の背景とステージに合わせて、照明や霧を更新する。
 void TitleScene::UpdateSceneLighting()
 {
     float roomAmount = 1.0f;
@@ -1573,6 +1608,7 @@ void TitleScene::UpdateSceneLighting()
     SceneManager::GetInstance()->SetSceneFogColor({ fog.x, fog.y, fog.z, 1.0f });
 }
 
+// タイトル内のリソースと演出状態を片付ける。
 void TitleScene::Finalize()
 {
     SoundManager::GetInstance()->StopBgm();
@@ -1588,11 +1624,13 @@ void TitleScene::DrawParticle() {}
 // このクラスではこの描画経路を使用しないため、処理を行わない。
 void TitleScene::DrawImGui() {}
 
+// タイトルの操作状態を切り替え、遷移先の開始処理を呼ぶ。
 void TitleScene::ChangeState(ViewState state)
 {
     ChangeState(GetTitleState(state));
 }
 
+// タイトルの操作状態を切り替え、遷移先の開始処理を呼ぶ。
 void TitleScene::ChangeState(const BaseTitleState& state)
 {
     if (currentState_ == &state) return;
@@ -1602,6 +1640,7 @@ void TitleScene::ChangeState(const BaseTitleState& state)
     currentState_->Enter(*this);
 }
 
+// 設定画面が見やすい位置へカメラを配置する。
 void TitleScene::UpdateSettingsCamera()
 {
     camera_->LookAt(kSettingsEye, kSettingsTarget);

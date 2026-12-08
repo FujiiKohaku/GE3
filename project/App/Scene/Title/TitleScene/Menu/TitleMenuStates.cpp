@@ -11,6 +11,7 @@
 TitleViewState TitleMenuState::GetType() const
 { return TitleViewState::Title; }
 
+// 入力を処理する。
 void TitleMenuState::HandleInput(TitleScene& scene, const Input& input) const
 {
     /* 調整用の OPEN OCEAN 直行入力を無効化。
@@ -28,6 +29,7 @@ void TitleMenuState::HandleInput(TitleScene& scene, const Input& input) const
     }
 }
 
+// タイトルメニューの状態を更新する。
 void TitleMenuState::Update(TitleScene& scene, float dt) const
 { scene.UpdateTitleCamera(dt); }
 
@@ -35,12 +37,14 @@ void TitleMenuState::Update(TitleScene& scene, float dt) const
 TitleViewState TutorialStartState::GetType() const
 { return TitleViewState::StartingTutorial; }
 
+// チュートリアル開始の状態に入るときの処理を行う。
 void TutorialStartState::Enter(TitleScene& scene) const
 {
     BaseTitleState::Enter(scene);
     scene.InitializeTutorialAnimation();
 }
 
+// チュートリアル開始の状態を更新する。
 void TutorialStartState::Update(TitleScene& scene, float deltaTimeSeconds) const
 {
     scene.animationTime_ += deltaTimeSeconds;
@@ -54,6 +58,7 @@ void TutorialStartState::Update(TitleScene& scene, float deltaTimeSeconds) const
     }
 }
 
+// タイトルメニューの状態を返す。
 const BaseTitleState& GetTitleMenuState(TitleViewState type)
 {
     static const TitleMenuState title;

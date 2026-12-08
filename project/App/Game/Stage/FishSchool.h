@@ -6,11 +6,16 @@
 
 class FishSchool {
 public:
+    // 魚の群れを初期化する。
     void Initialize();
+    // 動きを更新する。
     void UpdateMotion(const Vector3& railPosition, const Vector3& forward,
         const Vector3& railRight, float seaHeight, float deltaTimeSeconds);
+    // モデルを更新する。
     void UpdateModels();
+    // 魚の群れを描画する。
     void Draw() const;
+    // レイトレーシングの描画対象に登録する。
     void SubmitRaytracing(DxrRenderer& renderer) const;
 
 private:

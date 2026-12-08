@@ -10,6 +10,7 @@ constexpr float kPassedDistance = 30.0f;
 constexpr float kTeleportDistance = 240.0f;
 }
 
+// 横移動敵を初期化する。
 void StrafeEnemy::Initialize(Model* model, Model* bulletModel, Player* player, const NormalEnemySettings& settings)
 {
     transform_ = {};
@@ -30,6 +31,7 @@ void StrafeEnemy::Initialize(Model* model, Model* bulletModel, Player* player, c
     hasStartedFlight_ = false;
 }
 
+// 飛行に設定を反映する。
 void StrafeEnemy::ConfigureFlight(const LevelData::StrafeEnemySpawnData& settings)
 {
     settings_ = settings;
@@ -39,6 +41,7 @@ void StrafeEnemy::ConfigureFlight(const LevelData::StrafeEnemySpawnData& setting
     }
 }
 
+// 位置を設定する。
 void StrafeEnemy::SetPosition(const Vector3& position)
 {
     BaseEnemy::SetPosition(position);
@@ -48,6 +51,7 @@ void StrafeEnemy::SetPosition(const Vector3& position)
     hasStartedFlight_ = false;
 }
 
+// レールの座標系を更新する。
 void StrafeEnemy::UpdateRailFrame()
 {
     railForward_ = Normalize(player_->GetFlightForward());
@@ -59,6 +63,7 @@ void StrafeEnemy::UpdateRailFrame()
     railOrigin_ = player_->GetTranslate() - railRight_ * railOffset.x - railUp_ * railOffset.y - railForward_ * railOffset.z;
 }
 
+// 横移動敵を更新する。
 void StrafeEnemy::Update()
 {
     if (IsDead() || player_ == nullptr || player_->IsDead()) { return; }
@@ -87,6 +92,7 @@ void StrafeEnemy::Update()
     BaseEnemy::Update();
 }
 
+// 移動処理を進めて位置を更新する。
 void StrafeEnemy::Move()
 {
     const auto sample = StrafeEnemyPath::Sample(elapsedSeconds_, settings_);
@@ -95,6 +101,7 @@ void StrafeEnemy::Move()
     transform_.rotate = StrafeEnemyPath::GetRotation(settings_, railRight_, railUp_, railForward_);
 }
 
+// 横移動中の射撃スケジュールに従って弾を撃つ。
 void StrafeEnemy::Attack()
 {
     const int expectedShotCount = StrafeEnemyPath::GetScheduledShotCount(elapsedSeconds_, settings_);
@@ -112,21 +119,25 @@ void StrafeEnemy::Attack()
     AddEnemyBullet(std::move(bullet));
 }
 
+// 横移動敵を描画する。
 void StrafeEnemy::Draw()
 {
     if (hasStartedFlight_) { BaseEnemy::Draw(); }
 }
 
+// 影を生成するためにモデルを描画する。
 void StrafeEnemy::DrawShadow(ShadowMapRenderer& renderer)
 {
     if (hasStartedFlight_) { BaseEnemy::DrawShadow(renderer); }
 }
 
+// レイトレーシングの描画対象に登録する。
 void StrafeEnemy::SubmitRaytracing(DxrRenderer& renderer)
 {
     if (hasStartedFlight_) { BaseEnemy::SubmitRaytracing(renderer); }
 }
 
+// 当たり判定に使うパーツを出力先に追加する。
 void StrafeEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     if (!hasStartedFlight_ || IsDead()) { return; }

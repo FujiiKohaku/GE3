@@ -46,9 +46,12 @@ constexpr ArrivalPanelPart kArrivalPanelParts[] = {
 };
 }
 
+// セーブ地点のインスタンスを作る。
 SavePoint::SavePoint() = default;
+// セーブ地点のインスタンスを破棄する。
 SavePoint::~SavePoint() = default;
 
+// セーブ地点を初期化する。
 void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& playerPosition)
 {
     settings_ = settings;
@@ -101,6 +104,7 @@ void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& pla
     }
 }
 
+// 通路を通過したかを返す。
 bool SavePoint::IsPassageCrossed(const SavePointSettings& settings,
     const Vector3& previousPosition, const Vector3& currentPosition)
 {
@@ -126,6 +130,7 @@ bool SavePoint::IsPassageCrossed(const SavePointSettings& settings,
         && localY <= (kBoundaryCenterHeight + halfHeight) * settings.scale.y;
 }
 
+// セーブ地点を更新する。
 bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
 {
     const float elapsedSeconds = (std::max)(deltaTimeSeconds, 0.0f);
@@ -180,6 +185,7 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
     return hasJustActivated;
 }
 
+// シーン内の3D要素を描画する。
 void SavePoint::Draw3D()
 {
     const float forwardDistance = (settings_.position.x - previousPlayerPosition_.x) * std::sin(settings_.yawRadians)
@@ -192,12 +198,14 @@ void SavePoint::Draw3D()
     }
 }
 
+// 到着パネルを描画する。
 void SavePoint::DrawArrivalPanel()
 {
     if (arrivalRemainingSeconds_ <= 0.0f) { return; }
     for (const auto& sprite : arrivalPanel_) { sprite->Draw(); }
 }
 
+// 画面に重ねる2D要素を描画する。
 void SavePoint::Draw2D()
 {
     if (arrivalRemainingSeconds_ > 0.0f) { arrivalText_->Draw(); }

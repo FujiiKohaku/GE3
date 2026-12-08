@@ -7,9 +7,12 @@
 #include <algorithm>
 #include <cmath>
 
+// フィアワーム登場状態のインスタンスを作る。
 FearWormEntryState::FearWormEntryState() = default;
+// フィアワーム登場状態のインスタンスを破棄する。
 FearWormEntryState::~FearWormEntryState() = default;
 
+// フィアワーム登場状態を初期状態に戻す。
 void FearWormEntryState::Reset()
 {
     elapsedSeconds_ = 0.0f;
@@ -19,16 +22,19 @@ void FearWormEntryState::Reset()
     currentPhase_ = nullptr;
 }
 
+// フィアワーム登場状態を初期化する。
 void FearWormEntryState::Initialize()
 {
     jumOutState_.Initialize();
 }
 
+// フィアワーム登場状態を描画する。
 void FearWormEntryState::Draw()
 {
     jumOutState_.Draw();
 }
 
+// フィアワーム登場状態に入るときの処理を行う。
 void FearWormEntryState::Enter(FearWormEnemy& boss)
 {
     Reset();
@@ -36,6 +42,7 @@ void FearWormEntryState::Enter(FearWormEnemy& boss)
     ChangePhase(EntryPhase::JumOut, boss);
 }
 
+// フィアワーム登場状態を更新する。
 void FearWormEntryState::Update(FearWormEnemy& boss)
 {
     if (boss.player_ == nullptr) {
@@ -57,6 +64,7 @@ void FearWormEntryState::Update(FearWormEnemy& boss)
     }
 }
 
+// フィアワーム登場状態を抜けるときの処理を行う。
 void FearWormEntryState::Exit(FearWormEnemy& boss)
 {
     if (currentPhase_ != nullptr) {
@@ -65,6 +73,7 @@ void FearWormEntryState::Exit(FearWormEnemy& boss)
     }
 }
 
+// 段階を切り替える。
 void FearWormEntryState::ChangePhase(EntryPhase phase, FearWormEnemy& boss)
 {
     if (currentPhase_ != nullptr && phase_ == phase) {
@@ -89,6 +98,7 @@ void FearWormEntryState::ChangePhase(EntryPhase phase, FearWormEnemy& boss)
     currentPhase_->Enter(*this, boss);
 }
 
+// 両段階で共通の登場時刻を使い、全身の位置とボスの代表位置を更新する。
 void FearWormEntryState::UpdateSegmentPositions(FearWormEnemy& boss)
 {
     if (boss.segments_.empty()) {
@@ -109,6 +119,7 @@ void FearWormEntryState::UpdateSegmentPositions(FearWormEnemy& boss)
     boss.transform_.translate = boss.segments_[0].position;
 }
 
+// 登場継続時間秒を計算する。
 float FearWormEntryState::CalculateEntryDurationSeconds(size_t segmentCount)
 {
     size_t delayedSegmentCount = 0;
@@ -119,6 +130,7 @@ float FearWormEntryState::CalculateEntryDurationSeconds(size_t segmentCount)
         + static_cast<float>(delayedSegmentCount) * kEntrySegmentDelaySeconds;
 }
 
+// 登場の位置を計算する。
 Vector3 FearWormEntryState::CalculateEntryPosition(const Vector3& surfacePosition, const Vector3& battlePosition,
     float elapsedSeconds, size_t segmentIndex, float segmentSpacing)
 {
@@ -144,6 +156,7 @@ Vector3 FearWormEntryState::CalculateEntryPosition(const Vector3& surfacePositio
     };
 }
 
+// ボスが登場する水面上の位置を返す。
 Vector3 FearWormEntryState::EntrySurfacePosition(const Vector3& playerPosition) const
 {
     return {

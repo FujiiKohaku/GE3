@@ -13,7 +13,9 @@ class EnemyBullet;
 
 class EnemyBulletTrailRenderer {
 public:
+    // 敵弾軌跡レンダラーを初期化する。
     void Initialize();
+    // 敵弾軌跡レンダラーを描画する。
     void Draw(const Camera& camera, const std::vector<std::unique_ptr<EnemyBullet>>& bullets);
 
 private:
@@ -23,7 +25,9 @@ private:
         Vector4 color;
     };
 
+    // 軌跡を追加する。
     void AppendTrail(const EnemyBullet& bullet, const Vector3& cameraPosition, const Vector3& cameraRight);
+    // アップロードバッファーの容量を確保する。
     void ReserveUploadBuffer(size_t requiredBytes);
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;

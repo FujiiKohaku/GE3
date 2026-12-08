@@ -9,6 +9,7 @@
 #include "../State/FearWormTiming.h"
 #include <algorithm>
 
+// フィアワームジグザグ拡散の状態を初期状態に戻す。
 void FearWormWeaveSpreadState::Reset()
 {
     isFinished_ = false;
@@ -16,12 +17,14 @@ void FearWormWeaveSpreadState::Reset()
     fireElapsedSeconds_ = 0.0f;
 }
 
+// フィアワームジグザグ拡散の状態に入るときの処理を行う。
 void FearWormWeaveSpreadState::Enter(FearWormBattleState& battle, FearWormEnemy&)
 {
     Reset();
     battle.movementPattern_ = FearWormBattleState::MovementPattern::Weave;
 }
 
+// フィアワームジグザグ拡散の状態を更新する。
 void FearWormWeaveSpreadState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float actionDeltaSeconds = TimeManager::GetInstance()->GetDeltaTime() * boss.GetAttackMovementSpeedRate();
@@ -42,12 +45,14 @@ void FearWormWeaveSpreadState::Update(FearWormBattleState& battle, FearWormEnemy
     isFinished_ = elapsedSeconds_ >= battle.movementPatternDuration_;
 }
 
+// フィアワームジグザグ拡散の状態を抜けるときの処理を行う。
 void FearWormWeaveSpreadState::Exit(FearWormBattleState&, FearWormEnemy&)
 {
     elapsedSeconds_ = 0.0f;
     fireElapsedSeconds_ = 0.0f;
 }
 
+// 拡散弾を発射する。
 void FearWormWeaveSpreadState::FireSpreadBullets(FearWormBattleState& battle, FearWormEnemy& boss, const Vector3& position,
     const Vector3& direction)
 {
@@ -64,6 +69,7 @@ void FearWormWeaveSpreadState::FireSpreadBullets(FearWormBattleState& battle, Fe
     EffectManager::GetInstance()->PlayEffect("WormShotFlash", position);
 }
 
+// 対象を計算する。
 Vector3 FearWormWeaveSpreadState::CalculateTarget(const FearWormMovementContext& context)
 {
     Vector3 result = context.playerPosition;

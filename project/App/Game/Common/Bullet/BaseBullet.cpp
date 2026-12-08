@@ -22,6 +22,7 @@ void BaseBullet::Initialize(Model* model)
     object_->SetTranslate(transform_.translate);
 }
 
+// 破棄せず再利用する弾の共通状態を初期値に戻す。
 void BaseBullet::ResetForReuse(Model* model)
 {
     assert(model != nullptr && object_ != nullptr);
@@ -79,6 +80,7 @@ void BaseBullet::SubmitRaytracing(DxrRenderer& renderer) {
     if (isAlive_ && object_) { object_->SubmitRaytracing(renderer); }
 }
 
+// 倍率を設定する。
 void BaseBullet::SetScale(const Vector3& scale)
 {
     transform_.scale = scale;
@@ -91,6 +93,7 @@ void BaseBullet::SetScale(const Vector3& scale)
     object_->Update();
 }
 
+// 色を設定する。
 void BaseBullet::SetColor(const Vector4& color)
 {
     if (object_ == nullptr) {
@@ -101,6 +104,7 @@ void BaseBullet::SetColor(const Vector4& color)
     object_->Update();
 }
 
+// 位置を設定する。
 void BaseBullet::SetTranslate(const Vector3& translate)
 {
     transform_.translate = translate;
@@ -126,16 +130,19 @@ void BaseBullet::Move()
     transform_.translate.z += velocity_.z * timeScale;
 }
 
+// 弾を消滅扱いにする。実際の所有オブジェクトの削除は管理側が行う。
 void BaseBullet::SetDead()
 {
     isAlive_ = false;
 }
 
+// 霧の有効・無効を設定する。
 void BaseBullet::SetFogEnabled(bool enabled)
 {
     fogEnabled_ = enabled;
     if (object_) object_->SetFogEnabled(enabled);
 }
+// カメラを設定する。
 void BaseBullet::SetCamera(Camera* camera)
 {
     camera_ = camera;
@@ -145,6 +152,7 @@ void BaseBullet::SetCamera(Camera* camera)
     }
 }
 
+// ライティングの有効・無効を設定する。
 void BaseBullet::SetEnableLighting(bool enable)
 {
     if (object_ != nullptr) {
@@ -152,6 +160,7 @@ void BaseBullet::SetEnableLighting(bool enable)
     }
 }
 
+// 弾の見た目に使うピクセルシェーダーを切り替える。
 void BaseBullet::SetPixelShaderPath(const std::string& pixelShaderPath)
 {
     if (object_ != nullptr) {
@@ -159,6 +168,7 @@ void BaseBullet::SetPixelShaderPath(const std::string& pixelShaderPath)
     }
 }
 
+// 半透明を設定する。
 void BaseBullet::SetTransparent(bool transparent)
 {
     if (object_ != nullptr) {
@@ -166,6 +176,7 @@ void BaseBullet::SetTransparent(bool transparent)
     }
 }
 
+// 半透明の弾が深度を書き込むかを変更し、他の描画との重なり方を調整する。
 void BaseBullet::SetTransparentDepthWrite(bool enable)
 {
     if (object_ != nullptr) {
@@ -173,6 +184,7 @@ void BaseBullet::SetTransparentDepthWrite(bool enable)
     }
 }
 
+// 投射影を設定する。
 void BaseBullet::SetCastShadow(bool enabled)
 {
     if (object_ != nullptr) {

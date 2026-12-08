@@ -79,6 +79,7 @@ constexpr std::size_t kStage01HudStart = kStage01PostEffectStart + std::size(kSt
 constexpr std::size_t kStage01MotionVectorIndex = kStage01HudStart + std::size(kStage01HudShaders);
 constexpr std::size_t kStage01ShaderWarmUpCount = kStage01MotionVectorIndex + 1;
 
+// 上ステージ01パイプラインをあらかじめ準備する。
 void WarmUpStage01Pipeline(std::size_t index)
 {
     if (index < kStage01PostEffectStart) {
@@ -100,6 +101,7 @@ void WarmUpStage01Pipeline(std::size_t index)
 }
 }
 
+// 読み込み画面を準備し、遷移先に必要なリソースの読み込みを開始する。
 void LoadingScene::Initialize()
 {
     loadingStart_ = std::chrono::steady_clock::now();
@@ -130,6 +132,7 @@ void LoadingScene::Initialize()
     loadingText_->Update();
 }
 
+// 読み込みの完了を確認し、必要な文字も準備してから遷移先へ進む。
 void LoadingScene::Update()
 {
     const auto updateStart = std::chrono::steady_clock::now();
@@ -226,6 +229,7 @@ void LoadingScene::Update()
     UpdatePresentation(progress, updateEnd);
 }
 
+// シーン登場を更新する。
 void LoadingScene::UpdateSceneEntry(GamePlayScene& gamePlayScene)
 {
     if (entryStep_ == EntryStep::WarmUpDlaa) {
@@ -243,6 +247,7 @@ void LoadingScene::UpdateSceneEntry(GamePlayScene& gamePlayScene)
     SceneManager::GetInstance()->SetNextScene(std::move(nextScene_));
 }
 
+// 演出を更新する。
 void LoadingScene::UpdatePresentation(float progress, std::chrono::steady_clock::time_point now)
 {
     using Seconds = std::chrono::duration<float>;
@@ -254,6 +259,7 @@ void LoadingScene::UpdatePresentation(float progress, std::chrono::steady_clock:
     loadingScreenSprite_->SetEffectThreshold(displayedProgress_);
 }
 
+// シェーダーウォームアップ上を更新する。
 void LoadingScene::UpdateShaderWarmUp()
 {
     if (nextShaderWarmUpIndex_ == shaderWarmUpCount_) {
@@ -276,6 +282,7 @@ void LoadingScene::UpdateShaderWarmUp()
     }
 }
 
+// 画面に重ねる2D要素を描画する。
 void LoadingScene::Draw2D()
 {
     SpriteManager::GetInstance()->PreDraw();
@@ -290,4 +297,5 @@ void LoadingScene::Draw3D() {}
 void LoadingScene::DrawParticle() {}
 // このクラスではこの描画経路を使用しないため、処理を行わない。
 void LoadingScene::DrawImGui() {}
+// この実装では終了処理を行わない。
 void LoadingScene::Finalize() {}

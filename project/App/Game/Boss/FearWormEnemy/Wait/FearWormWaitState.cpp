@@ -5,6 +5,7 @@
 #include "../Battle/State/FearWormTiming.h"
 #include "Engine/Time/TimeManager.h"
 
+// フィアワーム待機状態を更新する。
 void FearWormWaitState::Update(FearWormEnemy& boss)
 {
     float movementSpeedRate = boss.MovementSpeedRate();
@@ -31,6 +32,7 @@ void FearWormWaitState::Update(FearWormEnemy& boss)
     boss.transform_.translate = boss.segments_[0].position;
 }
 
+// プレイヤーの左上かつ前方に、待機中の目標位置を求める。
 Vector3 FearWormWaitState::CalculateWaitingPosition(const Vector3& playerPosition, float forwardOffset)
 {
     Vector3 result = playerPosition;
@@ -40,6 +42,7 @@ Vector3 FearWormWaitState::CalculateWaitingPosition(const Vector3& playerPositio
     return result;
 }
 
+// プレイヤー不在時は、配置位置を基準に緩やかに動く待機先を求める。
 Vector3 FearWormWaitState::CalculateFallbackTarget(const Vector3& startPosition, float elapsedSeconds)
 {
     Vector3 target = startPosition;

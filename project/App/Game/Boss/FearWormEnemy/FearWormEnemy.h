@@ -25,6 +25,7 @@ public:
         Dead     // 撃破演出状態
     };
 
+    // コンストラクタ。初期状態を待機状態に設定する。
     FearWormEnemy();
 
     // 敵としての共通状態、連結部位とビームなどの攻撃用リソースを準備する。
@@ -32,21 +33,28 @@ public:
 
     // ボスの状態を進め、連結部位と描画オブジェクトを現在の位置へ追従させる。
     void Update() override;
+    // 海操作を更新する。
     void UpdateOceanInteraction(OceanSurface& oceanSurface, float deltaTimeSeconds);
 
     // 生存中の各部位とボスが発射した弾を描画する。
     void Draw() override;
+    // レイトレーシングの描画対象に登録する。
     void SubmitRaytracing(DxrRenderer& renderer) override;
+    // 影を生成するためにモデルを描画する。
     void DrawShadow(ShadowMapRenderer& renderer) override;
 
     // 撃破演出が完了してシーン遷移可能かを返す。
     bool IsDeathSequenceFinished() const override;
+    // 撃破カメラ揺れの強度を返す。
     float GetDeathCameraShakeStrength() const;
+    // 演出を返す。
     BossPresentation GetPresentation(bool didEnterMadMode) const override;
 
     // 頭部をボスの代表位置として返す。
     Vector3 GetPosition() const override;
+    // 追尾のパーツの数を返す。
     int32_t GetHomingPartCount() const override;
+    // 追尾の位置を試みる。
     bool TryGetHomingPosition(int32_t partIndex, Vector3& position) const override;
 
     // ボスの基準位置を設定し、全部位と移動状態をリセットする。
@@ -66,10 +74,15 @@ public:
 
     // 現在の状態を取得する
     BossState GetBossState() const;
+    // 突破水面があるかを返す。
     bool HasBreachedSurface() const { return entryState_.HasBreachedSurface(); }
+    // 登場水の高さを設定する。
     void SetEntryWaterHeight(float waterHeight) { entryState_.SetWaterHeight(waterHeight); }
+    // 怒り状態が続いているかを返す。
     bool IsMadModeActive() const override { return battleState_.IsMadModeActive(); }
+    // ビームがプレイヤーに当たっているかを返す。
     bool IsBeamHittingPlayer() const override { return battleState_.IsBeamHittingPlayer(); }
+    // 開始威嚇現在フレームが発生したかを返す。
     bool DidStartIntimidationThisFrame() const { return battleState_.beamActionState_.DidStartIntimidationThisFrame(); }
 
     // HP割合のGetter
@@ -79,17 +92,27 @@ public:
 
     // 攻撃に渡す情報は値として公開し、部位や描画オブジェクトは公開しない。
     bool HasAttackTarget() const { return player_ != nullptr; }
+    // 攻撃対象の位置を返す。
     Vector3 GetAttackTargetPosition() const;
     // 戦闘中の移動と登場終点に使うレール基準の位置。
     Vector3 GetBattleMovementOrigin() const;
+    // 攻撃区間の数を返す。
     size_t GetAttackSegmentCount() const { return segments_.size(); }
+    // 攻撃区間が生存しているかを返す。
     bool IsAttackSegmentAlive(size_t index) const;
+    // 攻撃区間の位置を返す。
     Vector3 GetAttackSegmentPosition(size_t index) const;
+    // 攻撃移動の速度割合を返す。
     float GetAttackMovementSpeedRate() const { return MovementSpeedRate(); }
+    // 攻撃胴体パーツがあるかを返す。
     bool HasAttackBodyParts() const { return HasAliveBodyParts(); }
+    // 攻撃深度を追従する。
     void FollowAttackDepth(float targetZ, float speedRate);
+    // 攻撃ビーム当たり判定を確認する。
     void CheckAttackBeamCollision(FearWormBeam& beam) const;
+    // ミサイルの対象を設定する。
     void SetMissileTarget(TrackingEnemyBullet& bullet) const;
+    // 攻撃弾を出現させる。
     void SpawnAttackBullet(std::unique_ptr<EnemyBullet> bullet);
 
 private:
@@ -101,10 +124,15 @@ private:
 
     friend class FearWormDeadState;
 
+    // ビームの状態テストを実行する。
     friend bool RunBeamStateTests();
+    // フィアワーム移動テストを実行する。
     friend bool RunFearWormMovementTests();
+    // フィアワーム登場テストを実行する。
     friend bool RunFearWormEntryTests();
+    // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();
+    // フィアワーム戦闘行動テストを実行する。
     friend bool RunFearWormBattleActionTests();
 
     // 基本設定
@@ -162,6 +190,7 @@ private:
 
     // Updateの入口と状態の選択。
     void ResetForInitialize();
+    // 現在のボス状態に対応する処理を呼び、登場・戦闘・死亡の流れを進める。
     void UpdateState();
     // 現在の状態を終了し、切替先の開始処理を実行する。
     void ChangeState(BossState state);
@@ -181,7 +210,9 @@ private:
 
     // 部位の生成、描画、当たり判定、HP。
     void InitializeSegments();
+    // 頭の外周に置く歯車とHP目盛りを作る。
     void InitializeHeadHpGear();
+    // 頭の姿勢に追従し、内側にHP、外側にシールドを表示する。
     void DrawHeadHpGear();
     // 計算済みの部位位置と向きを、描画用のオブジェクトへ反映する。
     void UpdateSegmentObjects();
@@ -195,6 +226,7 @@ private:
     float HealthRate() const;
     // 生き残っている胴体部位があるかを確認する。
     bool HasAliveBodyParts() const;
+    // 頭部被弾可能の状態かを返す。
     bool IsHeadVulnerable() const;
     // 部位番号が配列の有効範囲内かを確認し、範囲外アクセスを防ぐ。
     bool IsValidSegmentIndex(int32_t partIndex) const;

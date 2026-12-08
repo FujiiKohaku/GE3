@@ -40,9 +40,12 @@ constexpr double kRecoverySecondsPerHit = 2.0;
 
 }
 
+// プレイヤーシールドのインスタンスを作る。
 PlayerShield::PlayerShield() = default;
+// プレイヤーシールドのインスタンスを破棄する。
 PlayerShield::~PlayerShield() = default;
 
+// プレイヤーシールドを初期化する。
 void PlayerShield::Initialize(Camera* camera)
 {
     Reset();
@@ -70,6 +73,7 @@ void PlayerShield::Initialize(Camera* camera)
     SetCamera(camera);
 }
 
+// プレイヤーシールドを初期状態に戻す。
 void PlayerShield::Reset()
 {
     impacts_ = {};
@@ -85,6 +89,7 @@ void PlayerShield::Reset()
     needsRelease_ = false;
 }
 
+// カメラを設定する。
 void PlayerShield::SetCamera(Camera* camera)
 {
     camera_ = camera;
@@ -94,6 +99,7 @@ void PlayerShield::SetCamera(Camera* camera)
     }
 }
 
+// プレイヤーシールドを更新する。
 void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds)
 {
     if (deltaTimeSeconds <= 0.0f) { return; }
@@ -128,17 +134,20 @@ void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds)
     if (remainingHits_ == kMaxHits) { recoveryProgressSeconds_ = 0.0; }
 }
 
+// 当たり判定球を返す。
 Sphere PlayerShield::GetCollisionSphere(const Vector3& playerPosition) const
 {
     return { playerPosition, kRadius };
 }
 
+// 表示の比率を返す。
 float PlayerShield::GetDisplayRatio() const
 {
     const double recoveringHit = recoveryProgressSeconds_ / kRecoverySecondsPerHit;
     return static_cast<float>((remainingHits_ + recoveringHit) / kMaxHits);
 }
 
+// 弾が当たったときの処理を行う。
 void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bulletCenter, const Vector3& bulletMovement)
 {
     if (!isActive_) { return; }
@@ -158,6 +167,7 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
     if (shell_) { SoundManager::GetInstance()->Play("ShieldDeflect"); }
 }
 
+// 接触ヒットが起きたときに状態や表示を反映する。
 void PlayerShield::OnContactHit(const Vector3& playerPosition)
 {
     if (contactCooldownSeconds_ > 0.0f) { return; }
@@ -165,6 +175,7 @@ void PlayerShield::OnContactHit(const Vector3& playerPosition)
     contactCooldownSeconds_ = kContactHitIntervalSeconds;
 }
 
+// ヒットを消費する。
 void PlayerShield::ConsumeHit(const Vector3& playerPosition)
 {
     --remainingHits_;
@@ -194,6 +205,7 @@ void PlayerShield::ConsumeHit(const Vector3& playerPosition)
     }
 }
 
+// プレイヤーシールドを描画する。
 void PlayerShield::Draw(const Vector3& playerPosition)
 {
     if (!shell_ || !camera_) { return; }

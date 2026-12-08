@@ -13,6 +13,7 @@ inline constexpr Vector4 kHudPanel { 0.025f, 0.055f, 0.100f, 0.84f };
 inline constexpr float kHudCornerThickness = 6.0f;
 inline constexpr float kInitializeHudFrameYOffset = 6.0f;
 
+// HUDフレームのパーツを追加する。
 inline void AddHudFramePart(
     std::vector<std::unique_ptr<Sprite>>& sprites,
     const Vector2& position,
@@ -29,6 +30,7 @@ inline void AddHudFramePart(
     sprites.push_back(std::move(sprite));
 }
 
+// HUDフレームを初期化する。
 inline void Initialize(std::vector<std::unique_ptr<Sprite>>& sprites,
     const Vector2& position,
     const Vector2& size,
@@ -56,6 +58,7 @@ inline void Initialize(std::vector<std::unique_ptr<Sprite>>& sprites,
         accentColor);
 }
 
+// HUDフレームを描画する。
 inline void Draw(const std::vector<std::unique_ptr<Sprite>>& sprites)
 {
     for (const std::unique_ptr<Sprite>& sprite : sprites) {

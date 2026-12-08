@@ -14,6 +14,7 @@
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include <utility>
 
+// フィアワーム戦闘の状態を更新する。
 void FearWormBattleState::Update(FearWormEnemy& boss)
 {
     if (boss.player_ == nullptr || boss.segments_.empty()) {
@@ -65,6 +66,7 @@ void FearWormBattleState::UpdateBattleMovement(FearWormEnemy& boss, const Vector
     SetHeadPosition(boss, nextPosition);
 }
 
+// 頭部の位置を設定する。
 void FearWormBattleState::SetHeadPosition(FearWormEnemy& boss, const Vector3& position)
 {
     boss.segments_[0].position = position;
@@ -95,6 +97,7 @@ FearWormMovementContext FearWormBattleState::CreateMovementContext(const FearWor
     return { basePosition, orbitAngle_, boss.parallelForwardOffset_ };
 }
 
+// 指定した部位の位置から、通常射撃用の弾を生成する。
 void FearWormBattleState::FireBullet(FearWormEnemy& boss, const Vector3& position)
 {
     // プレイヤーへの発射方向を求め、共通の弾生成処理へ渡す。
@@ -102,6 +105,7 @@ void FearWormBattleState::FireBullet(FearWormEnemy& boss, const Vector3& positio
     FireDirectionalBullet(boss, position, direction);
 }
 
+// 頭部から弾やエフェクトを出す位置を返す。
 Vector3 FearWormBattleState::HeadMuzzlePosition(const FearWormEnemy& boss) const
 {
     // 頭部中心から照準方向へ発射口分だけ前進させる。
@@ -116,6 +120,7 @@ Vector3 FearWormBattleState::HeadMuzzlePosition(const FearWormEnemy& boss) const
     return position;
 }
 
+// 頭部を照準方向へ向けるための回転を求める。
 Vector3 FearWormBattleState::HeadLookRotation() const
 {
     // 正規化した照準方向をピッチ角とヨー角へ変換する。
@@ -129,6 +134,7 @@ Vector3 FearWormBattleState::HeadLookRotation() const
     return rotate;
 }
 
+// 指定された位置と方向を使って弾を生成する。
 void FearWormBattleState::FireDirectionalBullet(FearWormEnemy& boss, const Vector3& position, const Vector3& direction,
     bool shouldPlayMuzzleEffect)
 {
@@ -150,11 +156,13 @@ void FearWormBattleState::FireDirectionalBullet(FearWormEnemy& boss, const Vecto
     }
 }
 
+// ビーム本体と溜め演出を描画するリソースを準備する。
 void FearWormBattleState::InitializeBeam(FearWormEnemy&)
 {
     beamActionState_.Initialize();
 }
 
+// 現在のビーム状態に必要な溜め演出や光線を描画する。
 void FearWormBattleState::DrawBeam(FearWormEnemy& boss)
 {
     if (boss.GetBossState() == FearWormEnemy::BossState::Wait || boss.segments_.empty()
@@ -164,15 +172,19 @@ void FearWormBattleState::DrawBeam(FearWormEnemy& boss)
     beamActionState_.Draw();
 }
 
+// フィアワーム戦闘の状態のインスタンスを作る。
 FearWormBattleState::FearWormBattleState() = default;
+// フィアワーム戦闘の状態のインスタンスを破棄する。
 FearWormBattleState::~FearWormBattleState() = default;
 
+// フィアワーム戦闘の状態を初期化する。
 void FearWormBattleState::Initialize(Model* bulletModel)
 {
     bulletModel_ = bulletModel;
     hasTriggeredMadMode_ = false;
 }
 
+// フィアワーム戦闘の状態を初期状態に戻す。
 void FearWormBattleState::Reset(FearWormEnemy& boss)
 {
     Exit(boss);
@@ -196,17 +208,20 @@ void FearWormBattleState::Reset(FearWormEnemy& boss)
     movementTransitionRemainingSeconds_ = 0.0f;
 }
 
+// 開始周回の角度ラジアンを設定する。
 void FearWormBattleState::SetStartOrbitAngleRadians(float orbitAngleRadians)
 {
     orbitAngle_ = orbitAngleRadians;
 }
 
+// 撃破演出に入る前に進行中の攻撃とビームを止める。
 void FearWormBattleState::StopAttacksForDeath(FearWormEnemy& boss)
 {
     Exit(boss);
     beamActionState_.Stop();
 }
 
+// 共通の胴体追従へ、攻撃用の隊形を合成する。
 float FearWormBattleState::GetFormationBlend() const
 {
     if (currentAction_ == nullptr) {
@@ -215,6 +230,7 @@ float FearWormBattleState::GetFormationBlend() const
     return currentAction_->GetFormationBlend();
 }
 
+// 隊形の位置を計算する。
 Vector3 FearWormBattleState::CalculateFormationPosition(const FearWormEnemy& boss, int32_t segmentOrder,
     const Vector3& followPosition, float formationBlend) const
 {
@@ -227,6 +243,7 @@ Vector3 FearWormBattleState::CalculateFormationPosition(const FearWormEnemy& bos
     return currentAction_->CalculateFormationPosition(context, followPosition, formationBlend);
 }
 
+// 照準頭部が必要かを返す。
 bool FearWormBattleState::ShouldAimHead(const FearWormEnemy& boss) const
 {
     if (currentAction_ == nullptr) {
@@ -235,18 +252,21 @@ bool FearWormBattleState::ShouldAimHead(const FearWormEnemy& boss) const
     return currentAction_->ShouldAimHead(boss);
 }
 
+// レイトレーシングの描画対象に登録する。
 void FearWormBattleState::SubmitRaytracing(FearWormEnemy& boss, DxrRenderer& renderer)
 {
     if (!boss.segments_.empty() && boss.segments_[0].isAlive) {
         beamActionState_.SubmitRaytracing(renderer);
     }
 }
+// フィアワーム戦闘の状態に入るときの処理を行う。
 void FearWormBattleState::Enter(FearWormEnemy& boss)
 {
     const bool verifyCoil = std::wstring(GetCommandLineW()).find(L"--verify-coil-performance") != std::wstring::npos;
     ChangeAction(verifyCoil ? ActionType::CoilBarrage : ActionType::OrbitShot, boss);
 }
 
+// フィアワーム戦闘の状態を抜けるときの処理を行う。
 void FearWormBattleState::Exit(FearWormEnemy& boss)
 {
     if (currentAction_ != nullptr) {
@@ -260,6 +280,7 @@ void FearWormBattleState::Exit(FearWormEnemy& boss)
     movementPattern_ = MovementPattern::Orbit;
 }
 
+// 行動を切り替える。
 void FearWormBattleState::ChangeAction(ActionType type, FearWormEnemy& boss)
 {
     if (currentAction_ != nullptr && actionType_ == type) {
@@ -294,6 +315,7 @@ void FearWormBattleState::ChangeAction(ActionType type, FearWormEnemy& boss)
     currentAction_->Enter(*this, boss);
 }
 
+// 行動を完了する。
 void FearWormBattleState::FinishAction(FearWormEnemy& boss)
 {
     if (missileAttackTimer_ >= kMissileAttackInterval
@@ -310,6 +332,7 @@ void FearWormBattleState::FinishAction(FearWormEnemy& boss)
     }
 }
 
+// 射撃が可能かを返す。
 bool FearWormBattleState::CanFire(const FearWormEnemy& boss) const
 {
     if (boss.GetBossState() != FearWormEnemy::BossState::Battle
@@ -320,6 +343,7 @@ bool FearWormBattleState::CanFire(const FearWormEnemy& boss) const
     return IsEnemyAhead(toEnemy, boss.player_->GetFlightForward()) && Vector3Length(toEnemy) <= kEnemyShootingRange;
 }
 
+// 発射区間を選択する。
 int32_t FearWormBattleState::SelectFiringSegment(FearWormEnemy& boss)
 {
     const int32_t segmentCount = static_cast<int32_t>(boss.segments_.size());
@@ -335,6 +359,7 @@ int32_t FearWormBattleState::SelectFiringSegment(FearWormEnemy& boss)
     return -1;
 }
 
+// 頭部の攻撃演出に使う色を返す。
 Vector4 FearWormBattleState::HeadAttackColor(const Vector4& baseColor) const
 {
     if (currentAction_ == nullptr) {
@@ -343,6 +368,7 @@ Vector4 FearWormBattleState::HeadAttackColor(const Vector4& baseColor) const
     return currentAction_->HeadAttackColor(baseColor);
 }
 
+// 頭部チャージパルスを適用する。
 float FearWormBattleState::ApplyHeadChargePulse(float basePulse) const
 {
     if (currentAction_ == nullptr) {

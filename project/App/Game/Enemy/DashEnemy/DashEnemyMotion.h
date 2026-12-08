@@ -34,6 +34,7 @@ struct DashEnemyMotion {
     std::array<DashMotionSegment, 12> segments {};
     size_t segmentCount = 0;
 
+    // 突進敵動きを初期状態に戻す。
     void Reset(const Vector3& spawn, const LevelData::DashEnemySpawnData& parameters)
     {
         const auto savedSettings = parameters;
@@ -43,9 +44,12 @@ struct DashEnemyMotion {
         anchor = position = savedSpawn;
     }
 
+    // 表示対象かを返す。
     bool IsVisible() const { return phase != DashPhase::Waiting && phase != DashPhase::Finished; }
+    // 警告の状態かを返す。
     bool IsWarning() const { return phase == DashPhase::Tracking || phase == DashPhase::Locked; }
 
+    // 突進敵動きに照準を合わせる。
     static Vector3 Aim(const Vector3& from, const DashTarget& target, float delay, float speed)
     {
         const Vector3 offset = target.position + target.velocity * delay - from;
@@ -70,6 +74,7 @@ struct DashEnemyMotion {
         return Vector3Length(aim) > 0.001f ? Normalize(aim) : target.forward * -1.0f;
     }
 
+    // 現在の突進段階が続く秒数を返す。
     float Duration() const
     {
         switch (phase) {
@@ -83,6 +88,7 @@ struct DashEnemyMotion {
         }
     }
 
+    // 突進敵動きを進める。
     void Advance(float seconds, const DashTarget& target)
     {
         segmentCount = 0;
@@ -138,6 +144,7 @@ struct DashEnemyMotion {
         }
     }
 
+    // 障害物に当たった位置で突進を止める。
     void StopAtObstacle(size_t index, float fraction)
     {
         auto& segment = segments[index];

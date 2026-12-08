@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
+// フィアワーム撃破状態に入るときの処理を行う。
 void FearWormDeadState::Enter(FearWormEnemy& boss)
 {
     boss.battleState_.StopAttacksForDeath(boss);
@@ -26,6 +27,7 @@ void FearWormDeadState::Enter(FearWormEnemy& boss)
     }
 }
 
+// フィアワーム撃破状態を連射する。
 void FearWormDeadState::Burst(FearWormEnemy& boss)
 {
     hasBurst_ = true;
@@ -37,6 +39,7 @@ void FearWormDeadState::Burst(FearWormEnemy& boss)
     effectManager->PlayEffect("FearWormHeadDebris", origin_);
 }
 
+// カメラ揺れの強度を返す。
 float FearWormDeadState::GetCameraShakeStrength() const
 {
     if (isDeathSequenceFinished_ || elapsedSeconds_ < kFreezeDurationSeconds) {
@@ -57,6 +60,7 @@ float FearWormDeadState::GetCameraShakeStrength() const
     return kAftershockShakeStrength * remaining * remaining;
 }
 
+// フィアワーム撃破状態を更新する。
 void FearWormDeadState::Update(FearWormEnemy& boss)
 {
     if (isDeathSequenceFinished_) {

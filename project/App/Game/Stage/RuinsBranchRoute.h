@@ -12,6 +12,7 @@ struct RuinsBranchSettings {
     float selectionOffsetX = -3.0f;
     std::vector<Vector3> controlPoints;
 
+    // 値が有効かを返す。
     bool IsValid(float railLength) const
     {
         if (!std::isfinite(startDistance) || !std::isfinite(endDistance) ||
@@ -35,6 +36,7 @@ struct RuinsBranchSettings {
 // 下ルートと独立した、左への進入・遺跡内部・海上への合流経路。
 class RuinsBranchRoute {
 public:
+    // 遺跡分岐のルートを初期化する。
     void Initialize(const RuinsBranchSettings& settings)
     {
         settings_ = settings;
@@ -45,6 +47,7 @@ public:
         }
     }
 
+    // 遺跡分岐のルートを更新する。
     void Update(float previousDistance, float nextDistance, float offsetX, bool canSelect)
     {
         if (!settings_.isEnabled) { return; }
@@ -57,16 +60,19 @@ public:
         }
     }
 
+    // プレビューが表示されているかを返す。
     bool IsPreviewVisible(float distance) const
     {
         return settings_.isEnabled && distance >= settings_.startDistance - settings_.previewDistance &&
             distance < settings_.startDistance;
     }
+    // 動作中かを返す。
     bool IsActive(float distance) const
     {
         return settings_.isEnabled && (settings_.isForced || selected_) && distance >= settings_.startDistance &&
             distance <= settings_.endDistance;
     }
+    // 分岐区間では分岐ルート上の位置を返し、それ以外では本線上の位置を返す。
     Vector3 GetPosition(float distance, const Vector3& mainPosition) const
     {
         if (!IsActive(distance)) { return mainPosition; }

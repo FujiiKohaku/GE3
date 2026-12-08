@@ -13,18 +13,21 @@
 
 EnemyBulletManager* BaseEnemy::bulletManager_ = nullptr;
 
+// 球との交差を調べる。
 CollisionHit EnemyCollisionPart::IntersectSphere(const Sphere& sphere) const
 {
     if (isBox) { return CollisionManager::Intersect(sphere, box); }
     return CollisionManager::Intersect(sphere, Sphere { position, radius });
 }
 
+// 球の移動経路に沿って当たり判定を行う。
 SweepHit EnemyCollisionPart::SweepSphere(const Sphere& sphere, const Vector3& movement) const
 {
     if (isBox) { return CollisionManager::SweepSphere(sphere, movement, box); }
     return CollisionManager::SweepSphere(sphere, movement, Sphere { position, radius });
 }
 
+// 水面の距離を返す。
 float EnemyCollisionPart::GetSurfaceDistance(const Vector3& point) const
 {
     if (!isBox) { return (std::max)(0.0f, Vector3Length(point - position) - radius); }
@@ -39,6 +42,7 @@ float EnemyCollisionPart::GetSurfaceDistance(const Vector3& point) const
     return Vector3Length(point - nearestPoint);
 }
 
+// モデルと材質を設定し、敵として共通の描画オブジェクトを作る。
 void BaseEnemy::Initialize(Model* model)
 {
     object_ = std::make_unique<Object3d>();
@@ -63,6 +67,7 @@ void BaseEnemy::Initialize(Model* model)
     object_->SetTranslate(transform_.translate);
 }
 
+// 生存中だけ移動・攻撃・アニメーションを進め、外見パーツを追従させる。
 void BaseEnemy::Update()
 {
     if (isDead_) {
@@ -79,11 +84,13 @@ void BaseEnemy::Update()
     UpdateRenderTransform(UpdateHitScale(deltaSeconds), deltaSeconds);
 }
 
+// 被弾時の拡縮を更新する。
 float BaseEnemy::UpdateHitScale(float deltaSeconds)
 {
     return hitScale_.Update(deltaSeconds);
 }
 
+// 描画用の変換を更新する。
 void BaseEnemy::UpdateRenderTransform(float hitScale, float deltaSeconds)
 {
     const Vector3 renderScale = transform_.scale * hitScale;
@@ -113,6 +120,7 @@ void BaseEnemy::SetAppearance(Model* model)
     object_->SetNormalMapStrength(0.0f);
     object_->SetSurfaceProperties(0.25f, 0.15f, 0.65f);
 }
+// 本体と追加パーツに適用する材質を変更する。
 void BaseEnemy::SetAppearanceMaterial(const std::string& materialPath)
 {
     if (object_ != nullptr) {
@@ -122,6 +130,7 @@ void BaseEnemy::SetAppearanceMaterial(const std::string& materialPath)
     for (AppearancePart& part : appearanceParts_) { part.object_->SetMaterial(materialPath); }
 }
 
+// 目や脚などの別モデルを追加し、担当する動きと基準位置を記録する。
 void BaseEnemy::AddAppearancePart(Model* model, EnemyAppearancePart motion)
 {
     if (model == nullptr || object_ == nullptr) { return; }
@@ -162,6 +171,7 @@ void BaseEnemy::AddAppearancePart(Model* model, EnemyAppearancePart motion)
     appearancePhaseRadians_ = transform_.translate.x * 0.37f + transform_.translate.z * 0.13f;
 }
 
+// 視線・揺れ・反動による移動を計算し、本体に追従するパーツの姿勢へ反映する。
 void BaseEnemy::UpdateAppearanceParts(const Vector3& renderScale, float deltaSeconds)
 {
     if (appearanceParts_.empty()) { return; }
@@ -217,17 +227,20 @@ void BaseEnemy::SubmitRaytracing(DxrRenderer& renderer) {
     }
 }
 
+// 生成した敵弾の引き渡し先を設定する。管理クラスの所有権は受け取らない。
 void BaseEnemy::SetBulletManager(EnemyBulletManager* bulletManager)
 {
     bulletManager_ = bulletManager;
     EnemyBulletService::SetManager(bulletManager);
 }
 
+// 通常弾を取得する。
 std::unique_ptr<NormalEnemyBullet> BaseEnemy::AcquireNormalBullet(Model* model)
 {
     return EnemyBulletService::AcquireNormalBullet(model);
 }
 
+// 生成した弾の所有権を敵弾管理へ渡し、必要なら発射音も鳴らす。
 void BaseEnemy::AddEnemyBullet(std::unique_ptr<EnemyBullet> bullet, bool shouldPlayShotSound)
 {
     if (bulletManager_ != nullptr) {
@@ -239,6 +252,7 @@ void BaseEnemy::AddEnemyBullet(std::unique_ptr<EnemyBullet> bullet, bool shouldP
     }
 }
 
+// 移動処理を進めて位置を更新する。
 void BaseEnemy::Move()
 {
     if (!waypoints_.empty()) {
@@ -260,30 +274,36 @@ void BaseEnemy::Move()
     }
 }
 
+// 攻撃の発動条件を確認し、この敵の攻撃処理を進める。
 void BaseEnemy::Attack()
 {
 }
 
+// 死亡状態かを返す。
 bool BaseEnemy::IsDead() const
 {
     return isDead_;
 }
 
+// 現在位置を返す。
 Vector3 BaseEnemy::GetPosition() const
 {
     return transform_.translate;
 }
 
+// 位置を設定する。
 void BaseEnemy::SetPosition(const Vector3& position)
 {
     transform_.translate = position;
 }
 
+// 回転を設定する。
 void BaseEnemy::SetRotate(const Vector3& rotate)
 {
     transform_.rotate = rotate;
 }
 
+// ライティングの有効・無効を設定する。
 void BaseEnemy::SetEnableLighting(bool enable)
 {
     if (object_ != nullptr) {
@@ -291,6 +311,7 @@ void BaseEnemy::SetEnableLighting(bool enable)
     }
 }
 
+// 死亡状態の変更を反映し、撃破されたタイミングで死亡処理を呼ぶ。
 void BaseEnemy::SetDead(bool isDead)
 {
     if (isDead_ == isDead) {
@@ -304,6 +325,7 @@ void BaseEnemy::SetDead(bool isDead)
     }
 }
 
+// ダメージを反映する。
 void BaseEnemy::ApplyDamage(float damage)
 {
     if (isDead_ || !std::isfinite(damage) || damage <= 0.0f) { return; }
@@ -317,11 +339,13 @@ void BaseEnemy::ApplyDamage(float damage)
     }
 }
 
+// 部位別HPを持たない敵では、命中部位を分けずに本体へダメージを渡す。
 void BaseEnemy::ApplyDamageToPart(int32_t, float damage)
 {
     ApplyDamage(damage);
 }
 
+// 当たり判定に使うパーツを出力先に追加する。
 void BaseEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     EnemyCollisionPart part {};
@@ -332,19 +356,23 @@ void BaseEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
     parts.push_back(part);
 }
 
+// 標準の敵がダメージを受けられる状態かを返す。
 bool BaseEnemy::IsCollisionPartDamageable(int32_t) const
 {
     return true;
 }
 
+// この実装では命中時の処理当たり判定パーツガード中を行わない。
 void BaseEnemy::OnCollisionPartGuarded(int32_t, const Vector3&)
 {
 }
 
+// この実装では更新アニメーションを行わない。
 void BaseEnemy::UpdateAnimation()
 {
 }
 
+// この実装では命中時の処理ダメージを行わない。
 void BaseEnemy::OnDamage(float)
 {
 }
@@ -363,6 +391,7 @@ void BaseEnemy::OnDeath()
     effectManager->PlayEffect("ExplosionFlash", transform_.translate);
 }
 
+// 敵の最大HPと現在HPを設定する。
 void BaseEnemy::SetHealth(float hp)
 {
     if (std::isfinite(hp) && hp >= 0.0f) {
@@ -370,6 +399,7 @@ void BaseEnemy::SetHealth(float hp)
     }
 }
 
+// HPの初期値と死亡状態を初期化する。
 void BaseEnemy::InitializeHealth(float hp)
 {
     if (!std::isfinite(hp) || hp <= 0.0f) { return; }
@@ -378,6 +408,7 @@ void BaseEnemy::InitializeHealth(float hp)
     hitScale_ = {};
 }
 
+// 弾の移動経路上で最初に当たった位置を調べる。
 SweepHit BaseEnemy::SweepBullet(const Sphere& bullet, const Vector3& movement, int32_t& partIndex) const
 {
     if (IsDead()) { return {}; }
@@ -395,11 +426,13 @@ SweepHit BaseEnemy::SweepBullet(const Sphere& bullet, const Vector3& movement, i
     }
     return nearest;
 }
+// 弾が当たったときの処理を行う。
 void BaseEnemy::OnBulletHit(int32_t partIndex, float damage, const Vector3& position)
 {
     if (IsCollisionPartDamageable(partIndex)) { ApplyDamageToPart(partIndex, damage); }
     else { OnCollisionPartGuarded(partIndex, position); }
 }
+// 照準が敵を狙えるように、部位の球または箱をレイ判定へ登録する。
 void BaseEnemy::RegisterRaycastTargets(CollisionObjectId& nextObjectId) const
 {
     if (IsDead()) { return; }

@@ -18,15 +18,23 @@ struct SavePointSettings {
 // 進行状況の永続保存は、このクラスでは行わない。
 class SavePoint {
 public:
+    // セーブ地点のインスタンスを作る。
     SavePoint();
+    // セーブ地点のインスタンスを破棄する。
     ~SavePoint();
+    // セーブ地点を初期化する。
     void Initialize(const SavePointSettings& settings, const Vector3& playerPosition);
+    // セーブ地点を更新する。
     bool Update(const Vector3& playerPosition, float deltaTimeSeconds);
+    // シーン内の3D要素を描画する。
     void Draw3D();
+    // 到着パネルを描画する。
     void DrawArrivalPanel();
     // TextRenderer::PreDraw後に呼ぶ。
     void Draw2D();
+    // 有効化があるかを返す。
     bool HasActivated() const { return hasActivated_; }
+    // 通路を通過したかを返す。
     static bool IsPassageCrossed(const SavePointSettings& settings,
         const Vector3& previousPosition, const Vector3& currentPosition);
 

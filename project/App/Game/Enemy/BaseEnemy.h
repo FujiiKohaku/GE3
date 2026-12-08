@@ -23,10 +23,12 @@ class NormalEnemyBullet;
 
 class BaseEnemy : public CombatTarget {
 public:
+    // 敵の共通処理のインスタンスを破棄する。
     virtual ~BaseEnemy() = default;
     // ステージの外見対応表に渡す識別名。未対応の敵は外見を変更しない。
     virtual std::string_view GetAppearanceId() const { return {}; }
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    // デバッグ表示を作成する。
     virtual std::unique_ptr<BaseEnemyDebugView> CreateDebugView() { return nullptr; }
 #endif
 
@@ -38,32 +40,44 @@ public:
     void SetAppearanceMaterial(const std::string& materialPath);
     // 目や脚などの別モデルを追加し、担当する動きと基準位置を記録する。
     void AddAppearancePart(Model* model, EnemyAppearancePart motion);
+    // 出現の対象を設定する。
     void SetAppearanceTarget(const Vector3& position) { appearanceTarget_ = position; }
     // 生存中だけ移動・攻撃・アニメーションを進め、外見パーツを追従させる。
     virtual void Update();
     // 攻撃や移動を進めずに、配置済みの姿を描画できる状態にする。
     void PreparePlacementVisual() { UpdateRenderTransform(1.0f, 0.0f); }
+    // 現在表示するモデルや追加パーツを描画する。
     virtual void Draw();
+    // レイトレーシングの描画対象に登録する。
     virtual void SubmitRaytracing(DxrRenderer& renderer);
+    // 影を生成するためにモデルを描画する。
     virtual void DrawShadow(ShadowMapRenderer& renderer);
 
+    // 移動処理を進めて位置を更新する。
     virtual void Move();
     // 標準では射撃しない。具体的な敵の派生クラスで攻撃を実装する。
     virtual void Attack();
 
+    // 死亡状態かを返す。
     bool IsDead() const override;
 
+    // 現在位置を返す。
     virtual Vector3 GetPosition() const;
     // 生成した敵弾の引き渡し先を設定する。管理クラスの所有権は受け取らない。
     static void SetBulletManager(EnemyBulletManager* bulletManager);
+    // 通常弾を取得する。
     static std::unique_ptr<NormalEnemyBullet> AcquireNormalBullet(Model* model);
+    // 位置を設定する。
     virtual void SetPosition(const Vector3& position);
+    // 回転を設定する。
     virtual void SetRotate(const Vector3& rotate);
+    // 巡回経由点を設定する。
     void SetPatrolWaypoints(const std::vector<Vector3>& waypoints)
     {
         waypoints_ = waypoints;
         currentWaypointIndex_ = 0;
     }
+    // ライティングの有効・無効を設定する。
     void SetEnableLighting(bool enable);
     // 死亡状態の変更を反映し、撃破されたタイミングで死亡処理を呼ぶ。
     void SetDead(bool isDead);
@@ -79,6 +93,7 @@ public:
     virtual void OnBulletHit(int32_t partIndex, float damage, const Vector3& position);
     // 照準が敵を狙えるように、部位の球または箱をレイ判定へ登録する。
     virtual void RegisterRaycastTargets(CollisionObjectId& nextObjectId) const;
+    // 弾が障害物に遮られるかを確認する必要があるかを返す。
     virtual bool RequiresBulletOcclusionCheck() const { return false; }
     // 標準の敵がダメージを受けられる状態かを返す。
     virtual bool IsCollisionPartDamageable(int32_t partIndex) const;
@@ -90,7 +105,9 @@ protected:
     void AddEnemyBullet(std::unique_ptr<EnemyBullet> bullet, bool shouldPlayShotSound = true);
     // 標準の追加アニメーション処理は空にし、必要な敵だけが上書きする。
     virtual void UpdateAnimation();
+    // 被弾時の拡縮を更新する。
     float UpdateHitScale(float deltaSeconds);
+    // 描画用の変換を更新する。
     virtual void UpdateRenderTransform(float hitScale, float deltaSeconds);
     // 被弾時の追加反応を派生クラスで定義するための窓口。標準では何も行わない。
     virtual void OnDamage(float damage);
@@ -103,6 +120,7 @@ protected:
 
     // 敵の最大HPと現在HPを設定する。
     void SetHealth(float hp);
+    // 体力を返す。
     float GetHealth() const { return hp_; }
     // HPの初期値と死亡状態を初期化する。
     void InitializeHealth(float hp);

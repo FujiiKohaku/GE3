@@ -14,6 +14,7 @@ struct PaceEnemyPathSample {
 // レール基準の座標。横から進入し、指定時間並走して反対側へ離脱する。
 class PaceEnemyPath {
 public:
+    // 有効の設定の状態かを返す。
     static bool IsValidSettings(const LevelData::PaceEnemySpawnData& settings)
     {
         return ValueValidation::IsInRange(settings.activationDistance, 10.0f, 500.0f) &&
@@ -28,6 +29,7 @@ public:
             ValueValidation::IsInRange(settings.sideTravelDistance, 40.0f, 500.0f);
     }
 
+    // 往復敵の経路を指定条件でサンプリングする。
     static PaceEnemyPathSample Sample(float elapsedSeconds, const LevelData::PaceEnemySpawnData& settings)
     {
         PaceEnemyPathSample sample;

@@ -17,16 +17,19 @@ constexpr float kPillarRadius = 2.8f;
 constexpr Vector4 kPillarColor { 0.48f, 0.86f, 1.0f, 1.0f };
 }
 
+// 水柱のインスタンスを作る。
 WaterPillars::WaterPillars(Camera& camera)
 {
     renderer_.Initialize(&camera);
 }
 
+// 水柱を追加する。
 void WaterPillars::Add(const Vector3& position, float triggerDistance, float delaySeconds)
 {
     pillars_.emplace_back(position, triggerDistance, delaySeconds);
 }
 
+// 水柱を更新し、プレイヤーのHPにダメージが入ったかを返す。
 bool WaterPillars::Update(float railDistance, float deltaTimeSeconds, Player& player)
 {
     renderer_.Update(deltaTimeSeconds);
@@ -40,6 +43,7 @@ bool WaterPillars::Update(float railDistance, float deltaTimeSeconds, Player& pl
     return hasDamagedPlayer;
 }
 
+// 水柱を描画する。
 void WaterPillars::Draw()
 {
     renderer_.PreDraw();
@@ -48,6 +52,7 @@ void WaterPillars::Draw()
     }
 }
 
+// 柱のインスタンスを作る。
 WaterPillars::Pillar::Pillar(const Vector3& position, float triggerDistance, float delaySeconds)
     : position_(position),
       warningDistance_((std::max)(0.0f, triggerDistance - kWarningLeadDistance)),
@@ -93,6 +98,7 @@ void WaterPillars::Pillar::Update(float railDistance, float deltaTimeSeconds)
     UpdateScale();
 }
 
+// 倍率を更新する。
 void WaterPillars::Pillar::UpdateScale()
 {
     float heightRatio = 0.0f;
@@ -114,6 +120,7 @@ void WaterPillars::Pillar::UpdateScale()
     scale_.y = kPillarHeight * heightRatio;
 }
 
+// 当たり判定を確認する。
 bool WaterPillars::Pillar::CheckCollision(const Vector3& playerPosition) const
 {
     const bool isTallEnoughWhileRising =
@@ -128,6 +135,7 @@ bool WaterPillars::Pillar::CheckCollision(const Vector3& playerPosition) const
     return isInsideRadius && playerPosition.y >= position_.y && playerPosition.y <= position_.y + scale_.y;
 }
 
+// 柱を描画する。
 void WaterPillars::Pillar::Draw(WaterPillarRenderer& renderer) const
 {
     if (state_ != State::Waiting && state_ != State::Finished) {

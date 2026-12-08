@@ -15,8 +15,11 @@ public:
     // 説明文・操作文・ボタン一覧を受け取り、現在の案内表示を更新する。
     void ShowMessage(const std::string& message, const std::string& operation,
         const std::vector<std::string>& buttons = {}, std::optional<float> holdProgress = std::nullopt);
+    // コンパクトを設定する。
     void SetCompact(bool compact) { compact_ = compact; }
+    // 進行度を設定する。
     void SetProgress(int completed, int total = 5);
+    // チュートリアルCommパネルを非表示にする。
     void Hide() { visible_ = false; }
     // 表示の透明度や経過時間を進め、パネルの位置と文字・図形の配置を更新する。
     void Update(float deltaTime);

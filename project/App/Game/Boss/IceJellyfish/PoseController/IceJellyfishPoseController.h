@@ -15,11 +15,15 @@ public:
         std::array<std::array<Matrix4x4, kSegmentsPerTentacle>, kTentacleCount> tentacles;
     };
 
+    // 傘アニメーションパラメーターを返す。
     static Vector4 GetBellAnimationParameters(float time);
+    // アイスジェリーフィッシュ姿勢コントローラーを初期状態に戻す。
     void Reset();
+    // 攻撃の姿勢と揺れを反映して、頭や触手の位置・回転・大きさを更新する。
     void Update(IceJellyfish& boss, float deltaTimeSeconds, CollisionTransforms& collisionTransforms);
 
 private:
+    // 氷柱の出現状態を、表示位置と大きさへ反映する。
     void UpdateIcePillarModelTransforms(IceJellyfish& boss);
     std::array<float, kTentacleCount> tentacleWavePhase_ {};
     std::array<float, kTentacleCount> tentacleWaveSpeed_ {};

@@ -27,6 +27,7 @@ struct ObstacleSweepBounds {
     Vector3 maximum;
 };
 
+// 障害物スイープ境界を生成する。
 ObstacleSweepBounds MakeObstacleSweepBounds(const Sphere& bullet, const Vector3& movement)
 {
     const Vector3 end = bullet.center + movement;
@@ -40,6 +41,7 @@ ObstacleSweepBounds MakeObstacleSweepBounds(const Sphere& bullet, const Vector3&
     };
 }
 
+// 範囲外障害物スイープの状態かを返す。
 bool IsOutsideObstacleSweep(const AABB& obstacle, const ObstacleSweepBounds& sweep)
 {
     const Vector3 halfSize = obstacle.size * 0.5f;
@@ -135,16 +137,19 @@ void CheckEnemyBulletsAgainstPlayer(
 }
 }
 
+// 自機弾メッシュを追加する。
 void GameplayCollisionSystem::AddPlayerBulletMesh(const ModelData& model, const Matrix4x4& world)
 {
     playerBulletMeshes_.emplace_back(model, world);
 }
 
+// 自機弾メッシュを消去する。
 void GameplayCollisionSystem::ClearPlayerBulletMeshes()
 {
     playerBulletMeshes_.clear();
 }
 
+// 突進の移動を障害物で止め、射撃判定より先に実際の軌道を確定する。
 void GameplayCollisionSystem::UpdateEnemyMovementCollisions(
     std::vector<std::unique_ptr<BaseEnemy>>& enemies,
     const std::vector<std::unique_ptr<Object3d>>& levelObjects)
@@ -200,6 +205,7 @@ void GameplayCollisionSystem::UpdateStageCollisions(
 
 }
 
+// 最初自機弾ヒットを探す。
 GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlayerBulletHit(
     const Sphere& bullet, const Vector3& movement,
     const std::vector<std::unique_ptr<BaseEnemy>>& enemies,
@@ -286,6 +292,7 @@ GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlaye
 }
 
 
+// 弾ごとに敵・障害物・破壊可能物・床の接触時刻を比較し、最初の命中だけを処理する。
 GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
     Player& player, const std::vector<std::unique_ptr<BaseEnemy>>& enemies,
     CombatTarget* boss, std::vector<DestructibleLevelObject>& destructibles,
@@ -411,6 +418,7 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdateCombatCollisions(
     return events;
 }
 
+// ステージ内のトリガーとの接触を調べ、ゲーム進行に使うイベントを返す。
 GameplayCollisionEvents GameplayCollisionSystem::UpdateTriggers(
     Player& player,
     std::vector<StageTrigger>& triggers)
@@ -445,6 +453,7 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdateTriggers(
     return events;
 }
 
+// 照準が参照するレイ判定の対象を、現在の障害物・敵・ボスの配置で登録し直す。
 void GameplayCollisionSystem::SyncRaycastTargets(
     const std::vector<std::unique_ptr<BaseEnemy>>& enemies,
     const CombatTarget* boss)

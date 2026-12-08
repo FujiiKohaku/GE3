@@ -23,8 +23,10 @@ FearWormEnemy::FearWormEnemy()
     ChangeState(BossState::Wait);
 }
 
+// ボスの状態を返す。
 FearWormEnemy::BossState FearWormEnemy::GetBossState() const { return state_; }
 
+// 海操作を更新する。
 void FearWormEnemy::UpdateOceanInteraction(OceanSurface& oceanSurface, float deltaTimeSeconds)
 {
     constexpr float kBossWakeIntervalSeconds = 0.18f;
@@ -180,6 +182,7 @@ void FearWormEnemy::ChangeState(BossState state)
     currentState_->Enter(*this);
 }
 
+// 敵としての共通状態、連結部位とビームなどの攻撃用リソースを準備する。
 void FearWormEnemy::Initialize(Model* bulletModel, Player* player)
 {
     ResetForInitialize();
@@ -194,6 +197,7 @@ void FearWormEnemy::Initialize(Model* bulletModel, Player* player)
     SetPosition(transform_.translate);
 }
 
+// Updateの入口と状態の選択。
 void FearWormEnemy::ResetForInitialize()
 {
     // 古い状態の終了処理は、部位や攻撃リソースを作り直す前に実行する。
@@ -230,6 +234,7 @@ void FearWormEnemy::SetPosition(const Vector3& position)
     }
 }
 
+// 現在位置を返す。
 Vector3 FearWormEnemy::GetPosition() const
 {
     if (segments_.empty()) {
@@ -239,6 +244,7 @@ Vector3 FearWormEnemy::GetPosition() const
     return segments_[0].position;
 }
 
+// 追尾のパーツの数を返す。
 int32_t FearWormEnemy::GetHomingPartCount() const
 {
     if (IsDead() || GetBossState() != BossState::Battle) {
@@ -247,6 +253,7 @@ int32_t FearWormEnemy::GetHomingPartCount() const
     return static_cast<int32_t>(segments_.size());
 }
 
+// 追尾の位置を試みる。
 bool FearWormEnemy::TryGetHomingPosition(int32_t partIndex, Vector3& position) const
 {
     if (IsDead() || !IsCollisionPartDamageable(partIndex)) {
@@ -256,6 +263,7 @@ bool FearWormEnemy::TryGetHomingPosition(int32_t partIndex, Vector3& position) c
     return true;
 }
 
+// ボスの状態を進め、連結部位と描画オブジェクトを現在の位置へ追従させる。
 void FearWormEnemy::Update()
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -285,11 +293,13 @@ void FearWormEnemy::Update()
     }
 }
 
+// 撃破演出が終わったかを返す。
 bool FearWormEnemy::IsDeathSequenceFinished() const
 {
     return deadState_.IsDeathSequenceFinished();
 }
 
+// 演出を返す。
 BossPresentation FearWormEnemy::GetPresentation(bool didEnterMadMode) const
 {
     constexpr float kIntimidationShakeStrength = 0.004f;
@@ -312,6 +322,7 @@ BossPresentation FearWormEnemy::GetPresentation(bool didEnterMadMode) const
     return presentation;
 }
 
+// 撃破カメラ揺れの強度を返す。
 float FearWormEnemy::GetDeathCameraShakeStrength() const
 {
     if (state_ != BossState::Dead) {
@@ -320,11 +331,13 @@ float FearWormEnemy::GetDeathCameraShakeStrength() const
     return deadState_.GetCameraShakeStrength();
 }
 
+// 撃破後の演出へ切り替え、通常の戦闘処理を終える。
 void FearWormEnemy::OnDeath()
 {
     ChangeState(BossState::Dead);
 }
 
+// 移動の種類に対応する軌道計算を選ぶ。
 Vector3 FearWormEnemy::CalculateFearWormTarget(FearWormMovementType type, const FearWormMovementContext& context,
     float actionElapsedSeconds, float spiralAngleRadians)
 {
@@ -333,6 +346,7 @@ Vector3 FearWormEnemy::CalculateFearWormTarget(FearWormMovementType type, const 
 
 
 
+// 頭から後ろへ順に追従位置を計算し、胴体がつながってうねる形を作る。
 void FearWormEnemy::UpdateSegments()
 {
     if (state_ == BossState::Entry) { return; }
@@ -363,6 +377,7 @@ void FearWormEnemy::UpdateSegments()
     }
 }
 
+// ボスの残りHPが少ないほど大きくなる移動・攻撃の速度倍率を返す。
 float FearWormEnemy::MovementSpeedRate() const
 {
     // HPが減るほど移動と攻撃の速度倍率を上げる。
@@ -374,6 +389,7 @@ float FearWormEnemy::MovementSpeedRate() const
 }
 
 
+// 頭部を照準方向へ向けるための回転を求める。
 Vector3 FearWormEnemy::HeadLookRotation() const
 {
     return battleState_.HeadLookRotation();
@@ -385,6 +401,7 @@ void FearWormEnemy::InitializeBeam()
     battleState_.InitializeBeam(*this);
 }
 
+// 現在のビーム状態に必要な溜め演出や光線を描画する。
 void FearWormEnemy::DrawBeam()
 {
     battleState_.DrawBeam(*this);
@@ -442,6 +459,7 @@ void FearWormEnemy::InitializeSegments()
     }
 }
 
+// 計算済みの部位位置と向きを、描画用のオブジェクトへ反映する。
 void FearWormEnemy::UpdateSegmentObjects()
 {
     if (state_ == BossState::Dead) {
@@ -788,22 +806,26 @@ void FearWormEnemy::OnCollisionPartGuarded(int32_t partIndex, const Vector3& pos
     PlayHeadGuardEffect(position);
 }
 
+// 胴体が破壊された位置に、破片や爆発の演出を出す。
 void FearWormEnemy::PlayBodyBreakEffect(const Vector3& position)
 {
     EffectManager::GetInstance()->PlayEffect("WormBodyBreak", position);
     EffectManager::GetInstance()->PlayEffect("FearWormBodyDebris", position);
 }
 
+// 頭が攻撃を防いだ位置へ、ガードのエフェクトを出す。
 void FearWormEnemy::PlayHeadGuardEffect(const Vector3& position)
 {
     EffectManager::GetInstance()->PlayEffect("WormHeadGuard", position);
 }
 
+// 頭の弱点に命中した位置へ、ダメージのエフェクトを出す。
 void FearWormEnemy::PlayHeadVulnerableEffect(const Vector3& position)
 {
     EffectManager::GetInstance()->PlayEffect("WormHeadVulnerable", position);
 }
 
+// 全部位の最大HPに対する生存部位の残りHPの割合を返す。
 float FearWormEnemy::HealthRate() const
 {
     float currentHealth = 0.0f;
@@ -844,6 +866,7 @@ float FearWormEnemy::HealthRate() const
     return healthRate;
 }
 
+// 生き残っている胴体部位があるかを確認する。
 bool FearWormEnemy::HasAliveBodyParts() const
 {
     // 先頭の頭部を除き、生存している胴体を探す。
@@ -856,11 +879,13 @@ bool FearWormEnemy::HasAliveBodyParts() const
     return false;
 }
 
+// 頭部被弾可能の状態かを返す。
 bool FearWormEnemy::IsHeadVulnerable() const
 {
     return battleState_.beamActionState_.HasCompletedIntimidation() && !HasAliveBodyParts();
 }
 
+// 部位番号が配列の有効範囲内かを確認し、範囲外アクセスを防ぐ。
 bool FearWormEnemy::IsValidSegmentIndex(int32_t partIndex) const
 {
     // 負数と配列末尾より後ろの番号を無効とする。
@@ -884,6 +909,7 @@ float FearWormEnemy::GetHeadHpFraction() const
     return (std::max)(0.0f, segments_[0].hp) / kHeadHp;
 }
 
+// 胴体HPの残量を割合で返す。
 float FearWormEnemy::GetBodyHpFraction() const
 {
     if (segments_.size() <= 1) {
@@ -902,11 +928,13 @@ float FearWormEnemy::GetBodyHpFraction() const
     return currentTotalHp / totalMaxHp;
 }
 
+// 攻撃対象の位置を返す。
 Vector3 FearWormEnemy::GetAttackTargetPosition() const
 {
     return player_ != nullptr ? player_->GetTranslate() : Vector3{};
 }
 
+// 戦闘中の移動と登場終点に使うレール基準の位置。
 Vector3 FearWormEnemy::GetBattleMovementOrigin() const
 {
     constexpr float kBattleHeightOffset = -5.0f;
@@ -915,16 +943,19 @@ Vector3 FearWormEnemy::GetBattleMovementOrigin() const
     return origin;
 }
 
+// 攻撃区間が生存しているかを返す。
 bool FearWormEnemy::IsAttackSegmentAlive(size_t index) const
 {
     return index < segments_.size() && segments_[index].isAlive;
 }
 
+// 攻撃区間の位置を返す。
 Vector3 FearWormEnemy::GetAttackSegmentPosition(size_t index) const
 {
     return index < segments_.size() ? segments_[index].position : Vector3{};
 }
 
+// 攻撃深度を追従する。
 void FearWormEnemy::FollowAttackDepth(float targetZ, float speedRate)
 {
     if (segments_.empty()) return;
@@ -934,16 +965,19 @@ void FearWormEnemy::FollowAttackDepth(float targetZ, float speedRate)
     transform_.translate = segments_[0].position;
 }
 
+// 攻撃ビーム当たり判定を確認する。
 void FearWormEnemy::CheckAttackBeamCollision(FearWormBeam& beam) const
 {
     beam.CheckCollision(player_);
 }
 
+// ミサイルの対象を設定する。
 void FearWormEnemy::SetMissileTarget(TrackingEnemyBullet& bullet) const
 {
     bullet.SetPlayer(player_);
 }
 
+// 攻撃弾を出現させる。
 void FearWormEnemy::SpawnAttackBullet(std::unique_ptr<EnemyBullet> bullet)
 {
     if (player_ == nullptr) { return; }

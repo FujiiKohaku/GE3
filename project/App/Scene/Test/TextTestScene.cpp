@@ -18,6 +18,7 @@ constexpr const char* kDefaultFont =
 constexpr Vector4 kBackgroundColor = { 0.012f, 0.018f, 0.038f, 1.0f };
 }
 
+// 表示を比較するフォントや文章を準備し、テキストの検証用配置を作る。
 void TextTestScene::Initialize()
 {
     Object3dManager::GetInstance()->SetDefaultCamera(nullptr);
@@ -123,10 +124,12 @@ void TextTestScene::Initialize()
     instructionText_->SetColor({ 0.65f, 0.72f, 0.86f, 1.0f });
 }
 
+// この実装では終了処理を行わない。
 void TextTestScene::Finalize()
 {
 }
 
+// 入力や経過時間に応じて、検証用テキストの表示状態を更新する。
 void TextTestScene::Update()
 {
     if (Input::GetInstance()->IsKeyTrigger(DIK_BACKSPACE)) {
@@ -152,6 +155,7 @@ void TextTestScene::Update()
     instructionText_->Update();
 }
 
+// 画面に重ねる2D要素を描画する。
 void TextTestScene::Draw2D()
 {
     SpriteManager::GetInstance()->PreDraw();

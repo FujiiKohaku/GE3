@@ -8,6 +8,7 @@ struct RailHeightRange {
     float minimumHeight = 0.0f;
     float maximumHeight = 0.0f;
 
+    // オフセットを許容範囲に収める。
     float ClampOffset(float offsetY, float baseHeight, float upY) const
     {
         if (std::abs(upY) < 0.0001f) { return offsetY; }
@@ -26,6 +27,7 @@ struct RailHeightRangeSettings {
     bool shouldUseFloorMinimum = false;
     float floorClearance = 3.0f;
 
+    // 値が有効かを返す。
     bool IsValid() const
     {
         return std::isfinite(minimumOffsetY) && std::isfinite(maximumOffsetY) &&

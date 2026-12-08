@@ -76,6 +76,7 @@ constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 constexpr float kBellWaveAmplitude = 1.5f;
 constexpr float kTentacleWaveAmplitude = 0.12f;
 
+// パーツワールドを拡縮する。
 Matrix4x4 ScalePartWorld(const Matrix4x4& world, float scale)
 {
     Matrix4x4 scaledWorld = world;
@@ -89,11 +90,13 @@ Matrix4x4 ScalePartWorld(const Matrix4x4& world, float scale)
 }
 }
 
+// 傘アニメーションパラメーターを返す。
 Vector4 IceJellyfishPoseController::GetBellAnimationParameters(float time)
 {
     return { time, kBellWaveAmplitude, 0.0f, 0.0f };
 }
 
+// アイスジェリーフィッシュ姿勢コントローラーを初期状態に戻す。
 void IceJellyfishPoseController::Reset()
 {
     softPoseTime_ = 0.0f;

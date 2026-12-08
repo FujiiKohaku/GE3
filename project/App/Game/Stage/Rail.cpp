@@ -7,6 +7,7 @@ namespace {
 constexpr uint32_t kDistanceSamplesPerSegment = 100;
 }
 
+// レールを初期化する。
 void Rail::Initialize()
 {
     controlPoints_.clear();
@@ -17,10 +18,12 @@ void Rail::Initialize()
     isLooping_ = false;
 }
 
+// この実装では更新を行わない。
 void Rail::Update()
 {
 }
 
+// デバッグ表示を描画する。
 void Rail::DrawDebug()
 {
     if (controlPoints_.size() < 4) {
@@ -50,12 +53,14 @@ void Rail::DrawDebug()
     }
 }
 
+// 地点を追加する。
 void Rail::AddPoint(const Vector3& point)
 {
     controlPoints_.push_back(point);
     RebuildDistanceTable();
 }
 
+// ループを設定する。
 void Rail::SetLooping(bool looping)
 {
     if (isLooping_ == looping) {
@@ -65,6 +70,7 @@ void Rail::SetLooping(bool looping)
     RebuildDistanceTable();
 }
 
+// 自動延長を開始する。
 void Rail::StartAutoExtension(float minimumRemainingDistance)
 {
     autoExtensionMinimumRemainingDistance_ = minimumRemainingDistance;
@@ -74,11 +80,13 @@ void Rail::StartAutoExtension(float minimumRemainingDistance)
     isAutoExtensionActive_ = true;
 }
 
+// 自動延長を停止する。
 void Rail::StopAutoExtension()
 {
     isAutoExtensionActive_ = false;
 }
 
+// 自動延長を更新する。
 bool Rail::UpdateAutoExtension(float currentDistance)
 {
     if (!isAutoExtensionActive_) {
@@ -111,11 +119,13 @@ bool Rail::UpdateAutoExtension(float currentDistance)
     return wasExtended;
 }
 
+// 自動延長が有効かを返す。
 bool Rail::IsAutoExtensionActive() const
 {
     return isAutoExtensionActive_;
 }
 
+// 進行割合に対応するレール上の位置を補間して返す。
 Vector3 Rail::GetPosition(float progress) const
 {
     if (controlPoints_.size() < 4) {
@@ -147,6 +157,7 @@ Vector3 Rail::GetPosition(float progress) const
     return EvaluateSegment(segmentIndex, localT);
 }
 
+// 位置別の距離を返す。
 Vector3 Rail::GetPositionByDistance(float distance) const
 {
     if (controlPoints_.size() < 4) {
@@ -219,16 +230,19 @@ Vector3 Rail::GetPositionByDistance(float distance) const
     return EvaluateSegment(segmentIndex, localT);
 }
 
+// 合計長さを返す。
 float Rail::GetTotalLength() const
 {
     return totalLength_;
 }
 
+// 操作の点を返す。
 const std::vector<Vector3>& Rail::GetControlPoints() const
 {
     return controlPoints_;
 }
 
+// 区間を評価する。
 Vector3 Rail::EvaluateSegment(uint32_t segmentIndex, float t) const
 {
     uint32_t pointCount = static_cast<uint32_t>(controlPoints_.size());
@@ -246,6 +260,7 @@ Vector3 Rail::EvaluateSegment(uint32_t segmentIndex, float t) const
         t);
 }
 
+// 4つの制御点を使い、指定した割合の位置をCatmull–Rom補間で求める。
 Vector3 Rail::CatmullRom(
     const Vector3& p0,
     const Vector3& p1,
@@ -276,6 +291,7 @@ Vector3 Rail::CatmullRom(
     return result;
 }
 
+// 区間インデックスを返す。
 void Rail::GetSegmentIndices(
     uint32_t segmentIndex,
     uint32_t pointCount,
@@ -305,6 +321,7 @@ void Rail::GetSegmentIndices(
     }
 }
 
+// サンプルパラメーターを返す。
 void Rail::GetSampleParameter(
     uint32_t sampleIndex,
     uint32_t& segmentIndex,
@@ -333,6 +350,7 @@ void Rail::GetSampleParameter(
     t = static_cast<float>(stepIndex) / static_cast<float>(kDistanceSamplesPerSegment);
 }
 
+// 距離テーブルを作り直す。
 void Rail::RebuildDistanceTable()
 {
     cumulativeDistances_.clear();

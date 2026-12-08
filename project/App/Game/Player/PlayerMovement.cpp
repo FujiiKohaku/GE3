@@ -35,12 +35,14 @@ float ApplySteeringDeadZone(float value)
 }
 }
 
+// 移動を初期化する。
 void PlayerMovement::InitializeMovement(const EulerTransform& transform)
 {
     railBasePosition_ = transform.translate;
     railOffset_ = {};
 }
 
+// 位置を同期する。
 void PlayerMovement::SynchronizePosition(const EulerTransform& transform)
 {
     // 現在のオフセットを維持し、次のレール位置計算でも設定位置を再現する。
@@ -48,6 +50,7 @@ void PlayerMovement::SynchronizePosition(const EulerTransform& transform)
         railUp_ * railOffset_.y - railForward_ * railOffset_.z;
 }
 
+// 向きを同期する。
 void PlayerMovement::SynchronizeOrientation(const EulerTransform& transform)
 {
     if (!isAllRangeMode_) {
@@ -61,6 +64,7 @@ void PlayerMovement::SynchronizeOrientation(const EulerTransform& transform)
     railUp_ = Normalize(Cross(railForward_, railRight_));
 }
 
+// レールの位置を適用する。
 void PlayerMovement::ApplyRailPosition(EulerTransform& transform)
 {
     if (!isAllRangeMode_) {
@@ -68,6 +72,7 @@ void PlayerMovement::ApplyRailPosition(EulerTransform& transform)
     }
 }
 
+// 自動移動の速度を返す。
 Vector3 PlayerMovement::GetAutomaticMovementVelocity() const
 {
     if (isAllRangeMode_) {
@@ -76,6 +81,7 @@ Vector3 PlayerMovement::GetAutomaticMovementVelocity() const
     return railForward_ * kNormalMaxSpeed;
 }
 
+// レールの座標系を設定する。
 void PlayerMovement::SetRailFrame(const Vector3& railBasePosition,
     const Vector3& railRight, const Vector3& railUp, const Vector3& railForward)
 {
@@ -85,6 +91,7 @@ void PlayerMovement::SetRailFrame(const Vector3& railBasePosition,
     railForward_ = railForward;
 }
 
+// レール領域強制を適用する。
 void PlayerMovement::ApplyRailAreaForce(const Vector3& force, float deltaTimeSeconds)
 {
     const float referenceStep = GameTiming::CalculateReferenceStep(deltaTimeSeconds);
@@ -93,6 +100,7 @@ void PlayerMovement::ApplyRailAreaForce(const Vector3& force, float deltaTimeSec
     railOffset_ = ClampRailOffsetToScreen(railOffset_);
 }
 
+// ブレーキを更新する。
 void PlayerMovement::UpdateBrake(bool isBraking)
 {
     constexpr float kBrakeSpeedMultiplier = 0.5f;
@@ -102,6 +110,7 @@ void PlayerMovement::UpdateBrake(bool isBraking)
     }
 }
 
+// 全方位飛行モードを有効にする。
 void PlayerMovement::EnableAllRangeMode(const EulerTransform& transform, float areaRadius, float minHeight, float maxHeight)
 {
     isAllRangeMode_ = true;
@@ -123,6 +132,7 @@ void PlayerMovement::EnableAllRangeMode(const EulerTransform& transform, float a
     ResetSteering();
 }
 
+// 全方位移動を更新する。
 void PlayerMovement::UpdateAllRangeMove(EulerTransform& transform, Vector2 steering, float deltaTimeSeconds)
 {
     UpdateFlightOrientation(steering, deltaTimeSeconds);
@@ -131,6 +141,7 @@ void PlayerMovement::UpdateAllRangeMove(EulerTransform& transform, Vector2 steer
     UpdateFlightPosition(transform, deltaTimeSeconds);
 }
 
+// 飛行向きを更新する。
 void PlayerMovement::UpdateFlightOrientation(const Vector2& steering, float deltaTimeSeconds)
 {
     constexpr float kPitchSpeed = 0.85f;
@@ -140,6 +151,7 @@ void PlayerMovement::UpdateFlightOrientation(const Vector2& steering, float delt
         flightPitch_ + steering.y * kPitchSpeed * deltaTimeSeconds, -kMaxPitch, kMaxPitch);
 }
 
+// 飛行範囲復帰を更新する。
 void PlayerMovement::UpdateFlightAreaReturn(const EulerTransform& transform, Vector2& steering, float deltaTimeSeconds)
 {
     // 追従カメラも範囲内に収まるよう、機体が端に達する前に内側への旋回を始める。
@@ -165,6 +177,7 @@ void PlayerMovement::UpdateFlightAreaReturn(const EulerTransform& transform, Vec
     flightYaw_ = std::remainder(flightYaw_, 2.0f * std::numbers::pi_v<float>);
 }
 
+// 飛行の高さを更新する。
 void PlayerMovement::UpdateFlightHeight(const EulerTransform& transform, float deltaTimeSeconds)
 {
     // 高度の端へ向かう場合だけ、反対向きの緩やかなピッチへ近づける。
@@ -176,6 +189,7 @@ void PlayerMovement::UpdateFlightHeight(const EulerTransform& transform, float d
     }
 }
 
+// 飛行の位置を更新する。
 void PlayerMovement::UpdateFlightPosition(EulerTransform& transform, float deltaTimeSeconds)
 {
     railForward_ = {
@@ -203,12 +217,14 @@ void PlayerMovement::UpdateFlightPosition(EulerTransform& transform, float delta
     transform.rotate.y = -flightYaw_;
 }
 
+// マウス感度を設定する。
 void PlayerMovement::SetMouseSensitivity(float sensitivity)
 {
     // 極端に小さい・大きい感度にならないよう、設定値を制限する。
     mouseSensitivity_ = std::clamp(sensitivity, kMinMouseSensitivity, kMaxMouseSensitivity);
 }
 
+// 操舵を更新する。
 void PlayerMovement::UpdateSteering(const Vector2& aimPosition, const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds, bool isGamepad)
 {
@@ -252,6 +268,7 @@ void PlayerMovement::UpdateSteering(const Vector2& aimPosition, const Vector2& s
     steeringInput_.y += (inputY - steeringInput_.y) * steeringLerpRate;
 }
 
+// 画面補正を計算する。
 Vector2 PlayerMovement::CalculateScreenCorrection(const Vector3& railOffset) const
 {
     Vector2 correction {};
@@ -303,12 +320,14 @@ Vector2 PlayerMovement::CalculateScreenCorrection(const Vector3& railOffset) con
     return correction;
 }
 
+// レールワールド位置を計算する。
 Vector3 PlayerMovement::CalculateRailWorldPosition(const Vector3& railOffset) const
 {
     // 基準位置に、レールの左右・上下・前後方向の移動量を足す。
     return railBasePosition_ + railRight_ * railOffset.x + railUp_ * railOffset.y + railForward_ * railOffset.z;
 }
 
+// レールのオフセットへの画面を許容範囲に収める。
 Vector3 PlayerMovement::ClampRailOffsetToScreen(const Vector3& railOffset) const
 {
     Vector3 correctedRailOffset = railOffset;
@@ -377,6 +396,7 @@ Vector3 PlayerMovement::ClampRailOffsetToScreen(const Vector3& railOffset) const
     return correctedRailOffset;
 }
 
+// 画面境界を更新する。
 void PlayerMovement::UpdateScreenBounds(const Vector3& worldPosition, float& minX, float& maxX, float& minY, float& maxY) const
 {
     if (camera_ == nullptr) {
@@ -408,6 +428,7 @@ void PlayerMovement::UpdateMovement(EulerTransform& transform, const Vector2& st
     transform.rotate.z = 0.0f;
 }
 
+// レールのオフセットへの境界を許容範囲に収める。
 void PlayerMovement::ClampRailOffsetToBounds(Vector3& offset) const
 {
     offset.x = std::clamp(offset.x, -railMoveLimitX_, railMoveLimitX_);

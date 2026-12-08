@@ -64,6 +64,7 @@ class Game {
 public:
     // 基本処理
     void Initialize(bool showWindow = true, bool shouldStartFullscreen = false);
+    // メインウィンドウを表示する。
     void ShowMainWindow();
     // 入力と各管理機能を更新し、現在のシーンを一フレーム進める。
     void Update();
@@ -72,8 +73,10 @@ public:
     // シーンやエンジン機能を終了し、確保したリソースを解放する。
     void Finalize();
 
+    // 勝利アプリを返す。
     WinApp* GetWinApp() const { return WinApp::GetInstance(); }
 
+    // 終了要求の状態かを返す。
     bool IsEndRequest() const { return endRequest_; }
 
 private:

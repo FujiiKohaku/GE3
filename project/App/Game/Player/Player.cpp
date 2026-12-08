@@ -40,6 +40,7 @@ constexpr float kBlinkStepTolerance = 0.00001f;
 
 constexpr float kMaxVisualBankRadians = 0.38f;
 
+// 関節ヒンジ回転を適用する。
 void ApplyJointHingeRotation(Skeleton& skeleton, int32_t jointIndex, const Quaternion& baseRotation,
     const Vector3& hingeAxis, float halfAngleRadians)
 {
@@ -49,6 +50,7 @@ void ApplyJointHingeRotation(Skeleton& skeleton, int32_t jointIndex, const Quate
 }
 }
 
+// 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。
 float Player::CalculateFlightVisualPitch(float pitchRadians)
 {
     constexpr float kForwardLean = 8.0f * std::numbers::pi_v<float> / 180.0f;
@@ -175,6 +177,7 @@ void Player::Update(bool hasUpdatedFlightActions)
     }
 }
 
+// 巡航姿勢を適用する。
 void Player::ApplyCruisePose(Skeleton& skeleton)
 {
     const float steering = flightVisualBank_ / kMaxVisualBankRadians;
@@ -183,12 +186,14 @@ void Player::ApplyCruisePose(Skeleton& skeleton)
 }
 
 // PlayerEntryState
+// プレイヤー登場状態を更新する。
 void PlayerEntryState::Update(Player& player)
 {
     player.ChangeState(Player::State::Battle);
 }
 
 // PlayerBattleState
+// プレイヤー戦闘の状態を更新する。
 void PlayerBattleState::Update(Player& player)
 {
     Input* input = Input::GetInstance();
@@ -229,6 +234,7 @@ void PlayerBattleState::Update(Player& player)
 }
 
 // PlayerDeadState
+// プレイヤー撃破状態に入るときの処理を行う。
 void PlayerDeadState::Enter(Player& player)
 {
     deathTimerSeconds_ = 0.0f;
@@ -259,6 +265,7 @@ void PlayerDeadState::Enter(Player& player)
     player.weaponController_.ResetHomingLock();
 }
 
+// プレイヤー撃破状態を更新する。
 void PlayerDeadState::Update(Player& player)
 {
     player.StopEngineEffects();
@@ -301,6 +308,7 @@ void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTime
     }
 }
 
+// 爆発を再生を試みる。
 bool PlayerDeadState::TryPlayExplosion(const Vector3& position)
 {
     if (!isExplosionReady_ || hasPlayedExplosion_) { return false; }
@@ -313,11 +321,13 @@ bool PlayerDeadState::TryPlayExplosion(const Vector3& position)
     return true;
 }
 
+// 落下完了後、初回の爆発再生を要求したときだけ true を返す。
 bool Player::TryPlayDeathExplosion()
 {
     return state_ == State::Dead && deadState_.TryPlayExplosion(transform_.translate);
 }
 
+// 巡航脚姿勢を更新する。
 void Player::UpdateCruiseLimbPose(Skeleton& skeleton, float steering)
 {
     for (const auto& limb : cruiseLimbJoints_) {
@@ -329,6 +339,7 @@ void Player::UpdateCruiseLimbPose(Skeleton& skeleton, float steering)
     }
 }
 
+// 翼ひれ姿勢を更新する。
 void Player::UpdateWingFinPose(Skeleton& skeleton, float steering)
 {
     constexpr float kClosingSweepRatio = 0.55f;
@@ -361,6 +372,7 @@ void Player::UpdateFlightActionState()
     UpdateFlightActions(input, isDebugMode_);
 }
 
+// 使用クラス：GamePlayScene。機体・移動・武器で使うカメラを揃える。
 void Player::SetCamera(Camera* camera)
 {
     camera_ = camera;
@@ -375,11 +387,13 @@ void Player::SetCamera(Camera* camera)
     }
 }
 
+// 使用クラス：GamePlayScene。デバッグカメラ中に通常操作を止めるための参照を設定する。
 void Player::SetDebugCameraController(DebugCameraController* debugCameraController)
 {
     debugCameraController_ = debugCameraController;
 }
 
+// ライティングの有効・無効を設定する。
 void Player::SetEnableLighting(bool isEnabled)
 {
     if (object_ != nullptr) {
@@ -390,11 +404,13 @@ void Player::SetEnableLighting(bool isEnabled)
     }
 }
 
+// 位置を設定する。
 void Player::SetTranslate(const Vector3& translate)
 {
     SetExternalPosition(translate, true);
 }
 
+// 外部の位置を設定する。
 void Player::SetExternalPosition(const Vector3& translate, bool useFlightVisualAssist)
 {
     transform_.translate = translate;
@@ -406,6 +422,7 @@ void Player::SetExternalPosition(const Vector3& translate, bool useFlightVisualA
     }
 }
 
+// 使用クラス：GamePlayScene。ロール中のZ回転を保ち、全方向飛行の内部姿勢も同期する。
 void Player::SetRotate(const Vector3& rotate)
 {
     transform_.rotate.x = rotate.x;
@@ -414,12 +431,14 @@ void Player::SetRotate(const Vector3& rotate)
     SynchronizeOrientation();
 }
 
+// 演出姿勢を設定する。
 void Player::SetCinematicPose(const Vector3& translate, const Vector3& rotate)
 {
     SetRotate(rotate);
     SetExternalPosition(translate, false);
 }
 
+// クリア飛行を開始する。
 void Player::BeginClearFlight()
 {
     invincibleRemainingSeconds_ = 0.0f;
@@ -428,6 +447,7 @@ void Player::BeginClearFlight()
     for (const auto& bullet : weaponController_.GetBullets()) { bullet->SetDead(); }
 }
 
+// クリア飛行を更新する。
 void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDirection, float deltaTimeSeconds)
 {
     constexpr float kLevelingBlend = 0.08f;
@@ -449,6 +469,7 @@ void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDir
     UpdateEngineEffects(0.0f);
 }
 
+// 敵の照準などに使う前進速度を返す。死亡時は0、レール飛行では通常速度を使う。
 Vector3 Player::GetAutomaticWorldVelocity() const
 {
     if (IsDead()) {
@@ -472,6 +493,7 @@ bool Player::ApplyDamage(int damage)
     return hasAppliedDamage;
 }
 
+// シールド弾ヒットが起きたときに状態や表示を反映する。
 void Player::OnShieldBulletHit(const Vector3& bulletCenter, const Vector3& bulletMovement)
 {
     shield_.OnBulletHit(transform_.translate, bulletCenter, bulletMovement);
@@ -555,12 +577,14 @@ void Player::DrawImGui()
     ImGui::End();
 #endif
 }
+// プレイヤーのインスタンスを破棄する。
 Player::~Player()
 {
     StopWeaponHeatSteam();
     StopEngineEffects();
 }
 
+// エンジンエフェクトを開始する。
 void Player::StartEngineEffects()
 {
     StopEngineEffects();
@@ -571,6 +595,7 @@ void Player::StartEngineEffects()
     UpdateEngineEffectDirection();
 }
 
+// エンジンエフェクトの方向を更新する。
 void Player::UpdateEngineEffectDirection()
 {
     auto* effects = EffectManager::GetInstance();
@@ -579,6 +604,7 @@ void Player::UpdateEngineEffectDirection()
     effects->SetEffectDirection(jetSparkHandle_, direction);
 }
 
+// エンジンエフェクトを更新する。
 void Player::UpdateEngineEffects(float brakeReactionStrength)
 {
     UpdateEngineEffectDirection();
@@ -589,6 +615,7 @@ void Player::UpdateEngineEffects(float brakeReactionStrength)
     effects->SetEffectVelocity(jetSparkHandle_, { 0.0f, 0.0f, -sparkSpeed });
 }
 
+// エンジンエフェクトを停止する。
 void Player::StopEngineEffects()
 {
     if (jetHandle_ != kInvalidEffectHandle) {
@@ -601,6 +628,7 @@ void Player::StopEngineEffects()
     }
 }
 
+// 武器熱量エフェクトを更新する。
 Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
 {
     constexpr float kOverheatFlashDurationSeconds = 0.28f;
@@ -662,6 +690,7 @@ Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
         weaponOverheatFlashRemainingSeconds_ / kOverheatFlashDurationSeconds, recoverySignal };
 }
 
+// 武器熱量エフェクトを初期状態に戻す。
 void Player::ResetWeaponHeatEffects()
 {
     StopWeaponHeatSteam();
@@ -671,6 +700,7 @@ void Player::ResetWeaponHeatEffects()
     weaponRecoveryFlashRemainingSeconds_ = 0.0f;
 }
 
+// 武器熱量蒸気を停止する。
 void Player::StopWeaponHeatSteam()
 {
     if (weaponHeatSteamHandle_ != kInvalidEffectHandle) {
@@ -679,6 +709,7 @@ void Player::StopWeaponHeatSteam()
     }
 }
 
+// エンジン排気の位置を返す。
 Vector3 Player::GetEngineExhaustPosition() const
 {
     const Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(
@@ -686,6 +717,7 @@ Vector3 Player::GetEngineExhaustPosition() const
     return MatrixMath::Transform(kExhaustLocalPosition, worldMatrix);
 }
 
+// エンジン排気の方向を返す。
 Vector3 Player::GetEngineExhaustDirection() const
 {
     const Matrix4x4 rotationMatrix = MatrixMath::MakeAffineMatrix(
@@ -693,6 +725,7 @@ Vector3 Player::GetEngineExhaustDirection() const
     return Normalize(MatrixMath::Transform(Vector3 { 0.0f, 0.0f, -1.0f }, rotationMatrix));
 }
 
+// 使用中のパッドを優先し、パッドでなければ設定された操作方式を選ぶ。
 Player::ControlInputType Player::GetControlInputType(const Input& input) const
 {
     if (input.IsUsingGamepad()) {
@@ -701,6 +734,7 @@ Player::ControlInputType Player::GetControlInputType(const Input& input) const
     return controlMode_ == ControlMode::Controller ? ControlInputType::Mouse : ControlInputType::Keyboard;
 }
 
+// キーボード操舵を読み取る。
 Vector2 Player::ReadKeyboardSteering(const Input& input)
 {
     Vector2 steering = {};
@@ -711,6 +745,7 @@ Vector2 Player::ReadKeyboardSteering(const Input& input)
     return steering;
 }
 
+// 照準の画面位置を機体の左右・上下の操舵入力へ変換する。
 Player::ControlInput Player::UpdateAimSteering(const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds)
 {
@@ -718,6 +753,7 @@ Player::ControlInput Player::UpdateAimSteering(const Vector2& screenSizePixels,
     return { movement_.GetSteeringInput(), kAimRailResponse };
 }
 
+// キーボード・マウス・パッドの違いを、移動処理が共通に扱える入力へまとめる。
 Player::ControlInput Player::GetControlInput(const Input& input, const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds)
 {
@@ -732,6 +768,7 @@ Player::ControlInput Player::GetControlInput(const Input& input, const Vector2& 
     return { ReadKeyboardSteering(input), 1.0f };
 }
 
+// ゲームパッド操作スタイルを同期する。
 void Player::SynchronizeGamepadControlStyle(const Input& input)
 {
     const bool shouldUseDirectControl = GetControlInputType(input) == ControlInputType::Gamepad;
@@ -743,6 +780,7 @@ void Player::SynchronizeGamepadControlStyle(const Input& input)
     BlockFireUntilRelease();
 }
 
+// 直接ゲームパッド操作を返す。
 Player::ControlInput Player::GetDirectGamepadControl(const Input& input, float deltaTimeSeconds)
 {
     const Vector2 steering = aim_.UpdateDirectGamepadControl(input, deltaTimeSeconds);
@@ -836,16 +874,19 @@ void Player::InitializeMovement()
     movement_.InitializeMovement(transform_);
 }
 
+// 外部から設定された機体位置を、レール基準の移動状態へ反映する。
 void Player::SynchronizePosition()
 {
     movement_.SynchronizePosition(transform_);
 }
 
+// 外部から設定された回転角を、全方向飛行の機首方向へ反映する。
 void Player::SynchronizeOrientation()
 {
     movement_.SynchronizeOrientation(transform_);
 }
 
+// 操作入力を読み、レール飛行か全方向飛行かに応じて移動処理を選ぶ。
 void Player::UpdateMovement(Input* input)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -872,11 +913,13 @@ void Player::UpdateMovement(Input* input)
     flightVisualVertical_ += (verticalInput - flightVisualVertical_) * limbBlend;
 }
 
+// レール基準位置と操縦によるずれを合成し、画面内に収まる機体位置を決める。
 void Player::ApplyRailPosition()
 {
     movement_.ApplyRailPosition(transform_);
 }
 
+// 死亡や操作停止時に、速度とロールなどの移動状態を解除する。
 void Player::StopMovement()
 {
     shield_.Reset();
@@ -885,17 +928,20 @@ void Player::StopMovement()
     wingFinSteering_ = 0.0f;
 }
 
+// 自動移動の速度を返す。
 Vector3 Player::GetAutomaticMovementVelocity() const
 {
     return movement_.GetAutomaticMovementVelocity();
 }
 
+// ステージのレールを返す。
 const StageRail& Player::GetStageRail() const
 {
     assert(stageRail_ != nullptr);
     return *stageRail_;
 }
 
+// ステージのレールフレームを適用する。
 void Player::ApplyStageRailFrame(const StageRailPose& pose, float distance)
 {
     if (!IsAllRangeMode()) {
@@ -904,12 +950,14 @@ void Player::ApplyStageRailFrame(const StageRailPose& pose, float distance)
     SetRailFrame(pose.position, pose.right, pose.up, pose.forward);
 }
 
+// レールの高さ範囲を更新する。
 void Player::UpdateRailHeightRange(float distance)
 {
     const StageRail& stageRail = GetStageRail();
     SetRailHeightRange(stageRail.GetHeightRange(distance, stageRail.GetPositionByDistance(distance).y));
 }
 
+// レールの座標系を最新の状態にする。
 StageRailPose Player::RefreshRailFrame(float distance)
 {
     const StageRailPose pose = GetStageRail().GetPose(distance);
@@ -917,6 +965,7 @@ StageRailPose Player::RefreshRailFrame(float distance)
     return pose;
 }
 
+// レール飛行を更新する。
 StageRailPose Player::UpdateRailFlight(float distance)
 {
     const StageRailPose pose = RefreshRailFrame(distance);
@@ -926,6 +975,7 @@ StageRailPose Player::UpdateRailFlight(float distance)
     return pose;
 }
 
+// へのレールを指定位置へ移す。
 StageRailPose Player::WarpToRail(float distance)
 {
     const StageRailPose pose = GetStageRail().GetPose(distance);
@@ -936,12 +986,14 @@ StageRailPose Player::WarpToRail(float distance)
     return pose;
 }
 
+// 初期配置や固定姿勢のレール基準を設定する。
 void Player::SetRailFrame(const Vector3& railBasePosition,
     const Vector3& railRight, const Vector3& railUp, const Vector3& railForward)
 {
     movement_.SetRailFrame(railBasePosition, railRight, railUp, railForward);
 }
 
+// 操作入力を反映したレール飛行時の機首の向きと機体位置を確定する。
 void Player::ApplyRailPose(const Vector3& railBasePosition, const Vector3& railRight,
     const Vector3& railUp, const Vector3& forward)
 {
@@ -983,11 +1035,13 @@ void Player::ApplyRailPose(const Vector3& railBasePosition, const Vector3& railR
     SetTranslate(playerPosition);
 }
 
+// ステージの外力をレール上の移動量へ反映する。
 void Player::ApplyRailAreaForce(const Vector3& force)
 {
     movement_.ApplyRailAreaForce(force, TimeManager::GetInstance()->GetDeltaTime());
 }
 
+// 使用クラス：GamePlayScene。キーボード移動とマウス操舵を切り替える。
 void Player::SetControlMode(ControlMode mode)
 {
     if (controlMode_ != mode) {
@@ -996,6 +1050,7 @@ void Player::SetControlMode(ControlMode mode)
     }
     controlMode_ = mode;
 }
+// 飛行行動を読み取る。
 Player::FlightActionInput Player::ReadFlightActions(const Input& input, bool isEnabled)
 {
     FlightActionInput flightInput;
@@ -1009,6 +1064,7 @@ Player::FlightActionInput Player::ReadFlightActions(const Input& input, bool isE
     return flightInput;
 }
 
+// 減速とシールドの入力をそれぞれ反映する。
 void Player::UpdateFlightActions(Input* input, bool isDebugMode)
 {
     const FlightActionInput flightInput = ReadFlightActions(*input, !isDebugMode);
@@ -1016,27 +1072,32 @@ void Player::UpdateFlightActions(Input* input, bool isDebugMode)
     shield_.Update(flightInput.shouldActivateShield, TimeManager::GetInstance()->GetDeltaTime());
 }
 
+// 使用クラス：GamePlayScene。指定した飛行範囲で全方向飛行へ切り替える。
 void Player::EnableAllRangeMode(float areaRadius, float minHeight, float maxHeight)
 {
     movement_.EnableAllRangeMode(transform_, areaRadius, minHeight, maxHeight);
 }
 
+// 使用クラス：GamePlayScene。マウス操舵の感度を移動側へ設定する。
 void Player::SetMouseSensitivity(float sensitivity)
 {
     movement_.SetMouseSensitivity(sensitivity);
 }
 
+// 照準の中心からのずれにデッドゾーンと感度を反映し、操舵入力を滑らかにする。
 void Player::UpdateSteering(const Vector2& aimPosition, const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds, bool isGamepad)
 {
     movement_.UpdateSteering(aimPosition, screenSizePixels, isAllRangeMode, deltaTimeSeconds, isGamepad);
 }
 
+// レールの基準位置に左右・上下のずれを加え、ワールド位置へ変換する。
 Vector3 Player::CalculateRailWorldPosition(const Vector3& railOffset) const
 {
     return movement_.CalculateRailWorldPosition(railOffset);
 }
 
+// 機体の大きさとカメラ投影を考慮し、画面からはみ出ないレール上のずれへ補正する。
 Vector3 Player::ClampRailOffsetToScreen(const Vector3& railOffset) const
 {
     return movement_.ClampRailOffsetToScreen(railOffset);

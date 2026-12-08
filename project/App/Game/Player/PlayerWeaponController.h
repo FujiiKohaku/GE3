@@ -37,21 +37,33 @@ public:
     bool FireBullet();
     // 所有しているプレイヤー弾を更新し、消滅した弾を取り除く。
     void UpdateBullets();
+    // 弾を描画する。
     void DrawBullets();
+    // レイトレーシングの描画対象に登録する。
     void SubmitRaytracing(DxrRenderer& renderer);
+    // 弾を返す。
     const std::vector<std::unique_ptr<PlayerBullet>>& GetBullets() const { return bullets_; }
+    // 射撃発射済みを返す。
     uint64_t GetShotsFired() const { return shotsFired_; }
+    // 現在の候補一覧を共有データへ反映し、弾が対象の生存を確認できるようにする。
     void SetHomingTargets(const std::vector<CombatTarget*>& targets);
+    // 追尾対象を消去する。
     void ClearHomingTargets();
     // 追尾ミサイル選択中だけ、ロック表示に必要な敵の位置を書き出す。
     void GetHomingLockPositions(std::vector<Vector3>& positions) const;
+    // ロック対象と前回の押下状態を消し、次の射撃入力を新しく受け付ける。
     void ResetHomingLock();
+    // 誘導ミサイル選択中の状態かを返す。
     bool IsHomingMissileSelected() const { return currentWeapon_ == kWeaponHomingMissile; }
+    // ミサイル再読み込みの比率を返す。
     float GetMissileReloadRatio() const;
+    // 現在武器の名前を返す。
     const char* GetCurrentWeaponName() const;
+    // 熱量の比率を返す。
     float GetHeatRatio() const { return heatGauge_; }
     // 照準表示用の基準位置。交互発射でも照準が左右に揺れないよう中央を使う。
     Vector3 CalculateMuzzlePosition() const;
+    // プレイヤー武器コントローラーがオーバーヒート中かを返す。
     bool IsOverheated() const { return isOverheated_; }
 #ifdef _DEBUG
     // 照準レイと銃口からの射線を線で表示し、狙いのずれを確認できるようにする。
@@ -59,9 +71,13 @@ public:
 #endif
 
 private:
+    // プレイヤー武器リセットテストを実行する。
     friend bool RunPlayerWeaponResetTests();
+    // プレイヤー武器ポリモーフィズムテストを実行する。
     friend bool RunPlayerWeaponPolymorphismTests();
+    // 追尾無効化テストを実行する。
     friend bool RunHomingInvalidationTests();
+    // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();
     friend struct PlayerWeaponHeatTestAccess;
     struct FireInput {
@@ -71,25 +87,38 @@ private:
     struct HomingTarget {
         CombatTarget* target = nullptr;
         int32_t partIndex = 0;
+        // 各メンバーを比較して同じ値かを返す。
         bool operator==(const HomingTarget&) const = default;
     };
     struct HomingLockCandidate {
         HomingTarget target;
         float screenDistanceSquared;
     };
+    // 射撃入力を読み取る。
     FireInput ReadFireInput(Input* input);
+    // 戦闘の状態を初期状態に戻す。
     void ResetCombatState();
+    // アサルトは押した瞬間と、押し続けた時間に応じて連射する。
     void UpdateAssaultInput(float deltaTimeSeconds, bool isFireHeld, bool isTriggered);
+    // ホーミングは押している間にロックし、離した瞬間に発射する。
     void UpdateHomingInput(bool isFireHeld);
+    // 連射中の過熱猶予と、射撃停止中・過熱中の冷却を進める。
     void UpdateAssaultHeat(float deltaTimeSeconds, bool isAssaultFireActive);
+    // アサルト一発分の熱量を加え、満タンになったときの猶予を準備する。
     void AddShotHeat();
+    // 熱量が高いほど威力を増やす。発射時点の熱量でその弾の威力を決める。
     int GetShotDamage(int baseDamage) const;
+    // 押下中のロック更新と、ボタンを離した瞬間の発射要求を判定する。
     bool UpdateHomingFireInput(bool isFireHeld, bool isEnabled, Camera* camera,
         const Vector3& position, const Vector3& forward, const Vector2& aimPosition);
+    // 前方距離と画面上の照準との近さを調べ、条件を満たす部位を上限数までロックする。
     void UpdateHomingTargets(bool isLocking, Camera* camera, const Vector3& position,
         const Vector3& forward, const Vector2& aimPosition);
+    // ロック対象の管理と発射タイミング。
     static bool CompareHomingLockCandidates(const HomingLockCandidate& left, const HomingLockCandidate& right);
+    // 無効追尾ロックを取り除く。
     void RemoveInvalidHomingLocks();
+    // 生存中のロック対象の位置を集め、画面のロックマーカー表示に使う。
     void GetLockedPositions(std::vector<Vector3>& positions) const;
     // 生存・弾モデル・カメラ・デバッグ状態から射撃の基本条件を確認する。
     bool CanFire(bool isDebugMode) const;
@@ -102,12 +131,17 @@ private:
     };
     // ホイール・方向キー・数字キーの入力を武器の選択番号へ反映する。
     void UpdateWeaponSwitch(Input* input);
+    // クールダウンの残り時間を減らし、0未満になった場合は0に揃える。
     void UpdateCooldowns(float deltaTimeSeconds);
+    // 選択中の武器が発射可能かどうかを返す。クールダウン中はfalse。
     bool IsWeaponReady() const;
+    // 発射後に、選択中の武器のクールダウンを開始する。
     void StartCooldown();
+    // 要求済み射撃の数を返す。
     int GetRequestedShotCount(bool isHeld, bool isTriggered, float deltaTimeSeconds);
     // 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
     void FireSingleBullet(const HomingTarget& homingTarget);
+    // 射撃銃口の位置を計算する。
     Vector3 CalculateShotMuzzlePosition() const;
 
     const EulerTransform& transform_;

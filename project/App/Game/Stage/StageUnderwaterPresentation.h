@@ -16,9 +16,13 @@ struct StageUnderwaterLightingSettings {
 
 class StageUnderwaterPresentation {
 public:
+    // ステージUnderwater演出に設定を反映する。
     void Configure(bool isEnabled, float surfaceHeight);
+    // 霧を更新する。
     void UpdateFog(float cameraHeight, float deltaTimeSeconds);
+    // 照明を適用する。
     void ApplyLighting(const StageUnderwaterLightingSettings& lighting) const;
+    // ステージUnderwater演出を初期状態に戻す。
     void Reset(const StageUnderwaterLightingSettings& lighting);
 
 private:
@@ -31,6 +35,7 @@ private:
         float anisotropy;
     };
 
+    // 水面霧を復元する。
     void RestoreSurfaceFog(SceneManager& sceneManager, FogVolumeManager* fog, VolumetricLightRenderer* volume);
 
     bool isEnabled_ = false;

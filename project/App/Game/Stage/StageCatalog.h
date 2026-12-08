@@ -68,9 +68,11 @@ public:
     // 一覧JSONから各設定を読み込み、IDの重複や読み込み失敗を検出する。
     bool Load(const std::string& catalogPath =
         "resources/Stages/catalog.json");
+    // ステージを返す。
     const std::vector<StageSettings>& GetStages() const { return stages_; }
     // ステージIDに一致する設定を探す。見つからない場合はnullptrを返す。
     const StageSettings* Find(const std::string& id) const;
+    // 最後エラーを返す。
     const std::string& GetLastError() const { return lastError_; }
 
 private:

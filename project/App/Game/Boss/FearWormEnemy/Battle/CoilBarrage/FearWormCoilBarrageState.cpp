@@ -12,6 +12,7 @@
 #include <chrono>
 #include <format>
 
+// 隊形の位置を計算する。
 Vector3 FearWormCoilBarrageState::CalculateFormationPosition(const FearWormFormationContext& context,
     const Vector3& followPosition, float) const
 {
@@ -19,6 +20,7 @@ Vector3 FearWormCoilBarrageState::CalculateFormationPosition(const FearWormForma
         context.segmentOrder, context.segmentSpacing, followPosition);
 }
 
+// フィアワームとぐろ弾幕の状態を初期状態に戻す。
 void FearWormCoilBarrageState::Reset()
 {
     isFinished_ = false;
@@ -26,6 +28,7 @@ void FearWormCoilBarrageState::Reset()
     nextFireSeconds_ = 0.0f;
 }
 
+// フィアワームとぐろ弾幕の状態に入るときの処理を行う。
 void FearWormCoilBarrageState::Enter(FearWormBattleState& battle, FearWormEnemy&)
 {
     Reset();
@@ -33,6 +36,7 @@ void FearWormCoilBarrageState::Enter(FearWormBattleState& battle, FearWormEnemy&
     Logger::Log("[CoilPerformance] begin");
 }
 
+// フィアワームとぐろ弾幕の状態を更新する。
 void FearWormCoilBarrageState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     elapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
@@ -43,6 +47,7 @@ void FearWormCoilBarrageState::Update(FearWormBattleState& battle, FearWormEnemy
         + kCoilAttackDurationSeconds + kCoilReleaseDurationSeconds;
 }
 
+// フィアワームとぐろ弾幕の状態を抜けるときの処理を行う。
 void FearWormCoilBarrageState::Exit(FearWormBattleState&, FearWormEnemy&)
 {
     Logger::Log("[CoilPerformance] end");
@@ -50,6 +55,7 @@ void FearWormCoilBarrageState::Exit(FearWormBattleState&, FearWormEnemy&)
     nextFireSeconds_ = 0.0f;
 }
 
+// 弾幕を発射する。
 void FearWormCoilBarrageState::FireBarrage(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     if (TimeManager::GetInstance()->GetDeltaTime() <= 0.0f) {
@@ -125,6 +131,7 @@ void FearWormCoilBarrageState::FireBarrage(FearWormBattleState& battle, FearWorm
         ms(Clock::now() - volleyStart), ms(bulletTime), ms(effectTime)));
 }
 
+// 対象を計算する。
 Vector3 FearWormCoilBarrageState::CalculateTarget(const FearWormMovementContext& context, float elapsedSeconds)
 {
     // 解除中は次の移動先へ頭を向け、胴体も通常の追従へ戻す。
@@ -139,6 +146,7 @@ Vector3 FearWormCoilBarrageState::CalculateTarget(const FearWormMovementContext&
     return result;
 }
 
+// 隊形ブレンドを計算する。
 float FearWormCoilBarrageState::CalculateFormationBlend(float elapsedSeconds)
 {
     float blend = std::clamp(elapsedSeconds / kCoilFormationDurationSeconds, 0.0f, 1.0f);
@@ -150,12 +158,14 @@ float FearWormCoilBarrageState::CalculateFormationBlend(float elapsedSeconds)
     return blend * blend * (3.0f - 2.0f * blend);
 }
 
+// 発射の状態かを返す。
 bool FearWormCoilBarrageState::IsFiring(float elapsedSeconds)
 {
     return elapsedSeconds >= kCoilFormationDurationSeconds
         && elapsedSeconds < kCoilFormationDurationSeconds + kCoilAttackDurationSeconds;
 }
 
+// 区間の位置を計算する。
 Vector3 FearWormCoilBarrageState::CalculateSegmentPosition(const Vector3& headPosition, float orbitAngle,
     int32_t segmentOrder, float segmentSpacing)
 {
@@ -168,6 +178,7 @@ Vector3 FearWormCoilBarrageState::CalculateSegmentPosition(const Vector3& headPo
     return position;
 }
 
+// 隊形の位置を計算する。
 Vector3 FearWormCoilBarrageState::CalculateFormationPosition(const Vector3& headPosition, float orbitAngle,
     int32_t segmentOrder, float segmentSpacing, const Vector3& followPosition, float elapsedSeconds)
 {
@@ -175,6 +186,7 @@ Vector3 FearWormCoilBarrageState::CalculateFormationPosition(const Vector3& head
     return Lerp(followPosition, coilPosition, CalculateFormationBlend(elapsedSeconds));
 }
 
+// 隊形の位置を計算する。
 Vector3 FearWormCoilBarrageState::CalculateFormationPosition(const Vector3& headPosition, float orbitAngle,
     int32_t segmentOrder, float segmentSpacing, const Vector3& followPosition) const
 {

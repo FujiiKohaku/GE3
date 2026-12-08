@@ -12,6 +12,7 @@
 #include "../State/FearWormTiming.h"
 #include <algorithm>
 
+// フィアワーム頭部チャージの状態を初期状態に戻す。
 void FearWormHeadChargeState::Reset()
 {
     isFinished_ = false;
@@ -23,6 +24,7 @@ void FearWormHeadChargeState::Reset()
     shotCount_ = 0;
 }
 
+// フィアワーム頭部チャージの状態に入るときの処理を行う。
 void FearWormHeadChargeState::Enter(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     Reset();
@@ -34,6 +36,7 @@ void FearWormHeadChargeState::Enter(FearWormBattleState& battle, FearWormEnemy& 
     }
 }
 
+// フィアワーム頭部チャージの状態を更新する。
 void FearWormHeadChargeState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime() * boss.GetAttackMovementSpeedRate();
@@ -66,6 +69,7 @@ void FearWormHeadChargeState::Update(FearWormBattleState& battle, FearWormEnemy&
     isFinished_ = shotCount_ >= kHeadChargeShotMax;
 }
 
+// フィアワーム頭部チャージの状態を抜けるときの処理を行う。
 void FearWormHeadChargeState::Exit(FearWormBattleState&, FearWormEnemy&)
 {
     isActive_ = false;
@@ -76,6 +80,7 @@ void FearWormHeadChargeState::Exit(FearWormBattleState&, FearWormEnemy&)
     shotCount_ = 0;
 }
 
+// 頭部照準の方向を更新する。
 void FearWormHeadChargeState::UpdateHeadAimDirection(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     if (!boss.HasAttackTarget()) {
@@ -95,6 +100,7 @@ void FearWormHeadChargeState::UpdateHeadAimDirection(FearWormBattleState& battle
             FearWormTiming::CalculateFollowBlend(kHeadAimFollowRate, TimeManager::GetInstance()->GetDeltaTime())));
 }
 
+// チャージ済み弾を発射する。
 void FearWormHeadChargeState::FireChargedBullet(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     if (!boss.HasAttackTarget()) {
@@ -137,6 +143,7 @@ void FearWormHeadChargeState::FireChargedBullet(FearWormBattleState& battle, Fea
         position);
 }
 
+// 頭部の攻撃演出に使う色を返す。
 Vector4 FearWormHeadChargeState::HeadAttackColor(const Vector4& baseColor) const
 {
     Vector4 color = baseColor;
@@ -150,6 +157,7 @@ Vector4 FearWormHeadChargeState::HeadAttackColor(const Vector4& baseColor) const
     return color;
 }
 
+// 頭部チャージパルスを適用する。
 float FearWormHeadChargeState::ApplyHeadChargePulse(float basePulse) const
 {
     float pulse = basePulse;

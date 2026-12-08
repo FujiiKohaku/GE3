@@ -11,6 +11,7 @@ namespace PageTransition {
 // 次に開くシーンへ渡す色と時間を保持する、一度限りの演出予約。
 class RevealRequest {
 public:
+    // 共有インスタンスを返す。
     static RevealRequest& GetInstance() { static RevealRequest request; return request; }
     // 次のシーンで開始する画面色・継続時間などを予約する。
     void Request(const Vector4& color, float duration)
@@ -31,14 +32,18 @@ public:
         return true;
     }
 private:
+    // 表示開始要求のインスタンスを作る。
     RevealRequest() = default;
+    // コピー構築を禁止する。
     RevealRequest(const RevealRequest&) = delete;
+    // コピー代入を禁止する。
     RevealRequest& operator=(const RevealRequest&) = delete;
     bool pending_ = false;
     Vector4 color_ = { 1.0f, 0.91f, 0.68f, 1.0f };
     float duration_ = 0.40f;
 };
 
+// 表示開始を要求する。
 inline void RequestReveal(
     const Vector4& color = { 1.0f, 0.91f, 0.68f, 1.0f }, float duration = 0.40f)
 {

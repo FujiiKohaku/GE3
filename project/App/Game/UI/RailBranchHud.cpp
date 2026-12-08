@@ -29,6 +29,7 @@ constexpr Vector4 kDividerColor { 0.63f, 0.91f, 1.0f, 0.64f };
 constexpr float kDividerThickness = 2.0f;
 constexpr float kDividerSegmentWidth = kScreenWidth * 0.37f;
 
+// フレーム強調を設定する。
 void SetFrameHighlight(const std::vector<std::unique_ptr<Sprite>>& frame, bool isSelected)
 {
     float opacity = 0.44f;
@@ -41,6 +42,7 @@ void SetFrameHighlight(const std::vector<std::unique_ptr<Sprite>>& frame, bool i
 }
 }
 
+// フォントを準備する。
 void RailBranchHud::PrepareFont(const std::string& fontPath)
 {
     FontManager* fontManager = FontManager::GetInstance();
@@ -52,6 +54,7 @@ void RailBranchHud::PrepareFont(const std::string& fontPath)
     fontManager->EnsureGlyphs(fontHandle, kRailBranchMergeStatus);
 }
 
+// レール分岐HUDを初期化する。
 void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
 {
     selectionOverlay_.clear();
@@ -105,6 +108,7 @@ void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
     statusText_->Update();
 }
 
+// レール分岐HUDを更新する。
 void RailBranchHud::Update(const StageRail& stageRail, const RailBranchSettings& branchSettings,
     float distance, const Vector3& playerRailOffset, const Camera& camera)
 {
@@ -127,6 +131,7 @@ void RailBranchHud::Update(const StageRail& stageRail, const RailBranchSettings&
     statusText_->Update();
 }
 
+// 選択を更新する。
 void RailBranchHud::UpdateSelection(const StageRail& stageRail, const RailBranchSettings& branchSettings,
     float distance, const Vector3& playerRailOffset, const Camera& camera)
 {
@@ -175,6 +180,7 @@ void RailBranchHud::UpdateSelection(const StageRail& stageRail, const RailBranch
     lowerText_->Update();
 }
 
+// スプライトを描画する。
 void RailBranchHud::DrawSprites(const StageRail& stageRail, float distance)
 {
     if (statusText_ == nullptr || !stageRail.IsLowerRoutePreviewVisible(distance)) { return; }
@@ -183,6 +189,7 @@ void RailBranchHud::DrawSprites(const StageRail& stageRail, float distance)
     HudFrame::Draw(lowerFrame_);
 }
 
+// テキストを描画する。
 void RailBranchHud::DrawText(const StageRail& stageRail, float distance)
 {
     if (statusText_ == nullptr) {

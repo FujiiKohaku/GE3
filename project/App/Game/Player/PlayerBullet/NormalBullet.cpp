@@ -26,6 +26,7 @@ void NormalBullet::Initialize(Model* model)
 	transform_.translate = { 0.0f, 0.0f, 0.0f };
 }
 
+// への飛行を揃える。
 void NormalBullet::AlignToFlight(const Vector3& velocity)
 {
 	const float horizontalSpeed = std::hypot(velocity.x, velocity.z);
@@ -36,11 +37,13 @@ void NormalBullet::AlignToFlight(const Vector3& velocity)
 	};
 }
 
+// 共通の移動と寿命処理を使い、通常弾を進める。
 void NormalBullet::Update()
 {
 	BaseBullet::Update();
 }
 
+// 通常弾の命中位置へヒットエフェクトを出す。
 void NormalBullet::OnHitEnemy(const Vector3& position)
 {
 	EffectManager::GetInstance()->PlayEffect("NormalBulletHit",position);

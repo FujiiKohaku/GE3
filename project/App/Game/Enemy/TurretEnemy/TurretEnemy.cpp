@@ -12,6 +12,7 @@ namespace {
 constexpr float kPassedDistance = 40.0f;
 constexpr float kAimToleranceCosine = 0.9961947f; // 5度
 
+// タレット描画のパーツを更新する。
 void UpdateTurretRenderPart(Object3d* object, const Matrix4x4& world, const Vector3& origin, float hitScale)
 {
     if (object == nullptr) { return; }
@@ -33,6 +34,7 @@ void UpdateTurretRenderPart(Object3d* object, const Matrix4x4& world, const Vect
 }
 }
 
+// パーツに設定を反映する。
 void TurretEnemy::ConfigurePart(Object3d& object, Model* model)
 {
     object.SetModel(model);
@@ -44,6 +46,7 @@ void TurretEnemy::ConfigurePart(Object3d& object, Model* model)
     object.SetReceiveShadow(true);
 }
 
+// ローカル境界を計算する。
 TurretEnemy::LocalBounds TurretEnemy::CalculateLocalBounds(const Model& model)
 {
     const float maximumValue = (std::numeric_limits<float>::max)();
@@ -62,6 +65,7 @@ TurretEnemy::LocalBounds TurretEnemy::CalculateLocalBounds(const Model& model)
     return { (minimum + maximum) * 0.5f, maximum - minimum };
 }
 
+// 砲台敵を初期化する。
 void TurretEnemy::Initialize(Model* baseModel, Model* yawModel, Model* barrelModel, Model* bulletModel,
     Player* player, const NormalEnemySettings& settings)
 {
@@ -104,6 +108,7 @@ void TurretEnemy::Initialize(Model* baseModel, Model* yawModel, Model* barrelMod
     UpdateRenderTransform(1.0f, 0.0f);
 }
 
+// 位置を設定する。
 void TurretEnemy::SetPosition(const Vector3& position)
 {
     BaseEnemy::SetPosition(position);
@@ -111,6 +116,7 @@ void TurretEnemy::SetPosition(const Vector3& position)
     UpdateRenderTransform(1.0f, 0.0f);
 }
 
+// 回転を設定する。
 void TurretEnemy::SetRotate(const Vector3& rotation)
 {
     BaseEnemy::SetRotate(rotation);
@@ -118,12 +124,14 @@ void TurretEnemy::SetRotate(const Vector3& rotation)
     UpdateRenderTransform(1.0f, 0.0f);
 }
 
+// 姿勢を更新する。
 void TurretEnemy::UpdatePose()
 {
     pose_ = TurretEnemyAim::CalculatePose(transform_, yawRadians_, pitchRadians_,
         TurretShotFeedback::CalculateRecoil(shotElapsedSeconds_));
 }
 
+// 描画用の変換を更新する。
 void TurretEnemy::UpdateRenderTransform(float hitScale, float /*deltaSeconds*/)
 {
     UpdateTurretRenderPart(object_.get(), pose_.baseWorld, transform_.translate, hitScale);
@@ -131,6 +139,7 @@ void TurretEnemy::UpdateRenderTransform(float hitScale, float /*deltaSeconds*/)
     UpdateTurretRenderPart(barrelObject_.get(), pose_.barrelWorld, transform_.translate, hitScale);
 }
 
+// 砲台敵を更新する。
 void TurretEnemy::Update()
 {
     if (IsDead()) { return; }
@@ -141,6 +150,7 @@ void TurretEnemy::Update()
     BaseEnemy::Update();
 }
 
+// プレイヤーを追うように砲台の旋回角と仰角を更新する。
 void TurretEnemy::Move()
 {
     if (player_ == nullptr || player_->IsDead()) { return; }
@@ -154,6 +164,7 @@ void TurretEnemy::Move()
     UpdatePose();
 }
 
+// 攻撃の発動条件を確認し、この敵の攻撃処理を進める。
 void TurretEnemy::Attack()
 {
     if (player_ == nullptr || player_->IsDead() || bulletModel_ == nullptr) { return; }
@@ -176,6 +187,7 @@ void TurretEnemy::Attack()
     shotElapsedSeconds_ = 0.0f;
 }
 
+// アニメーションを更新する。
 void TurretEnemy::UpdateAnimation()
 {
     const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -193,6 +205,7 @@ void TurretEnemy::UpdateAnimation()
     }
 }
 
+// 砲台敵を描画する。
 void TurretEnemy::Draw()
 {
     if (IsDead()) { return; }
@@ -202,6 +215,7 @@ void TurretEnemy::Draw()
     if (shotElapsedSeconds_ < TurretShotFeedback::kFlashDurationSeconds) { muzzleFlashObject_->Draw(); }
 }
 
+// 影を生成するためにモデルを描画する。
 void TurretEnemy::DrawShadow(ShadowMapRenderer& renderer)
 {
     if (IsDead()) { return; }
@@ -210,6 +224,7 @@ void TurretEnemy::DrawShadow(ShadowMapRenderer& renderer)
     barrelObject_->DrawShadow(renderer);
 }
 
+// レイトレーシングの描画対象に登録する。
 void TurretEnemy::SubmitRaytracing(DxrRenderer& renderer)
 {
     if (IsDead()) { return; }
@@ -218,6 +233,7 @@ void TurretEnemy::SubmitRaytracing(DxrRenderer& renderer)
     barrelObject_->SubmitRaytracing(renderer);
 }
 
+// 当たり判定に使うパーツを出力先に追加する。
 void TurretEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     if (IsDead() || object_ == nullptr) { return; }

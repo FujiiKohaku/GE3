@@ -11,6 +11,7 @@ struct RailBranchSettings {
     float selectionOffsetY = 0.0f;
     Vector3 offset = { 0.0f, -65.0f, 0.0f };
 
+    // 値が有効かを返す。
     bool IsValid(float railLength) const
     {
         return std::isfinite(railLength) && std::isfinite(startDistance) && std::isfinite(endDistance) &&
@@ -24,6 +25,7 @@ struct RailBranchSettings {
 // 主ルートの進行距離を保ち、下ルートの選択と滑らかな下降・合流を管理する。
 class RailBranchRoute {
 public:
+    // レール分岐のルートを初期化する。
     void Initialize(const RailBranchSettings& settings)
     {
         settings_ = settings;
@@ -31,6 +33,7 @@ public:
         isLowerRouteSelected_ = false;
     }
 
+    // レール分岐のルートを更新する。
     void Update(float previousDistance, float nextDistance, float playerOffsetY, bool isSelectionEnabled)
     {
         if (!settings_.isEnabled) { return; }
@@ -51,20 +54,24 @@ public:
         }
     }
 
+    // プレビューが表示されているかを返す。
     bool IsPreviewVisible(float distance) const
     {
         return settings_.isEnabled && distance >= settings_.startDistance - settings_.previewDistance &&
             distance < settings_.startDistance;
     }
 
+    // 下限のルートが有効かを返す。
     bool IsLowerRouteActive(float distance) const
     {
         return settings_.isEnabled && isLowerRouteSelected_ &&
             distance >= settings_.startDistance && distance < settings_.endDistance;
     }
 
+    // 下限のルート選択中の状態かを返す。
     bool IsLowerRouteSelected() const { return isLowerRouteSelected_; }
 
+    // オフセットを返す。
     Vector3 GetOffset(float distance) const
     {
         if (!IsLowerRouteActive(distance)) { return {}; }

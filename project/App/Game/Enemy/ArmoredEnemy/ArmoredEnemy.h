@@ -8,6 +8,7 @@ class Player;
 
 class ArmoredEnemy : public NormalEnemy {
 public:
+    // 出現データでこの敵の種類を識別するIDを返す。
     std::string_view GetAppearanceId() const override { return "ArmoredEnemy"; }
     // 通常敵の初期化を行った後、装甲敵用の耐久力と攻撃設定へ変更する。
     void Initialize(

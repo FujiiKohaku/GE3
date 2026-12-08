@@ -13,7 +13,9 @@ struct FearWormMovementContext {
 class FearWormMovement {
 public:
     static constexpr float kOrbitAngularSpeed = 1.15f;
+    // 周回の対象を計算する。
     static Vector3 CalculateOrbitTarget(const FearWormMovementContext& context);
+    // ドリフトの対象を計算する。
     static Vector3 CalculateDriftTarget(const FearWormMovementContext& context);
 
 private:

@@ -12,18 +12,30 @@ class FearWormEntryState final : public FearWormState {
 public:
     enum class EntryPhase { JumOut, WaitForBody };
 
+    // フィアワーム登場状態のインスタンスを作る。
     FearWormEntryState();
+    // フィアワーム登場状態のインスタンスを破棄する。
     ~FearWormEntryState() override;
+    // フィアワーム登場状態を初期化する。
     void Initialize();
+    // フィアワーム登場状態を初期状態に戻す。
     void Reset();
+    // フィアワーム登場状態に入るときの処理を行う。
     void Enter(FearWormEnemy& boss) override;
+    // フィアワーム登場状態を更新する。
     void Update(FearWormEnemy& boss) override;
+    // フィアワーム登場状態を抜けるときの処理を行う。
     void Exit(FearWormEnemy& boss) override;
+    // フィアワーム登場状態を描画する。
     void Draw();
 
+    // 突破水面があるかを返す。
     bool HasBreachedSurface() const { return hasPlayedSplash_; }
+    // 水の高さを設定する。
     void SetWaterHeight(float waterHeight) { waterHeight_ = waterHeight; }
+    // 水の高さを返す。
     float GetWaterHeight() const { return waterHeight_; }
+    // 段階を返す。
     EntryPhase GetPhase() const { return phase_; }
     // 登場軌道の終点で使う周回角。次の状態への受け渡しはEnemy本体が行う。
     float GetExitOrbitAngleRadians() const { return kExitOrbitAngleRadians; }
@@ -34,14 +46,18 @@ public:
         return elapsedSeconds_ >= kEntryShadowDurationSeconds + kEntryFlightDurationSeconds;
     }
 
+    // 登場継続時間秒を計算する。
     static float CalculateEntryDurationSeconds(size_t segmentCount);
+    // 登場の位置を計算する。
     static Vector3 CalculateEntryPosition(const Vector3& surfacePosition, const Vector3& battlePosition,
         float elapsedSeconds, size_t segmentIndex, float segmentSpacing);
 
 private:
     friend class FearWormJumOutState;
     friend class FearWormWaitForBodyState;
+    // フィアワーム登場テストを実行する。
     friend bool RunFearWormEntryTests();
+    // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();
 
     static constexpr float kEntryShadowDurationSeconds = 2.0f;
@@ -53,9 +69,11 @@ private:
     static constexpr float kEntrySurfaceOffsetZ = 86.0f;
     static constexpr int kMaxPhaseUpdatesPerFrame = 2;
 
+    // 段階を切り替える。
     void ChangePhase(EntryPhase phase, FearWormEnemy& boss);
     // 両段階で共通の登場時刻を使い、全身の位置とボスの代表位置を更新する。
     void UpdateSegmentPositions(FearWormEnemy& boss);
+    // ボスが登場する水面上の位置を返す。
     Vector3 EntrySurfacePosition(const Vector3& playerPosition) const;
 
     FearWormJumOutState jumOutState_;

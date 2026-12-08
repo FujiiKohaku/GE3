@@ -27,12 +27,14 @@ constexpr float kFinalWaveSpeed = 0.82f;
 constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 }
 
+// アイスジェリーフィッシュパルス弾幕攻撃を初期状態に戻す。
 void IceJellyfishPulseBarrageAttack::Reset()
 {
     pulseBarrageWave_ = -1;
     pulseBarrageTimer_ = 0.0f;
 }
 
+// リングを発射する。
 void IceJellyfishPulseBarrageAttack::FireRing(IceJellyfish& boss,
     int count, float spread, float speed, float angleOffset, bool includeCenter)
 {
@@ -69,12 +71,14 @@ void IceJellyfishPulseBarrageAttack::FireRing(IceJellyfish& boss,
     }
 }
 
+// アイスジェリーフィッシュパルス弾幕攻撃を開始する。
 void IceJellyfishPulseBarrageAttack::Start()
 {
     pulseBarrageWave_ = 0;
     pulseBarrageTimer_ = 0.0f;
 }
 
+// アイスジェリーフィッシュパルス弾幕攻撃を更新する。
 void IceJellyfishPulseBarrageAttack::Update(IceJellyfish& boss, float deltaTimeSeconds)
 {
     if (pulseBarrageWave_ >= 0) {

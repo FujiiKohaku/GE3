@@ -23,6 +23,7 @@ constexpr float kCrossingWidth = 104.0f;
 constexpr float kQuarterTurnRadians = std::numbers::pi_v<float> * 0.5f;
 }
 
+// 魚の群れを初期化する。
 void FishSchool::Initialize()
 {
     fish_.clear();
@@ -44,6 +45,7 @@ void FishSchool::Initialize()
     }
 }
 
+// 動きを更新する。
 void FishSchool::UpdateMotion(const Vector3& railPosition, const Vector3& forward,
     const Vector3& railRight, float seaHeight, float deltaTimeSeconds)
 {
@@ -92,6 +94,7 @@ void FishSchool::UpdateMotion(const Vector3& railPosition, const Vector3& forwar
     }
 }
 
+// モデルを更新する。
 void FishSchool::UpdateModels()
 {
     if (!isActive_) { return; }
@@ -100,6 +103,7 @@ void FishSchool::UpdateModels()
     }
 }
 
+// 魚の群れを描画する。
 void FishSchool::Draw() const
 {
     if (!isActive_) { return; }
@@ -108,6 +112,7 @@ void FishSchool::Draw() const
     }
 }
 
+// レイトレーシングの描画対象に登録する。
 void FishSchool::SubmitRaytracing(DxrRenderer& renderer) const
 {
     if (!isActive_) { return; }

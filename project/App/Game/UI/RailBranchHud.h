@@ -12,14 +12,20 @@ struct RailBranchSettings;
 
 class RailBranchHud {
 public:
+    // フォントを準備する。
     static void PrepareFont(const std::string& fontPath);
+    // レール分岐HUDを初期化する。
     void Initialize(const std::string& fontPath, bool isEnabled);
+    // レール分岐HUDを更新する。
     void Update(const StageRail& stageRail, const RailBranchSettings& branchSettings,
         float distance, const Vector3& playerRailOffset, const Camera& camera);
+    // スプライトを描画する。
     void DrawSprites(const StageRail& stageRail, float distance);
+    // テキストを描画する。
     void DrawText(const StageRail& stageRail, float distance);
 
 private:
+    // 選択を更新する。
     void UpdateSelection(const StageRail& stageRail, const RailBranchSettings& branchSettings,
         float distance, const Vector3& playerRailOffset, const Camera& camera);
 

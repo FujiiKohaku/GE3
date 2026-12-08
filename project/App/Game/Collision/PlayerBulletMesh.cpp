@@ -10,6 +10,7 @@
 namespace {
 constexpr uint32_t kTrianglesPerLeaf = 8;
 
+// 軸を範囲内に切り詰める。
 bool ClipAxis(float origin, float movement, float minimum, float maximum, float& entryTime, float& exitTime)
 {
     if (movement == 0.0f) { return origin >= minimum && origin <= maximum; }
@@ -21,6 +22,7 @@ bool ClipAxis(float origin, float movement, float minimum, float maximum, float&
     return entryTime <= exitTime;
 }
 
+// 接触を記録する。
 void RecordContact(SweepHit& nearest, float time, const Vector3& position, const Vector3& normal)
 {
     if (time < 0.0f || time > nearest.time || (nearest.isHit && time == nearest.time)) { return; }
@@ -30,6 +32,7 @@ void RecordContact(SweepHit& nearest, float time, const Vector3& position, const
     nearest.normal = normal;
 }
 
+// 面の移動経路に沿って当たり判定を行う。
 void SweepFace(const Sphere& sphere, const Vector3& movement, const std::array<Vector3, 3>& points, SweepHit& nearest)
 {
     const Vector3 windingNormal = Cross(points[1] - points[0], points[2] - points[0]);
@@ -58,6 +61,7 @@ void SweepFace(const Sphere& sphere, const Vector3& movement, const std::array<V
     RecordContact(nearest, time, position, normal);
 }
 
+// 端の移動経路に沿って当たり判定を行う。
 void SweepEdge(const Sphere& sphere, const Vector3& movement, const Vector3& start, const Vector3& end, SweepHit& nearest)
 {
     const Vector3 edge = end - start;
@@ -75,6 +79,7 @@ void SweepEdge(const Sphere& sphere, const Vector3& movement, const Vector3& sta
     RecordContact(nearest, hit.time, start + edge * alongEdge, hit.normal);
 }
 
+// 三角形の移動経路に沿って当たり判定を行う。
 void SweepTriangle(const Sphere& sphere, const Vector3& movement, const std::array<Vector3, 3>& points, SweepHit& nearest)
 {
     SweepFace(sphere, movement, points, nearest);
@@ -87,6 +92,7 @@ void SweepTriangle(const Sphere& sphere, const Vector3& movement, const std::arr
 }
 }
 
+// 自機弾メッシュのインスタンスを作る。
 PlayerBulletMesh::PlayerBulletMesh(const ModelData& model, const Matrix4x4& world)
 {
     size_t triangleCount = 0;
@@ -130,6 +136,7 @@ PlayerBulletMesh::PlayerBulletMesh(const ModelData& model, const Matrix4x4& worl
     if (!triangles_.empty()) { BuildNode(0, static_cast<uint32_t>(triangles_.size())); }
 }
 
+// ノードを組み立てる。
 void PlayerBulletMesh::BuildNode(uint32_t first, uint32_t count)
 {
     const float limit = (std::numeric_limits<float>::max)();
@@ -161,6 +168,7 @@ void PlayerBulletMesh::BuildNode(uint32_t first, uint32_t count)
     BuildNode(first + leftCount, count - leftCount);
 }
 
+// 自機弾メッシュの移動経路に沿って当たり判定を行う。
 SweepHit PlayerBulletMesh::Sweep(const Sphere& sphere, const Vector3& movement, float maximumTime) const
 {
     SweepHit nearest {};
@@ -171,6 +179,7 @@ SweepHit PlayerBulletMesh::Sweep(const Sphere& sphere, const Vector3& movement, 
     return nearest;
 }
 
+// スイープと重なるかを返す。
 bool PlayerBulletMesh::OverlapsSweep(const Bounds& bounds, const Sphere& sphere, const Vector3& movement, float maximumTime)
 {
     const float radius = sphere.radius;
@@ -181,6 +190,7 @@ bool PlayerBulletMesh::OverlapsSweep(const Bounds& bounds, const Sphere& sphere,
         ClipAxis(sphere.center.y, movement.y, bounds.minimum.y - radius, bounds.maximum.y + radius, entryTime, exitTime);
 }
 
+// ノードの移動経路に沿って当たり判定を行う。
 void PlayerBulletMesh::SweepNode(uint32_t nodeIndex, const Sphere& sphere, const Vector3& movement, SweepHit& nearest) const
 {
     const Node& node = nodes_[nodeIndex];

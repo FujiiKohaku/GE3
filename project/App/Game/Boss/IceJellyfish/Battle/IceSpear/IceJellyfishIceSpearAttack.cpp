@@ -32,6 +32,7 @@ constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 
 }
 
+// 触手の方向を適用する。
 Vector3 IceJellyfishIceSpearAttack::ApplyTentacleDirection(const IceJellyfish& boss,
     const IceJellyfishAttackMotionContext& context,
     const Vector3& direction) const
@@ -47,6 +48,7 @@ Vector3 IceJellyfishIceSpearAttack::ApplyTentacleDirection(const IceJellyfish& b
     return Normalize(direction * (1.0f - aimWeight) + aimDirection * aimWeight);
 }
 
+// 触手の色の適用を試みる。
 bool IceJellyfishIceSpearAttack::TryApplyTentacleColor(const IceJellyfish& boss,
     const IceJellyfishAttackMotionContext& context, const Vector4& baseColor, Vector4& color) const
 {
@@ -62,6 +64,7 @@ bool IceJellyfishIceSpearAttack::TryApplyTentacleColor(const IceJellyfish& boss,
     return true;
 }
 
+// アイスジェリーフィッシュ氷の槍攻撃を初期状態に戻す。
 void IceJellyfishIceSpearAttack::Reset()
 {
     pendingVolleyCount_ = 0;
@@ -72,6 +75,7 @@ void IceJellyfishIceSpearAttack::Reset()
     iceSpearPoseWeight_ = 0.0f;
 }
 
+// 一斉射撃を発射する。
 void IceJellyfishIceSpearAttack::FireVolley(IceJellyfish& boss, const PendingVolley& shot)
 {
     if (!boss.HasAttackTarget() || boss.GetAttackBulletModel() == nullptr) return;
@@ -117,6 +121,7 @@ void IceJellyfishIceSpearAttack::FireVolley(IceJellyfish& boss, const PendingVol
     }
 }
 
+// エミッターの状態かを返す。
 bool IceJellyfishIceSpearAttack::IsEmitter(const IceJellyfish& boss, size_t tentacle, size_t segment) const
 {
     if (iceSpearVolley_ < 0 || !boss.IsSegmentAlive(tentacle, segment)) return false;
@@ -124,6 +129,7 @@ bool IceJellyfishIceSpearAttack::IsEmitter(const IceJellyfish& boss, size_t tent
     return segment + 1 == IceJellyfish::kSegmentsPerTentacle || !boss.IsSegmentAlive(tentacle, segment + 1);
 }
 
+// 触手選択中の状態かを返す。
 bool IceJellyfishIceSpearAttack::IsTentacleSelected(size_t tentacle) const
 {
     if (iceSpearVolley_ < 0) return false;
@@ -135,6 +141,7 @@ bool IceJellyfishIceSpearAttack::IsTentacleSelected(size_t tentacle) const
     return false;
 }
 
+// 照準の対象を返す。
 Vector3 IceJellyfishIceSpearAttack::GetAimTarget(size_t tentacle) const
 {
     constexpr std::array<Vector3, 3> kTargetOffsets = {
@@ -150,6 +157,7 @@ Vector3 IceJellyfishIceSpearAttack::GetAimTarget(size_t tentacle) const
     return lockedTarget_;
 }
 
+// アイスジェリーフィッシュ氷の槍攻撃を開始する。
 void IceJellyfishIceSpearAttack::Start(IceJellyfish& boss)
 {
     iceSpearTentacles_.fill(-1);
@@ -176,6 +184,7 @@ void IceJellyfishIceSpearAttack::Start(IceJellyfish& boss)
     iceSpearPoseWeight_ = 0.0f;
 }
 
+// アイスジェリーフィッシュ氷の槍攻撃を更新する。
 void IceJellyfishIceSpearAttack::Update(IceJellyfish& boss, float deltaTimeSeconds)
 {
     if (iceSpearVolley_ >= 0) {
@@ -204,6 +213,7 @@ void IceJellyfishIceSpearAttack::Update(IceJellyfish& boss, float deltaTimeSecon
 
 }
 
+// 保留中一斉射撃を発生させる。
 void IceJellyfishIceSpearAttack::EmitPendingVolleys(IceJellyfish& boss)
 {
     // 姿勢確定後にだけ呼び、発射位置と描画位置を一致させる。

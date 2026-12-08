@@ -12,9 +12,13 @@ class RecoveryItems {
 public:
     static constexpr const char* kModelPath = "Debug/Samples/AnimatedCube/AnimatedCube.gltf";
 
+    // RecoveryItemsを初期化する。
     void Initialize(const std::vector<Vector3>& positions);
+    // RecoveryItemsを更新する。
     void Update(Player& player, float deltaTimeSeconds);
+    // RecoveryItemsを描画する。
     void Draw() const;
+    // レイトレーシングの描画対象に登録する。
     void SubmitRaytracing(DxrRenderer& renderer) const;
 
 private:

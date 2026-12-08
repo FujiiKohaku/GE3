@@ -20,6 +20,7 @@ constexpr float kArcHalfWidth = 2.05f;
 constexpr float kArcJitterHeight = 0.16f;
 constexpr float kArcVisualWidth = 0.14f;
 
+// ジッターを計算する。
 float CalculateJitter(float pointIndex, float shapeIndex, float arcIndex)
 {
     const float value = std::sin(pointIndex * 127.1f + shapeIndex * 311.7f + arcIndex * 74.7f) * 43758.5453f;
@@ -27,12 +28,15 @@ float CalculateJitter(float pointIndex, float shapeIndex, float arcIndex)
 }
 }
 
+// 電撃ゲートのインスタンスを作る。
 ElectricGate::ElectricGate() = default;
+// 電撃ゲートのインスタンスを破棄する。
 ElectricGate::~ElectricGate()
 {
     ReleaseDischargeModel();
 }
 
+// 放電モデルを解放する。
 void ElectricGate::ReleaseDischargeModel()
 {
     discharge_.reset();
@@ -41,6 +45,7 @@ void ElectricGate::ReleaseDischargeModel()
     dischargeModel_ = nullptr;
 }
 
+// 電撃ゲートを初期化する。
 void ElectricGate::Initialize(const Vector3& position, float yawRadians, float scale,
     const ElectricGateCycleSettings& cycleSettings)
 {
@@ -111,6 +116,7 @@ void ElectricGate::Initialize(const Vector3& position, float yawRadians, float s
     discharge_->Update();
 }
 
+// 区間を書き込む。
 void ElectricGate::WriteSegment(const Vector3& start, const Vector3& end, float width, size_t segmentIndex)
 {
     const Vector3 direction = Normalize(end - start);
@@ -130,6 +136,7 @@ void ElectricGate::WriteSegment(const Vector3& start, const Vector3& end, float 
     }
 }
 
+// 放電を更新する。
 void ElectricGate::UpdateDischarge()
 {
     const float shapeIndex = std::floor(elapsedSeconds_ / kShapeIntervalSeconds);
@@ -160,6 +167,7 @@ void ElectricGate::UpdateDischarge()
     }
 }
 
+// 電撃ゲートを更新する。
 void ElectricGate::Update(const Vector3& playerPosition, float deltaTimeSeconds)
 {
     cycle_.Update(deltaTimeSeconds);
@@ -179,6 +187,7 @@ void ElectricGate::Update(const Vector3& playerPosition, float deltaTimeSeconds)
     discharge_->Update();
 }
 
+// エミッターの色を更新する。
 void ElectricGate::UpdateEmitterColor()
 {
     float brightness = 0.08f;
@@ -190,6 +199,7 @@ void ElectricGate::UpdateEmitterColor()
     emitters_->SetColor({ brightness, brightness * 0.5f, brightness * 0.25f, 1.0f });
 }
 
+// 電撃ゲートを描画する。
 void ElectricGate::Draw()
 {
     if (!isVisible_) { return; }
@@ -198,6 +208,7 @@ void ElectricGate::Draw()
     if (IsDischarging()) { discharge_->Draw(); }
 }
 
+// 当たり判定を確認する。
 bool ElectricGate::CheckCollision(const Vector3& previousPlayerPosition, const Vector3& playerPosition,
     float playerRadius) const
 {
@@ -205,6 +216,7 @@ bool ElectricGate::CheckCollision(const Vector3& previousPlayerPosition, const V
         playerPosition, playerRadius, &cycle_);
 }
 
+// 放電当たり判定を確認する。
 bool ElectricGate::CheckDischargeCollision(const Vector3& gatePosition, float yawRadians, float scale,
     const Vector3& previousPlayerPosition, const Vector3& playerPosition, float playerRadius,
     const ElectricGateCycle* cycle)

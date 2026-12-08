@@ -14,7 +14,9 @@ class Camera;
 
 class BossEncounterController {
 public:
+    // ボス遭遇コントローラーのインスタンスを作る。
     BossEncounterController();
+    // ボス遭遇コントローラーのインスタンスを破棄する。
     ~BossEncounterController();
 
     // ボス名と出現条件、外部オブジェクトへの参照を記録し、前回のボスを破棄する。
@@ -35,6 +37,7 @@ public:
     // ステージが確保したライトを使い、必要なステージでは霧も追従させる。
     void ConfigurePresentation(SpotLightHandle spotLightHandle, PointLightHandle pointLightHandle,
         bool shouldUpdateFog);
+    // 演出を適用する。
     void ApplyPresentation(float& shakeTimeSeconds, float& shakeDurationSeconds, float& shakeStrength) const;
 
     // 現在所有しているボスを返す。呼び出し元へ所有権は渡さない。
@@ -51,7 +54,9 @@ public:
     bool DidExtendRailThisFrame() const;
 
 private:
+    // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();
+    // 生成処理が複雑化・重複した場合はFactoryへの分離を検討する。
     void SpawnBoss();
 
     std::unique_ptr<BaseBoss> activeBoss_;

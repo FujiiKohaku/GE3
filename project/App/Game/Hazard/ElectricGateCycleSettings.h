@@ -8,6 +8,7 @@ struct ElectricGateCycleSettings {
     double onDurationSeconds = 2.0;
     double initialPhaseSeconds = 0.0;
 
+    // 値が有効かを返す。
     bool IsValid() const
     {
         const double cycleDurationSeconds = offDurationSeconds + onDurationSeconds;
@@ -30,6 +31,7 @@ enum class ElectricGateState {
 // 描画に依存しない周期時計。接触した時間区間と放電時間の重なりも求める。
 class ElectricGateCycle {
 public:
+    // 電撃ゲート周期を初期化する。
     bool Initialize(const ElectricGateCycleSettings& settings)
     {
         if (!settings.IsValid()) { return false; }
@@ -40,6 +42,7 @@ public:
         return true;
     }
 
+    // 電撃ゲート周期を更新する。
     void Update(double deltaTimeSeconds)
     {
         previousPhaseSeconds_ = phaseSeconds_;
@@ -50,6 +53,7 @@ public:
         phaseSeconds_ = AddPhaseSeconds(phaseSeconds_, std::fmod(deltaTimeSeconds, cycleDurationSeconds));
     }
 
+    // 状態を返す。
     ElectricGateState GetState() const
     {
         if (phaseSeconds_ >= settings_.offDurationSeconds) { return ElectricGateState::On; }
@@ -60,6 +64,7 @@ public:
         return ElectricGateState::Off;
     }
 
+    // 警告の進行度を返す。
     float GetWarningProgress() const
     {
         if (GetState() != ElectricGateState::Warning) { return 0.0f; }
@@ -67,6 +72,7 @@ public:
             settings_.warningDurationSeconds) / settings_.warningDurationSeconds);
     }
 
+    // 放電中のフレームの間隔があるかを返す。
     bool HasDischargeDuringFrameInterval(double startRatio, double endRatio) const
     {
         if (!std::isfinite(startRatio) || !std::isfinite(endRatio) ||
@@ -80,6 +86,7 @@ public:
     }
 
 private:
+    // 段階秒を追加する。
     double AddPhaseSeconds(double phaseSeconds, double offsetSeconds) const
     {
         const double remainingSeconds = GetCycleDurationSeconds() - phaseSeconds;
@@ -87,6 +94,7 @@ private:
         return phaseSeconds + offsetSeconds;
     }
 
+    // 周期継続時間秒を返す。
     double GetCycleDurationSeconds() const
     {
         return settings_.offDurationSeconds + settings_.onDurationSeconds;

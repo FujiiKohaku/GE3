@@ -13,6 +13,7 @@ constexpr float kAdjustmentWidth = 25.0f;
 constexpr bool kShowGraphicsSettings = false;
 }
 
+// 上下入力で選択位置を移動し、決定・キャンセルを現在のポーズ状態へ渡す。
 void BasePauseState::Navigate(PauseStateContext& context, const PauseStateInput& input) const
 {
     const int rowCount = GetRowCount();
@@ -23,7 +24,9 @@ void BasePauseState::Navigate(PauseStateContext& context, const PauseStateInput&
 // ポーズのメニュー項目を表示し、続行・再挑戦・設定などの決定を処理する。
 class PauseMenuState final : public BasePauseState {
 public:
+    // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Menu; }
+    // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.back) { context.selection = 0; Activate(context); }
@@ -32,11 +35,13 @@ public:
         else if (input.retry) { context.selection = 1; Activate(context); }
         else if (input.title) { context.selection = 3; Activate(context); }
     }
+    // ポーズメニューの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
         if (context.selection >= 0 && context.selection < 4 && context.menuActions[context.selection]) {
             context.menuActions[context.selection]();
         }
     }
+    // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "PAUSE MENU", { "ゲーム再開", "リトライ", "設定", "タイトルに戻る" },
             "↑↓ 選択  /  ENTER 決定", { "TAB", "R", "S / ENTER", "T" } };
@@ -51,8 +56,11 @@ public:
 // ポーズ中の感度調整・上下反転などの設定操作を処理する。
 class PauseSettingsState final : public BasePauseState {
 public:
+    // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Settings; }
+    // 行の数を返す。
     int GetRowCount() const override { return kShowGraphicsSettings ? 4 : 3; }
+    // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -0.1f);
@@ -60,18 +68,23 @@ public:
         if (input.back) context.changeState(PauseViewState::Menu, 2);
         else if (input.confirm) Activate(context);
     }
+    // ポーズの設定の状態を有効にする。
     void Activate(PauseStateContext& context) const override {
         if (context.selection == 0) context.changeState(PauseViewState::Controller, 0);
         if (context.selection == 1) context.togglePitch();
         if (kShowGraphicsSettings && context.selection == 3) context.changeState(PauseViewState::Graphics, 0);
     }
+    // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
         if (context.selection == 2) context.adjustMouse(amount);
     }
+    // 感度操作があるかを返す。
     bool HasSensitivityControls(int row) const override { return row == 2; }
+    // 操作切り替えを処理する。
     void HandleControlToggle(PauseStateContext& context, bool triggered) const override {
         if (triggered) context.toggleControl();
     }
+    // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度" },
             "↑↓ 選択 / ←→ 感度 / ENTER 決定 / ESC 戻る\nC マウス操作切替",
@@ -93,8 +106,11 @@ public:
 
 class PauseControllerState final : public BasePauseState {
 public:
+    // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Controller; }
+    // 行の数を返す。
     int GetRowCount() const override { return 3; }
+    // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -0.1f);
@@ -102,14 +118,18 @@ public:
         if (input.back) context.changeState(PauseViewState::Settings, 0);
         else if (input.confirm) Activate(context);
     }
+    // ポーズコントローラーの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
         if (context.selection == 1) context.togglePitch();
         if (context.selection == 2) context.changeState(PauseViewState::Settings, 0);
     }
+    // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
         if (context.selection == 0) context.adjustPad(amount);
     }
+    // 感度操作があるかを返す。
     bool HasSensitivityControls(int row) const override { return row == 0; }
+    // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "コントローラー設定", {}, "↑↓ / 十字キー: 選択　←→: 変更\nENTER / A: 決定　ESC / B: 戻る" };
         std::string pitchLabel = "通常";
@@ -125,7 +145,9 @@ public:
 // Camera settings use the same four-row UI in Debug and Release.
 class PauseCameraState final : public BasePauseState {
 public:
+    // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Camera; }
+    // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -1.0f);
@@ -133,17 +155,21 @@ public:
         if (input.back) context.changeState(PauseViewState::Graphics, 2);
         else if (input.confirm) Activate(context);
     }
+    // ポーズカメラの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
         if (context.selection == 0) context.cycleCameraPreset(1);
         if (context.selection == 3) context.changeState(PauseViewState::Graphics, 2);
     }
+    // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
         const int direction = amount < 0 ? -1 : 1;
         if (context.selection == 0) context.cycleCameraPreset(direction);
         if (context.selection == 1) context.adjustCameraDistance(float(direction));
         if (context.selection == 2) context.adjustCameraFov(float(direction));
     }
+    // 感度操作があるかを返す。
     bool HasSensitivityControls(int row) const override { return row >= 0 && row <= 2; }
+    // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "カメラ設定", {}, input.gamepad ?
             "十字キー上下: 選択 / 左右: 変更\nA: プリセット切替 / B: 戻る" :
@@ -161,7 +187,9 @@ public:
 
 class PauseGraphicsState final : public BasePauseState {
 public:
+    // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Graphics; }
+    // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -1);
@@ -169,17 +197,21 @@ public:
         if (input.back) context.changeState(PauseViewState::Settings, kShowGraphicsSettings ? 3 : 2);
         else if (input.confirm) Activate(context);
     }
+    // ポーズGraphicsの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
         if (context.selection < 2) AdjustSensitivity(context, 1);
         if (context.selection == 2) context.changeState(PauseViewState::Camera, 0);
         if (context.selection == 3) context.changeState(PauseViewState::Settings, kShowGraphicsSettings ? 3 : 2);
     }
+    // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
         const int direction = amount < 0 ? -1 : 1;
         if (context.selection == 0 && context.cycleAntiAliasing) context.cycleAntiAliasing(direction);
         if (context.selection == 1 && context.cycleRenderQuality) context.cycleRenderQuality(direction);
     }
+    // 感度操作があるかを返す。
     bool HasSensitivityControls(int row) const override { return row == 0 || row == 1; }
+    // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "映像設定", {}, input.gamepad ?
             "十字キー上下: 選択 / 左右: 変更\nA: 決定・切替 / B: 戻る" :
@@ -209,6 +241,7 @@ const BasePauseState& GetPauseState(PauseViewState state)
     return state == PauseViewState::Settings ? static_cast<const BasePauseState&>(settings) : static_cast<const BasePauseState&>(menu);
 }
 
+// ポーズ行矩形を返す。
 PauseButtonRect GetPauseRowRect(PauseViewState page, int row) {
     constexpr float kRowCenters[] = { 258.0f, 320.0f, 382.0f, 444.0f };
     float centerY = kRowCenters[row];
@@ -216,6 +249,7 @@ PauseButtonRect GetPauseRowRect(PauseViewState page, int row) {
     return { kPauseHorizontalCenter - kPauseRowWidth * 0.5f,
         centerY - kPauseRowHeight * 0.5f, kPauseRowWidth, kPauseRowHeight };
 }
+// ポーズ詳細矩形を返す。
 PauseButtonRect GetPauseDetailRect(PauseViewState page, int row) {
     const auto rect = GetPauseRowRect(page, row);
     float detailWidth = 176.0f;
@@ -223,12 +257,14 @@ PauseButtonRect GetPauseDetailRect(PauseViewState page, int row) {
     return { rect.x + rect.width - kRowDetailRightInset - detailWidth,
         rect.y + (rect.height - kRowDetailHeight) * 0.5f, detailWidth, kRowDetailHeight };
 }
+// ポーズ調整矩形を返す。
 PauseButtonRect GetPauseAdjustmentRect(int row, int direction) {
     const auto detail = GetPauseDetailRect(PauseViewState::Settings, row);
     float x = detail.x;
     if (direction > 0) { x += detail.width - kAdjustmentWidth; }
     return { x, detail.y, kAdjustmentWidth, detail.height };
 }
+// カーソル位置にあるポーズメニューの行や調整ボタンを探す。
 PauseMouseHit HitTestPauseButtons(const BasePauseState& page, float x, float y) {
     for (int row = 0; row < page.GetRowCount(); ++row) {
         if (page.HasSensitivityControls(row)) {

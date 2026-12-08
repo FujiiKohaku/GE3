@@ -10,6 +10,7 @@ constexpr float kPassedDistance = 30.0f;
 constexpr float kTeleportDistance = 240.0f;
 }
 
+// 周回敵を初期化する。
 void LoopEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
 {
     transform_ = {};
@@ -29,6 +30,7 @@ void LoopEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
     object_->SetNormalMapStrength(0.0f);
 }
 
+// 位置を設定する。
 void LoopEnemy::SetPosition(const Vector3& position)
 {
     BaseEnemy::SetPosition(position);
@@ -39,6 +41,7 @@ void LoopEnemy::SetPosition(const Vector3& position)
     hasEscaped_ = false;
 }
 
+// 飛行に設定を反映する。
 void LoopEnemy::ConfigureFlight(bool isEnteringFromLeft, float spawnDelaySeconds, float activationDistance,
     const LevelData::LoopEnemySpawnData& path)
 {
@@ -49,6 +52,7 @@ void LoopEnemy::ConfigureFlight(bool isEnteringFromLeft, float spawnDelaySeconds
     elapsedSeconds_ = -spawnDelaySeconds_;
 }
 
+// レールの座標系を更新する。
 void LoopEnemy::UpdateRailFrame()
 {
     railForward_ = Normalize(player_->GetFlightForward());
@@ -60,6 +64,7 @@ void LoopEnemy::UpdateRailFrame()
     railOrigin_ = player_->GetTranslate() - railRight_ * railOffset.x - railUp_ * railOffset.y - railForward_ * railOffset.z;
 }
 
+// 周回敵を更新する。
 void LoopEnemy::Update()
 {
     if (IsDead() || player_ == nullptr || player_->IsDead()) { return; }
@@ -102,6 +107,7 @@ void LoopEnemy::Update()
     NormalEnemy::Update();
 }
 
+// 移動処理を進めて位置を更新する。
 void LoopEnemy::Move()
 {
     const LoopEnemyPathSample sample = LoopEnemyPath::Sample(elapsedSeconds_, isEnteringFromLeft_, path_);
@@ -114,21 +120,25 @@ void LoopEnemy::Move()
     transform_.rotate.z = 0.0f;
 }
 
+// 周回敵を描画する。
 void LoopEnemy::Draw()
 {
     if (hasStartedFlight_ && !hasEscaped_) { BaseEnemy::Draw(); }
 }
 
+// 影を生成するためにモデルを描画する。
 void LoopEnemy::DrawShadow(ShadowMapRenderer& renderer)
 {
     if (hasStartedFlight_ && !hasEscaped_) { BaseEnemy::DrawShadow(renderer); }
 }
 
+// レイトレーシングの描画対象に登録する。
 void LoopEnemy::SubmitRaytracing(DxrRenderer& renderer)
 {
     if (hasStartedFlight_ && !hasEscaped_) { BaseEnemy::SubmitRaytracing(renderer); }
 }
 
+// 当たり判定に使うパーツを出力先に追加する。
 void LoopEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     if (hasStartedFlight_ && !IsDead() && !hasEscaped_) { BaseEnemy::GetCollisionParts(parts); }

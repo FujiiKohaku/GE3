@@ -26,6 +26,7 @@ class Model;
 
 class NormalEnemy : public BaseEnemy {
 public:
+    // 出現データでこの敵の種類を識別するIDを返す。
     std::string_view GetAppearanceId() const override { return "NormalEnemy"; }
     // 通常敵の初期HP・弾速・発射間隔と、射撃に使う参照を設定する。
     void Initialize(
@@ -35,14 +36,18 @@ public:
 
     // 基底クラスの移動・攻撃・外見更新を使って、通常敵を一フレーム進める。
     void Update() override;
+    // 放射状射撃の有効・無効を設定する。
     void SetRadialShotEnabled(bool isEnabled);
     // 設定値を検証してからHP・弾速・発射間隔へ反映し、不正な設定は従来値へ戻す。
     void ApplySettings(const NormalEnemySettings& settings);
 
 protected:
+    // 弾の速度を設定する。
     void SetBulletSpeed(float bulletSpeed);
+    // 射撃の間隔を設定する。
     void SetFireInterval(int32_t fireIntervalFrames);
 
+    // アプリタイミングテストを実行する。
     friend bool RunAppTimingTests();
     // プレイヤーの前方かつ射程内にいる場合だけ発射タイマーを進める。
     void Attack() override;

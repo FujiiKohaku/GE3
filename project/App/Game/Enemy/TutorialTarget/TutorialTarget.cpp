@@ -14,6 +14,7 @@ constexpr float kSwayFrequency = 0.65f;
 constexpr float kSwayAmplitude = 4.0f;
 }
 
+// チュートリアルの対象のインスタンスを作る。
 TutorialTarget::TutorialTarget(Player* player, std::shared_ptr<int> defeatedCount,
     int slotIndex, int targetCount, bool isMoving)
     : player_(player),
@@ -24,6 +25,7 @@ TutorialTarget::TutorialTarget(Player* player, std::shared_ptr<int> defeatedCoun
 {
 }
 
+// チュートリアルの対象を初期化する。
 void TutorialTarget::Initialize(Model* model)
 {
     BaseEnemy::Initialize(model);
@@ -39,6 +41,7 @@ void TutorialTarget::Initialize(Model* model)
     BaseEnemy::Update();
 }
 
+// 移動処理を進めて位置を更新する。
 void TutorialTarget::Move()
 {
     elapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
@@ -51,6 +54,7 @@ void TutorialTarget::Move()
     SetPosition(position);
 }
 
+// 撃破が起きたときに状態や表示を反映する。
 void TutorialTarget::OnDeath()
 {
     ++*defeatedCount_;

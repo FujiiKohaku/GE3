@@ -9,6 +9,7 @@
 #include "../State/FearWormTiming.h"
 #include <algorithm>
 
+// フィアワームドリフト連射の状態を初期状態に戻す。
 void FearWormDriftBurstState::Reset()
 {
     isFinished_ = false;
@@ -20,12 +21,14 @@ void FearWormDriftBurstState::Reset()
     direction_ = { 0.0f, 0.0f, -1.0f };
 }
 
+// フィアワームドリフト連射の状態に入るときの処理を行う。
 void FearWormDriftBurstState::Enter(FearWormBattleState& battle, FearWormEnemy&)
 {
     Reset();
     battle.movementPattern_ = FearWormBattleState::MovementPattern::Drift;
 }
 
+// フィアワームドリフト連射の状態を更新する。
 void FearWormDriftBurstState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
     const float actionDeltaSeconds = TimeManager::GetInstance()->GetDeltaTime() * boss.GetAttackMovementSpeedRate();
@@ -72,6 +75,7 @@ void FearWormDriftBurstState::Update(FearWormBattleState& battle, FearWormEnemy&
     isFinished_ = elapsedSeconds_ >= battle.movementPatternDuration_ && shotsRemaining_ == 0;
 }
 
+// フィアワームドリフト連射の状態を抜けるときの処理を行う。
 void FearWormDriftBurstState::Exit(FearWormBattleState&, FearWormEnemy&)
 {
     elapsedSeconds_ = 0.0f;

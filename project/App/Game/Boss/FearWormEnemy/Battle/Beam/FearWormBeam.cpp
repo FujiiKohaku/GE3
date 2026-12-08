@@ -9,9 +9,12 @@
 #include "../State/FearWormTiming.h"
 #include "Engine/Time/TimeManager.h"
 
+// フィアワームビームのインスタンスを作る。
 FearWormBeam::FearWormBeam() = default;
+// フィアワームビームのインスタンスを破棄する。
 FearWormBeam::~FearWormBeam() = default;
 
+// フィアワームビームを初期化する。
 void FearWormBeam::Initialize()
 {
     Model* model = ModelManager::GetInstance()->CreateBeamCylinder();
@@ -32,6 +35,7 @@ void FearWormBeam::Initialize()
     Reset();
 }
 
+// フィアワームビームを初期状態に戻す。
 void FearWormBeam::Reset()
 {
     Stop();
@@ -40,6 +44,7 @@ void FearWormBeam::Reset()
     uvScrollOffset_ = 0.0f;
 }
 
+// フィアワームビームを停止する。
 void FearWormBeam::Stop()
 {
     length_ = 0.0f;
@@ -47,24 +52,28 @@ void FearWormBeam::Stop()
     ClearHitState();
 }
 
+// ヒットの状態を消去する。
 void FearWormBeam::ClearHitState()
 {
     isHittingPlayer_ = false;
     hitEffectElapsedSeconds_ = 0.0f;
 }
 
+// 寸法を設定する。
 void FearWormBeam::SetDimensions(float length, float width)
 {
     length_ = length;
     width_ = width;
 }
 
+// 姿勢を設定する。
 void FearWormBeam::SetPose(const Vector3& position, const Vector3& direction)
 {
     position_ = position;
     direction_ = direction;
 }
 
+// 表示を更新する。
 void FearWormBeam::UpdateVisual(float deltaTimeSeconds)
 {
     uvScrollOffset_ += kUvScrollSpeed * deltaTimeSeconds;
@@ -105,6 +114,7 @@ void FearWormBeam::UpdateVisual(float deltaTimeSeconds)
     updateLayer(glowObject_.get(), 1.0f);
 }
 
+// 球と交差するかを返す。
 bool FearWormBeam::IntersectsSphere(const Vector3& spherePosition, float sphereRadius) const
 {
     if (length_ <= 0.0f || width_ <= 0.0f) {
@@ -123,6 +133,7 @@ bool FearWormBeam::IntersectsSphere(const Vector3& spherePosition, float sphereR
     return distanceSquared <= hitRadius * hitRadius;
 }
 
+// 当たり判定を確認する。
 void FearWormBeam::CheckCollision(Player* player)
 {
     isHittingPlayer_ = false;
@@ -149,6 +160,7 @@ void FearWormBeam::CheckCollision(Player* player)
     }
 }
 
+// フィアワームビームを描画する。
 void FearWormBeam::Draw()
 {
     if (object_ == nullptr || length_ <= 0.0f || width_ <= 0.0f) {
@@ -160,6 +172,7 @@ void FearWormBeam::Draw()
     Object3dManager::GetInstance()->SetBlendMode(kBlendModeNormal);
 }
 
+// レイトレーシングの描画対象に登録する。
 void FearWormBeam::SubmitRaytracing(DxrRenderer& renderer)
 {
     if (object_ != nullptr) {

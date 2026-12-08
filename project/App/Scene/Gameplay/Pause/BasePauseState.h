@@ -54,16 +54,27 @@ struct PauseDisplay {
 
 class BasePauseState {
 public:
+    // 基準ポーズの状態のインスタンスを破棄する。
     virtual ~BasePauseState() = default;
+    // 種類を返す。
     virtual PauseViewState GetType() const = 0;
+    // 行の数を返す。
     virtual int GetRowCount() const { return 4; }
+    // 基準ポーズの状態に入るときの処理を行う。
     virtual void Enter(PauseStateContext& context) const { context.selection = 0; }
+    // この実装では終了を行わない。
     virtual void Exit(PauseStateContext&) const {}
+    // 入力を処理する。
     virtual void HandleInput(PauseStateContext& context, const PauseStateInput& input) const = 0;
+    // 基準ポーズの状態を有効にする。
     virtual void Activate(PauseStateContext& context) const = 0;
+    // この実装ではAdjust感度を行わない。
     virtual void AdjustSensitivity(PauseStateContext&, float) const {}
+    // 感度操作があるかを返す。
     virtual bool HasSensitivityControls(int) const { return false; }
+    // この実装では処理操作切り替えを行わない。
     virtual void HandleControlToggle(PauseStateContext&, bool) const {}
+    // 表示を返す。
     virtual PauseDisplay GetDisplay(const PauseDisplayInput& input) const = 0;
 protected:
     // 上下入力で選択位置を移動し、決定・キャンセルを現在のポーズ状態へ渡す。
@@ -73,14 +84,19 @@ protected:
 // Shared by drawing and mouse picking in the 1280 x 720 UI coordinate system.
 struct PauseButtonRect {
     float x, y, width, height;
+    // ポーズボタン矩形を含むかを返す。
     bool Contains(float px, float py) const {
         return px >= x && px < x + width && py >= y && py < y + height;
     }
 };
 struct PauseMouseHit { int row = -1; int adjustment = 0; };
+// ポーズ行矩形を返す。
 PauseButtonRect GetPauseRowRect(PauseViewState page, int row);
+// ポーズ詳細矩形を返す。
 PauseButtonRect GetPauseDetailRect(PauseViewState page, int row);
+// ポーズ調整矩形を返す。
 PauseButtonRect GetPauseAdjustmentRect(int row, int direction);
+// カーソル位置にあるポーズメニューの行や調整ボタンを探す。
 PauseMouseHit HitTestPauseButtons(const BasePauseState& page, float x, float y);
 
 // メニューか設定かに応じて、共有のポーズ状態オブジェクトを返す。

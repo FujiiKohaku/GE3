@@ -24,22 +24,35 @@ struct PauseMenuSettingsActions {
 
 class PauseMenu {
 public:
+    // ポーズメニューのインスタンスを作る。
     PauseMenu() = default;
+    // コピー構築を禁止する。
     PauseMenu(const PauseMenu&) = delete;
+    // コピー代入を禁止する。
     PauseMenu& operator=(const PauseMenu&) = delete;
 
+    // ポーズメニューを初期化する。
     void Initialize(const char* fontPath, PauseMenuSettingsActions settingsActions);
+    // ポーズ要求を返す。
     static PauseRequest GetPauseRequest(const Input* input);
+    // ポーズメニューを初期状態に戻す。
     void Reset();
+    // 入力を処理する。
     PauseMenuAction HandleInput(const Input& input);
+    // 表示を更新する。
     void UpdateDisplay(const Input* input, float mouseSensitivity,
         const CameraPreferences& cameraPreferences, bool cameraSaveSucceeded);
+    // スプライトを描画する。
     void DrawSprites() const;
+    // テキストを描画する。
     void DrawText() const;
 
 private:
+    // 状態を切り替える。
     void ChangeState(PauseViewState state, int selection);
+    // 行動を選ぶ。
     void ChooseAction(PauseMenuAction action);
+    // 実際のカーソル位置を描画と同じ論理座標へ変換する。
     bool HandleMouseInput(const Input& input);
 
     int selection_ = 0;

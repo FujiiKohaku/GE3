@@ -75,6 +75,7 @@ OBB MakeDeformedBellBox(const Matrix4x4& local, const Vector3& size,
 }
 }
 
+// 当たり判定箱を生成する。
 OBB IceJellyfish::MakeCollisionBox(const Matrix4x4& world, const Vector3& center, const Vector3& size)
 {
     OBB box {};
@@ -89,6 +90,7 @@ OBB IceJellyfish::MakeCollisionBox(const Matrix4x4& world, const Vector3& center
     return box;
 }
 
+// 傘衝突形状を組み立てる。
 void IceJellyfish::BuildBellColliders(const Matrix4x4& bellWorld, float pulse, std::vector<OBB>& boxes, const Vector4& animation)
 {
     // Follow the dome's surface with thin panels, never a solid bounding box.

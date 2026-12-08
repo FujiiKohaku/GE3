@@ -20,6 +20,7 @@ public:
     static constexpr float kMinimumPitchRadians = -std::numbers::pi_v<float> / 3.0f;
     static constexpr float kMaximumPitchRadians = std::numbers::pi_v<float> / 18.0f;
 
+    // 角度へ近づける。
     static float ApproachAngle(float current, float target, float deltaTimeSeconds)
     {
         const float difference = std::remainder(target - current, 2.0f * std::numbers::pi_v<float>);
@@ -28,6 +29,7 @@ public:
             2.0f * std::numbers::pi_v<float>);
     }
 
+    // 対象角度を計算する。
     static bool CalculateTargetAngles(const Matrix4x4& baseWorld, const Vector3& targetPosition,
         float& yawRadians, float& pitchRadians)
     {
@@ -42,6 +44,7 @@ public:
         return true;
     }
 
+    // 姿勢を計算する。
     static TurretEnemyPose CalculatePose(const EulerTransform& transform, float yawRadians, float pitchRadians,
         float recoilDistance = 0.0f)
     {

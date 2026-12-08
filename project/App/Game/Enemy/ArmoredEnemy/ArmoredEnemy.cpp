@@ -1,6 +1,7 @@
 // 通常敵をもとにHPと攻撃設定を変えた、耐久力の高い敵を定義する。
 #include "App/Game/Enemy/ArmoredEnemy/ArmoredEnemy.h"
 
+// 通常敵の初期化を行った後、装甲敵用の耐久力と攻撃設定へ変更する。
 void ArmoredEnemy::Initialize(
     Model* model,
     Model* bulletModel,

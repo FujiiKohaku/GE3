@@ -15,6 +15,7 @@ constexpr float kAttackStartThreshold = -0.05f;
 }
 
 
+// アイスジェリーフィッシュ戦闘の状態を初期状態に戻す。
 void IceJellyfishBattleState::Reset()
 {
     nextAttackIndex_ = 0;
@@ -24,11 +25,13 @@ void IceJellyfishBattleState::Reset()
     icePillarAttack_.Reset();
 }
 
+// アイスジェリーフィッシュ戦闘の状態を抜けるときの処理を行う。
 void IceJellyfishBattleState::Exit(IceJellyfish&)
 {
     Reset();
 }
 
+// アイスジェリーフィッシュ戦闘の状態を更新する。
 void IceJellyfishBattleState::Update(IceJellyfish& boss)
 {
     if (boss.player_ != nullptr) {
@@ -47,6 +50,7 @@ void IceJellyfishBattleState::Update(IceJellyfish& boss)
     boss.coreExposed_ = boss.AreAllTentaclesDestroyed();
 }
 
+// 攻撃シーケンスを更新する。
 void IceJellyfishBattleState::UpdateAttackSequence(IceJellyfish& boss, float floatPhase, float deltaTimeSeconds)
 {
     // 前の攻撃が継続中でも更新し、新たな攻撃の開始と両立させる。
@@ -70,36 +74,43 @@ void IceJellyfishBattleState::UpdateAttackSequence(IceJellyfish& boss, float flo
     isPulseAttackArmed_ = false;
 }
 
+// 氷の槍エミッターの状態かを返す。
 bool IceJellyfishBattleState::IsIceSpearEmitter(const IceJellyfish& boss, size_t tentacle, size_t segment) const
 {
     return iceSpearAttack_.IsEmitter(boss, tentacle, segment);
 }
 
+// 氷の槍触手選択中の状態かを返す。
 bool IceJellyfishBattleState::IsIceSpearTentacleSelected(size_t tentacle) const
 {
     return iceSpearAttack_.IsTentacleSelected(tentacle);
 }
 
+// 氷の槍照準の対象を返す。
 Vector3 IceJellyfishBattleState::GetIceSpearAimTarget(size_t tentacle) const
 {
     return iceSpearAttack_.GetAimTarget(tentacle);
 }
 
+// 氷柱触手の状態かを返す。
 bool IceJellyfishBattleState::IsIcePillarTentacle(size_t tentacle) const
 {
     return icePillarAttack_.IsTentacleSelected(tentacle);
 }
 
+// 氷柱チャージを返す。
 float IceJellyfishBattleState::GetIcePillarCharge() const
 {
     return icePillarAttack_.GetCharge();
 }
 
+// 氷柱モデルの倍率の重みを返す。
 float IceJellyfishBattleState::GetIcePillarModelScaleWeight() const
 {
     return icePillarAttack_.GetModelScaleWeight();
 }
 
+// 攻撃触手の方向を適用する。
 Vector3 IceJellyfishBattleState::ApplyAttackTentacleDirection(const IceJellyfish& boss,
     const IceJellyfishAttackMotionContext& context, const Vector3& direction) const
 {
@@ -107,6 +118,7 @@ Vector3 IceJellyfishBattleState::ApplyAttackTentacleDirection(const IceJellyfish
     return icePillarAttack_.ApplyTentacleDirection(boss, context, spearDirection);
 }
 
+// 攻撃触手の色を適用する。
 Vector4 IceJellyfishBattleState::ApplyAttackTentacleColor(const IceJellyfish& boss,
     const IceJellyfishAttackMotionContext& context, const Vector4& baseColor) const
 {

@@ -39,19 +39,32 @@ public:
     static constexpr float kLookAheadDistance = 30.0f;
     static constexpr float kBrakeKickDurationSeconds = 0.32f;
 
+    // ゲームプレイカメラコントローラーに設定を反映する。
     void Configure(const std::vector<CameraRailPoint>& railPoints, bool isAllRangeMode,
         const GameplayCameraRuinsSettings& ruinsSettings);
+    // ゲームプレイカメラコントローラーを更新する。
     void Update(Camera& camera, Camera& aimCamera, const StageRail& stageRail, const GameplayCameraFrame& frame);
+    // 撃破追従を更新する。
     void UpdateDeathFollow(Camera& camera, const Vector3& playerPosition, float deltaTimeSeconds);
+    // 後方のオフセットを設定する。
     void SetBackwardOffset(float offset) { backwardOffset_ = offset; }
+    // 後方のオフセットを返す。
     float GetBackwardOffset() const { return backwardOffset_; }
+    // 視野角Yを設定する。
     void SetFovY(float fovY);
+    // カメラ地点を消去する。
     void ClearCameraPoint();
+    // カメラ地点を設定する。
     void SetCameraPoint(const Vector3& position, const Vector3& target, float durationSeconds);
+    // 追従を初期状態に戻す。
     void ResetFollow() { hasFollowState_ = false; }
+    // 追従の初期値を設定する。
     void SeedFollow(const Vector3& position, const Vector3& target);
+    // 視線前方の位置を返す。
     const Vector3& GetLookAheadPosition() const { return smoothedLookAheadPosition_; }
+    // 追従の設定を返す。
     GameplayCameraFollowSettings& GetFollowSettings() { return followSettings_; }
+    // 追従の設定を返す。
     const GameplayCameraFollowSettings& GetFollowSettings() const { return followSettings_; }
 
 private:
@@ -61,10 +74,14 @@ private:
         float durationSeconds;
     };
 
+    // 全方位を更新する。
     void UpdateAllRange(Camera& camera, Camera& aimCamera, const GameplayCameraFrame& frame, float backwardOffset);
+    // カメラ地点を更新する。
     void UpdateCameraPoint(Camera& camera, const CameraPoint& point, float deltaTimeSeconds);
+    // レールを更新する。
     void UpdateRail(Camera& camera, Camera& aimCamera, const StageRail& stageRail,
         const GameplayCameraFrame& frame, float backwardOffset);
+    // 対象を追従する。
     void FollowTargets(const Vector3& position, const Vector3& target, float blend);
 
     CameraRail cameraRail_;

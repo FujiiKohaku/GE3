@@ -32,6 +32,7 @@ constexpr SwarmFormationType kSwarmFormations[] = {
 };
 }
 
+// 敵Spawnerを初期化する。
 void EnemySpawner::Initialize(const std::string& stageId, Model* enemyModel, Model* enemyBulletModel, Player* player)
 {
     stageId_ = stageId;
@@ -42,6 +43,7 @@ void EnemySpawner::Initialize(const std::string& stageId, Model* enemyModel, Mod
     normalEnemyLevels_.Load();
 }
 
+// レベル敵を出現させる。
 void EnemySpawner::SpawnLevelEnemy(const LevelData::ObjectData& placement, EnemyList& enemies) const
 {
     if (placement.fileName == "LoopEnemy") {
@@ -103,6 +105,7 @@ void EnemySpawner::SpawnLevelEnemy(const LevelData::ObjectData& placement, Enemy
     }
 }
 
+// ペイント敵を出現させる。
 void EnemySpawner::SpawnPaintEnemy(const Vector3& position, EnemyList& enemies) const
 {
     auto enemy = std::make_unique<PaintShooterEnemy>();
@@ -112,6 +115,7 @@ void EnemySpawner::SpawnPaintEnemy(const Vector3& position, EnemyList& enemies) 
     enemies.push_back(std::move(enemy));
 }
 
+// 群れ波を更新する。
 void EnemySpawner::UpdateSwarmWaves(float railDistance, float railHeight, const std::vector<LevelData::SwarmWaveData>& waves,
     bool isBossSpawned, EnemyList& enemies)
 {
@@ -141,6 +145,7 @@ void EnemySpawner::UpdateSwarmWaves(float railDistance, float railHeight, const 
     ++nextSwarmWaveIndex_;
 }
 
+// 群れ波後のワープを同期する。
 void EnemySpawner::SyncSwarmWavesAfterWarp(float railDistance, const std::vector<LevelData::SwarmWaveData>& waves)
 {
     nextSwarmWaveIndex_ = static_cast<size_t>(
@@ -148,6 +153,7 @@ void EnemySpawner::SyncSwarmWavesAfterWarp(float railDistance, const std::vector
             [](float distance, const auto& wave) { return distance < wave.distance; }) - waves.begin());
 }
 
+// 群れ波を出現させる。
 void EnemySpawner::SpawnSwarmWave(SwarmFormationType formationType, int32_t travelDirection, float swarmHeight,
     const LevelData::SwarmWaveData& wave, EnemyList& enemies) const
 {
@@ -182,6 +188,7 @@ void EnemySpawner::SpawnLoopEnemies(const Vector3& position, const Vector3& rota
     }
 }
 
+// 往復敵を出現させる。
 void EnemySpawner::SpawnPaceEnemy(const Vector3& position, const Vector3& rotation,
     const LevelData::PaceEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const
 {
@@ -197,6 +204,7 @@ void EnemySpawner::SpawnPaceEnemy(const Vector3& position, const Vector3& rotati
     enemies.push_back(std::move(enemy));
 }
 
+// 砲台敵を出現させる。
 void EnemySpawner::SpawnTurretEnemy(const Vector3& position, const Vector3& rotation, int enemyLevel, EnemyList& enemies) const
 {
     ModelManager* modelManager = ModelManager::GetInstance();
@@ -211,6 +219,7 @@ void EnemySpawner::SpawnTurretEnemy(const Vector3& position, const Vector3& rota
     enemies.push_back(std::move(enemy));
 }
 
+// 突進敵を出現させる。
 void EnemySpawner::SpawnDashEnemy(const Vector3& position, const LevelData::DashEnemySpawnData& settings, EnemyList& enemies) const
 {
     auto enemy = std::make_unique<DashEnemy>();
@@ -223,11 +232,13 @@ void EnemySpawner::SpawnDashEnemy(const Vector3& position, const LevelData::Dash
     enemies.push_back(std::move(enemy));
 }
 
+// 横移動モデルの経路を返す。
 const char* EnemySpawner::GetStrafeModelPath(const std::string& stageId)
 {
     return stageId == "stage03" ? "Enemy/Frozen/MoveEnemy.obj" : "Enemy/Ruins/MoveEnemy.obj";
 }
 
+// 横移動敵を出現させる。
 void EnemySpawner::SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
     const LevelData::StrafeEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const
 {

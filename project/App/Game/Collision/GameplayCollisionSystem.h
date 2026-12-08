@@ -44,11 +44,15 @@ struct StageTrigger {
 
 class GameplayCollisionSystem {
 public:
+    // ゲームプレイ当たり判定システムのインスタンスを作る。
     GameplayCollisionSystem() = default;
+    // ゲームプレイ当たり判定システムのインスタンスを作る。
     explicit GameplayCollisionSystem(bool isEnemyBulletObstacleBroadPhaseEnabled)
         : isEnemyBulletObstacleBroadPhaseEnabled_(isEnemyBulletObstacleBroadPhaseEnabled) {}
 
+    // 自機弾メッシュを追加する。
     void AddPlayerBulletMesh(const ModelData& model, const Matrix4x4& world);
+    // 自機弾メッシュを消去する。
     void ClearPlayerBulletMeshes();
 
     // 突進の移動を障害物で止め、射撃判定より先に実際の軌道を確定する。
@@ -89,6 +93,7 @@ public:
         const CombatTarget* boss);
 
 private:
+    // ゲームプレイ当たり判定テストを実行する。
     friend bool RunGameplayCollisionTests();
     bool isEnemyBulletObstacleBroadPhaseEnabled_ = true;
     std::vector<PlayerBulletMesh> playerBulletMeshes_;
@@ -101,6 +106,7 @@ private:
         bool isMeshHit = false;
     };
 
+    // 最初自機弾ヒットを探す。
     static PlayerBulletHit FindFirstPlayerBulletHit(
         const Sphere& bullet, const Vector3& movement,
         const std::vector<std::unique_ptr<BaseEnemy>>& enemies,

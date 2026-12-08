@@ -3,8 +3,10 @@
 
 class BossPartHitScale final {
 public:
+    // ボスのパーツ被弾時の拡縮を開始する。
     void Start() { remainingSeconds_ = kDurationSeconds; }
 
+    // ボスのパーツ被弾時の拡縮を更新する。
     float Update(float deltaTimeSeconds)
     {
         if (remainingSeconds_ <= 0.0f) { return 1.0f; }

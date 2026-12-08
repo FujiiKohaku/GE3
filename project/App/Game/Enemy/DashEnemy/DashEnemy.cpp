@@ -8,6 +8,7 @@
 namespace {
 constexpr float kBodyModelScale = DashEnemy::kBodySize * 0.5f;
 
+// 線の始点・向き・長さ・幅から、描画に使うワールド行列を作る。
 Matrix4x4 LineWorld(const Vector3& start, const Vector3& direction, float length, float width)
 {
     const Vector3 axis = std::abs(direction.y) > 0.99f ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };
@@ -26,6 +27,7 @@ Matrix4x4 LineWorld(const Vector3& start, const Vector3& direction, float length
 }
 }
 
+// 耐久値と突進の設定を読み込み、本体・警告線・軌跡の描画を準備する。
 void DashEnemy::Initialize(Model* bodyModel, Model* warningModel, Player* player, const LevelData::DashEnemySpawnData& settings)
 {
     BaseEnemy::Initialize(bodyModel);
@@ -52,6 +54,7 @@ void DashEnemy::Initialize(Model* bodyModel, Model* warningModel, Player* player
     }
 }
 
+// 配置位置を設定し、突進の進行状態とプレイヤーへの接触記録を初期化する。
 void DashEnemy::SetPosition(const Vector3& position)
 {
     BaseEnemy::SetPosition(position);
@@ -61,6 +64,7 @@ void DashEnemy::SetPosition(const Vector3& position)
     warningLength_ = motion_.settings.dashDistance;
 }
 
+// プレイヤーの位置と速度から突進の各段階を進め、本体と警告表示を更新する。
 void DashEnemy::Update()
 {
     if (IsDead() || !player_) { return; }
@@ -92,6 +96,7 @@ void DashEnemy::Update()
     UpdateVisuals();
 }
 
+// 突進の段階に合わせて本体の位置・色・向きを更新し、警告線と軌跡を表示する。
 void DashEnemy::UpdateVisuals()
 {
     transform_.translate = motion_.position;
@@ -126,6 +131,7 @@ void DashEnemy::UpdateVisuals()
     }
 }
 
+// 障害物に当たった位置で突進を止める。
 void DashEnemy::StopAtObstacle(size_t segment, float fraction)
 {
     motion_.StopAtObstacle(segment, fraction);
@@ -133,12 +139,14 @@ void DashEnemy::StopAtObstacle(size_t segment, float fraction)
     UpdateVisuals();
 }
 
+// 警告線の長さを突進距離の範囲内に収め、表示を更新する。
 void DashEnemy::SetWarningLength(float length)
 {
     warningLength_ = std::clamp(length, 0.0f, motion_.settings.dashDistance);
     UpdateVisuals();
 }
 
+// 見えている場合に本体と、突進の段階に応じた警告線や軌跡を描画する。
 void DashEnemy::Draw()
 {
     if (IsDead() || !motion_.IsVisible() || (player_ && player_->IsDead())) { return; }
@@ -149,16 +157,19 @@ void DashEnemy::Draw()
     if (motion_.phase == DashPhase::Dash && motion_.elapsed > 0.001f) { trail_->Draw(); }
 }
 
+// 本体が表示されている間だけ影用の描画を行う。
 void DashEnemy::DrawShadow(ShadowMapRenderer& renderer)
 {
     if (motion_.IsVisible()) { BaseEnemy::DrawShadow(renderer); }
 }
 
+// 本体が表示されている間だけレイトレーシングの描画対象に登録する。
 void DashEnemy::SubmitRaytracing(DxrRenderer& renderer)
 {
     if (motion_.IsVisible()) { BaseEnemy::SubmitRaytracing(renderer); }
 }
 
+// 有効な場合に本体の箱型当たり判定を出力先に追加する。
 void DashEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     if (IsDead() || !motion_.IsVisible()) { return; }
@@ -170,6 +181,7 @@ void DashEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
     parts.push_back(part);
 }
 
+// 突進中の敵と弾の相対移動を使い、最初の命中位置を調べる。
 SweepHit DashEnemy::SweepBullet(const Sphere& bullet, const Vector3& movement, int32_t& partIndex) const
 {
     if (IsDead() || !motion_.IsVisible()) { return {}; }
@@ -195,6 +207,7 @@ SweepHit DashEnemy::SweepBullet(const Sphere& bullet, const Vector3& movement, i
     return nearest;
 }
 
+// 突進中の敵とプレイヤーの相対移動から、最初の接触位置とフレーム内時刻を求める。
 SweepHit DashEnemy::FindPlayerContact(const Vector3& previous, const Vector3& current) const
 {
     if (IsDead() || hasContactedPlayer_) { return {}; }

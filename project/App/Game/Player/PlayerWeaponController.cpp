@@ -27,6 +27,7 @@ constexpr float kAimDebugLineWidth = 3.0f;
 #endif
 }
 
+// 武器切替・冷却・ミサイル間隔を更新し、選択中の武器へ射撃入力を渡す。
 void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 {
 	// デバッグカメラ操作中でなければ、武器切替の入力を処理する
@@ -141,12 +142,14 @@ void PlayerWeaponController::StartCooldown()
 	if (currentWeapon_ == kWeaponHomingMissile) { homingCooldownRemainingSeconds_ = kHomingFireIntervalSeconds; }
 }
 
+// ミサイル再読み込みの比率を返す。
 float PlayerWeaponController::GetMissileReloadRatio() const
 {
 	if (IsWeaponReady()) { return 1.0f; }
 	return std::clamp(static_cast<float>(1.0 - homingCooldownRemainingSeconds_ / kHomingFireIntervalSeconds), 0.0f, 1.0f);
 }
 
+// 要求済み射撃の数を返す。
 int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered, float deltaTimeSeconds)
 {
 	if (currentWeapon_ != kWeaponAssault) {
@@ -167,6 +170,7 @@ int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered,
 	}
 	return requestedShotCount;
 }
+// 機体の姿勢と状態を参照する。参照先のPlayerは、この管理クラスより長く生存する必要がある。
 PlayerWeaponController::PlayerWeaponController(const Player& player)
 	: transform_(player.transform_), player_(player)
 {
@@ -174,6 +178,7 @@ PlayerWeaponController::PlayerWeaponController(const Player& player)
 
 
 
+// 戦闘の状態を初期状態に戻す。
 void PlayerWeaponController::ResetCombatState()
 {
 	// ミサイルの航跡など、弾種固有の終了処理を実行してから破棄する。
@@ -201,6 +206,7 @@ void PlayerWeaponController::ResetCombatState()
 #endif
 }
 
+// 新しいカメラを記録し、すでに発射済みの弾にも同じカメラを設定する。
 void PlayerWeaponController::SetCamera(Camera* camera)
 {
 	camera_ = camera;
@@ -209,6 +215,7 @@ void PlayerWeaponController::SetCamera(Camera* camera)
 	}
 }
 
+// ボタンをすべて離すまで射撃とロックを受け付けない。
 void PlayerWeaponController::BlockFireUntilRelease()
 {
 	isFireBlocked_ = true;
@@ -221,6 +228,7 @@ bool PlayerWeaponController::CanFire(bool isDebugMode) const
 	return !player_.IsDead()&& bulletModel_ != nullptr&& camera_ != nullptr&& !isDebugMode;
 }
 
+// 入力機器のいずれかで射撃ボタンが押されているかを確認する。
 bool PlayerWeaponController::IsPhysicalFireHeld(Input* input) const
 {
 	return input->IsKeyPressed(DIK_SPACE)
@@ -229,6 +237,7 @@ bool PlayerWeaponController::IsPhysicalFireHeld(Input* input) const
 		|| input->IsGamepadRightTriggerPressed();
 }
 
+// 追尾ミサイル選択中だけ、ロック表示に必要な敵の位置を書き出す。
 void PlayerWeaponController::GetHomingLockPositions(std::vector<Vector3>& positions) const
 {
 	positions.clear();
@@ -237,6 +246,7 @@ void PlayerWeaponController::GetHomingLockPositions(std::vector<Vector3>& positi
 	}
 }
 
+// 弾を描画する。
 void PlayerWeaponController::DrawBullets()
 {
 	for (const auto& bullet : bullets_) {
@@ -251,6 +261,7 @@ void PlayerWeaponController::SubmitRaytracing(DxrRenderer& renderer) {
 	}
 }
 
+// 現在の武器へ発射を要求し、その武器固有の過熱やクールダウン判定を使う。
 bool PlayerWeaponController::FireBullet()
 {
 	if (player_.IsDead() || bulletModel_ == nullptr || camera_ == nullptr) { return false; }
@@ -278,6 +289,7 @@ bool PlayerWeaponController::FireBullet()
 	}
 	return true;
 }
+// 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
 void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 {
 
@@ -351,6 +363,7 @@ Vector3 PlayerWeaponController::CalculateMuzzlePosition() const
 	return MatrixMath::Transform({ 0.0f, kBulletSpawnOffsetY, kBulletSpawnOffsetZ }, worldMatrix);
 }
 
+// 射撃銃口の位置を計算する。
 Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
 {
 	if (currentWeapon_ == kWeaponAssault && player_.flightVisual_) {
@@ -388,6 +401,7 @@ void PlayerWeaponController::UpdateWeaponSwitch(Input* input)
 	if (input->IsKeyTrigger(DIK_3)) currentWeapon_ = kWeaponHomingMissile;
 }
 
+// 現在武器の名前を返す。
 const char* PlayerWeaponController::GetCurrentWeaponName() const
 {
 	if (currentWeapon_ == kWeaponHomingMissile) { return "ホーミングミサイル"; }
@@ -405,6 +419,7 @@ void PlayerWeaponController::UpdateBullets()
 }
 
 #ifdef _DEBUG
+// 照準レイと銃口からの射線を線で表示し、狙いのずれを確認できるようにする。
 void PlayerWeaponController::DrawAimDebugLines()
 {
 	if (shouldDrawDebugLines_) {
@@ -489,6 +504,7 @@ void PlayerWeaponController::SetHomingTargets(const std::vector<CombatTarget*>& 
 	RemoveInvalidHomingLocks();
 }
 
+// 無効追尾ロックを取り除く。
 void PlayerWeaponController::RemoveInvalidHomingLocks()
 {
 	for (auto targetIterator = lockedTargets_.begin(); targetIterator != lockedTargets_.end();) {
@@ -505,6 +521,7 @@ void PlayerWeaponController::RemoveInvalidHomingLocks()
 	}
 }
 
+// 追尾対象を消去する。
 void PlayerWeaponController::ClearHomingTargets()
 {
 	homingTargets_->clear();

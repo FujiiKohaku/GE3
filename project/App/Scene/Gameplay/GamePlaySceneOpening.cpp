@@ -11,6 +11,7 @@ constexpr float kOpeningJoinMinimumForwardDot = 0.995f;
 constexpr float kOpeningEnemyViewDistance = 650.0f;
 }
 
+// ボス遭遇に設定を反映する。
 void GamePlayScene::ConfigureBossEncounter(const std::string& bossType, float spawnDistance,
     const Vector3& spawnPosition, bool shouldExtendRail)
 {
@@ -20,6 +21,7 @@ void GamePlayScene::ConfigureBossEncounter(const std::string& bossType, float sp
     bossController_->ConfigurePresentation(bossSpotLightHandle_, bossPointLightHandle_, stageId_ == "stage03");
 }
 
+// ステージオープニングを開始する。
 void GamePlayScene::BeginStageOpening()
 {
     const StageOpeningSettings& opening = stageSettings_.opening;
@@ -73,12 +75,14 @@ void GamePlayScene::BeginStageOpening()
     Logger::Log("[StageOpening] Opening encounter started");
 }
 
+// 描画オープニング敵が必要かを返す。
 bool GamePlayScene::ShouldDrawOpeningEnemy(const BaseEnemy& enemy) const
 {
     const Vector3 offset = enemy.GetPosition() - camera_->GetTranslate();
     return Dot(offset, offset) <= kOpeningEnemyViewDistance * kOpeningEnemyViewDistance;
 }
 
+// ステージオープニング戦闘を消去する。
 void GamePlayScene::ClearStageOpeningCombat()
 {
     player_->ClearHomingTargets();
@@ -86,6 +90,7 @@ void GamePlayScene::ClearStageOpeningCombat()
     enemyBulletManager_.Clear();
 }
 
+// ステージオープニング撤退を開始する。
 void GamePlayScene::BeginStageOpeningRetreat()
 {
     isStageOpeningRetreating_ = true;
@@ -95,6 +100,7 @@ void GamePlayScene::BeginStageOpeningRetreat()
     Logger::Log("[StageOpening] Breaking off the opening encounter");
 }
 
+// ステージオープニングを完了する。
 void GamePlayScene::FinishStageOpening()
 {
     if (IsConnectedTrainingActive()) { FinishConnectedTraining(); }

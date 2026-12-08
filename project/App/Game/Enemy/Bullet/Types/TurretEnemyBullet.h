@@ -9,7 +9,10 @@ public:
     static constexpr float kCollisionRadius = 2.25f;
     static constexpr float kSpeedMultiplier = 5.0f;
 
+    // 砲台敵弾のインスタンスを作る。
     TurretEnemyBullet();
+    // 砲台敵弾を初期化する。
     void Initialize(Model* model) override;
+    // 発射の方向を設定する。
     void SetLaunchDirection(const Vector3& direction, float normalSpeedPerFrame);
 };

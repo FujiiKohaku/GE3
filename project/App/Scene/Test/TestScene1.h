@@ -27,10 +27,15 @@ public:
     void Finalize() override;
     // 開発用の入力を処理し、モデルの移動・アニメーション・足の接地補正と演出を更新する。
     void Update() override;
+    // 画面に重ねる2D要素を描画する。
     void Draw2D() override;
+    // シーン内の3D要素を描画する。
     void Draw3D() override;
+    // 描画対象をレイトレーシング用のシーンへ登録する。
     bool SubmitRaytracingScene(DxrRenderer& renderer) override;
+    // このシーンで使用するパーティクルを描画する。
     void DrawParticle() override;
+    // ImGuiの編集・確認用UIを描画する。
     void DrawImGui() override;
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発用パネルへこのシーンを登録し、内部状態の確認や設定変更を受け付ける。

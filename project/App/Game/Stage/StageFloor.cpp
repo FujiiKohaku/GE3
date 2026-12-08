@@ -112,9 +112,12 @@ std::array<BossSceneryPlacement, kBossSceneryClusterCount> GenerateBossSceneryPl
 }
 }
 
+// ステージの床のインスタンスを作る。
 StageFloor::StageFloor() = default;
+// ステージの床のインスタンスを破棄する。
 StageFloor::~StageFloor() = default;
 
+// ステージの床を初期化する。
 void StageFloor::Initialize(const StageSettings& settings, std::string_view stageId, Camera& camera,
     const StageRail& rail, bool isOceanFrustumCullingEnabled, bool isOceanFineWaveLodEnabled)
 {
@@ -171,6 +174,7 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
     }
 }
 
+// ボス背景を初期化する。
 void StageFloor::InitializeBossScenery(const StageRail& rail, float bossSpawnDistance)
 {
     std::mt19937 randomEngine(std::random_device {}());
@@ -220,6 +224,7 @@ void StageFloor::InitializeBossScenery(const StageRail& rail, float bossSpawnDis
     }
 }
 
+// へのレールの長さを延長する。
 void StageFloor::ExtendToRailLength(float railLength, float cameraFarClip)
 {
     if (oceanSurface_) {
@@ -230,12 +235,14 @@ void StageFloor::ExtendToRailLength(float railLength, float cameraFarClip)
     }
 }
 
+// 平面のサイズを変更する。
 void StageFloor::ResizePlane(float length)
 {
     plane_->SetTranslate({ 0.0f, floorHeight_, length * 0.5f });
     plane_->SetScale({ kPlaneWidth, length, 1.0f });
 }
 
+// 平面を更新する。
 void StageFloor::UpdatePlane()
 {
     if (plane_) {
@@ -243,6 +250,7 @@ void StageFloor::UpdatePlane()
     }
 }
 
+// 海を描画する。
 void StageFloor::DrawOcean(Renderer* renderer)
 {
     if (!oceanSurface_) {
@@ -260,6 +268,7 @@ void StageFloor::DrawOcean(Renderer* renderer)
     }
 }
 
+// 平面を描画する。
 void StageFloor::DrawPlane()
 {
     if (plane_) {
@@ -267,6 +276,7 @@ void StageFloor::DrawPlane()
     }
 }
 
+// ボス背景を描画する。
 void StageFloor::DrawBossScenery(const Camera& camera, float railDistance)
 {
     for (const BossSceneryCluster& cluster : bossScenery_) {
@@ -281,6 +291,7 @@ void StageFloor::DrawBossScenery(const Camera& camera, float railDistance)
     }
 }
 
+// レイトレーシングの描画対象に登録する。
 void StageFloor::SubmitRaytracing(DxrRenderer& renderer)
 {
     if (plane_) {

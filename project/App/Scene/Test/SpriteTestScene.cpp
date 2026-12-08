@@ -17,6 +17,7 @@ constexpr Vector4 kBackgroundColor = { 0.015f, 0.02f, 0.045f, 1.0f };
 constexpr Vector4 kFrameColor = { 0.08f, 0.32f, 0.52f, 1.0f };
 }
 
+// 検証用の画像とスプライトを作り、表示位置や色を設定する。
 void SpriteTestScene::Initialize()
 {
     Object3dManager::GetInstance()->SetDefaultCamera(nullptr);
@@ -43,10 +44,12 @@ void SpriteTestScene::Initialize()
     ApplySelectedDemo();
 }
 
+// この実装では終了処理を行わない。
 void SpriteTestScene::Finalize()
 {
 }
 
+// 検証用の入力や時間変化を、スプライトの配置・表示へ反映する。
 void SpriteTestScene::Update()
 {
     if (Input::GetInstance()->IsKeyTrigger(DIK_ESCAPE)) {
@@ -112,6 +115,7 @@ void SpriteTestScene::DrawImGui()
 #endif
 }
 
+// デモを切り替える。
 void SpriteTestScene::ChangeDemo(int direction)
 {
     if (direction < 0) {
@@ -130,6 +134,7 @@ void SpriteTestScene::ChangeDemo(int direction)
     ApplySelectedDemo();
 }
 
+// 選択中デモを適用する。
 void SpriteTestScene::ApplySelectedDemo()
 {
     const std::string shaderDirectory =

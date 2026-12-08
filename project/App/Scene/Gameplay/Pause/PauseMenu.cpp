@@ -31,6 +31,7 @@ constexpr float kSelectionWidth = 4.0f;
 constexpr float kSettingsDividerGap = 31.0f;
 constexpr float kSettingsHintGap = 22.0f;
 
+// ポーズスプライトを作成する。
 std::unique_ptr<Sprite> CreatePauseSprite(const Vector2& position, const Vector2& size, const Vector4& color)
 {
     auto sprite = std::make_unique<Sprite>();
@@ -42,6 +43,7 @@ std::unique_ptr<Sprite> CreatePauseSprite(const Vector2& position, const Vector2
     return sprite;
 }
 
+// ポーズテキストを作成する。
 std::unique_ptr<Text> CreatePauseText(const char* fontPath, const Vector2& anchor,
     const Vector2& position, float size, const Vector4& color)
 {
@@ -57,17 +59,20 @@ std::unique_ptr<Text> CreatePauseText(const char* fontPath, const Vector2& ancho
 constexpr const char* kAntiAliasingNames[] = { "OFF", "DLAA", "FXAA", "DLAA + FXAA", "TAA", "TAA + FXAA" };
 constexpr const char* kRenderQualityNames[] = { "高品質", "標準", "軽量", "カスタム" };
 
+// ゲームパッド感度を調整する。
 void AdjustGamepadSensitivity(float amount)
 {
     auto* input = Input::GetInstance();
     input->SetGamepadAimSensitivity(input->GetGamepadAimSensitivity() + amount);
 }
 
+// ゲームパッドピッチのオンとオフを切り替える。
 void ToggleGamepadPitch()
 {
     Input::GetInstance()->ToggleGamepadPitchInverted();
 }
 
+// アンチエイリアシングを順に切り替える。
 void CycleAntiAliasing(int direction)
 {
     if (auto* renderer = SceneManager::GetInstance()->GetRenderer()) {
@@ -75,6 +80,7 @@ void CycleAntiAliasing(int direction)
     }
 }
 
+// 描画品質を順に切り替える。
 void CycleRenderQuality(int direction)
 {
     auto* renderer = SceneManager::GetInstance()->GetRenderer();
@@ -99,6 +105,7 @@ void CycleRenderQuality(int direction)
 }
 }
 
+// ポーズメニューを初期化する。
 void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settingsActions)
 {
     context_.changeState = std::bind_front(&PauseMenu::ChangeState, this);
@@ -170,6 +177,7 @@ void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settin
     }
 }
 
+// ポーズ要求を返す。
 PauseRequest PauseMenu::GetPauseRequest(const Input* input)
 {
     if (!input) { return PauseRequest::None; }
@@ -182,12 +190,14 @@ PauseRequest PauseMenu::GetPauseRequest(const Input* input)
     return PauseRequest::None;
 }
 
+// ポーズメニューを初期状態に戻す。
 void PauseMenu::Reset()
 {
     pendingAction_ = PauseMenuAction::None;
     ChangeState(PauseViewState::Menu, 0);
 }
 
+// 状態を切り替える。
 void PauseMenu::ChangeState(PauseViewState state, int selection)
 {
     state_->Exit(context_);
@@ -196,11 +206,13 @@ void PauseMenu::ChangeState(PauseViewState state, int selection)
     selection_ = selection;
 }
 
+// 行動を選ぶ。
 void PauseMenu::ChooseAction(PauseMenuAction action)
 {
     pendingAction_ = action;
 }
 
+// 入力を処理する。
 PauseMenuAction PauseMenu::HandleInput(const Input& input)
 {
     pendingAction_ = PauseMenuAction::None;
@@ -257,6 +269,7 @@ bool PauseMenu::HandleMouseInput(const Input& input)
     return true;
 }
 
+// 表示を更新する。
 void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
     const CameraPreferences& cameraPreferences, bool cameraSaveSucceeded)
 {
@@ -344,6 +357,7 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
     hintText_->Update();
 }
 
+// スプライトを描画する。
 void PauseMenu::DrawSprites() const
 {
     if (!backdropSprite_) { return; }
@@ -360,6 +374,7 @@ void PauseMenu::DrawSprites() const
     }
 }
 
+// テキストを描画する。
 void PauseMenu::DrawText() const
 {
     if (!headingText_) { return; }

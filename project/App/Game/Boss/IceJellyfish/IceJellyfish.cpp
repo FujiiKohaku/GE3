@@ -42,6 +42,7 @@ constexpr float kPillarDebugLineWidth = 3.0f;
 constexpr float kCoreDebugLineWidth = 2.0f;
 
 
+// Jellyfish胴体マテリアルに設定を反映する。
 void ConfigureJellyfishBodyMaterial(Object3d& object)
 {
     object.SetMaterial("resources/Shaders/Object3D/IceJellyfish");
@@ -65,6 +66,7 @@ struct TransparentPart {
     float viewDepth = 0.0f;
 };
 
+// 半透明のパーツを生成する。
 TransparentPart MakeTransparentPart(Object3d& object, const Camera& camera)
 {
     const Vector3 worldPosition = MatrixMath::Transform({}, object.GetWorldMatrix());
@@ -72,6 +74,7 @@ TransparentPart MakeTransparentPart(Object3d& object, const Camera& camera)
     return { &object, viewPosition.z };
 }
 
+// より遠くのパーツの状態かを返す。
 bool IsFartherPart(const TransparentPart& left, const TransparentPart& right)
 {
     return left.viewDepth > right.viewDepth;
@@ -79,11 +82,13 @@ bool IsFartherPart(const TransparentPart& left, const TransparentPart& right)
 
 }
 
+// アイスジェリーフィッシュのインスタンスを作る。
 IceJellyfish::IceJellyfish()
 {
     ChangeState(BossState::Wait);
 }
 
+// 状態を切り替える。
 void IceJellyfish::ChangeState(BossState state)
 {
     if (currentState_ != nullptr && state_ == state) {
@@ -105,6 +110,7 @@ void IceJellyfish::ChangeState(BossState state)
     currentState_->Enter(*this);
 }
 
+// 状態を初期状態に戻す。
 void IceJellyfish::ResetStates()
 {
     if (currentState_ != nullptr) {
@@ -116,6 +122,7 @@ void IceJellyfish::ResetStates()
     ChangeState(BossState::Wait);
 }
 
+// 状態を更新する。
 void IceJellyfish::UpdateState()
 {
     // Waitと空のEntryを通過しても、戦闘・死亡の時間更新は1回だけにする。
@@ -128,11 +135,13 @@ void IceJellyfish::UpdateState()
     }
 }
 
+// 撃破が起きたときに状態や表示を反映する。
 void IceJellyfish::OnDeath()
 {
     ChangeState(BossState::Dead);
 }
 
+// モデルと描画設定から、ボスの一部として使うオブジェクトを生成する。
 std::unique_ptr<Object3d> IceJellyfish::CreatePart(
     Camera* camera, const char* modelPath, const Vector4& color, bool ice)
 {
@@ -151,6 +160,7 @@ std::unique_ptr<Object3d> IceJellyfish::CreatePart(
     return object;
 }
 
+// 頭・触手と氷柱を用意し、攻撃と部位HPを初期状態にする。
 void IceJellyfish::Initialize(Camera* camera, Model* bulletModel, Player* player)
 {
     camera_ = camera;
@@ -190,6 +200,7 @@ void IceJellyfish::Initialize(Camera* camera, Model* bulletModel, Player* player
     UpdatePartTransforms();
 }
 
+// 位置を設定する。
 void IceJellyfish::SetPosition(const Vector3& position)
 {
     basePosition_ = position;
@@ -200,6 +211,7 @@ void IceJellyfish::SetPosition(const Vector3& position)
     UpdatePartTransforms();
 }
 
+// 演出を返す。
 BossPresentation IceJellyfish::GetPresentation(bool didEnterMadMode) const
 {
     BossPresentation presentation = BaseBoss::GetPresentation(didEnterMadMode);
@@ -207,6 +219,7 @@ BossPresentation IceJellyfish::GetPresentation(bool didEnterMadMode) const
     return presentation;
 }
 
+// ボスの現在位置に合わせて、ライトと霧の位置を計算する。
 IceJellyfish::PresentationPositions IceJellyfish::GetPresentationPositions() const
 {
     const Vector3 position = GetPosition();
@@ -244,6 +257,7 @@ bool IceJellyfish::IsSegmentAlive(size_t tentacle, size_t segment) const
     return tentacleHp_[tentacle] > segmentThreshold;
 }
 
+// すべての触手の破壊状態を確認する。
 bool IceJellyfish::AreAllTentaclesDestroyed() const
 {
     for (float hp : tentacleHp_) {
@@ -252,6 +266,7 @@ bool IceJellyfish::AreAllTentaclesDestroyed() const
     return true;
 }
 
+// 触手と節の番号から当たり判定パーツのインデックスを計算する。
 int32_t IceJellyfish::SegmentPartIndex(size_t tentacle, size_t segment) const
 {
     return kFirstSegmentPart + static_cast<int32_t>(tentacle * kSegmentsPerTentacle + segment);
@@ -345,6 +360,7 @@ void IceJellyfish::SubmitRaytracing(DxrRenderer& renderer) {
     }
 }
 
+// 弾の移動経路上で最初に当たった位置を調べる。
 SweepHit IceJellyfish::SweepBullet(
     const Sphere& bullet, const Vector3& movement, int32_t& partIndex) const
 {
@@ -366,6 +382,7 @@ SweepHit IceJellyfish::SweepBullet(
     return nearest;
 }
 
+// 弾が当たったときの処理を行う。
 void IceJellyfish::OnBulletHit(int32_t partIndex, float damage, const Vector3& position)
 {
     if (IsCollisionPartDamageable(partIndex)) {
@@ -376,6 +393,7 @@ void IceJellyfish::OnBulletHit(int32_t partIndex, float damage, const Vector3& p
     }
 }
 
+// 指定部位が現在ダメージを受けられるかを確認する。
 bool IceJellyfish::IsCollisionPartDamageable(int32_t partIndex) const
 {
     if (partIndex == kCorePart) return coreExposed_;
@@ -388,6 +406,7 @@ bool IceJellyfish::IsCollisionPartDamageable(int32_t partIndex) const
     return false;
 }
 
+// 頭や触手など、命中先の部位に対応するHPを減らす。
 void IceJellyfish::ApplyDamageToPart(int32_t partIndex, float damage)
 {
     if (IsDead() || !std::isfinite(damage) || damage <= 0.0f) return;
@@ -425,11 +444,13 @@ void IceJellyfish::ApplyDamageToPart(int32_t partIndex, float damage)
     }
 }
 
+// 防御中の部位に命中したことを、エフェクトで伝える。
 void IceJellyfish::OnCollisionPartGuarded(int32_t, const Vector3& position)
 {
     EffectManager::GetInstance()->PlayEffect("HitEffect", position);
 }
 
+// 当たり判定に使うパーツを出力先に追加する。
 void IceJellyfish::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     parts.clear();
@@ -442,6 +463,7 @@ void IceJellyfish::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) con
     }
 }
 
+// 照準が頭や触手を狙えるように、各部位をレイ判定へ登録する。
 void IceJellyfish::RegisterRaycastTargets(CollisionObjectId& nextObjectId) const
 {
     if (bell_ == nullptr || IsDead()) return;
@@ -457,6 +479,7 @@ void IceJellyfish::RegisterRaycastTargets(CollisionObjectId& nextObjectId) const
     manager->RegisterRaycastSphereTarget(nextObjectId++, coreCollider_);
 }
 
+// 部位や特殊攻撃の当たり判定を、開発用の線で可視化する。
 void IceJellyfish::DrawCollisionDebug() const
 {
     if (bell_ == nullptr || IsDead()) return;
@@ -492,11 +515,13 @@ void IceJellyfish::DrawCollisionDebug() const
         kCoreDebugColor, kCoreDebugLineWidth);
 }
 
+// 頭部HPの残量を割合で返す。
 float IceJellyfish::GetHeadHpFraction() const
 {
     return std::clamp(GetHealth() / kMaxHp, 0.0f, 1.0f);
 }
 
+// 胴体HPの残量を割合で返す。
 float IceJellyfish::GetBodyHpFraction() const
 {
     float remaining = 0.0f;
@@ -504,6 +529,7 @@ float IceJellyfish::GetBodyHpFraction() const
     return remaining / (kTentacleMaxHp * static_cast<float>(kTentacleCount));
 }
 
+// 今回の命中が現在の候補より手前なら、命中結果と部位番号を置き換える。
 void IceJellyfish::ConsiderNearestHit(SweepHit& nearest, int32_t& partIndex,
     const SweepHit& hit, int32_t candidatePart)
 {
@@ -513,11 +539,13 @@ void IceJellyfish::ConsiderNearestHit(SweepHit& nearest, int32_t& partIndex,
     }
 }
 
+// 攻撃対象の位置を返す。
 Vector3 IceJellyfish::GetAttackTargetPosition() const
 {
     return player_ != nullptr ? player_->GetTranslate() : Vector3{};
 }
 
+// 攻撃区間の位置を返す。
 Vector3 IceJellyfish::GetAttackSegmentPosition(size_t tentacle, size_t segment) const
 {
     if (tentacle >= kTentacleCount || segment >= kSegmentsPerTentacle
@@ -525,11 +553,13 @@ Vector3 IceJellyfish::GetAttackSegmentPosition(size_t tentacle, size_t segment) 
     return MatrixMath::Transform({}, tentacles_[tentacle][segment]->GetWorldMatrix());
 }
 
+// プレイヤーがいる場合に攻撃ダメージを与え、適用できたかを返す。
 bool IceJellyfish::ApplyAttackDamageToPlayer(int damage)
 {
     return player_ != nullptr && player_->ApplyDamage(damage);
 }
 
+// 攻撃弾を出現させる。
 void IceJellyfish::SpawnAttackBullet(std::unique_ptr<EnemyBullet> bullet)
 {
     if (player_ == nullptr) { return; }

@@ -2,6 +2,7 @@
 #include "App/Game/Stage/StageCatalog.h"
 #include <algorithm>
 
+// ステージのレールを初期化する。
 void StageRail::Initialize(const StageSettings& settings)
 {
     heightRange_ = settings.railHeightRange;
@@ -26,6 +27,7 @@ void StageRail::Initialize(const StageSettings& settings)
     }
 }
 
+// 分岐を初期状態に戻す。
 void StageRail::ResetBranches(const RailBranchSettings& lowerSettings, const RuinsBranchSettings& ruinsSettings)
 {
     lowerRouteOffsetY_ = lowerSettings.offset.y;
@@ -33,6 +35,7 @@ void StageRail::ResetBranches(const RailBranchSettings& lowerSettings, const Rui
     ruinsRoute_.Initialize(ruinsSettings);
 }
 
+// 分岐を更新する。
 void StageRail::UpdateBranches(float previousDistance, float nextDistance,
     const Vector3& playerOffset, bool isSelectionEnabled)
 {
@@ -40,17 +43,20 @@ void StageRail::UpdateBranches(float previousDistance, float nextDistance,
     ruinsRoute_.Update(previousDistance, nextDistance, playerOffset.x, isSelectionEnabled);
 }
 
+// 下限のルートを更新する。
 void StageRail::UpdateLowerRoute(float previousDistance, float nextDistance, float playerOffsetY, bool isSelectionEnabled)
 {
     lowerRoute_.Update(previousDistance, nextDistance, playerOffsetY, isSelectionEnabled);
 }
 
+// 位置別の距離を返す。
 Vector3 StageRail::GetPositionByDistance(float distance) const
 {
     const Vector3 positionWithLowerOffset = mainRail_.GetPositionByDistance(distance) + lowerRoute_.GetOffset(distance);
     return ruinsRoute_.GetPosition(distance, positionWithLowerOffset);
 }
 
+// 前方を計算する。
 Vector3 StageRail::CalculateForward(float distance, const Vector3& railPosition, float sampleDistance) const
 {
     float previousDistance = distance - sampleDistance;
@@ -83,6 +89,7 @@ Vector3 StageRail::CalculateForward(float distance, const Vector3& railPosition,
     return forward;
 }
 
+// 姿勢を返す。
 StageRailPose StageRail::GetPose(float distance) const
 {
     StageRailPose pose;

@@ -19,12 +19,17 @@ struct TitleTransitionSettings {
 
 class BaseTitleState {
 public:
+    // 基準タイトルの状態のインスタンスを破棄する。
     virtual ~BaseTitleState() = default;
+    // 種類を返す。
     virtual TitleViewState GetType() const = 0;
     // 状態へ入るたびに、画面遷移用の経過時間をリセットする。
     virtual void Enter(TitleScene& scene) const;
+    // この実装では処理入力を行わない。
     virtual void HandleInput(TitleScene&, const Input&) const {}
+    // 基準タイトルの状態を更新する。
     virtual void Update(TitleScene& scene, float dt) const = 0;
+    // この実装では終了を行わない。
     virtual void Exit(TitleScene&) const {}
 };
 

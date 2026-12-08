@@ -24,6 +24,7 @@ inline constexpr std::array<EnemyAppearanceEntry, 10> kEnemyAppearances {{
     { "stage01", "SwarmEnemy", "Enemy/Ruins/SwarmEnemy_Body.obj" },
 }};
 
+// 敵出現を探す。
 inline constexpr std::string_view FindEnemyAppearance(std::string_view stage, std::string_view appearance)
 {
     for (const auto& entry : kEnemyAppearances) {

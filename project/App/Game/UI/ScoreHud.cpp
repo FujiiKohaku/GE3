@@ -10,6 +10,7 @@ constexpr Vector2 kLabelPosition = { 36.0f, 28.0f };
 constexpr Vector2 kValuePosition = { 36.0f, 50.0f };
 }
 
+// スコアHUDを初期化する。
 void ScoreHud::Initialize(const char* fontPath)
 {
     score_ = 0;
@@ -40,6 +41,7 @@ void ScoreHud::Initialize(const char* fontPath)
     valueText_->Update();
 }
 
+// スコアを追加する。
 void ScoreHud::AddScore(std::uint32_t awardedScore)
 {
     if (awardedScore == 0) { return; }
@@ -50,6 +52,7 @@ void ScoreHud::AddScore(std::uint32_t awardedScore)
     }
 }
 
+// スプライトを描画する。
 void ScoreHud::DrawSprites() const
 {
     HudFrame::Draw(frameSprites_);
@@ -58,6 +61,7 @@ void ScoreHud::DrawSprites() const
     }
 }
 
+// テキストを描画する。
 void ScoreHud::DrawText() const
 {
     if (labelText_) {

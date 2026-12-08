@@ -11,6 +11,7 @@ public:
     static constexpr float kRecoilDurationSeconds = 0.24f;
     static constexpr float kRecoilDistance = 0.20f;
 
+    // 反動を計算する。
     static float CalculateRecoil(float elapsedSeconds)
     {
         if (elapsedSeconds <= 0.0f || elapsedSeconds >= kRecoilDurationSeconds) { return 0.0f; }
@@ -22,6 +23,7 @@ public:
         return kRecoilDistance * (1.0f - progress) * (1.0f - progress);
     }
 
+    // 軌跡ワールドを計算する。
     static Matrix4x4 CalculateTrailWorld(const Vector3& headPosition, const Vector3& forward,
         float length, float width)
     {
@@ -48,12 +50,14 @@ class TurretShotCycle {
 public:
     static constexpr float kInitialDelaySeconds = 0.35f;
 
+    // タレット射撃周期を初期状態に戻す。
     void Reset()
     {
         elapsedSeconds_ = 0.0f;
         hasFired_ = false;
     }
 
+    // タレット射撃周期を進める。
     bool Advance(bool isInRange, bool isAligned, float deltaTimeSeconds, float intervalSeconds)
     {
         if (!isInRange) { Reset(); return false; }

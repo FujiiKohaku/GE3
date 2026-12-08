@@ -12,6 +12,7 @@ struct StrafeEnemyPathSample {
 
 class StrafeEnemyPath {
 public:
+    // 有効の設定の状態かを返す。
     static bool IsValidSettings(const LevelData::StrafeEnemySpawnData& settings)
     {
         return ValueValidation::IsInRange(settings.activationDistance, 10.0f, 500.0f) &&
@@ -26,6 +27,7 @@ public:
                 ValueValidation::IsFinite(settings.endpoints->exit)));
     }
 
+    // 横移動敵の経路を指定条件でサンプリングする。
     static StrafeEnemyPathSample Sample(float elapsedSeconds, const LevelData::StrafeEnemySpawnData& settings)
     {
         StrafeEnemyPathSample sample;
@@ -38,6 +40,7 @@ public:
         return sample;
     }
 
+    // 端点を返す。
     static LevelData::StrafeEnemySpawnData::Endpoints GetEndpoints(const LevelData::StrafeEnemySpawnData& settings)
     {
         if (settings.endpoints) return *settings.endpoints;
@@ -46,6 +49,7 @@ public:
             {settings.offsetX - side, settings.offsetY, settings.forwardOffset}};
     }
 
+    // 回転を返す。
     static Vector3 GetRotation(const LevelData::StrafeEnemySpawnData& settings,
         const Vector3& right, const Vector3& up, const Vector3& forward)
     {
@@ -56,6 +60,7 @@ public:
         return {-std::atan2(world.y, std::hypot(world.x, world.z)), -std::atan2(world.x, world.z), 0.0f};
     }
 
+    // 予約済み射撃の数を返す。
     static int GetScheduledShotCount(float elapsedSeconds, const LevelData::StrafeEnemySpawnData& settings)
     {
         int count = 0;

@@ -1,6 +1,7 @@
 // 敵弾に共通する描画設定と、プレイヤーへの命中時に返す演出の種類を定義する。
 #include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
 
+// 共通の弾を初期化し、敵弾の材質や霧設定を適用する。
 void EnemyBullet::Initialize(Model* model)
 {
     BaseBullet::Initialize(model);
@@ -8,6 +9,7 @@ void EnemyBullet::Initialize(Model* model)
     SetColor({ 1.0f, 0.0f, 0.0f, 1.0f });
 }
 
+// 位置を設定する。
 void EnemyBullet::SetTranslate(const Vector3& translate)
 {
     BaseBullet::SetTranslate(translate);
@@ -15,6 +17,7 @@ void EnemyBullet::SetTranslate(const Vector3& translate)
     trailPointCount_ = 1;
 }
 
+// 軌跡を更新する。
 void EnemyBullet::UpdateTrail()
 {
     constexpr float kMinMovementSquared = 0.000001f;
@@ -51,6 +54,7 @@ void EnemyBullet::UpdateTrail()
     ++trailPointCount_;
 }
 
+// 標準の敵弾では追加の画面演出を要求しない。
 EnemyBulletHitEffect EnemyBullet::OnHitPlayer(const Vector3&)
 {
     return EnemyBulletHitEffect::None;

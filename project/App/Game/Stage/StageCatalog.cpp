@@ -7,6 +7,7 @@
 #include <fstream>
 
 namespace {
+// 高さ範囲を読み取る。
 RailHeightRangeSettings ReadHeightRange(const nlohmann::json& value, RailHeightRangeSettings fallback)
 {
     fallback.minimumOffsetY = value.value("minimum_offset_y", fallback.minimumOffsetY);
@@ -16,6 +17,7 @@ RailHeightRangeSettings ReadHeightRange(const nlohmann::json& value, RailHeightR
     return fallback;
 }
 
+// ベクトル3を読み取る。
 Vector3 ReadVector3(const nlohmann::json& value, const Vector3& fallback)
 {
     if (!value.is_array() || value.size() < 3) {
@@ -29,12 +31,14 @@ Vector3 ReadVector3(const nlohmann::json& value, const Vector3& fallback)
 }
 }
 
+// 共有インスタンスを返す。
 StageCatalog* StageCatalog::GetInstance()
 {
     static StageCatalog instance;
     return &instance;
 }
 
+// 一覧JSONから各設定を読み込み、IDの重複や読み込み失敗を検出する。
 bool StageCatalog::Load(const std::string& catalogPath)
 {
     stages_.clear();
@@ -87,6 +91,7 @@ bool StageCatalog::Load(const std::string& catalogPath)
     return true;
 }
 
+// ステージIDに一致する設定を探す。見つからない場合はnullptrを返す。
 const StageSettings* StageCatalog::Find(const std::string& id) const
 {
     for (const StageSettings& stage : stages_) {
@@ -97,6 +102,7 @@ const StageSettings* StageCatalog::Find(const std::string& id) const
     return nullptr;
 }
 
+// レイアウト・見た目・敵などのステージ固有設定をJSONから取り込む。
 bool StageCatalog::LoadStageSettings(
     const std::string& settingsPath,
     StageSettings& settings)

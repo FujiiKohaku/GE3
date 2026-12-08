@@ -6,6 +6,7 @@
 SettingsTransitionState::SettingsTransitionState(bool isOpening) : isOpening_(isOpening)
 {}
 
+// 種類を返す。
 TitleViewState SettingsTransitionState::GetType() const
 {
     if (isOpening_) {
@@ -14,6 +15,7 @@ TitleViewState SettingsTransitionState::GetType() const
     return TitleViewState::LeavingSettings;
 }
 
+// 設定遷移の状態を更新する。
 void SettingsTransitionState::Update(TitleScene& scene, float deltaTimeSeconds) const
 {
     scene.animationTime_ += deltaTimeSeconds;

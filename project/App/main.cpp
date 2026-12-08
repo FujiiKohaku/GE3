@@ -56,12 +56,14 @@ struct StartupSplashFrame {
     SplashClock::time_point startTime;
 };
 
+// スプラッシュ内のをイージングで補間する。
 float EaseSplashIn(float progress)
 {
     progress = std::clamp(progress, 0.0f, 1.0f);
     return progress * progress * (3.0f - 2.0f * progress);
 }
 
+// 起動スプラッシュを描画する。
 void DrawStartupSplash(StartupSplashFrame& frame, HDC deviceContext)
 {
     using namespace Gdiplus;
@@ -120,6 +122,7 @@ void DrawStartupSplash(StartupSplashFrame& frame, HDC deviceContext)
         static_cast<INT>(frame.bitmap.GetHeight()));
 }
 
+// 起動スプラッシュウィンドウのメッセージと描画を処理する。
 LRESULT CALLBACK StartupSplashWindowProc(HWND window, UINT message, WPARAM wordParam, LPARAM longParam)
 {
     if (message == WM_NCCREATE) {
@@ -139,6 +142,7 @@ LRESULT CALLBACK StartupSplashWindowProc(HWND window, UINT message, WPARAM wordP
 
 class StartupSplash {
 public:
+    // 起動スプラッシュのインスタンスを作る。
     explicit StartupSplash(HINSTANCE instance) : instance_(instance)
     {
         try {
@@ -148,18 +152,21 @@ public:
         }
     }
 
+    // 起動スプラッシュのインスタンスを破棄する。
     ~StartupSplash()
     {
         shouldStop_ = true;
         if (worker_.joinable()) { worker_.join(); }
     }
 
+    // スプラッシュウィンドウの準備を待ち、表示できた場合は導入演出の時間を確保する。
     void WaitForIntro()
     {
         windowReady_.wait();
         if (hasWindow_) { std::this_thread::sleep_until(startTime_ + kSplashIntroDuration); }
     }
 
+    // 起動スプラッシュを完了する。
     void Finish()
     {
         shouldFade_ = true;
@@ -167,6 +174,7 @@ public:
     }
 
 private:
+    // 起動スプラッシュを実行する。
     void Run()
     {
         ULONG_PTR token = 0;
@@ -179,6 +187,7 @@ private:
         Gdiplus::GdiplusShutdown(token);
     }
 
+    // 起動スプラッシュのウィンドウを作成し、メッセージを処理する。
     void RunWindow()
     {
         WNDCLASSW windowClass{};
@@ -225,6 +234,7 @@ private:
         UnregisterClassW(kStartupSplashClass, instance_);
     }
 
+    // ウィンドウまでの完了のアニメーションを進める。
     void AnimateWindowUntilDone(HWND window, SplashClock::time_point startTime)
     {
         SplashClock::time_point fadeStart{};
@@ -275,6 +285,7 @@ private:
 
 class StageRenderBenchmark {
 public:
+    // ステージ描画ベンチマークのインスタンスを作る。
     explicit StageRenderBenchmark(bool shouldRecordDetails) : shouldRecordDetails_(shouldRecordDetails)
     {
         if (shouldRecordDetails_) { detailedFrames_.reserve(kDetailedFrameReserve); }
@@ -398,6 +409,7 @@ private:
         double finalPassGpuMs;
     };
 
+    // CPU区間ミリ秒を返す。
     static double GetCpuSectionMs(std::string_view name)
     {
         if (const auto* section = FpsMonitor::GetInstance().FindSection(name)) {
@@ -406,6 +418,7 @@ private:
         return 0.0;
     }
 
+    // 詳細フレームを記録する。
     void RecordDetailedFrame(const Renderer& renderer, double stageTimeSeconds, double frameMs)
     {
         const auto* postEffects = renderer.GetPostEffectManager();
@@ -429,6 +442,7 @@ private:
         });
     }
 
+    // 詳細フレームをログに記録する。
     void LogDetailedFrames() const
     {
         for (const auto& frame : detailedFrames_) {

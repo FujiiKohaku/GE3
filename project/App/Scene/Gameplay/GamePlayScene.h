@@ -94,27 +94,43 @@ struct LevelData;
 
 class GamePlayScene : public BaseScene {
 public:
+    // ゲームプレイシーンのインスタンスを作る。
     explicit GamePlayScene(const std::string& stageId = "stage01", bool shouldStartInTraining = false)
         : stageId_(stageId), shouldStartInTraining_(shouldStartInTraining) {}
 
+    // ステージ01訓練を作成する。
     static std::unique_ptr<GamePlayScene> CreateStage01Training();
     static constexpr bool kSkipStage01OpeningForPlaytest = true;
 
     // 分岐案内の文字をロード画面で準備する。シーン初期化前に呼び出せる。
     void PrepareLoadingFont() const;
+    // ロードリソースを開始する。
     void BeginLoadingResources();
+    // 敵弾軌跡を準備する。
     void PrepareEnemyBulletTrails();
+    // ロードリソースを更新する。
     void UpdateLoadingResources();
+    // ロードリソースの進行度を返す。
     float GetLoadingResourceProgress() const;
+    // ロードリソースの準備ができているかを返す。
     bool AreLoadingResourcesReady() const;
+    // ロードアセットがあるかを返す。
     bool HasLoadingAssets() const { return !loadingAssets_.empty(); }
+    // ステージのIDを返す。
     const std::string& GetStageId() const { return stageId_; }
+    // リソース先読みの有効・無効を設定する。
     void SetResourcePreloadEnabled(bool isEnabled) { isResourcePreloadEnabled_ = isEnabled; }
+    // ステージ開始演出を有効にするかを設定する。
     void SetStageOpeningEnabled(bool isEnabled) { isStageOpeningEnabled_ = isEnabled; }
+    // レベルメッシュカリングの有効・無効を設定する。
     void SetLevelMeshCullingEnabled(bool isEnabled) { isLevelMeshCullingEnabled_ = isEnabled; }
+    // 海視錐台カリングの有効・無効を設定する。
     void SetOceanFrustumCullingEnabled(bool isEnabled) { isOceanFrustumCullingEnabled_ = isEnabled; }
+    // 海詳細波LODの有効・無効を設定する。
     void SetOceanFineWaveLodEnabled(bool isEnabled) { isOceanFineWaveLodEnabled_ = isEnabled; }
+    // レベルメッシュ変換キャッシュの有効・無効を設定する。
     void SetLevelMeshTransformCachingEnabled(bool isEnabled) { isLevelMeshTransformCachingEnabled_ = isEnabled; }
+    // 敵弾障害物大まかなの段階の有効・無効を設定する。
     void SetEnemyBulletObstacleBroadPhaseEnabled(bool isEnabled) { isEnemyBulletObstacleBroadPhaseEnabled_ = isEnabled; }
 
     // ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
@@ -132,11 +148,16 @@ public:
     void Draw3D() override;
     // レイトレーシングに参加する立体物を登録する。通常描画の可視判定とは別に扱う。
     bool SubmitRaytracingScene(DxrRenderer& renderer) override;
+    // 影を生成するためにモデルを描画する。
     void DrawShadow(ShadowMapRenderer& renderer) override;
+    // 影の設定を返す。
     ShadowSettings GetShadowSettings() const override { return stageSettings_.shadows; }
+    // このシーンで使用するパーティクルを描画する。
     void DrawParticle() override;
+    // ImGuiの編集・確認用UIを描画する。
     void DrawImGui() override;
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
+    // 開発カーソルが必要かを返す。
     bool WantsDevelopmentCursor() const override { return enemyPlacementOpen_ || enemyPlacementToolbarHovered_; }
 #endif
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
@@ -161,6 +182,7 @@ public:
 private:
 #if defined(KOHAKU_RENDER_TESTS)
     friend class ShadowTestStage;
+    // ゲームプレイライフサイクルテストを実行する。
     friend bool RunGameplayLifecycleTests();
 #endif
     // プレイヤーと敵の当たり判定
@@ -189,6 +211,7 @@ private:
         LoadingAssetType type;
         std::string path;
     };
+    // ステージの設定を読み込む。
     void LoadStageSettings();
     std::vector<LoadingAsset> loadingAssets_;
     std::unique_ptr<LevelData> preparedLevelData_;
@@ -218,25 +241,35 @@ private:
     // 開発中に障害物・敵・トリガーの当たり判定を可視化する。
     void DrawCollisionDebug();
 #endif
+    // HUD と水中演出を、カメラ更新後の情報で更新する。
     void UpdateRailBranchPresentation(float distance);
+    // 水面照明の設定を返す。
     StageUnderwaterLightingSettings GetSurfaceLightingSettings() const;
     // エンカウンターが所有しているボスを参照する。シーン自身はボスを所有しない。
     BaseBoss* GetActiveBoss() const;
 
     // Updateメソッドの処理分割用ヘルパー関数
     float AdvanceRailDistance();
+    // ステージオープニングを開始する。
     void BeginStageOpening();
+    // 描画オープニング敵が必要かを返す。
     bool ShouldDrawOpeningEnemy(const BaseEnemy& enemy) const;
+    // ステージオープニング撤退を開始する。
     void BeginStageOpeningRetreat();
+    // ステージオープニングを完了する。
     void FinishStageOpening();
+    // ステージオープニング戦闘を消去する。
     void ClearStageOpeningCombat();
+    // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
     void ConfigureMainGameplayCamera();
+    // ボス遭遇に設定を反映する。
     void ConfigureBossEncounter(const std::string& bossType, float spawnDistance,
         const Vector3& spawnPosition, bool shouldExtendRail);
     // ステージ1の浮上完了地点へ移動する確認用処理。
     void WarpToSurfaceExit();
     // レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
     StageRailPose UpdatePlayerTransform(float railDistance);
+    // 大遺跡の手前で、既存の進路に沿いながら機体を縦の弧で飛ばす。
     bool UpdateRuinsEntry();
     // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
     void UpdateCamera(const Vector3& position, const Vector3& forward,
@@ -247,6 +280,7 @@ private:
     void UpdateCameraShakePostEffect();
     // 衝突判定後のHP変化から、赤い周辺効果と短い被弾シェイクを更新する。
     void UpdatePlayerDamagePostEffects();
+    // プレイ中の画面効果を組み合わせる。
     void ConfigureGameplayPostEffects();
     // ステージに指定された照明・霧・画面効果のプリセットを適用する。
     void ApplyStageVisualPreset();
@@ -257,7 +291,9 @@ private:
     // 機体に追従している噴射エフェクトを停止し、参照を解除する。
     // ボスの部位HPを表示用の割合へ変換し、HPバーの表示状態を更新する。
     void InitializeStageObjectiveBanner();
+    // レールの向きと床の高さに合わせて、通過式チェックポイントを配置する。
     void InitializeSavePoints();
+    // レールに直交する向きで、電撃ゲートの見た目確認用オブジェクトを配置する。
     void InitializeElectricGates();
     // ステージ内で出現する水柱の配置と出現条件を準備する。
     void InitializeWaterPillars();
@@ -369,6 +405,7 @@ private:
     // カメラオフセット定数
     CameraPreferences cameraPreferences_;
     bool cameraSaveSucceeded_ = true;
+    // カメラ環境設定を適用する。
     void ApplyCameraPreferences();
     // 追従カメラをレールより少し低い位置に置く。
     // center so the player is framed against the horizon instead of seen
@@ -412,8 +449,11 @@ private:
     float collisionDrawDistance_ = GamePlaySceneTuning::kDefaultsCollisionDrawDistanceDefault;
 #endif
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
+    // 敵配置エディターを描画する。
     void DrawEnemyPlacementEditor();
+    // Codex用の配置チャットを描画する。
     void DrawCodexPlacementChat(nlohmann::ordered_json* enemy);
+    // 敵配置のモードを設定する。
     void SetEnemyPlacementMode(bool enabled);
     bool enemyPlacementOpen_ = false;
     bool enemyPlacementToolbarHovered_ = false;
@@ -475,8 +515,11 @@ private:
 
     // ステージを描画したまま機体へ回り込み、リザルトを重ねる。
     void BeginClearPresentation();
+    // クリア演出を更新する。
     void UpdateClearPresentation();
+    // クリアカメラを更新する。
     void UpdateClearCamera(float deltaTimeSeconds);
+    // クリア演出を描画する。
     void DrawClearPresentation() const;
     float clearPresentationSeconds_ = 0.0f;
     bool hasStartedClearPresentation_ = false;
@@ -508,11 +551,17 @@ private:
     // ポーズ前の画面効果を保存し、再開時に登録順・有効状態も復元する。
     void SetPaused(bool isPaused);
     PauseMenu pauseMenu_;
+    // ポーズメニュー行動を処理する。
     void HandlePauseMenuAction(PauseMenuAction action);
+    // ポーズマウス感度を調整する。
     void AdjustPauseMouseSensitivity(float amount);
+    // ポーズ操作のモードのオンとオフを切り替える。
     void TogglePauseControlMode();
+    // ポーズカメラプリセットを順に切り替える。
     void CyclePauseCameraPreset(int direction);
+    // ポーズカメラの距離を調整する。
     void AdjustPauseCameraDistance(float amount);
+    // ポーズカメラ視野角を調整する。
     void AdjustPauseCameraFov(float amount);
     // 訓練の開始・成功・完了を示す表示と演出を準備する。
     void InitializeTutorialPresentation();
@@ -529,15 +578,25 @@ private:
     float tutorialExitTime_ = -1.0f;
     float tutorialIntroTime_ = 0.0f;
     bool tutorialExitQueued_ = false;
+    // チュートリアルHUDを初期化する。
     void InitializeTutorialHud();
+    // チュートリアル練習を更新する。
     void UpdateTutorialPractice(const Input& input);
+    // 接続済み訓練アセットを予約する。
     void QueueConnectedTrainingAssets();
+    // 接続済み訓練を開始する。
     void BeginConnectedTraining();
+    // 接続済み訓練を完了する。
     void FinishConnectedTraining();
+    // 接続済み訓練形状を作成する。
     void CreateConnectedTrainingGeometry(const StageRailPose& gatePose);
+    // 接続済み訓練演出を更新する。
     void UpdateConnectedTrainingPresentation(const Input& input);
+    // 接続済み訓練の距離を進める。
     float AdvanceConnectedTrainingDistance(float frameScale) const;
+    // 接続済み訓練形状を描画する。
     void DrawConnectedTrainingGeometry();
+    // 接続済み訓練が有効かを返す。
     bool IsConnectedTrainingActive() const { return openingRailAfterTraining_ != nullptr; }
     std::unique_ptr<StageRail> openingRailAfterTraining_;
     std::vector<std::unique_ptr<Object3d>> connectedTrainingObjects_;

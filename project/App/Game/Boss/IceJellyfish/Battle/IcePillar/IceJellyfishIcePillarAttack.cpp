@@ -32,6 +32,7 @@ constexpr float kIcePillarRevealSeconds = 2.0f;
 constexpr float kIcePillarWaveTimeoutSeconds = 9.0f;
 }
 
+// 触手の方向を適用する。
 Vector3 IceJellyfishIcePillarAttack::ApplyTentacleDirection(const IceJellyfish& boss,
     const IceJellyfishAttackMotionContext& context, const Vector3& direction) const
 {
@@ -46,6 +47,7 @@ Vector3 IceJellyfishIcePillarAttack::ApplyTentacleDirection(const IceJellyfish& 
     return Normalize(direction * (1.0f - pointDownWeight) + floorDirection * pointDownWeight);
 }
 
+// 触手の色を適用する。
 Vector4 IceJellyfishIcePillarAttack::ApplyTentacleColor(const IceJellyfishAttackMotionContext& context,
     const Vector4& baseColor) const
 {
@@ -61,6 +63,7 @@ Vector4 IceJellyfishIcePillarAttack::ApplyTentacleColor(const IceJellyfishAttack
     };
 }
 
+// アイスジェリーフィッシュ氷柱攻撃を初期状態に戻す。
 void IceJellyfishIcePillarAttack::Reset()
 {
     hasHitPlayerByWave_.fill(false);
@@ -73,6 +76,7 @@ void IceJellyfishIcePillarAttack::Reset()
     icePillarModelSpawnedForWave_ = false;
 }
 
+// 警告を準備する。
 void IceJellyfishIcePillarAttack::PrepareWarning(IceJellyfish& boss)
 {
     if (!boss.HasAttackTarget() || icePillarWave_ < 0 || icePillarWave_ >= 3) return;
@@ -93,6 +97,7 @@ void IceJellyfishIcePillarAttack::PrepareWarning(IceJellyfish& boss)
     }
 }
 
+// アイスジェリーフィッシュ氷柱攻撃を開始する。
 void IceJellyfishIcePillarAttack::Start(IceJellyfish& boss)
 {
     if (!boss.HasAttackTarget() || icePillarWave_ >= 0) return;
@@ -105,6 +110,7 @@ void IceJellyfishIcePillarAttack::Start(IceJellyfish& boss)
     PrepareWarning(boss);
 }
 
+// アイスジェリーフィッシュ氷柱攻撃を更新する。
 void IceJellyfishIcePillarAttack::Update(IceJellyfish& boss, float deltaTimeSeconds)
 {
     if (icePillarWave_ < 0) return;
@@ -164,21 +170,25 @@ void IceJellyfishIcePillarAttack::Update(IceJellyfish& boss, float deltaTimeSeco
     PrepareWarning(boss);
 }
 
+// 触手選択中の状態かを返す。
 bool IceJellyfishIcePillarAttack::IsTentacleSelected(size_t tentacle) const
 {
     return icePillarWave_ >= 0 && static_cast<int32_t>(tentacle % 2) == icePillarWave_ % 2;
 }
 
+// チャージを返す。
 float IceJellyfishIcePillarAttack::GetCharge() const
 {
     return std::clamp(icePillarTimer_ / kIcePillarRevealSeconds, 0.0f, 1.0f);
 }
 
+// モデルの倍率の重みを返す。
 float IceJellyfishIcePillarAttack::GetModelScaleWeight() const
 {
     return (std::max)(kMinimumModelScale, std::clamp(icePillarModelTimer_ / kModelGrowthSeconds, 0.0f, 1.0f));
 }
 
+// プレイヤー一度だけにダメージを与える。
 void IceJellyfishIcePillarAttack::DamagePlayerOnce(IceJellyfish& boss, int32_t waveIndex, int damage)
 {
     if (!boss.HasAttackTarget() || waveIndex < 0 || waveIndex >= static_cast<int>(hasHitPlayerByWave_.size()) ||

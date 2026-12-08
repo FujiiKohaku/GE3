@@ -17,6 +17,7 @@ constexpr float kBankingFrequency = 3.2f;
 constexpr float kBankingAmplitude = 0.18f;
 }
 
+// Seabirdsを初期化する。
 void Seabirds::Initialize()
 {
     birds_.clear();
@@ -35,6 +36,7 @@ void Seabirds::Initialize()
     }
 }
 
+// 動きを更新する。
 void Seabirds::UpdateMotion(const Vector3& railPosition, const Vector3& forward,
     const Vector3& railRight, float seaHeight, float deltaTimeSeconds)
 {
@@ -58,6 +60,7 @@ void Seabirds::UpdateMotion(const Vector3& railPosition, const Vector3& forward,
     }
 }
 
+// モデルを更新する。
 void Seabirds::UpdateModels()
 {
     for (const auto& bird : birds_) {
@@ -65,6 +68,7 @@ void Seabirds::UpdateModels()
     }
 }
 
+// Seabirdsを描画する。
 void Seabirds::Draw() const
 {
     for (const auto& bird : birds_) {
@@ -72,6 +76,7 @@ void Seabirds::Draw() const
     }
 }
 
+// レイトレーシングの描画対象に登録する。
 void Seabirds::SubmitRaytracing(DxrRenderer& renderer) const
 {
     for (const auto& bird : birds_) {

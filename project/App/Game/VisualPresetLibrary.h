@@ -43,6 +43,7 @@ public:
     {
         return effectChains_.at(presetId);
     }
+    // 光沢を返す。
     float GetShininess(const std::string& presetId) const { return shininess_.at(presetId); }
 
 private:
@@ -99,10 +100,12 @@ private:
             effectChains_.emplace(entry.key(), std::move(effects));
         }
     }
+    // ベクトル3を読み取る。
     static Vector3 ReadVector3(const nlohmann::json& value)
     {
         return { value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>() };
     }
+    // ベクトル4を読み取る。
     static Vector4 ReadVector4(const nlohmann::json& value)
     {
         return { value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>(), value.at(3).get<float>() };

@@ -171,6 +171,7 @@ void PlayerAim::CreateAimRay(Ray& aimRay, const Camera& activeCamera) const
     aimRay.origin = nearPoint;
     aimRay.direction = Normalize(farPoint - nearPoint);
 }
+// からのレイを更新する。
 void PlayerAim::UpdateFromRay(const Ray& aimRay)
 {
 

@@ -9,6 +9,7 @@
 #include "Engine/PostEffect/PostEffectManager.h"
 #include "Engine/Renderer/Renderer.h"
 
+// ポストエフェクトマネージャーを返す。
 PostEffectManager* SceneManager::GetPostEffectManager() const
 {
     if (renderer_ == nullptr) {
@@ -17,6 +18,7 @@ PostEffectManager* SceneManager::GetPostEffectManager() const
     return renderer_->GetPostEffectManager();
 }
 
+// 霧ボリュームマネージャーを返す。
 FogVolumeManager* SceneManager::GetFogVolumeManager() const
 {
     const PostEffectManager* effects = GetPostEffectManager();
@@ -26,6 +28,7 @@ FogVolumeManager* SceneManager::GetFogVolumeManager() const
     return effects->GetFogVolumeManager();
 }
 
+// 体積ライトレンダラーを返す。
 VolumetricLightRenderer* SceneManager::GetVolumetricLightRenderer() const
 {
     const PostEffectManager* effects = GetPostEffectManager();
@@ -35,6 +38,7 @@ VolumetricLightRenderer* SceneManager::GetVolumetricLightRenderer() const
     return effects->GetVolumetricLightRenderer();
 }
 
+// 予約されたシーンへの切替と、現在のシーンの更新を行う。
 void SceneManager::Update()
 {
     if (retiredScene_) {
@@ -81,6 +85,7 @@ void SceneManager::Update()
 
 }
 
+// 保持しているシーンを終了し、シーン固有のリソースを解放する。
 void SceneManager::Finalize()
 {
     if (retiredScene_) {
@@ -137,6 +142,7 @@ void SceneManager::DrawImGui()
     }
 }
 
+// ポストエフェクトの種類を設定する。
 void SceneManager::SetPostEffectType(PostEffectType postEffectType)
 {
     ClearPostEffects();
@@ -149,11 +155,13 @@ void SceneManager::SetPostEffectType(PostEffectType postEffectType)
     postEffectType_ = postEffectType;
 }
 
+// ポストエフェクトの種類を返す。
 PostEffectType SceneManager::GetPostEffectType() const
 {
     return postEffectType_;
 }
 
+// 画面効果をチェーンへ追加し、同じ種類がある場合の扱いを調整する。
 void SceneManager::AddPostEffect(
     PostEffectType type,
     PostEffectStage stage)
@@ -176,6 +184,7 @@ void SceneManager::AddPostEffect(
     }
 }
 
+// 指定した種類の画面効果を適用対象から外す。
 void SceneManager::RemovePostEffect(PostEffectType type)
 {
     for (std::vector<PostEffectInfo>::iterator iterator = postEffects_.begin(); iterator != postEffects_.end(); ++iterator) {
@@ -193,17 +202,20 @@ void SceneManager::RemovePostEffect(PostEffectType type)
     postEffectType_ = postEffects_.front().type;
 }
 
+// ポストエフェクトを消去する。
 void SceneManager::ClearPostEffects()
 {
     postEffects_.clear();
     postEffectType_ = PostEffectType::Copy;
 }
+// 画面効果を探し、その設定値を参照する。見つからない場合はnullptrを返す。
 const Vector3* SceneManager::FindPostEffectParameters(PostEffectType type) const
 {
     const auto parameters = effectParameters_.find(type);
     if (parameters == effectParameters_.end()) { return nullptr; }
     return &parameters->second;
 }
+// 放射状ブラーの設定を検証し、適用できる場合だけ変更する。
 bool SceneManager::SetRadialBlurSettings(const RadialBlurSettings& settings)
 {
     if (!std::isfinite(settings.width) || !std::isfinite(settings.impulseStrength) ||
@@ -212,12 +224,14 @@ bool SceneManager::SetRadialBlurSettings(const RadialBlurSettings& settings)
     radialBlurSettings_ = settings;
     return true;
 }
+// シーン全体の霧や空気感に関する設定をまとめて適用する。
 void SceneManager::ApplyAtmospherePreset(const AtmospherePreset& preset)
 {
     SetSceneExposure(preset.exposure);
     SetSceneDistanceFog(preset.distanceFog);
     if (preset.shouldApplyFogColor) { SetSceneFogColor(preset.fogColor); }
 }
+// 渡された一覧で画面効果の適用順と設定を更新する。
 void SceneManager::ApplyPostEffectChain(const std::vector<PostEffectInfo>& effects)
 {
     postEffects_ = effects;
@@ -225,6 +239,7 @@ void SceneManager::ApplyPostEffectChain(const std::vector<PostEffectInfo>& effec
     if (!postEffects_.empty()) { postEffectType_ = postEffects_.front().type; }
 }
 
+// ポストエフェクトの有効・無効を設定する。
 void SceneManager::SetPostEffectEnabled(PostEffectType type, bool enable)
 {
     for (PostEffectInfo& postEffect : postEffects_) {
@@ -235,21 +250,25 @@ void SceneManager::SetPostEffectEnabled(PostEffectType type, bool enable)
     }
 }
 
+// ポストエフェクトを返す。
 const std::vector<PostEffectInfo>& SceneManager::GetPostEffects() const
 {
     return postEffects_;
 }
 
+// ポストエフェクト中心を設定する。
 void SceneManager::SetPostEffectCenter(const Vector2& center)
 {
     postEffectCenter_ = center;
 }
 
+// ポストエフェクト中心を返す。
 const Vector2& SceneManager::GetPostEffectCenter() const
 {
     return postEffectCenter_;
 }
 
+// カメラ揺れの強さを設定し、許可された値に収める。
 void SceneManager::SetCameraShakeStrength(float strength)
 {
     if (!std::isfinite(strength)) { return; }
@@ -263,22 +282,26 @@ void SceneManager::SetCameraShakeStrength(float strength)
     }
 }
 
+// カメラ揺れの強度を返す。
 float SceneManager::GetCameraShakeStrength() const
 {
     return cameraShakeStrength_;
 }
 
+// 影を生成するためにモデルを描画する。
 void SceneManager::DrawShadow(ShadowMapRenderer& renderer)
 {
     FpsScope fpsScope("Render.ShadowGeometry");
     if (scene_) { scene_->DrawShadow(renderer); }
 }
+// 影の設定を返す。
 ShadowSettings SceneManager::GetShadowSettings() const
 {
     if (scene_) { return scene_->GetShadowSettings(); }
     return {};
 }
 
+// 現在のシーンを表示するときの露出を設定する。
 void SceneManager::SetSceneExposure(float exposure) {
     if (!std::isfinite(exposure) || exposure < 0.1f || exposure > 4.0f) { return; }
     sceneExposure_ = exposure;
