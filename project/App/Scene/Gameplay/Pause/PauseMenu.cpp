@@ -4,10 +4,12 @@
 #include "App/Game/UI/HudFrame.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/SpriteManager.h"
+#include "Engine/audio/SoundManager.h"
 #include "Engine/Capture/GifRecordingManager.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Winapp/WinApp.h"
+#include <algorithm>
 #include <utility>
 
 namespace {
@@ -30,6 +32,8 @@ constexpr float kRowLabelInset = 20.0f;
 constexpr float kSelectionWidth = 4.0f;
 constexpr float kSettingsDividerGap = 31.0f;
 constexpr float kSettingsHintGap = 22.0f;
+constexpr float kSettingsTransitionSeconds = 0.42f;
+constexpr float kSettingsRevealProgress = 0.42f;
 
 // ポーズスプライトを作成する。
 std::unique_ptr<Sprite> CreatePauseSprite(const Vector2& position, const Vector2& size, const Vector4& color)
@@ -126,6 +130,14 @@ void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settin
     context_.cycleRenderQuality = CycleRenderQuality;
 
     backdropSprite_ = CreatePauseSprite({}, { WinApp::kClientWidth, WinApp::kClientHeight }, kBackdropColor);
+    settingsSweepSprite_ = CreatePauseSprite({}, { 360.0f, WinApp::kClientHeight * 1.7f },
+        { 0.04f, 0.23f, 0.64f, 1.0f });
+    settingsSweepEdgeSprite_ = CreatePauseSprite({}, { 22.0f, WinApp::kClientHeight * 1.7f },
+        { 0.24f, 0.82f, 1.0f, 1.0f });
+    for (auto* stripe : { settingsSweepSprite_.get(), settingsSweepEdgeSprite_.get() }) {
+        stripe->SetAnchorPoint(kCenterAnchor);
+        stripe->SetRotation(0.34f);
+    }
     HudFrame::Initialize(panelSprites_, kPanelPosition, kPanelSize, kCenterAnchor, HudFrame::kPlayerActionCyan);
     headingText_ = CreatePauseText(fontPath, kLeftAnchor, kHeadingPosition, 32.0f, HudFrame::kPlayerActionCyan);
     hintText_ = CreatePauseText(fontPath, kLeftAnchor, kMenuHintPosition, 15.0f, kHintColor);
@@ -200,6 +212,12 @@ void PauseMenu::Reset()
 // 状態を切り替える。
 void PauseMenu::ChangeState(PauseViewState state, int selection)
 {
+    const bool isOpeningSettings = state_->GetType() == PauseViewState::Menu &&
+        state == PauseViewState::Settings;
+    settingsTransitionProgress_ = isOpeningSettings ? 0.0f : 1.0f;
+    if (isOpeningSettings) {
+        SoundManager::GetInstance()->Play("SettingsOpen");
+    }
     state_->Exit(context_);
     state_ = &GetPauseState(state);
     state_->Enter(context_);
@@ -216,6 +234,9 @@ void PauseMenu::ChooseAction(PauseMenuAction action)
 PauseMenuAction PauseMenu::HandleInput(const Input& input)
 {
     pendingAction_ = PauseMenuAction::None;
+    if (settingsTransitionProgress_ < 1.0f) {
+        return pendingAction_;
+    }
     if (!HandleMouseInput(input)) {
         PauseStateInput pauseInput;
         pauseInput.up = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_DPAD_UP) || input.IsKeyTrigger(DIK_UP);
@@ -234,6 +255,21 @@ PauseMenuAction PauseMenu::HandleInput(const Input& input)
         state_->HandleControlToggle(context_, input.IsKeyTrigger(DIK_C));
     }
     return pendingAction_;
+}
+
+void PauseMenu::UpdateSettingsTransition(float deltaTimeSeconds)
+{
+    if (settingsTransitionProgress_ >= 1.0f) { return; }
+    settingsTransitionProgress_ = std::clamp(
+        settingsTransitionProgress_ + deltaTimeSeconds / kSettingsTransitionSeconds, 0.0f, 1.0f);
+    const float progress = settingsTransitionProgress_;
+    const float eased = progress * progress * (3.0f - 2.0f * progress);
+    const float x = std::lerp(-420.0f, WinApp::kClientWidth + 420.0f, eased);
+    const float y = WinApp::kClientHeight * 0.5f;
+    settingsSweepSprite_->SetPosition({ x, y });
+    settingsSweepEdgeSprite_->SetPosition({ x + 176.0f, y });
+    settingsSweepSprite_->Update();
+    settingsSweepEdgeSprite_->Update();
 }
 
 // 実際のカーソル位置を描画と同じ論理座標へ変換する。
@@ -362,6 +398,11 @@ void PauseMenu::DrawSprites() const
 {
     if (!backdropSprite_) { return; }
     backdropSprite_->Draw();
+    if (settingsTransitionProgress_ < kSettingsRevealProgress) {
+        settingsSweepSprite_->Draw();
+        settingsSweepEdgeSprite_->Draw();
+        return;
+    }
     HudFrame::Draw(panelSprites_);
     const int rowCount = state_->GetRowCount();
     for (int row = 0; row < rowCount; ++row) { rowSprites_[row]->Draw(); }
@@ -372,12 +413,16 @@ void PauseMenu::DrawSprites() const
     for (int index = 0; index < static_cast<int>(adjustmentSprites_.size()); ++index) {
         if (state_->HasSensitivityControls(index / 2)) { adjustmentSprites_[index]->Draw(); }
     }
+    if (settingsTransitionProgress_ < 1.0f) {
+        settingsSweepSprite_->Draw();
+        settingsSweepEdgeSprite_->Draw();
+    }
 }
 
 // テキストを描画する。
 void PauseMenu::DrawText() const
 {
-    if (!headingText_) { return; }
+    if (!headingText_ || settingsTransitionProgress_ < 0.70f) { return; }
     headingText_->Draw();
     const int rowCount = state_->GetRowCount();
     for (int row = 0; row < rowCount; ++row) {

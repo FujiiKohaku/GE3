@@ -26,6 +26,8 @@ public:
     void SetTranslate(const Vector3& translate) override;
     // 軌跡を更新する。
     void UpdateTrail();
+    void UpdateApproachWarning(const Vector3& playerPosition, const Vector3& playerForward,
+        const Vector3& playerMovement, float deltaTimeSeconds);
     // 軌跡の点を返す。
     std::span<const Vector3> GetTrailPoints() const { return { trailPoints_.data(), trailPointCount_ }; }
     // 軌跡スタイルを返す。
@@ -40,4 +42,7 @@ protected:
 private:
     std::array<Vector3, kMaxTrailPoints> trailPoints_ {};
     size_t trailPointCount_ = 0;
+    bool hasFlashedApproachWarning_ = false;
+    float approachFlashSeconds_ = 0.0f;
+    float approachColorStrength_ = 0.0f;
 };

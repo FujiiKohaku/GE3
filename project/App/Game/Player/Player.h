@@ -75,7 +75,8 @@ public:
     // 使用クラス：GamePlayScene。位置を変更し、移動側の基準位置と描画姿勢にも反映する。
     void SetTranslate(const Vector3& translate);
     // 演出姿勢を設定する。
-    void SetCinematicPose(const Vector3& translate, const Vector3& rotate);
+    void SetCinematicPose(const Vector3& translate, const Vector3& rotate, float rollProgress, bool rollRight);
+    void SetSettingsPresentation(float progress);
     // クリア飛行を開始する。
     void BeginClearFlight();
     // クリア飛行を更新する。
@@ -356,6 +357,8 @@ private:
     void UpdateCruiseLimbPose(Skeleton& skeleton, float steering);
     // 巡航姿勢を適用する。
     void ApplyCruisePose(Skeleton& skeleton);
+    void ApplyFlightClip(Skeleton& skeleton, const Animation& clip, float time, float weight, bool additive = false);
+    void AdvanceFlightClips(float deltaTime);
     // 翼ひれ姿勢を更新する。
     void UpdateWingFinPose(Skeleton& skeleton, float steering);
     // 外部の位置を設定する。
@@ -366,6 +369,16 @@ private:
     std::unique_ptr<Object3d> object_;
     std::unique_ptr<AnimationActor> flightVisual_;
     float flightVisualBank_ = 0.0f;
+    float settingsPresentationProgress_ = 1.0f;
+    Animation settingsOpenAnimation_;
+    enum FlightClipIndex : size_t {
+        Wingbeat, BankLeft, BankRight, Brake, Climb, Dive, HitReact, DeathFall, RollLeft, RollRight, FlightClipCount
+    };
+    std::array<Animation, FlightClipCount> flightClips_;
+    std::array<float, HitReact> flightClipTimes_ {};
+    float hitClipTime_ = -1.0f;
+    float brakePoseWeight_ = 0.0f;
+    bool flightBrakeHeld_ = false;
     float wingFinSteering_ = 0.0f;
     struct WingFinJoint {
         int32_t index;

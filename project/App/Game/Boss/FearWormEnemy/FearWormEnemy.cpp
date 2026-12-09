@@ -177,6 +177,10 @@ void FearWormEnemy::ChangeState(BossState state)
     if (state_ == BossState::Entry && state == BossState::Battle) {
         battleState_.SetStartOrbitAngleRadians(entryState_.GetExitOrbitAngleRadians());
     }
+    if (state == BossState::Entry) {
+        headHpGearSpinRadians_ = 0.0f;
+        entryHeadFacingWeight_ = 0.0f;
+    }
     state_ = state;
     currentState_ = nextState;
     currentState_->Enter(*this);
@@ -279,12 +283,31 @@ void FearWormEnemy::Update()
     }
 
     moveTime_ += deltaTimeSeconds;
+    const bool hadJoinedGear = entryState_.HasJoinedGear();
     UpdateState();
+    constexpr float kGearSpinSpeed = 2.4f;
+    if (state_ == BossState::Entry) {
+        const float turnProgress = std::clamp((entryState_.GetHeadTurnProgress() - 0.85f) / 0.15f, 0.0f, 1.0f);
+        entryHeadFacingWeight_ = turnProgress * turnProgress * (3.0f - 2.0f * turnProgress);
+        headHpGearSpinRadians_ += kGearSpinSpeed * entryState_.GetGearFillProgress() * deltaTimeSeconds;
+    } else if (state_ == BossState::Battle) {
+        entryHeadFacingWeight_ = (std::max)(0.0f, entryHeadFacingWeight_ - deltaTimeSeconds * 2.5f);
+        headHpGearSpinRadians_ += kGearSpinSpeed * deltaTimeSeconds;
+    }
 
     // 各セグメントの移動・回転・拡縮・カラー等の更新
     // ※ Wait中も画面外で追従描画するために常に実行
     UpdateSegments();
     UpdateSegmentObjects();
+    if (!hadJoinedGear && entryState_.HasJoinedGear() && !segments_.empty() && segments_[0].object) {
+        constexpr float kSeamRadius = 4.8f;
+        constexpr float kSparkFrontOffset = -0.55f;
+        const Matrix4x4 gearWorld = CalculateHeadHpGearWorld();
+        for (float seamHeight : { -kSeamRadius, kSeamRadius }) {
+            const Vector3 sparkPosition = MatrixMath::Transform({ 0.0f, seamHeight, kSparkFrontOffset }, gearWorld);
+            EffectManager::GetInstance()->PlayEffect("EnemyHitSpark", sparkPosition);
+        }
+    }
 
     // 威圧が終わり、頭部にダメージが通るタイミングで通知する。
     if (GetBossState() == BossState::Battle && !vulnerableEffectPlayed_ && IsHeadVulnerable()) {
@@ -562,6 +585,14 @@ void FearWormEnemy::UpdateSegmentObjects()
                 // OBJの正面はローカル+Z方向。
                 rotate.y = -std::atan2(direction.x, direction.z);
             }
+            if (entryHeadFacingWeight_ > 0.0f && player_ != nullptr) {
+                const Vector3 toPlayer = player_->GetTranslate() - segment.position;
+                const float playerPitch = -std::atan2(toPlayer.y, std::hypot(toPlayer.x, toPlayer.z));
+                const float playerYaw = -std::atan2(toPlayer.x, toPlayer.z);
+                constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
+                rotate.x += std::remainder(playerPitch - rotate.x, kFullTurn) * entryHeadFacingWeight_;
+                rotate.y += std::remainder(playerYaw - rotate.y, kFullTurn) * entryHeadFacingWeight_;
+            }
         }
 
         segment.object->SetScale(scale);
@@ -612,6 +643,7 @@ void FearWormEnemy::InitializeHeadHpGear()
     headShieldGearFlashSeconds_.fill(0.0f);
     ModelManager* models = ModelManager::GetInstance();
     Model* frameModel = models->Load("Boss/FearWorm/HpGear/Frame.obj");
+    Model* halfFrameModel = models->Load("Boss/FearWorm/HpGear/FrameHalf.obj");
     Model* segmentModel = models->Load("Boss/FearWorm/HpGear/HpSegment.obj");
     Model* shieldModel = models->Load("Boss/FearWorm/HpGear/ShieldSegment.obj");
     const auto createObject = [](Model* model, bool lighting) {
@@ -625,8 +657,13 @@ void FearWormEnemy::InitializeHeadHpGear()
         object->SetSurfaceProperties(0.3f, 0.65f, 0.7f);
         return object;
     };
+    constexpr Vector4 kGearColor { 0.56f, 0.38f, 0.18f, 1.0f };
     headHpGearFrame_ = createObject(frameModel, true);
-    headHpGearFrame_->SetColor({ 0.56f, 0.38f, 0.18f, 1.0f });
+    headHpGearFrame_->SetColor(kGearColor);
+    for (auto& half : headHpGearFrameHalves_) {
+        half = createObject(halfFrameModel, true);
+        half->SetColor(kGearColor);
+    }
     for (auto& segment : headHpGearSegments_) {
         segment = createObject(segmentModel, false);
     }
@@ -635,26 +672,54 @@ void FearWormEnemy::InitializeHeadHpGear()
     }
 }
 
+Matrix4x4 FearWormEnemy::CalculateHeadHpGearWorld(float recoil) const
+{
+    // モデルの表を頭の正面(+Z)へ向け、頭の拡大率を基準サイズに換算する。
+    constexpr float kHpGearScale = 1.4f;
+    const float scale = kHpGearScale / (kHeadScale * headHitScale_);
+    const Matrix4x4 local = MatrixMath::MakeAffineMatrix(
+        Vector3 { scale, scale, scale }, Vector3 { 0.0f, std::numbers::pi_v<float>, 0.0f },
+        Vector3 { 0.0f, 0.0f, -recoil * scale });
+    return MatrixMath::Multiply(local, segments_[0].object->GetWorldMatrix());
+}
+
 // 頭の姿勢に追従し、内側にHP、外側にシールドを表示する。
 void FearWormEnemy::DrawHeadHpGear()
 {
     if ((state_ != BossState::Entry && state_ != BossState::Battle) || IsDead() || segments_.empty()
         || !segments_[0].isAlive || !segments_[0].object || !headHpGearFrame_) { return; }
-    if (state_ == BossState::Entry &&
-        segments_[0].position.y + segments_[0].scale.y < entryState_.GetWaterHeight()) { return; }
+    const bool isEntering = state_ == BossState::Entry;
+    if (isEntering && entryState_.GetHeadTurnProgress() < 1.0f) { return; }
     Camera* camera = Object3dManager::GetInstance()->GetDefaultCamera();
     if (camera == nullptr) { return; }
 
-    // モデルの表を頭の正面(+Z)へ向け、頭の拡大率を基準サイズに換算する。
-    constexpr float kHpGearScale = 1.4f;
-    const float scale = kHpGearScale / (kHeadScale * headHitScale_);
-    const Matrix4x4 local = MatrixMath::MakeAffineMatrix(
-        Vector3 { scale, scale, scale }, Vector3 { 0.0f, std::numbers::pi_v<float>, 0.0f }, Vector3 {});
-    const Matrix4x4 world = MatrixMath::Multiply(local, segments_[0].object->GetWorldMatrix());
-    headHpGearFrame_->SetCamera(camera);
-    headHpGearFrame_->SetCustomWorldMatrix(world);
-    headHpGearFrame_->Update();
-    headHpGearFrame_->Draw();
+    constexpr float kGearRecoilSeconds = 0.18f;
+    float recoil = 0.0f;
+    if (isEntering && entryState_.HasJoinedGear()) {
+        const float impactProgress = std::clamp(entryState_.GetGearJoinedSeconds() / kGearRecoilSeconds, 0.0f, 1.0f);
+        recoil = 1.1f * std::sin(std::numbers::pi_v<float> * impactProgress) * (1.0f - impactProgress);
+    }
+    const Matrix4x4 world = CalculateHeadHpGearWorld(recoil);
+    const auto drawFrame = [camera](Object3d& frame, const Matrix4x4& matrix) {
+        frame.SetCamera(camera);
+        frame.SetCustomWorldMatrix(matrix);
+        frame.Update();
+        frame.Draw();
+    };
+    const float joinProgress = entryState_.GetGearJoinProgress();
+    if (isEntering && joinProgress < 1.0f) {
+        const float eased = joinProgress * joinProgress;
+        const float separation = 12.0f * (1.0f - eased);
+        for (size_t index = 0; index < headHpGearFrameHalves_.size(); ++index) {
+            const float angle = static_cast<float>(index) * std::numbers::pi_v<float>;
+            const float offset = index == 0 ? -separation : separation;
+            const Matrix4x4 halfTransform = MatrixMath::MakeAffineMatrix(
+                Vector3 { 1.0f, 1.0f, 1.0f }, Vector3 { 0.0f, 0.0f, angle }, Vector3 { offset, 0.0f, 0.0f });
+            drawFrame(*headHpGearFrameHalves_[index], MatrixMath::Multiply(halfTransform, world));
+        }
+        return;
+    }
+    drawFrame(*headHpGearFrame_, MatrixMath::Multiply(MatrixMath::MakeRotateZMatrix(headHpGearSpinRadians_), world));
 
     const auto drawGauge = [&](auto& objects, const auto& flashes, float fraction, const Vector3& light) {
         const float filledSegments = std::clamp(fraction, 0.0f, 1.0f)
@@ -665,9 +730,10 @@ void FearWormEnemy::DrawHeadHpGear()
             Vector4 color { 0.055f + light.x * fill, 0.065f + light.y * fill,
                 0.08f + light.z * fill, 1.0f };
             const float flash = flashes[index] / kHeadHpGearFlashDurationSeconds;
-            color.x += flash * 1.4f;
-            color.y += flash * 1.45f;
-            color.z += flash * 1.55f;
+            constexpr float kDamageFlashBoost = 2.0f;
+            color.x += flash * 1.4f * kDamageFlashBoost;
+            color.y += flash * 1.45f * kDamageFlashBoost;
+            color.z += flash * 1.55f * kDamageFlashBoost;
             const float angle = -2.0f * std::numbers::pi_v<float>
                 * static_cast<float>(index) / static_cast<float>(kHeadHpGearSegmentCount);
             segment.SetCamera(camera);
@@ -677,8 +743,9 @@ void FearWormEnemy::DrawHeadHpGear()
             segment.Draw();
         }
     };
-    drawGauge(headHpGearSegments_, headHpGearFlashSeconds_, GetHeadHpFraction(), { 1.25f, 0.67f, 0.08f });
-    drawGauge(headShieldGearSegments_, headShieldGearFlashSeconds_, GetBodyHpFraction(), { 0.05f, 0.85f, 1.25f });
+    const float fillProgress = isEntering ? entryState_.GetGearFillProgress() : 1.0f;
+    drawGauge(headHpGearSegments_, headHpGearFlashSeconds_, GetHeadHpFraction() * fillProgress, { 1.25f, 0.67f, 0.08f });
+    drawGauge(headShieldGearSegments_, headShieldGearFlashSeconds_, GetBodyHpFraction() * fillProgress, { 0.05f, 0.85f, 1.25f });
 }
 
 // 影を落とす対象のモデルを、影用の描画処理へ渡す。

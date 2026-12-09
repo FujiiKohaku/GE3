@@ -59,15 +59,15 @@ float4 main(SpriteVertexOutput input) : SV_Target0
     float scale = gEffect.spriteSize.x / 64.0f;
     float4 symbolColor = ComposeReticleColor(color,
         ReticleStrokeMask(distancePixels * scale), ReticleOutlineMask(distancePixels * scale));
-    // One sprite includes the dark backing and cyan border for bright scenery.
+    // A dark backing keeps the weapon-colored border visible over bright scenery.
     float panelDistance = max(abs(position.x), abs(position.y)) - 28.0f;
     float panelAlpha = (1.0f - smoothstep(0.0f, 1.0f, panelDistance)) * 0.88f;
     float borderMask = 1.0f - smoothstep(0.5f, 1.3f, abs(panelDistance));
-    float3 panelColor = lerp(float3(0.025f, 0.055f, 0.085f), kReticleReadyColor, borderMask * 0.65f);
+    float3 panelColor = lerp(float3(0.025f, 0.055f, 0.085f), gMaterial.color.rgb, borderMask);
     float alpha = symbolColor.a + panelAlpha * (1.0f - symbolColor.a);
     float3 combinedColor = symbolColor.rgb * symbolColor.a + panelColor * panelAlpha * (1.0f - symbolColor.a);
     if (alpha > 0.0f) {
         combinedColor /= alpha;
     }
-    return float4(combinedColor * gMaterial.color.rgb, alpha * gMaterial.color.a);
+    return float4(combinedColor, alpha * gMaterial.color.a);
 }

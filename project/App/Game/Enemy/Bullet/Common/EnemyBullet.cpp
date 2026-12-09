@@ -1,5 +1,6 @@
 // 敵弾に共通する描画設定と、プレイヤーへの命中時に返す演出の種類を定義する。
 #include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
+#include <algorithm>
 
 // 共通の弾を初期化し、敵弾の材質や霧設定を適用する。
 void EnemyBullet::Initialize(Model* model)
@@ -7,6 +8,7 @@ void EnemyBullet::Initialize(Model* model)
     BaseBullet::Initialize(model);
     SetEnableLighting(false);
     SetColor({ 1.0f, 0.0f, 0.0f, 1.0f });
+    GetObject3d()->SetSpecularStrength(0.0f);
 }
 
 // 位置を設定する。
@@ -15,6 +17,45 @@ void EnemyBullet::SetTranslate(const Vector3& translate)
     BaseBullet::SetTranslate(translate);
     trailPoints_[0] = translate;
     trailPointCount_ = 1;
+    hasFlashedApproachWarning_ = false;
+    approachFlashSeconds_ = 0.0f;
+    approachColorStrength_ = 0.0f;
+    if (auto* object = GetObject3d()) {
+        object->SetSpecularStrength(0.0f);
+    }
+}
+
+void EnemyBullet::UpdateApproachWarning(const Vector3& playerPosition, const Vector3& playerForward,
+    const Vector3& playerMovement, float deltaTimeSeconds)
+{
+    constexpr float kWarningSeconds = 0.45f;
+    constexpr float kFlashLeadSeconds = 0.10f;
+    constexpr float kFlashDurationSeconds = 0.09f;
+    const float depth = Dot(GetPosition() - playerPosition, playerForward);
+    const float depthStep = Dot(GetPosition() - GetPreviousPosition() - playerMovement, playerForward);
+    if (!hasFlashedApproachWarning_ && std::abs(depthStep) > 0.000001f) {
+        // 自機の前後方向に投影した座標がそろう時刻を求める。
+        const float secondsToDepth = -depth * deltaTimeSeconds / depthStep;
+        if (secondsToDepth >= -deltaTimeSeconds && secondsToDepth <= kWarningSeconds) {
+            const float progress = std::clamp((kWarningSeconds - secondsToDepth)
+                / (kWarningSeconds - kFlashLeadSeconds), 0.0f, 1.0f);
+            const float eased = progress * progress * progress *
+                (progress * (progress * 6.0f - 15.0f) + 10.0f);
+            approachColorStrength_ = std::clamp(eased, approachColorStrength_, 1.0f);
+            if (secondsToDepth <= kFlashLeadSeconds) {
+                approachColorStrength_ = 1.0f;
+                hasFlashedApproachWarning_ = true;
+                approachFlashSeconds_ = kFlashDurationSeconds;
+            }
+        }
+    }
+    float strength = approachColorStrength_;
+    if (approachFlashSeconds_ > 0.0f) {
+        strength = 1.0f + approachFlashSeconds_ / kFlashDurationSeconds;
+        approachFlashSeconds_ = (std::max)(0.0f, approachFlashSeconds_ - deltaTimeSeconds);
+    }
+    // 敵弾の非ライティング材質では、この値を警告色とフラッシュに使う。
+    GetObject3d()->SetSpecularStrength(strength);
 }
 
 // 軌跡を更新する。

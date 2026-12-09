@@ -20,6 +20,8 @@ public:
     void Update(
         const Vector3& playerPosition,
         const Vector3& playerForward);
+    void UpdateApproachWarnings(const Vector3& playerPosition, const Vector3& playerForward,
+        const Vector3& playerMovement, float deltaTimeSeconds);
 
     // 管理中の敵弾を順に描画する。
     void Draw();

@@ -25,7 +25,7 @@ constexpr size_t kBreakFlashShaderRow = 0;
 constexpr size_t kImpactTimeShaderColumn = 3;
 
 constexpr Vector3 kFrontDirection { 0.0f, 0.0f, 1.0f };
-constexpr Vector3 kShieldPatternColor { 1.22f, 0.91f, 0.52f };
+constexpr Vector3 kShieldPatternColor { 0.06f, 0.66f, 0.96f };
 constexpr float kActivationFlashSeconds = 0.18f;
 constexpr float kFadeDurationSeconds = 0.14f;
 constexpr float kBreakDurationSeconds = 0.54f;

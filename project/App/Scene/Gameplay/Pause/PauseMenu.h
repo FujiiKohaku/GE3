@@ -37,6 +37,8 @@ public:
     static PauseRequest GetPauseRequest(const Input* input);
     // ポーズメニューを初期状態に戻す。
     void Reset();
+    void UpdateSettingsTransition(float deltaTimeSeconds);
+    float GetSettingsTransitionProgress() const { return settingsTransitionProgress_; }
     // 入力を処理する。
     PauseMenuAction HandleInput(const Input& input);
     // 表示を更新する。
@@ -59,7 +61,10 @@ private:
     const BasePauseState* state_ = &GetPauseState(PauseViewState::Menu);
     PauseStateContext context_ { selection_ };
     PauseMenuAction pendingAction_ = PauseMenuAction::None;
+    float settingsTransitionProgress_ = 1.0f;
     std::unique_ptr<Sprite> backdropSprite_;
+    std::unique_ptr<Sprite> settingsSweepSprite_;
+    std::unique_ptr<Sprite> settingsSweepEdgeSprite_;
     std::vector<std::unique_ptr<Sprite>> panelSprites_;
     std::unique_ptr<Sprite> selectionSprite_;
     std::unique_ptr<Sprite> dividerSprite_;

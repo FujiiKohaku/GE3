@@ -7,11 +7,12 @@ static const float kOutlineWidthPixels = kReticleOutlineWidthPixels;
 static const float3 kLowHeatColor = float3(1.0f, 0.62f, 0.02f);
 static const float3 kMidHeatColor = float3(1.0f, 0.32f, 0.02f);
 static const float3 kOverheatColor = float3(1.0f, 0.08f, 0.04f);
-static const float kHeatWarningThreshold = 0.8f;
 
 float4 main(SpriteVertexOutput input) : SV_Target0
 {
-    float2 position = (input.texcoord - 0.5f) * gEffect.spriteSize;
+    float switchPulse = saturate(gEffect.amplitude);
+    float2 position = (input.texcoord - 0.5f) * gEffect.spriteSize / (1.0f + 0.20f * switchPulse);
+    float3 weaponColor = saturate(gMaterial.color.rgb * (1.0f + 0.25f * switchPulse));
     float radius = length(position);
     float angle = atan2(position.x, -position.y);
     float progress = frac(angle / (2.0f * kPi) + 1.0f);
@@ -22,7 +23,7 @@ float4 main(SpriteVertexOutput input) : SV_Target0
     float dotAngle = dotIndex * (2.0f * kPi / kDotCount);
     float2 dotPosition = float2(sin(dotAngle), -cos(dotAngle)) * 40.0f;
     float dotDistance = length(position - dotPosition);
-    float lineDistance = abs(radius - 34.0f);
+    float lineDistance = abs(radius - 34.0f) - (1.1f + 0.9f * switchPulse);
     float dotMask = 1.0f - smoothstep(1.5f, 2.3f, dotDistance);
     float lineMask = ReticleStrokeMask(lineDistance);
     float dotOutlineMask = 1.0f - smoothstep(
@@ -49,12 +50,12 @@ float4 main(SpriteVertexOutput input) : SV_Target0
         pulse = 0.65f + 0.35f * sin(gFrame.elapsedTime * 12.0f);
     }
     float activeMask = max(dotMask * isDotActive, lineMask * isLineActive);
-    float trackMask = max(dotMask * 0.80f, lineMask * 0.65f);
-    float alpha = max(trackMask, activeMask * pulse);
+    float trackMask = max(dotMask * 0.80f, lineMask * 0.85f);
+    float alpha = max(lerp(trackMask, max(dotMask, lineMask), switchPulse), activeMask * pulse);
     alpha = max(alpha, max(dotMask, lineMask) * readyFlash);
-    float3 color = kReticleColor;
+    float3 color = lerp(float3(1.0f, 1.0f, 1.0f), weaponColor, switchPulse);
     if (activeMask > 0.0f) {
-        color = heatColor;
+        color = lerp(heatColor, color, switchPulse);
     }
     float centerMask = ReticleStrokeMask(radius - 0.5f);
     float2 aimPosition = position;
@@ -66,13 +67,9 @@ float4 main(SpriteVertexOutput input) : SV_Target0
     float2 innerMask = smoothstep(6.0f, 7.0f, absolutePosition);
     float2 innerOutlineMask = smoothstep(
         6.0f - kOutlineWidthPixels, 7.0f - kOutlineWidthPixels, absolutePosition);
-    float3 aimColor = kReticleColor;
     if (isOverheated) {
         innerMask = float2(1.0f, 1.0f);
         innerOutlineMask = float2(1.0f, 1.0f);
-        aimColor = kOverheatColor * (0.85f + 0.15f * sin(gFrame.elapsedTime * 12.0f));
-    } else if (heatRatio >= kHeatWarningThreshold) {
-        aimColor = kLowHeatColor * (0.80f + 0.20f * sin(gFrame.elapsedTime * 6.0f));
     }
     float horizontalMask = ReticleStrokeMask(absolutePosition.y) *
         innerMask.x *
@@ -81,9 +78,10 @@ float4 main(SpriteVertexOutput input) : SV_Target0
         innerMask.y *
         (1.0f - smoothstep(14.0f, 15.0f, absolutePosition.y));
     float aimMask = max(centerMask, max(horizontalMask, verticalMask));
-    if (aimMask > 0.0f) {
-        color = aimColor;
-        alpha = max(alpha, aimMask);
+    float frameAlpha = alpha * (1.0f - aimMask);
+    alpha = aimMask + frameAlpha;
+    if (alpha > 0.0f) {
+        color = (float3(1.0f, 1.0f, 1.0f) * aimMask + color * frameAlpha) / alpha;
     }
     float centerOutlineMask = ReticleOutlineMask(radius - 0.5f);
     float horizontalOutlineMask = ReticleOutlineMask(absolutePosition.y) *

@@ -77,6 +77,7 @@ void GamePlayScene::QueueConnectedTrainingAssets()
 void GamePlayScene::BeginConnectedTraining()
 {
     const StageRailPose gatePose = stageRail_->GetPose(0.0f);
+    trainingGatePose_ = gatePose;
     StageSettings trainingSettings;
     trainingSettings.floorHeight = stageSettings_.floorHeight;
     trainingSettings.railHeightRange = stageSettings_.railHeightRange;
@@ -285,6 +286,14 @@ void GamePlayScene::FinishConnectedTraining()
 }
 
 // 接続済み訓練形状を描画する。
+bool GamePlayScene::ShouldDrawLevelObject(const Object3d& object) const
+{
+    if (!IsConnectedTrainingActive()) { return true; }
+    // 裂け目が開く間は、訓練室に張り出さない本編の地形だけを奥に描く。
+    return trainingRiftOpeningSeconds_ > 0.0f &&
+        object.IsModelBeyondPlane(trainingGatePose_.position, trainingGatePose_.forward);
+}
+
 void GamePlayScene::DrawConnectedTrainingGeometry()
 {
     // 通過後も、追従カメラが出口の外へ出るまで訓練室を描画する。

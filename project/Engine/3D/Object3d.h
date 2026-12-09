@@ -46,6 +46,7 @@ public:
     bool SetShadowMaterial(const ShadowMaterialSettings& settings);
     void SetShadowBoundsPadding(float boundsPadding);
     float GetModelBoundsRadius() const;
+    bool IsModelBeyondPlane(const Vector3& point, const Vector3& normal) const;
     void SetCastShadow(bool enabled) { castShadow_ = enabled; }
     void SetReceiveShadow(bool enabled) { receiveShadow_ = enabled; }
     bool GetCastShadow() const { return castShadow_; }

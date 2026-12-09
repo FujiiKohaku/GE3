@@ -27,6 +27,14 @@ constexpr float kBodyRoughness = 0.30f;
 constexpr float kBodyMetallic = 0.72f;
 constexpr float kBodySpecularStrength = 0.90f;
 constexpr float kFlightModelAlphaCutoff = 0.35f;
+constexpr const char* kSettingsOpenAnimationPath = "Characters/AI_Android/AI_Android_Settings_Open.gltf";
+constexpr const char* kWhiteWingActionsPath = "Characters/AI_Android/AI_Android_White_Wing_Actions.gltf";
+
+float EasePoseWeight(float amount)
+{
+    const float t = std::clamp(amount, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
 constexpr Vector3 kInitialPosition { 0.0f, -2.0f, 0.0f };
 constexpr Vector3 kExhaustLocalPosition { 0.0f, 0.0f, -1.0f };
 constexpr float kJetSpeed = 4.0f;
@@ -86,6 +94,13 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
     cruiseLimbJoints_.clear();
     flightVisualVertical_ = 0.0f;
     flightVisualBank_ = 0.0f;
+    settingsPresentationProgress_ = 1.0f;
+    settingsOpenAnimation_ = {};
+    flightClips_ = {};
+    flightClipTimes_.fill(0.0f);
+    hitClipTime_ = -1.0f;
+    brakePoseWeight_ = 0.0f;
+    flightBrakeHeld_ = false;
     wingFinSteering_ = 0.0f;
     if (!flightModelPath.empty()) {
         flightVisual_ = std::make_unique<AnimationActor>();
@@ -96,6 +111,12 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
         flightVisual_->GetObject()->SetAlphaCutoff(kFlightModelAlphaCutoff);
 
         const Skeleton& skeleton = *flightVisual_->GetSkeleton();
+        if (skeleton.GetJointMap().contains("Wing_Flap_L")) {
+            settingsOpenAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", kSettingsOpenAnimationPath);
+            for (uint32_t i = 0; i < flightClips_.size(); ++i) {
+                flightClips_[i] = AnimationLoder::LoadAnimationFile("resources/Models", kWhiteWingActionsPath, i);
+            }
+        }
         struct LimbResponse {
             const char* name;
             Vector3 axis;
@@ -119,15 +140,18 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
                 response.lateralDegrees, response.verticalDegrees });
         }
 
-        constexpr std::array<float, 4> finAnglesDegrees{ 14.0f, 5.0f, -7.0f, -18.0f };
+        constexpr std::array<std::pair<const char*, float>, 2> wingResponses{{
+            { "Wing_Flap_", 6.0f },
+            { "Wing_Tip_", 11.0f },
+        }};
         for (const char side : { 'L', 'R' }) {
-            for (size_t fin = 0; fin < finAnglesDegrees.size(); ++fin) {
-                const auto name = std::string("Wing_Fin_") + side + "_0" + std::to_string(fin + 1);
+            for (const auto& [prefix, degrees] : wingResponses) {
+                const auto name = std::string(prefix) + side;
                 const auto joint = skeleton.GetJointMap().find(name);
                 if (joint == skeleton.GetJointMap().end()) { continue; }
                 const int32_t index = joint->second;
                 wingFinJoints_.push_back({ index, skeleton.GetJoints()[index].GetTransform().rotate,
-                    finAnglesDegrees[fin] * std::numbers::pi_v<float> / 180.0f, side == 'R' });
+                    degrees * std::numbers::pi_v<float> / 180.0f, side == 'R' });
             }
         }
     }
@@ -172,8 +196,41 @@ void Player::Update(bool hasUpdatedFlightActions)
     case State::Entry:
         break;
     }
-    if (flightVisual_ && state_ != State::Dead) {
-        flightVisual_->Update(TimeManager::GetInstance()->GetDeltaTime(), std::bind_front(&Player::ApplyCruisePose, this));
+    if (flightVisual_) {
+        const float delta = TimeManager::GetInstance()->GetDeltaTime();
+        if (state_ == State::Dead) {
+            const auto& clip = flightClips_[DeathFall];
+            flightVisual_->Update(0.0f, [this, &clip](Skeleton& skeleton) {
+                const float progress = deadState_.GetFallProgress();
+                ApplyFlightClip(skeleton, clip, progress * clip.duration, EasePoseWeight(progress * 10.0f));
+            });
+        } else {
+            AdvanceFlightClips(delta);
+            flightVisual_->Update(delta, std::bind_front(&Player::ApplyCruisePose, this));
+        }
+    }
+}
+
+void Player::AdvanceFlightClips(float deltaTime)
+{
+    if (flightClips_[Wingbeat].duration <= 0.0f) { return; }
+    flightClipTimes_[Wingbeat] = std::fmod(
+        flightClipTimes_[Wingbeat] + deltaTime, flightClips_[Wingbeat].duration);
+    const float bank = flightVisualBank_ / kMaxVisualBankRadians;
+    brakePoseWeight_ = std::lerp(brakePoseWeight_, flightBrakeHeld_ ? 1.0f : 0.0f,
+        1.0f - std::exp(-12.0f * deltaTime));
+    const std::array weights{ -bank, bank, brakePoseWeight_, flightVisualVertical_, -flightVisualVertical_ };
+    constexpr std::array peakTimes{ 14.0f / 24.0f, 14.0f / 24.0f, 15.0f / 24.0f, 14.0f / 24.0f, 12.0f / 24.0f };
+    for (size_t i = 0; i < weights.size(); ++i) {
+        auto& time = flightClipTimes_[BankLeft + i];
+        const bool hasInput = weights[i] > 0.025f;
+        const float target = hasInput ? peakTimes[i] : 0.0f;
+        const float response = hasInput ? 11.0f : 8.0f;
+        time = std::lerp(time, target, 1.0f - std::exp(-response * deltaTime));
+    }
+    if (hitClipTime_ >= 0.0f) {
+        hitClipTime_ += deltaTime;
+        if (hitClipTime_ >= flightClips_[HitReact].duration) { hitClipTime_ = -1.0f; }
     }
 }
 
@@ -181,8 +238,59 @@ void Player::Update(bool hasUpdatedFlightActions)
 void Player::ApplyCruisePose(Skeleton& skeleton)
 {
     const float steering = flightVisualBank_ / kMaxVisualBankRadians;
-    UpdateCruiseLimbPose(skeleton, steering);
-    UpdateWingFinPose(skeleton, wingFinSteering_);
+    if (flightClips_[Wingbeat].duration > 0.0f) {
+        UpdateWingFinPose(skeleton, wingFinSteering_ * 0.30f);
+        ApplyFlightClip(skeleton, flightClips_[Wingbeat], flightClipTimes_[Wingbeat], 0.80f, true);
+        const std::array weights{ -steering, steering, brakePoseWeight_, flightVisualVertical_, -flightVisualVertical_ };
+        for (size_t i = 0; i < weights.size(); ++i) {
+            ApplyFlightClip(skeleton, flightClips_[BankLeft + i], flightClipTimes_[BankLeft + i],
+                0.75f * EasePoseWeight(weights[i]), true);
+        }
+    } else {
+        UpdateCruiseLimbPose(skeleton, steering);
+        UpdateWingFinPose(skeleton, wingFinSteering_);
+    }
+    if (hitClipTime_ >= 0.0f) {
+        const auto& clip = flightClips_[HitReact];
+        const float envelope = (std::min)(hitClipTime_ / 0.06f, (clip.duration - hitClipTime_) / 0.18f);
+        ApplyFlightClip(skeleton, clip, hitClipTime_, EasePoseWeight(envelope), true);
+    }
+    if (settingsPresentationProgress_ >= 1.0f || settingsOpenAnimation_.duration <= 0.0f) {
+        return;
+    }
+
+    const float progress = settingsPresentationProgress_;
+    const float time = progress * settingsOpenAnimation_.duration;
+    const float blend = EasePoseWeight((std::min)(progress / 0.14f, (1.0f - progress) / 0.20f));
+    ApplyFlightClip(skeleton, settingsOpenAnimation_, time, blend);
+}
+
+void Player::ApplyFlightClip(Skeleton& skeleton, const Animation& clip, float time, float weight, bool additive)
+{
+    if (weight <= 0.001f || clip.duration <= 0.0f) { return; }
+    auto& sampler = *flightVisual_->GetPlayAnimation();
+    for (const auto& [name, channel] : clip.nodeAnimations) {
+        const auto joint = skeleton.GetJointMap().find(name);
+        if (joint == skeleton.GetJointMap().end() || channel.rotation.empty()) { continue; }
+        const auto index = joint->second;
+        auto transform = skeleton.GetJoints()[index].GetTransform();
+        const Quaternion sampled = sampler.CalculateValue(channel.rotation, time);
+        if (additive) {
+            Quaternion base = channel.rotation.front().value;
+            if (&clip == &flightClips_[Wingbeat]) {
+                // Preserve the intentional inward bend on the first frame of the loop.
+                const auto wing = std::ranges::find(wingFinJoints_, index, &WingFinJoint::index);
+                if (wing != wingFinJoints_.end()) { base = wing->restRotation; }
+            }
+            const Quaternion inverseBase { -base.x, -base.y, -base.z, base.w };
+            const Quaternion offset = MathUtility::MultiplyQuaternion(inverseBase, sampled);
+            const Quaternion weighted = Slerp({ 0.0f, 0.0f, 0.0f, 1.0f }, offset, weight);
+            transform.rotate = Normalize(MathUtility::MultiplyQuaternion(transform.rotate, weighted));
+        } else {
+            transform.rotate = Slerp(transform.rotate, sampled, weight);
+        }
+        skeleton.SetJointTransform(index, transform);
+    }
 }
 
 // PlayerEntryState
@@ -432,10 +540,25 @@ void Player::SetRotate(const Vector3& rotate)
 }
 
 // 演出姿勢を設定する。
-void Player::SetCinematicPose(const Vector3& translate, const Vector3& rotate)
+void Player::SetCinematicPose(const Vector3& translate, const Vector3& rotate, float rollProgress, bool rollRight)
 {
     SetRotate(rotate);
     SetExternalPosition(translate, false);
+    if (flightVisual_) {
+        const auto& clip = flightClips_[rollRight ? RollRight : RollLeft];
+        flightVisual_->Update(0.0f, [this, &clip, rollProgress](Skeleton& skeleton) {
+            ApplyFlightClip(skeleton, clip, rollProgress * clip.duration, 1.0f);
+        });
+    }
+}
+
+void Player::SetSettingsPresentation(float progress)
+{
+    if (settingsPresentationProgress_ == progress) { return; }
+    settingsPresentationProgress_ = progress;
+    if (flightVisual_) {
+        flightVisual_->Update(0.0f, std::bind_front(&Player::ApplyCruisePose, this));
+    }
 }
 
 // クリア飛行を開始する。
@@ -846,6 +969,7 @@ bool Player::ApplyHealthDamage(int damage)
     }
 
     currentHp_ -= damage;
+    if (currentHp_ > 0) { hitClipTime_ = 0.0f; }
     SoundManager::GetInstance()->Play("PlayerDamage");
     if (currentHp_ < 0) {
         currentHp_ = 0;
@@ -1069,6 +1193,7 @@ void Player::UpdateFlightActions(Input* input, bool isDebugMode)
 {
     const FlightActionInput flightInput = ReadFlightActions(*input, !isDebugMode);
     movement_.UpdateBrake(flightInput.isBraking);
+    flightBrakeHeld_ = flightInput.isBraking;
     shield_.Update(flightInput.shouldActivateShield, TimeManager::GetInstance()->GetDeltaTime());
 }
 

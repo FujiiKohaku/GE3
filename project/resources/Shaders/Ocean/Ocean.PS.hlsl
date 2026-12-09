@@ -148,12 +148,17 @@ float4 main(OceanVertexOutput input) : SV_TARGET
     float fresnel = pow(1.0f - saturate(dot(N, V)), 5.0f);
     water = lerp(water, float3(0.24f, 0.67f, 0.88f), fresnel * 0.76f);
 
-    float3 lightDirection = normalize(float3(-0.35f, 0.82f, -0.44f));
+    float3 lightDirection = gOcean.sunDirectionAndIntensity.xyz;
     float visibility = ShadowDirectFactor(SampleShadowVisibility(input.worldPosition, input.normal));
     water *= lerp(0.55f, 1.0f, visibility);
-    float3 halfVector = normalize(lightDirection + V);
-    float sunGlint = pow(saturate(dot(N, halfVector)), 190.0f);
-    water += float3(1.0f, 0.92f, 0.72f) * sunGlint * 1.4f * visibility;
+    float3 halfVector = lightDirection + V;
+    float specularAlignment = saturate(dot(N, halfVector) * rsqrt(max(dot(halfVector, halfVector), 0.0001f)));
+    // A broad reflection carries the light between crests, with stronger glints on aligned waves.
+    float broadReflection = pow(specularAlignment, 8.0f) * 0.34f;
+    float sunGlint = pow(specularAlignment, 60.0f) * 0.74f;
+    float lightAboveWater = smoothstep(0.0f, 0.15f, lightDirection.y);
+    water += gOcean.sunColor.rgb * (broadReflection + sunGlint)
+        * lightAboveWater * visibility * saturate(gOcean.sunDirectionAndIntensity.w);
 
     // Advected, domain-warped FBM breaks crest lines into unrelated patches.
     // Large noise controls groups of foam while smaller noise cuts holes and

@@ -14,7 +14,7 @@
 namespace {
 constexpr Vector2 kCenteredAnchor { 0.5f, 0.5f };
 constexpr Vector2 kPlayerGaugeSizeUi { 144.0f, 144.0f };
-constexpr Vector2 kOverheatGaugeSizeUi { 96.0f, 96.0f };
+constexpr Vector2 kOverheatGaugeSizeUi { 112.0f, 112.0f };
 constexpr Vector2 kLockMarkerSizeUi { 84.0f, 84.0f };
 constexpr float kAssaultReticleMode = 0.0f;
 constexpr float kHomingReticleMode = 1.0f;
@@ -37,6 +37,10 @@ constexpr float kWeaponSwitchAimClearanceX = 100.0f;
 constexpr float kWeaponSwitchAimClearanceY = 90.0f;
 constexpr float kWeaponSwitchAimOffset = 108.0f;
 constexpr float kWeaponSwitchPopScale = 0.14f;
+constexpr float kWeaponSwitchDisplaySeconds = 0.8f;
+constexpr float kWeaponSwitchReticlePulseSeconds = 0.40f;
+constexpr Vector3 kAssaultWeaponColor { 1.0f, 0.62f, 0.24f };
+constexpr Vector3 kHomingWeaponColor { 0.63f, 0.68f, 1.0f };
 constexpr float kWeaponSwitchNameOffsetY = 40.0f;
 constexpr float kWeaponSwitchNameFontSize = 18.0f;
 constexpr float kWeaponSwitchNameOutlineWidth = 2.0f;
@@ -217,6 +221,7 @@ void PlayerHud::InitializePlayerState(const Player& player, const char* weaponFo
         iconSprite->SetAnchorPoint(kCenteredAnchor);
         iconSprite->SetSize({ kWeaponSwitchIconSizeUi, kWeaponSwitchIconSizeUi });
         iconSprite->SetEffectThreshold(static_cast<float>(kAssaultWeaponIconIndex));
+        iconSprite->SetColor({ kAssaultWeaponColor.x, kAssaultWeaponColor.y, kAssaultWeaponColor.z, 1.0f });
         iconSprite->Update();
     }
     weaponHudIconSprite_->SetSize(kPersistentWeaponIconSizeUi);
@@ -238,17 +243,18 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
     if (!weaponHudIconSprite_ || !weaponSwitchIconSprite_ ||
         !weaponSwitchNameText_) { return; }
 
-    constexpr float kDisplayDurationSeconds = 0.8f;
     constexpr float kFadeDurationSeconds = 0.2f;
     constexpr float kPopDurationSeconds = 0.12f;
     const int weaponIconIndex = player.IsHomingMissileSelected() ? kHomingWeaponIconIndex : kAssaultWeaponIconIndex;
+    const Vector3& weaponColor = player.IsHomingMissileSelected() ? kHomingWeaponColor : kAssaultWeaponColor;
     weaponHudIconSprite_->SetEffectThreshold(static_cast<float>(weaponIconIndex));
+    weaponHudIconSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, 1.0f });
     weaponHudIconSprite_->Update();
     weaponSwitchRemainingSeconds_ = (std::max)(0.0f,
         weaponSwitchRemainingSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
     if (weaponIconIndex != previousWeaponIconIndex_) {
         previousWeaponIconIndex_ = weaponIconIndex;
-        weaponSwitchRemainingSeconds_ = kDisplayDurationSeconds;
+        weaponSwitchRemainingSeconds_ = kWeaponSwitchDisplaySeconds;
         weaponSwitchHorizontalOffsetPixels_ = 0.0f;
         isWeaponSwitchPlacementPending_ = true;
         weaponSwitchNameText_->SetText(player.GetCurrentWeaponDisplayName());
@@ -283,12 +289,12 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
     }
     const float alpha = std::clamp(weaponSwitchRemainingSeconds_ / kFadeDurationSeconds, 0.0f, 1.0f);
     const float popRatio = std::clamp(
-        (kDisplayDurationSeconds - weaponSwitchRemainingSeconds_) / kPopDurationSeconds, 0.0f, 1.0f);
+        (kWeaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_) / kPopDurationSeconds, 0.0f, 1.0f);
     const float iconSizePixels = kWeaponSwitchIconSizeUi * (1.0f + kWeaponSwitchPopScale * (1.0f - popRatio));
     weaponSwitchIconSprite_->SetEffectThreshold(static_cast<float>(weaponIconIndex));
     weaponSwitchIconSprite_->SetPosition(iconPosition);
     weaponSwitchIconSprite_->SetSize({ iconSizePixels, iconSizePixels });
-    weaponSwitchIconSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
+    weaponSwitchIconSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, alpha });
     weaponSwitchIconSprite_->Update();
     weaponSwitchNameText_->SetPosition({ iconPosition.x, iconPosition.y + kWeaponSwitchNameOffsetY });
     weaponSwitchNameText_->SetColor({ kWeaponSwitchNameColor.x, kWeaponSwitchNameColor.y, kWeaponSwitchNameColor.z, alpha });
@@ -378,9 +384,17 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
     wasHomingReloadSelected_ = isHomingReloadSelected;
     aimSprite_->SetEffectThreshold(missileReloadRatio);
     aimSprite_->SetEffectPhase(missileReadyFlashRemainingSeconds_ / kMissileReadyFlashDurationSeconds);
+    const float switchPulse = std::clamp(1.0f -
+        (kWeaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_) / kWeaponSwitchReticlePulseSeconds,
+        0.0f, 1.0f);
+    const Vector3& weaponColor = isHomingReloadSelected ? kHomingWeaponColor : kAssaultWeaponColor;
+    aimSprite_->SetEffectAmplitude(switchPulse);
+    aimSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, 1.0f });
     aimSprite_->SetPosition(aimUiPosition);
     aimSprite_->Update();
     overheatGaugeSprite_->SetPosition(aimUiPosition);
+    overheatGaugeSprite_->SetEffectAmplitude(switchPulse);
+    overheatGaugeSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, 1.0f });
     overheatGaugeSprite_->SetEffectThreshold(player.GetHeatRatio());
     constexpr float kOverheatReadyFlashDurationSeconds = 0.22f;
     const bool isWeaponOverheated = player.IsOverheated();

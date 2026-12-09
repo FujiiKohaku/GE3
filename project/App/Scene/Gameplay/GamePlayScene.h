@@ -596,9 +596,11 @@ private:
     float AdvanceConnectedTrainingDistance(float frameScale) const;
     // 接続済み訓練形状を描画する。
     void DrawConnectedTrainingGeometry();
+    bool ShouldDrawLevelObject(const Object3d& object) const;
     // 接続済み訓練が有効かを返す。
     bool IsConnectedTrainingActive() const { return openingRailAfterTraining_ != nullptr; }
     std::unique_ptr<StageRail> openingRailAfterTraining_;
+    StageRailPose trainingGatePose_;
     std::vector<std::unique_ptr<Object3d>> connectedTrainingObjects_;
     Object3d* trainingRift_ = nullptr;
     float trainingRiftOpeningSeconds_ = 0.0f;

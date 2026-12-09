@@ -36,6 +36,7 @@ public:
     bool IsExplosionReady() const { return isExplosionReady_; }
     // 落下中は機体を表示し、爆発へ進める状態になったら非表示にする。
     bool ShouldDraw() const { return !isExplosionReady_; }
+    float GetFallProgress() const { return deathTimerSeconds_ / kDeathFallDurationSeconds; }
 
 private:
     float deathTimerSeconds_ = 0.0f;

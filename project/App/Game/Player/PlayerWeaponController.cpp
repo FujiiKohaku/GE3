@@ -367,9 +367,9 @@ Vector3 PlayerWeaponController::CalculateMuzzlePosition() const
 Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
 {
 	if (currentWeapon_ == kWeaponAssault && player_.flightVisual_) {
-		// 羽の内側寄りの付け根を使い、見た目の傾きやアニメーションにも追従する。
+		// 射撃専用のマーカーで自機の姿勢に追従する。
 		const Skeleton& skeleton = *player_.flightVisual_->GetSkeleton();
-		const char* jointName = isNextAssaultShotLeft_ ? "Wing_Fin_L_02" : "Wing_Fin_R_02";
+		const char* jointName = isNextAssaultShotLeft_ ? "Assault_Muzzle_L" : "Assault_Muzzle_R";
 		const auto joint = skeleton.GetJointMap().find(jointName);
 		if (joint != skeleton.GetJointMap().end()) {
 			const Vector3 modelPosition = MatrixMath::Transform(
@@ -389,6 +389,7 @@ Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
 // ホイール・LB/RB・数字キーの入力を武器の選択番号へ反映する。
 void PlayerWeaponController::UpdateWeaponSwitch(Input* input)
 {
+	const auto previousWeapon = currentWeapon_;
 	if (input->GetMouseWheel() > 0 || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_RIGHT_SHOULDER)) {
 		currentWeapon_ = (currentWeapon_ + 1) % kWeaponCount;
 	}
@@ -399,6 +400,9 @@ void PlayerWeaponController::UpdateWeaponSwitch(Input* input)
 
 	if (input->IsKeyTrigger(DIK_1)) currentWeapon_ = kWeaponAssault;
 	if (input->IsKeyTrigger(DIK_3)) currentWeapon_ = kWeaponHomingMissile;
+	if (currentWeapon_ != previousWeapon) {
+		SoundManager::GetInstance()->Play("WeaponSwitch");
+	}
 }
 
 // 現在武器の名前を返す。

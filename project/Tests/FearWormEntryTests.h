@@ -134,6 +134,25 @@ inline bool RunFearWormEntryTests()
             }
             boss.entryState_.elapsedSeconds_ = entryDurationSeconds;
             boss.UpdateState();
+            if (boss.GetBossState() != FearWormEnemy::BossState::Entry
+                || boss.entryState_.GetGearFillProgress() != 0.0f) { return false; }
+            boss.entryState_.elapsedSeconds_ = entryDurationSeconds + FearWormEntryState::kHeadTurnSeconds * 0.5f;
+            boss.UpdateState();
+            if (boss.GetPosition().x <= targetPosition.x + FearWormEntryState::kEntryTurnRadius
+                || boss.entryState_.GetGearJoinProgress() != 0.0f) { return false; }
+            boss.entryState_.elapsedSeconds_ = entryDurationSeconds + FearWormEntryState::kGearRevealSeconds
+                - FearWormEntryState::kGearFillSeconds * 0.5f;
+            boss.UpdateState();
+            if (boss.GetBossState() != FearWormEnemy::BossState::Entry
+                || std::abs(boss.entryState_.GetGearFillProgress() - 0.5f) > 0.001f) { return false; }
+            const Vector3 headPosition = boss.segments_[0].position;
+            const Vector3 rearDirection = Normalize(headPosition - player.GetTranslate());
+            for (size_t index = 1; index < segmentCount; ++index) {
+                const Vector3 expected = headPosition + rearDirection * (boss.segmentSpacing_ * static_cast<float>(index));
+                if (Vector3LengthSquared(boss.segments_[index].position - expected) > 0.000001f) { return false; }
+            }
+            boss.entryState_.elapsedSeconds_ = entryDurationSeconds + FearWormEntryState::kGearRevealSeconds;
+            boss.UpdateState();
             if (boss.GetBossState() != FearWormEnemy::BossState::Battle
                 || boss.entryState_.currentPhase_ != nullptr || !boss.HasBreachedSurface()) { return false; }
             if (boss.battleState_.orbitAngle_ != kCenteredOrbitAngle
@@ -144,7 +163,7 @@ inline bool RunFearWormEntryTests()
             boss.ChangeState(FearWormEnemy::BossState::Entry);
             if (boss.entryState_.GetPhase() != EntryPhase::JumOut
                 || boss.entryState_.elapsedSeconds_ != 0.0f || boss.HasBreachedSurface()) { return false; }
-            boss.entryState_.elapsedSeconds_ = entryDurationSeconds + 1.0f;
+            boss.entryState_.elapsedSeconds_ = entryDurationSeconds + FearWormEntryState::kGearRevealSeconds + 1.0f;
             boss.UpdateState();
             if (boss.GetBossState() != FearWormEnemy::BossState::Battle
                 || !boss.HasBreachedSurface() || boss.battleState_.orbitAngle_ != kCenteredOrbitAngle) { return false; }

@@ -214,6 +214,7 @@ private:
     void InitializeHeadHpGear();
     // 頭の姿勢に追従し、内側にHP、外側にシールドを表示する。
     void DrawHeadHpGear();
+    Matrix4x4 CalculateHeadHpGearWorld(float recoil = 0.0f) const;
     // 計算済みの部位位置と向きを、描画用のオブジェクトへ反映する。
     void UpdateSegmentObjects();
     // 胴体が破壊された位置に、破片や爆発の演出を出す。
@@ -252,6 +253,9 @@ private:
     static constexpr size_t kHeadHpGearSegmentCount = 24;
     static constexpr float kHeadHpGearFlashDurationSeconds = 0.22f;
     std::unique_ptr<Object3d> headHpGearFrame_;
+    std::array<std::unique_ptr<Object3d>, 2> headHpGearFrameHalves_;
+    float headHpGearSpinRadians_ = 0.0f;
+    float entryHeadFacingWeight_ = 0.0f;
     std::array<std::unique_ptr<Object3d>, kHeadHpGearSegmentCount> headHpGearSegments_;
     std::array<std::unique_ptr<Object3d>, kHeadHpGearSegmentCount> headShieldGearSegments_;
     std::array<float, kHeadHpGearSegmentCount> headHpGearFlashSeconds_ {};

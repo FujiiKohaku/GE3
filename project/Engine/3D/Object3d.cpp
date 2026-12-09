@@ -646,6 +646,19 @@ float Object3d::GetModelBoundsRadius() const
     return model_->GetBoundsRadius();
 }
 
+bool Object3d::IsModelBeyondPlane(const Vector3& point, const Vector3& normal) const
+{
+    if (model_ == nullptr) { return false; }
+    const Vector3 center = MatrixMath::Transform(model_->GetBoundsCenter(), worldMatrix_);
+    const Vector3 localNormal {
+        Dot(normal, { worldMatrix_.m[0][0], worldMatrix_.m[0][1], worldMatrix_.m[0][2] }),
+        Dot(normal, { worldMatrix_.m[1][0], worldMatrix_.m[1][1], worldMatrix_.m[1][2] }),
+        Dot(normal, { worldMatrix_.m[2][0], worldMatrix_.m[2][1], worldMatrix_.m[2][2] })
+    };
+    const float radiusAlongNormal = model_->GetBoundsRadius() * Vector3Length(localNormal);
+    return Dot(center - point, normal) >= radiusAlongNormal;
+}
+
 void Object3d::SetNormalMap(const std::string& filePath, float strength, bool flipY)
 {
     if (materialData_ == nullptr) { return; }

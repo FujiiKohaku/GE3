@@ -31,21 +31,23 @@ float SquarePerimeterProgress(float2 position, float halfExtent)
 }
 
 float4 ComposeCooldownReticle(float frameDistance, float aimDistance,
-    float progress, float reloadRatio, float readyFlash)
+    float progress, float reloadRatio, float readyFlash, float switchPulse)
 {
-    float3 frameColor = kReticleTrackColor;
+    float3 weaponColor = gMaterial.color.rgb;
+    float3 frameColor = float3(0.6f, 0.6f, 0.6f);
     if (reloadRatio >= 1.0f) {
-        frameColor = lerp(kReticleColor, kReticleReadyColor, readyFlash);
+        frameColor = lerp(float3(1.0f, 1.0f, 1.0f), kReticleReadyColor, readyFlash);
     } else if (reloadRatio > 0.0f && progress <= reloadRatio) {
         frameColor = kReticleReadyColor;
     }
+    frameColor = lerp(frameColor, saturate(weaponColor * 1.25f), switchPulse);
+    frameDistance -= 1.1f + 0.9f * max(switchPulse, readyFlash);
+    aimDistance -= 0.65f;
     float frameMask = ReticleStrokeMask(frameDistance);
     float aimMask = ReticleStrokeMask(aimDistance);
-    float strokeAlpha = max(frameMask, aimMask);
-    float3 strokeColor = frameColor * frameMask;
-    if (aimMask >= frameMask) {
-        strokeColor = kReticleColor * aimMask;
-    }
+    float frameAlpha = frameMask * (1.0f - aimMask);
+    float strokeAlpha = aimMask + frameAlpha;
+    float3 strokeColor = float3(1.0f, 1.0f, 1.0f) * aimMask + frameColor * frameAlpha;
     if (strokeAlpha > 0.0f) {
         strokeColor /= strokeAlpha;
     }
@@ -56,6 +58,11 @@ float4 ComposeCooldownReticle(float frameDistance, float aimDistance,
 float4 main(SpriteVertexOutput input) : SV_Target0
 {
     float2 position = (input.texcoord - 0.5f) * gEffect.spriteSize;
+    float switchPulse = 0.0f;
+    if (gEffect.strength < kLockMarkerModeBoundary) {
+        switchPulse = saturate(gEffect.amplitude);
+        position /= 1.0f + 0.20f * switchPulse;
+    }
     float2 absolutePosition = abs(position);
     float radius = length(position);
     float strokeDistance = 0.0f;
@@ -75,7 +82,7 @@ float4 main(SpriteVertexOutput input) : SV_Target0
         float progress = SquarePerimeterProgress(position, kFrameHalfExtentPixels);
         float aimDistance = min(radius - 0.5f, min(horizontalTick, verticalTick));
         return ComposeCooldownReticle(frameDistance, aimDistance,
-            progress, reloadRatio, readyFlash);
+            progress, reloadRatio, readyFlash, switchPulse);
     } else if (gEffect.strength < kLockMarkerModeBoundary) {
         // Match the assault ring's outer size while retaining the homing diamond.
         const float kDiamondExtentPixels = 40.0f;
@@ -89,7 +96,7 @@ float4 main(SpriteVertexOutput input) : SV_Target0
         float2 squarePosition = float2(position.x + position.y, position.y - position.x);
         float progress = frac(SquarePerimeterProgress(squarePosition, kDiamondExtentPixels) + 0.125f);
         return ComposeCooldownReticle(frameDistance, aimDistance,
-            progress, saturate(gEffect.threshold), readyFlash);
+            progress, saturate(gEffect.threshold), readyFlash, switchPulse);
     } else {
         // Fold into one quadrant to draw all four corner brackets.
         float horizontalDistance = BoxDistance(

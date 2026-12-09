@@ -76,7 +76,8 @@ inline bool RunFearWormStateTests()
     if (boss.entryState_.elapsedSeconds_ != 1.0f) { return false; }
 
     // 登場終了で戦闘へ進み、別のボスの状態には影響しない。
-    boss.entryState_.elapsedSeconds_ = FearWormEntryState::CalculateEntryDurationSeconds(boss.segments_.size());
+    boss.entryState_.elapsedSeconds_ = FearWormEntryState::CalculateEntryDurationSeconds(boss.segments_.size())
+        + FearWormEntryState::kGearRevealSeconds;
     boss.entryState_.hasPlayedSplash_ = true;
     boss.UpdateState();
     if (boss.GetBossState() != BossState::Battle

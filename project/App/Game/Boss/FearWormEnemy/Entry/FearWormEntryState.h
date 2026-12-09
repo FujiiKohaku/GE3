@@ -39,6 +39,11 @@ public:
     EntryPhase GetPhase() const { return phase_; }
     // 登場軌道の終点で使う周回角。次の状態への受け渡しはEnemy本体が行う。
     float GetExitOrbitAngleRadians() const { return kExitOrbitAngleRadians; }
+    float GetHeadTurnProgress() const;
+    float GetGearJoinProgress() const;
+    float GetGearFillProgress() const;
+    bool HasJoinedGear() const { return hasPlayedGearJoin_; }
+    float GetGearJoinedSeconds() const;
 
     // 頭部が登場軌道の終点に到着する時刻を過ぎたか確認する。
     bool IsHeadFlightFinished() const
@@ -63,6 +68,12 @@ private:
     static constexpr float kEntryShadowDurationSeconds = 2.0f;
     static constexpr float kEntryFlightDurationSeconds = 2.4f;
     static constexpr float kEntrySegmentDelaySeconds = 0.075f;
+    static constexpr float kHeadTurnSeconds = 2.1f;
+    static constexpr float kEntryTurnRadius = 24.0f;
+    static constexpr float kEntryTurnPathLength = 2.0f * std::numbers::pi_v<float> * kEntryTurnRadius;
+    static constexpr float kGearJoinSeconds = 0.90f;
+    static constexpr float kGearFillSeconds = 1.50f;
+    static constexpr float kGearRevealSeconds = kHeadTurnSeconds + kGearJoinSeconds + kGearFillSeconds;
     static constexpr float kExitOrbitAngleRadians = std::numbers::pi_v<float> / 2.0f;
     // レール中央を基準にした、水面上の出現位置のオフセット。
     static constexpr float kEntrySurfaceOffsetX = 0.0f;
@@ -73,6 +84,7 @@ private:
     void ChangePhase(EntryPhase phase, FearWormEnemy& boss);
     // 両段階で共通の登場時刻を使い、全身の位置とボスの代表位置を更新する。
     void UpdateSegmentPositions(FearWormEnemy& boss);
+    static Vector3 CalculateTurnOffset(float pathProgress);
     // ボスが登場する水面上の位置を返す。
     Vector3 EntrySurfacePosition(const Vector3& playerPosition) const;
 
@@ -85,4 +97,5 @@ private:
     float durationSeconds_ = 0.0f;
     float waterHeight_ = -30.0f;
     bool hasPlayedSplash_ = false;
+    bool hasPlayedGearJoin_ = false;
 };

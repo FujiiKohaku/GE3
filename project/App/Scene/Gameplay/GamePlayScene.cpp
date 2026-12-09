@@ -91,7 +91,6 @@ constexpr int kInitializeCenterMousePositionXDivisor = 2;
 constexpr int kInitializeCenterMousePositionYDivisor = 2;
 constexpr float kInitializeFogPresetParametersNoiseScaleDefault = 0.025f;
 constexpr float kInitializeFogPresetParametersBaseHeightOffset = 6.0f;
-constexpr float kInitializeFogPresetParametersHeightDensityDefault = 0.0015f;
 constexpr float kInitializeFogPresetParametersHeightFalloffDefault = 0.16f;
 constexpr float kInitializeFootFogCenterY = 4.0f;
 constexpr float kBossSpotLightIntensity = 0.65f;
@@ -106,7 +105,7 @@ constexpr float kInitializeSideOffsetOffset = 8.0f;
 constexpr float kInitializeSideOffsetDefault = 8.0f;
 constexpr float kInitializePaintEnemyPositionMultiplier = 2.0f;
 constexpr auto kStageAssetLoadBudget = std::chrono::milliseconds(4);
-constexpr const char* kFlightModelPath = "Characters/AI_Android/AI_Android_Game_Cruise.glb";
+constexpr const char* kFlightModelPath = "Characters/AI_Android/AI_Android_Game_Cruise_White_Wings.glb";
 constexpr const char* kStage01ModelPreloadPaths[] = {
     kFlightModelPath,
     "fish/fish.obj",
@@ -340,11 +339,14 @@ void GamePlayScene::Initialize()
         { "BossDestroyed", "resources/Audio/GameSfx/boss_destroyed.wav", 0.42f, 0.50f },
         { "StageClear", "resources/Audio/GameSfx/stage_clear.wav", 0.34f, 0.50f },
         { "FearWormIntimidation", "resources/Audio/GameSfx/fear_worm_intimidation.wav", 0.45f, 0.0f },
+        { "FearWormGearJoin", "resources/Audio/GameSfx/armor_deflect.wav", 0.52f, 0.0f },
         { "EnemyShot", "resources/Audio/GameSfx/enemy_shot.wav", 0.10f, 0.12f },
         { "TurretShot", "resources/Audio/GameSfx/turret_shot.wav", 0.22f, 0.10f },
         { "HomingLock", "resources/Audio/GameSfx/homing_lock.wav", 0.20f, 0.12f },
         { "PauseToggle", "resources/Audio/GameSfx/pause_toggle.wav", 0.18f, 0.15f },
+        { "SettingsOpen", "resources/Audio/GameSfx/ui_select.wav", 0.22f, 0.0f },
         { "TutorialConfirm", "resources/Audio/GameSfx/ui_confirm.wav", 0.20f, 0.15f },
+        { "WeaponSwitch", "resources/Audio/GameSfx/ui_select.wav", 0.28f, 0.0f },
         { "EnvironmentCollision", "resources/Audio/GameSfx/environment_collision.wav", 0.20f, 0.20f },
         { "LowHpWarning", "resources/Audio/GameSfx/low_hp_warning.wav", 0.28f, 0.80f },
     });
@@ -449,7 +451,7 @@ void GamePlayScene::Initialize()
             fogPreset.parameters.color = kStage01SurfaceFogColor;
             fogPreset.parameters.noiseScale = kInitializeFogPresetParametersNoiseScaleDefault;
             fogPreset.parameters.baseHeight = stageSettings_.floorHeight + kInitializeFogPresetParametersBaseHeightOffset;
-            fogPreset.parameters.heightDensity = kInitializeFogPresetParametersHeightDensityDefault;
+            fogPreset.parameters.heightDensity = 0.0f;
             fogPreset.parameters.heightFalloff = kInitializeFogPresetParametersHeightFalloffDefault;
         } else if (stageId_ == "stage04") {
             // OPEN OCEAN: 全体の霧を止め、局所的な海霧の濃淡を確認する。
@@ -830,6 +832,10 @@ void GamePlayScene::Update()
         if (!hasPauseRequest && input) {
             HandlePauseMenuAction(pauseMenu_.HandleInput(*input));
         }
+        pauseMenu_.UpdateSettingsTransition(TimeManager::GetInstance()->GetUnscaledDeltaTime());
+        if (isPaused_ && player_) {
+            player_->SetSettingsPresentation(pauseMenu_.GetSettingsTransitionProgress());
+        }
         pauseMenu_.UpdateDisplay(input, mouseSensitivity_, cameraPreferences_, cameraSaveSucceeded_);
 
         if (isPaused_) {
@@ -1007,6 +1013,9 @@ void GamePlayScene::Update()
     // プレイヤーの位置・回転などのワールドトランスフォームの確定
     const Vector3 previousPlayerPosition = player_->GetTranslate();
     const auto [currentPosition, forward, railRight, railUp] = UpdatePlayerTransform(nextRailDistance);
+    const Vector3 playerPosition = player_->GetTranslate();
+    enemyBulletManager_.UpdateApproachWarnings(playerPosition, forward, playerPosition - previousPlayerPosition,
+        TimeManager::GetInstance()->GetDeltaTime());
     UpdateBrakeReaction(player_->GetForwardSpeedMultiplier() < 1.0f);
 
     // 進行距離を更新
@@ -1461,7 +1470,7 @@ bool GamePlayScene::UpdateRuinsEntry()
     };
     const Vector3 position = railPosition + forward * loopForward + right * railOffset.x +
         up * (railOffset.y + loopHeight);
-    player_->SetCinematicPose(position, rotation);
+    player_->SetCinematicPose(position, rotation, loopProgress, ruinsEntryStartOffset_.x >= 0.0f);
 
     static const bool shouldCaptureRuinsEntry =
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos;
@@ -1575,12 +1584,11 @@ void GamePlayScene::Draw3D()
     if (levelMeshTimer) { levelMeshTimer->Begin(); }
     const bool shouldCullLevelMeshes = isLevelMeshCullingEnabled_ && stageId_ == "stage01";
     size_t submittedLevelMeshCount = 0;
-    if (showStageObjects) {
-        for (const auto& levelObject : levelObjects_) {
-            if (shouldCullLevelMeshes && !levelObject->IsVisible(*camera_)) { continue; }
-            levelObject->Draw();
-            ++submittedLevelMeshCount;
-        }
+    for (const auto& levelObject : levelObjects_) {
+        if (!ShouldDrawLevelObject(*levelObject)) { continue; }
+        if (shouldCullLevelMeshes && !levelObject->IsVisible(*camera_)) { continue; }
+        levelObject->Draw();
+        ++submittedLevelMeshCount;
     }
     if (levelMeshTimer) {
         levelMeshTimer->End();
@@ -1647,10 +1655,10 @@ void GamePlayScene::Draw3D()
 
 // レイトレーシングに参加する立体物を登録する。通常描画の可視判定とは別に扱う。
 bool GamePlayScene::SubmitRaytracingScene(DxrRenderer& renderer) {
+    for (const auto& object : levelObjects_) {
+        if (object && ShouldDrawLevelObject(*object)) { object->SubmitRaytracing(renderer); }
+    }
     if (!IsConnectedTrainingActive()) {
-        for (const auto& object : levelObjects_) {
-            if (object) { object->SubmitRaytracing(renderer); }
-        }
         recoveryItems_.SubmitRaytracing(renderer);
         fishSchool_.SubmitRaytracing(renderer);
         seabirds_.SubmitRaytracing(renderer);
@@ -1982,6 +1990,7 @@ void GamePlayScene::SetPaused(bool isPaused)
         sceneManager->SetPostEffectEnabled(PostEffectType::GaussianFilter, true);
         sceneManager->SetPostEffectEnabled(PostEffectType::GrayScale, true);
     } else {
+        if (player_) { player_->SetSettingsPresentation(1.0f); }
         sceneManager->ApplyPostEffectChain(prePausePostEffects_);
         prePausePostEffects_.clear();
     }
@@ -2643,8 +2652,10 @@ void GamePlayScene::ClearLevelObjects()
 // 影を落とす対象のモデルを、影用の描画処理へ渡す。
 void GamePlayScene::DrawShadow(ShadowMapRenderer& renderer)
 {
+    for (const auto& object : levelObjects_) {
+        if (ShouldDrawLevelObject(*object)) { object->DrawShadow(renderer); }
+    }
     if (!IsConnectedTrainingActive()) {
-        for (const auto& object : levelObjects_) { object->DrawShadow(renderer); }
         for (const auto& enemy : mainEnemiesAfterOpening_) {
             if (ShouldDrawOpeningEnemy(*enemy)) { enemy->DrawShadow(renderer); }
         }

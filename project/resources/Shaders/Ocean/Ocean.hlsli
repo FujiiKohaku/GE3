@@ -13,6 +13,8 @@ struct OceanConstants
     float4 deepColor;
     float4 crestColor;
     float4 wakeMeta; // count, mesh focus XZ, reserved
+    float4 sunDirectionAndIntensity;
+    float4 sunColor;
     OceanWakePoint wakes[48];
 };
 

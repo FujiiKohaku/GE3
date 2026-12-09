@@ -7,6 +7,7 @@
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 #include "Engine/Math/MatrixMath.h"
 #include "Engine/Logger/Logger.h"
+#include "Engine/Light/LightManager.h"
 #include "Engine/Renderer/SceneRenderResolution.h"
 #include <cassert>
 #include <cstring>
@@ -55,7 +56,7 @@ bool IsOceanTileVisible(const std::array<Vector4, 6>& planes, const Vector3& cen
 
 void OceanSurface::Initialize(Camera* camera, float width, float length, float height)
 {
-    static_assert(sizeof(OceanConstants) == 208 + 32 * kMaxWakePoints, "Ocean CPU/HLSL constant layout mismatch");
+    static_assert(sizeof(OceanConstants) == 240 + 32 * kMaxWakePoints, "Ocean CPU/HLSL constant layout mismatch");
     assert(camera != nullptr);
     camera_ = camera;
     dxCommon_ = DirectXCommon::GetInstance();
@@ -120,6 +121,9 @@ void OceanSurface::Draw()
 
     // Refresh the view without advancing the waves during a pause.
     Update(0.0f);
+    const DirectionalLight sun = LightManager::GetInstance()->GetDirectionalLight();
+    constants_->sunDirectionAndIntensity = { -sun.direction.x, -sun.direction.y, -sun.direction.z, sun.intensity };
+    constants_->sunColor = sun.color;
 
     ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
     commandList->SetGraphicsRootSignature(rootSignature_.Get());

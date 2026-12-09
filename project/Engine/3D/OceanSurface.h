@@ -69,6 +69,8 @@ private:
         Vector4 deepColor;
         Vector4 crestColor;
         Vector4 wakeMeta;
+        Vector4 sunDirectionAndIntensity;
+        Vector4 sunColor;
         std::array<WakePoint, kMaxWakePoints> wakes;
     };
 

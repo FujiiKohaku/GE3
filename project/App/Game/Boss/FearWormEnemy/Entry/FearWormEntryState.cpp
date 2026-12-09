@@ -18,6 +18,7 @@ void FearWormEntryState::Reset()
     elapsedSeconds_ = 0.0f;
     durationSeconds_ = 0.0f;
     hasPlayedSplash_ = false;
+    hasPlayedGearJoin_ = false;
     phase_ = EntryPhase::JumOut;
     currentPhase_ = nullptr;
 }
@@ -111,12 +112,58 @@ void FearWormEntryState::UpdateSegmentPositions(FearWormEnemy& boss)
         boss.GetBattleMovementOrigin(), kExitOrbitAngleRadians, boss.parallelForwardOffset_
     };
     const Vector3 battlePosition = FearWormMovement::CalculateOrbitTarget(movementContext);
+    if (elapsedSeconds_ > durationSeconds_) {
+        const float progress = GetHeadTurnProgress();
+        const float pathProgress = progress * progress * (3.0f - 2.0f * progress);
+        const Vector3 headPosition = battlePosition + CalculateTurnOffset(pathProgress);
+        const Vector3 awayFromPlayer = headPosition - boss.player_->GetTranslate();
+        const Vector3 rearDirection = Vector3LengthSquared(awayFromPlayer) > 0.000001f
+            ? Normalize(awayFromPlayer) : Vector3 { 0.0f, 0.0f, 1.0f };
+        constexpr float kAlignStartProgress = 0.72f;
+        const float alignProgress = std::clamp(
+            (progress - kAlignStartProgress) / (1.0f - kAlignStartProgress), 0.0f, 1.0f);
+        const float alignBlend = alignProgress * alignProgress * (3.0f - 2.0f * alignProgress);
+        // 胴体と尾は頭と同じ軌道を、部位間隔に応じて遅れてたどる。
+        boss.segments_[0].position = headPosition;
+        for (size_t index = 1; index < boss.segments_.size(); ++index) {
+            const float distanceBehindHead = static_cast<float>(index) * boss.segmentSpacing_;
+            const float lag = distanceBehindHead / kEntryTurnPathLength;
+            const Vector3 turnPosition = battlePosition + CalculateTurnOffset(pathProgress - lag);
+            const Vector3 alignedPosition = headPosition + rearDirection * distanceBehindHead;
+            boss.segments_[index].position = turnPosition + (alignedPosition - turnPosition) * alignBlend;
+        }
+        boss.transform_.translate = headPosition;
+        return;
+    }
     // 頭から尾へ開始時刻をずらし、段階が変わっても同じ軌道を継続する。
     for (size_t index = 0; index < boss.segments_.size(); ++index) {
         boss.segments_[index].position = CalculateEntryPosition(
             surfacePosition, battlePosition, elapsedSeconds_, index, boss.segmentSpacing_);
     }
     boss.transform_.translate = boss.segments_[0].position;
+}
+
+Vector3 FearWormEntryState::CalculateTurnOffset(float pathProgress)
+{
+    constexpr float kPi = std::numbers::pi_v<float>;
+    constexpr float kArcEnd = 0.75f;
+    if (pathProgress < 0.0f) {
+        return { 0.0f, 0.0f, pathProgress * kEntryTurnPathLength };
+    }
+    const float lift = std::sin(kPi * pathProgress);
+    const float height = 11.0f * lift * lift;
+    if (pathProgress <= kArcEnd) {
+        const float angle = 2.0f * kPi * pathProgress;
+        return { kEntryTurnRadius * (1.0f - std::cos(angle)), height, kEntryTurnRadius * std::sin(angle) };
+    }
+    // 円弧の接線を引き継ぎ、最後は自機側へ向かうベジェ曲線。
+    const float t = (pathProgress - kArcEnd) / (1.0f - kArcEnd);
+    const float u = 1.0f - t;
+    const Vector3 arcEnd { kEntryTurnRadius, 0.0f, -kEntryTurnRadius };
+    const Vector3 firstControl = arcEnd - Vector3 { kEntryTurnRadius * kPi / 6.0f, 0.0f, 0.0f };
+    const Vector3 lastControl { 0.0f, 0.0f, 0.8f * kEntryTurnRadius };
+    return arcEnd * (u * u * u) + firstControl * (3.0f * u * u * t)
+        + lastControl * (3.0f * u * t * t) + Vector3 { 0.0f, height, 0.0f };
 }
 
 // 登場継続時間秒を計算する。
@@ -128,6 +175,26 @@ float FearWormEntryState::CalculateEntryDurationSeconds(size_t segmentCount)
     }
     return kEntryShadowDurationSeconds + kEntryFlightDurationSeconds
         + static_cast<float>(delayedSegmentCount) * kEntrySegmentDelaySeconds;
+}
+
+float FearWormEntryState::GetHeadTurnProgress() const
+{
+    return std::clamp((elapsedSeconds_ - durationSeconds_) / kHeadTurnSeconds, 0.0f, 1.0f);
+}
+
+float FearWormEntryState::GetGearJoinProgress() const
+{
+    return std::clamp((elapsedSeconds_ - durationSeconds_ - kHeadTurnSeconds) / kGearJoinSeconds, 0.0f, 1.0f);
+}
+
+float FearWormEntryState::GetGearFillProgress() const
+{
+    return std::clamp(GetGearJoinedSeconds() / kGearFillSeconds, 0.0f, 1.0f);
+}
+
+float FearWormEntryState::GetGearJoinedSeconds() const
+{
+    return (std::max)(0.0f, elapsedSeconds_ - (durationSeconds_ + kHeadTurnSeconds + kGearJoinSeconds));
 }
 
 // 登場の位置を計算する。

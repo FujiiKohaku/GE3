@@ -67,6 +67,18 @@ void EnemyBulletManager::Update(const Vector3& playerPosition, const Vector3& pl
     std::erase_if(bullets_, [](const auto& bullet) { return !bullet || IsDeadBullet(bullet); });
 }
 
+void EnemyBulletManager::UpdateApproachWarnings(
+    const Vector3& playerPosition, const Vector3& playerForward,
+    const Vector3& playerMovement, float deltaTimeSeconds)
+{
+    if (deltaTimeSeconds <= 0.0f) { return; }
+    for (const auto& bullet : bullets_) {
+        if (bullet->IsAlive()) {
+            bullet->UpdateApproachWarning(playerPosition, playerForward, playerMovement, deltaTimeSeconds);
+        }
+    }
+}
+
 // 管理中の敵弾を順に描画する。
 void EnemyBulletManager::Draw()
 {

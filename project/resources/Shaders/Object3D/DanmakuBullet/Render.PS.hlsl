@@ -79,9 +79,15 @@ PixelShaderOutput main(VertexShaderOutput input)
     float enemyEdgeFade = smoothstep(0.02f, 0.25f, NdotV);
     float enemyCore = pow(NdotV, kEnemyCoreFalloff);
     float3 enemyBodyColor = lerp(bulletColor, kEnemyBodyTint, 0.35f) * kEnemyBodyIntensity;
+    // Unlit enemy bullets use material specular strength for the approach warning.
+    float approach = saturate(materialParameters.specularStrength);
+    float approachFlash = saturate(materialParameters.specularStrength - 1.0f);
+    enemyBodyColor = lerp(enemyBodyColor, float3(0.65f, 0.24f, 1.0f) * kEnemyBodyIntensity, approach);
+    enemyBodyColor *= 1.0f + 0.6f * approachFlash;
     float3 finalRgb = lerp(enemyBodyColor, kEnemyOutlineColor, enemyOutlineMask);
     // 通常敵弾は赤い胴体と鮮やかな赤い芯をHDRで描き、既存のブルームで光を広げる。
-    finalRgb = lerp(finalRgb, kEnemyCoreColor * kEnemyCoreIntensity, enemyCore);
+    float3 enemyCoreColor = lerp(kEnemyCoreColor, float3(0.83f, 0.53f, 1.0f), approach);
+    finalRgb = lerp(finalRgb, enemyCoreColor * kEnemyCoreIntensity, enemyCore);
 #if !defined(KOHAKU_TURRET_BULLET)
     // 弾の中央にだけ白い光を残す。
     const float kWhiteHighlightStart = 0.965f;
