@@ -1166,6 +1166,7 @@ void TitleScene::StartSettingsTransition(bool opening)
     }
     animationTime_ = 0.0f;
     if (opening) {
+        settingsUi_.Reset();
         SoundManager::GetInstance()->Play("UiConfirm");
         ChangeState(ViewState::EnteringSettings);
     } else {
@@ -1318,7 +1319,7 @@ void TitleScene::UpdateInterface(float deltaTime)
     pushToStartText_->SetColor({ kUpdateInterfacePushToStartTextColorRed, kUpdateInterfacePushToStartTextColorGreen, 1.0f, promptAlpha });
     pushToStartText_->SetOutlineColor({ 0.0f, 0.0f, 0.0f, promptAlpha });
     pushToStartText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, kLogoShadowAlpha * promptAlpha });
-    settingsUi_.Update(input, settingsAmount, titleOffset, titleAlpha);
+    settingsUi_.Update(input, settingsAmount, titleOffset, titleAlpha, deltaTime);
 
     // 格納庫内の端末表示。カメラが入口を越えてから起動する。
     const float stageAlpha = Easing::Clamp01(stageAmount);

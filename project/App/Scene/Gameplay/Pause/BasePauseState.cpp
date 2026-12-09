@@ -4,9 +4,6 @@
 namespace {
 // Named tuning values; keep literals and their types unchanged.
 constexpr float kGetDisplayDisplayRowsOffset = 0.5f;
-constexpr float kPauseRowWidth = 392.0f;
-constexpr float kPauseRowHeight = 44.0f;
-constexpr float kPauseHorizontalCenter = 640.0f;
 constexpr float kRowDetailHeight = 28.0f;
 constexpr float kRowDetailRightInset = 12.0f;
 constexpr float kAdjustmentWidth = 25.0f;
@@ -65,8 +62,13 @@ public:
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -0.1f);
         if (input.right) AdjustSensitivity(context, 0.1f);
-        if (input.back) context.changeState(PauseViewState::Menu, 2);
-        else if (input.confirm) Activate(context);
+        if (input.back) {
+            if (context.menuActions[0]) {
+                context.menuActions[0]();
+            }
+        } else if (input.confirm) {
+            Activate(context);
+        }
     }
     // ポーズの設定の状態を有効にする。
     void Activate(PauseStateContext& context) const override {
@@ -87,19 +89,26 @@ public:
     // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度" },
-            "↑↓ 選択 / ←→ 感度 / ENTER 決定 / ESC 戻る\nC マウス操作切替",
+            "↑↓ 選択 / ←→ 調整 / ENTER 決定 / ESC・TAB 再開",
             { "ENTER", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * 100.0f + 0.5f)) + "%" } };
         if (input.gamepad) {
-            display.hint = "十字キー 選択・感度 / A 決定 / B 戻る";
+            display.hint = "十字キー 選択・調整 / A 決定 / B 再開";
             display.rowDetails[0] = "A";
         }
         if (kShowGraphicsSettings) {
             display.rows[3] = "映像設定";
-            display.rowDetails[3] = input.gamepad ? "A" : "ENTER";
+            if (input.gamepad) {
+                display.rowDetails[3] = "A";
+            } else {
+                display.rowDetails[3] = "ENTER";
+            }
         }
         if (input.invertedPitch) { display.rowDetails[1] = "反転"; }
-        display.hint += "\nGIF録画: " + std::to_string(input.gifRecordingSeconds) + "秒（5 / 10 / 15 / 30秒）";
-        display.hint += "\nF7 短く / F8 長く / F9 録画・停止";
+        if (input.gamepad) {
+            display.hint += "\nF7-F9 GIF録画: " + std::to_string(input.gifRecordingSeconds) + "秒";
+        } else {
+            display.hint += "\nC マウス操作切替 / F7-F9 GIF録画: " + std::to_string(input.gifRecordingSeconds) + "秒";
+        }
         return display;
     }
 };
@@ -241,21 +250,23 @@ const BasePauseState& GetPauseState(PauseViewState state)
     return state == PauseViewState::Settings ? static_cast<const BasePauseState&>(settings) : static_cast<const BasePauseState&>(menu);
 }
 
-// ポーズ行矩形を返す。
-PauseButtonRect GetPauseRowRect(PauseViewState page, int row) {
-    constexpr float kRowCenters[] = { 258.0f, 320.0f, 382.0f, 444.0f };
-    float centerY = kRowCenters[row];
-    if (page == PauseViewState::Menu && row == 3) { centerY = 478.0f; }
-    return { kPauseHorizontalCenter - kPauseRowWidth * 0.5f,
-        centerY - kPauseRowHeight * 0.5f, kPauseRowWidth, kPauseRowHeight };
+// ポーズ行矩形を返す。中央の斜めライン（中心574,302・傾き0.28rad）に連動させる。
+PauseButtonRect GetPauseRowRect(PauseViewState, int row) {
+    constexpr float kSettingsRowCenters[] = { 283.0f, 351.0f, 419.0f, 487.0f };
+    constexpr float kCenterSlashX = 574.0f;
+    constexpr float kCenterSlashY = 302.0f;
+    constexpr float kCenterSlashSlope = 0.287554f;
+    constexpr float kRowOffsetFromSlash = 162.0f;
+    const float centerY = kSettingsRowCenters[row];
+    const float rowX = kCenterSlashX + (centerY - kCenterSlashY) * kCenterSlashSlope + kRowOffsetFromSlash;
+    return { rowX, centerY - 25.0f, 464.0f, 50.0f };
 }
 // ポーズ詳細矩形を返す。
 PauseButtonRect GetPauseDetailRect(PauseViewState page, int row) {
     const auto rect = GetPauseRowRect(page, row);
-    float detailWidth = 176.0f;
-    if (page == PauseViewState::Menu) { detailWidth = 116.0f; }
-    return { rect.x + rect.width - kRowDetailRightInset - detailWidth,
-        rect.y + (rect.height - kRowDetailHeight) * 0.5f, detailWidth, kRowDetailHeight };
+    constexpr float kDetailWidth = 228.0f;
+    return { rect.x + rect.width - kRowDetailRightInset - kDetailWidth,
+        rect.y + (rect.height - kRowDetailHeight) * 0.5f, kDetailWidth, kRowDetailHeight };
 }
 // ポーズ調整矩形を返す。
 PauseButtonRect GetPauseAdjustmentRect(int row, int direction) {

@@ -76,7 +76,8 @@ public:
     void SetTranslate(const Vector3& translate);
     // 演出姿勢を設定する。
     void SetCinematicPose(const Vector3& translate, const Vector3& rotate, float rollProgress, bool rollRight);
-    void SetSettingsPresentation(float progress);
+    void SetSettingsPresentation(float progress, bool isActive = false);
+    std::optional<std::array<Vector2, 2>> GetSettingsWingScreenMatch() const;
     // クリア飛行を開始する。
     void BeginClearFlight();
     // クリア飛行を更新する。
@@ -370,6 +371,7 @@ private:
     std::unique_ptr<AnimationActor> flightVisual_;
     float flightVisualBank_ = 0.0f;
     float settingsPresentationProgress_ = 1.0f;
+    std::optional<EulerTransform> settingsVisualTransform_;
     Animation settingsOpenAnimation_;
     enum FlightClipIndex : size_t {
         Wingbeat, BankLeft, BankRight, Brake, Climb, Dive, HitReact, DeathFall, RollLeft, RollRight, FlightClipCount
@@ -383,6 +385,7 @@ private:
     struct WingFinJoint {
         int32_t index;
         Quaternion restRotation;
+        Vector3 restTranslation;
         float maxAngleRadians;
         bool opensOnRightSteering;
     };

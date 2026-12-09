@@ -579,6 +579,7 @@ void GamePlayScene::Initialize()
     player_->BlockFireUntilRelease();
     player_->SetCamera(camera_.get());
     player_->SetDebugCameraController(debugCameraController_.get());
+    mouseSensitivity_ = PauseMenu::GetSharedMouseSensitivity();
     player_->SetControlMode(controlMode_);
     player_->SetMouseSensitivity(mouseSensitivity_);
     playerHud_.InitializePlayerState(*player_, kWeaponFont);
@@ -823,7 +824,7 @@ void GamePlayScene::Update()
         }
     }
     if (hasPauseRequest) {
-        pauseMenu_.Reset();
+        pauseMenu_.Reset(pauseRequest == PauseRequest::Toggle && isPaused_);
         if (player_) player_->BlockFireUntilRelease();
     }
 
@@ -832,13 +833,19 @@ void GamePlayScene::Update()
         if (!hasPauseRequest && input) {
             HandlePauseMenuAction(pauseMenu_.HandleInput(*input));
         }
-        pauseMenu_.UpdateSettingsTransition(TimeManager::GetInstance()->GetUnscaledDeltaTime());
+        pauseMenu_.UpdateSettingsTransition(TimeManager::GetInstance()->GetUnscaledDeltaTime(), camera_->GetFovY());
+        const bool isSettingsAnimationActive = pauseMenu_.IsSettingsAnimationActive();
         if (isPaused_ && player_) {
-            player_->SetSettingsPresentation(pauseMenu_.GetSettingsTransitionProgress());
+            player_->SetSettingsPresentation(pauseMenu_.GetSettingsAnimationProgress(), isSettingsAnimationActive);
+            if (const auto match = player_->GetSettingsWingScreenMatch()) {
+                pauseMenu_.SetSettingsWingScreenMatch(*match);
+            }
         }
         pauseMenu_.UpdateDisplay(input, mouseSensitivity_, cameraPreferences_, cameraSaveSucceeded_);
 
         if (isPaused_) {
+            SceneManager::GetInstance()->SetPostEffectEnabled(PostEffectType::GaussianFilter, !isSettingsAnimationActive);
+            SceneManager::GetInstance()->SetPostEffectEnabled(PostEffectType::GrayScale, !isSettingsAnimationActive);
             SceneManager::GetInstance()->SetCameraShakeStrength(0.0f);
             SceneManager::GetInstance()->RemovePostEffect(PostEffectType::CameraShake);
         }
@@ -1767,6 +1774,8 @@ void GamePlayScene::Draw2D()
         pauseMenu_.DrawSprites();
         TextRenderer::GetInstance()->PreDraw();
         pauseMenu_.DrawText();
+        SpriteManager::GetInstance()->PreDraw();
+        pauseMenu_.DrawSettingsTransition();
         return;
     }
     const bool shouldDrawRailBranch = !IsConnectedTrainingActive() && !mainRailAfterOpening_ &&
@@ -2025,7 +2034,7 @@ void GamePlayScene::HandlePauseMenuAction(PauseMenuAction action)
 // ポーズマウス感度を調整する。
 void GamePlayScene::AdjustPauseMouseSensitivity(float amount)
 {
-    mouseSensitivity_ = std::clamp(mouseSensitivity_ + amount, 0.5f, 2.0f);
+    mouseSensitivity_ = PauseMenu::AdjustSharedMouseSensitivity(amount);
     if (player_) player_->SetMouseSensitivity(mouseSensitivity_);
 }
 

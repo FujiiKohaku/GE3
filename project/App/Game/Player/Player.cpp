@@ -28,6 +28,12 @@ constexpr float kBodyMetallic = 0.72f;
 constexpr float kBodySpecularStrength = 0.90f;
 constexpr float kFlightModelAlphaCutoff = 0.35f;
 constexpr const char* kSettingsOpenAnimationPath = "Characters/AI_Android/AI_Android_Settings_Open.gltf";
+constexpr const char* kSettingsCameraNode = "SettingsTransitionCamera";
+// 受け渡し用画像と待機画像に共通する右外翼の頂点。演出最終姿勢のモデル座標。
+constexpr std::array<Vector3, 2> kSettingsWingLandmarks{{
+    { 0.884335f, 1.336787f, -0.261909f },
+    { 0.853060f, 1.323522f, -0.262118f },
+}};
 constexpr const char* kWhiteWingActionsPath = "Characters/AI_Android/AI_Android_White_Wing_Actions.gltf";
 
 float EasePoseWeight(float amount)
@@ -95,6 +101,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
     flightVisualVertical_ = 0.0f;
     flightVisualBank_ = 0.0f;
     settingsPresentationProgress_ = 1.0f;
+    settingsVisualTransform_.reset();
     settingsOpenAnimation_ = {};
     flightClips_ = {};
     flightClipTimes_.fill(0.0f);
@@ -150,7 +157,8 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
                 const auto joint = skeleton.GetJointMap().find(name);
                 if (joint == skeleton.GetJointMap().end()) { continue; }
                 const int32_t index = joint->second;
-                wingFinJoints_.push_back({ index, skeleton.GetJoints()[index].GetTransform().rotate,
+                const auto& rest = skeleton.GetJoints()[index].GetTransform();
+                wingFinJoints_.push_back({ index, rest.rotate, rest.translate,
                     degrees * std::numbers::pi_v<float> / 180.0f, side == 'R' });
             }
         }
@@ -255,13 +263,13 @@ void Player::ApplyCruisePose(Skeleton& skeleton)
         const float envelope = (std::min)(hitClipTime_ / 0.06f, (clip.duration - hitClipTime_) / 0.18f);
         ApplyFlightClip(skeleton, clip, hitClipTime_, EasePoseWeight(envelope), true);
     }
-    if (settingsPresentationProgress_ >= 1.0f || settingsOpenAnimation_.duration <= 0.0f) {
+    if (!settingsVisualTransform_ || settingsOpenAnimation_.duration <= 0.0f) {
         return;
     }
 
     const float progress = settingsPresentationProgress_;
     const float time = progress * settingsOpenAnimation_.duration;
-    const float blend = EasePoseWeight((std::min)(progress / 0.14f, (1.0f - progress) / 0.20f));
+    const float blend = EasePoseWeight(progress / 0.16f);
     ApplyFlightClip(skeleton, settingsOpenAnimation_, time, blend);
 }
 
@@ -288,6 +296,10 @@ void Player::ApplyFlightClip(Skeleton& skeleton, const Animation& clip, float ti
             transform.rotate = Normalize(MathUtility::MultiplyQuaternion(transform.rotate, weighted));
         } else {
             transform.rotate = Slerp(transform.rotate, sampled, weight);
+            if (&clip == &settingsOpenAnimation_ && !channel.translate.empty()) {
+                const Vector3 target = sampler.CalculateValue(channel.translate, time);
+                transform.translate = transform.translate + (target - transform.translate) * weight;
+            }
         }
         skeleton.SetJointTransform(index, transform);
     }
@@ -453,6 +465,10 @@ void Player::UpdateWingFinPose(Skeleton& skeleton, float steering)
     constexpr float kClosingSweepRatio = 0.55f;
     constexpr Vector3 kFinHingeAxis { 0.0f, 1.0f, 0.0f };
     for (const auto& fin : wingFinJoints_) {
+        // 巡航クリップに翼の位置キーがないので、ポーズ演出の移動をここで戻す。
+        auto transform = skeleton.GetJoints()[fin.index].GetTransform();
+        transform.translate = fin.restTranslation;
+        skeleton.SetJointTransform(fin.index, transform);
         const bool opening = (steering > 0.0f) == fin.opensOnRightSteering;
         const float sweep = opening ? 1.0f : kClosingSweepRatio;
         const float halfAngle = 0.5f * steering * fin.maxAngleRadians * sweep;
@@ -552,13 +568,75 @@ void Player::SetCinematicPose(const Vector3& translate, const Vector3& rotate, f
     }
 }
 
-void Player::SetSettingsPresentation(float progress)
+void Player::SetSettingsPresentation(float progress, bool isActive)
 {
-    if (settingsPresentationProgress_ == progress) { return; }
-    settingsPresentationProgress_ = progress;
-    if (flightVisual_) {
+    if (!camera_ || !flightVisual_) { return; }
+    auto* visual = flightVisual_->GetObject();
+    if (!isActive) {
+        if (!settingsVisualTransform_) { return; }
+        const auto saved = *settingsVisualTransform_;
+        settingsVisualTransform_.reset();
+        settingsPresentationProgress_ = 1.0f;
+        visual->SetTranslate(saved.translate);
+        visual->SetRotate(saved.rotate);
         flightVisual_->Update(0.0f, std::bind_front(&Player::ApplyCruisePose, this));
+        return;
     }
+
+    const auto track = settingsOpenAnimation_.nodeAnimations.find(kSettingsCameraNode);
+    if (track == settingsOpenAnimation_.nodeAnimations.end() || track->second.translate.empty() ||
+        track->second.rotation.empty()) { return; }
+    if (!settingsVisualTransform_) {
+        settingsVisualTransform_ = EulerTransform{ visual->GetScale(), visual->GetRotate(), visual->GetTranslate() };
+    }
+    settingsPresentationProgress_ = progress;
+
+    const float time = progress * settingsOpenAnimation_.duration;
+    auto& sampler = *flightVisual_->GetPlayAnimation();
+    const auto& channel = track->second;
+    const Vector3 localPosition = sampler.CalculateValue(channel.translate, time);
+    const Quaternion localRotation = sampler.CalculateValue(channel.rotation, time);
+    const auto authoredCamera = MatrixMath::Multiply(
+        MatrixMath::MakeRotateYMatrix(std::numbers::pi_v<float>),
+        MatrixMath::MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, localRotation, localPosition));
+    const auto& saved = *settingsVisualTransform_;
+    // Blenderでのカメラとの位置関係を、固定されたゲームカメラの前で再現する。
+    const auto modelWorld = MatrixMath::Multiply(
+        MatrixMath::Multiply(MatrixMath::Inverse(authoredCamera), MatrixMath::Matrix4x4MakeScaleMatrix(saved.scale)),
+        camera_->GetWorldMatrix());
+    const Vector3 position = MatrixMath::Transform({}, modelWorld);
+    const Vector3 right = Normalize(MatrixMath::Transform({ 1.0f, 0.0f, 0.0f }, modelWorld) - position);
+    const Vector3 up = Normalize(MatrixMath::Transform({ 0.0f, 1.0f, 0.0f }, modelWorld) - position);
+    const Vector3 forward = Normalize(MatrixMath::Transform({ 0.0f, 0.0f, 1.0f }, modelWorld) - position);
+    const Vector3 angle{ std::atan2(up.z, forward.z), std::asin(std::clamp(right.z, -1.0f, 1.0f)),
+        std::atan2(-right.y, right.x) };
+    const float blend = EasePoseWeight(progress / 0.62f);
+    const auto blendAngle = [blend](float from, float to) {
+        return from + std::remainder(to - from, 2.0f * std::numbers::pi_v<float>) * blend;
+    };
+    visual->SetTranslate(saved.translate + (position - saved.translate) * blend);
+    visual->SetRotate({ blendAngle(saved.rotate.x, angle.x), blendAngle(saved.rotate.y, angle.y),
+        blendAngle(saved.rotate.z, angle.z) });
+    flightVisual_->Update(0.0f, std::bind_front(&Player::ApplyCruisePose, this));
+}
+
+std::optional<std::array<Vector2, 2>> Player::GetSettingsWingScreenMatch() const
+{
+    if (!camera_ || !flightVisual_ || !settingsVisualTransform_ ||
+        settingsPresentationProgress_ < 1.0f) { return std::nullopt; }
+
+    const auto& modelWorld = flightVisual_->GetObject()->GetWorldMatrix();
+    const auto viewProjection = camera_->GetUnjitteredViewProjectionMatrix();
+    std::array<Vector2, 2> points{};
+    for (size_t i = 0; i < points.size(); ++i) {
+        const Vector3 world = MatrixMath::Transform(kSettingsWingLandmarks[i], modelWorld);
+        const Vector3 clip = MatrixMath::Transform(world, viewProjection);
+        if (!ValueValidation::IsFinite(clip) || clip.z < 0.0f || clip.z > 1.0f) {
+            return std::nullopt;
+        }
+        points[i] = { (clip.x + 1.0f) * 0.5f, (1.0f - clip.y) * 0.5f };
+    }
+    return points;
 }
 
 // クリア飛行を開始する。
