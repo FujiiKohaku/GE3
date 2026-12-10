@@ -853,7 +853,6 @@ Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
     } else if (isOverheated && !wasWeaponOverheated_) {
         weaponOverheatFlashRemainingSeconds_ = kOverheatFlashDurationSeconds;
         weaponRecoveryFlashRemainingSeconds_ = 0.0f;
-        weaponHeatSteamHandle_ = EffectManager::GetInstance()->AttachEffect("WeaponHeatSteam", this);
     } else if (!isOverheated && wasWeaponOverheated_) {
         weaponRecoveryFlashRemainingSeconds_ = kRecoveryFlashDurationSeconds;
     }

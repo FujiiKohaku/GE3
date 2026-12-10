@@ -5,8 +5,11 @@
 
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/3D/Model.h"
+#include "Engine/Camera/Camera.h"
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/Time/TimeManager.h"
+#include "Engine/WinApp/WinApp.h"
+#include "Engine/math/MatrixMath.h"
 #include "App/Game/Enemy/Bullet/EnemyBulletManager.h"
 #include <cmath>
 #include <algorithm>
@@ -203,11 +206,82 @@ void BaseEnemy::UpdateAppearanceParts(const Vector3& renderScale, float deltaSec
 // 現在表示するモデルや追加パーツを描画する。
 void BaseEnemy::Draw()
 {
-    if (!isDead_) {
+    if (!isDead_ || isFallingOut_) {
+        DrawFallOut();
+    }
+}
+
+// 落下演出中の本体と外見パーツを描画する。
+void BaseEnemy::DrawFallOut()
+{
+    if (object_ != nullptr) {
         object_->Draw();
-        for (AppearancePart& part : appearanceParts_) { part.object_->Draw(); }
+    }
+    for (AppearancePart& part : appearanceParts_) {
+        if (part.object_ != nullptr) {
+            part.object_->Draw();
+        }
+    }
+}
+
+// 撃破後の落下演出を進め、カメラ視界外へ出たら終了する。
+void BaseEnemy::UpdateFallOut(const Camera* camera)
+{
+    if (!isFallingOut_) {
+        return;
     }
 
+    constexpr float kFallGravity = 42.0f;
+    constexpr float kMaxFallDurationSeconds = 4.0f;
+    constexpr float kFallSmokeIntervalSeconds = 0.09f;
+    constexpr float kOffscreenMarginPixels = 160.0f;
+
+    const float deltaSeconds = (std::max)(0.0f, TimeManager::GetInstance()->GetDeltaTime());
+    fallElapsedSeconds_ += deltaSeconds;
+    fallVelocity_.y -= kFallGravity * deltaSeconds;
+    transform_.translate.x += fallVelocity_.x * deltaSeconds;
+    transform_.translate.y += fallVelocity_.y * deltaSeconds;
+    transform_.translate.z += fallVelocity_.z * deltaSeconds;
+    transform_.rotate.x += fallAngularVelocity_.x * deltaSeconds;
+    transform_.rotate.y += fallAngularVelocity_.y * deltaSeconds;
+    transform_.rotate.z += fallAngularVelocity_.z * deltaSeconds;
+
+    fallSmokeTimerSeconds_ += deltaSeconds;
+    if (fallSmokeTimerSeconds_ >= kFallSmokeIntervalSeconds) {
+        fallSmokeTimerSeconds_ = std::fmod(fallSmokeTimerSeconds_, kFallSmokeIntervalSeconds);
+        EffectManager::GetInstance()->PlayEffect("ExplosionSmoke", transform_.translate);
+    }
+
+    if (object_ != nullptr) {
+        UpdateRenderTransform(1.0f, deltaSeconds);
+    }
+
+    if (fallElapsedSeconds_ >= kMaxFallDurationSeconds) {
+        isFallingOut_ = false;
+        return;
+    }
+
+    if (camera == nullptr) {
+        return;
+    }
+
+    const Vector3 viewPosition = MatrixMath::Transform(transform_.translate, camera->GetViewMatrix());
+    if (!std::isfinite(viewPosition.z) || viewPosition.z <= camera->GetNearClip()) {
+        isFallingOut_ = false;
+        return;
+    }
+
+    const Vector2 screenPosition = camera->WorldToScreen(transform_.translate);
+    const float screenWidth = static_cast<float>(WinApp::GetInstance()->GetClientWidth());
+    const float screenHeight = static_cast<float>(WinApp::GetInstance()->GetClientHeight());
+    const bool isOutOfScreen = !std::isfinite(screenPosition.x) || !std::isfinite(screenPosition.y)
+        || screenPosition.x < -kOffscreenMarginPixels
+        || screenPosition.x > screenWidth + kOffscreenMarginPixels
+        || screenPosition.y < -kOffscreenMarginPixels
+        || screenPosition.y > screenHeight + kOffscreenMarginPixels;
+    if (isOutOfScreen) {
+        isFallingOut_ = false;
+    }
 }
 
 // 影を落とす対象のモデルを、影用の描画処理へ渡す。
@@ -389,6 +463,14 @@ void BaseEnemy::OnDeath()
     effectManager->PlayEffect("ExplosionFlame", transform_.translate);
     effectManager->PlayEffect("ExplosionSparks", transform_.translate);
     effectManager->PlayEffect("ExplosionFlash", transform_.translate);
+
+    // 撃破後はきりもみ回転しながら落下し、視界外で消滅する。
+    isFallingOut_ = true;
+    fallElapsedSeconds_ = 0.0f;
+    fallSmokeTimerSeconds_ = 0.0f;
+    const float sideSign = (std::sin(transform_.translate.x * 1.7f + transform_.translate.z * 0.9f) >= 0.0f) ? 1.0f : -1.0f;
+    fallVelocity_ = { sideSign * 6.0f, 5.0f, 3.0f };
+    fallAngularVelocity_ = { 3.2f, sideSign * 4.5f, sideSign * 5.2f };
 }
 
 // 敵の最大HPと現在HPを設定する。
@@ -405,6 +487,11 @@ void BaseEnemy::InitializeHealth(float hp)
     if (!std::isfinite(hp) || hp <= 0.0f) { return; }
     hp_ = hp;
     isDead_ = false;
+    isFallingOut_ = false;
+    fallElapsedSeconds_ = 0.0f;
+    fallSmokeTimerSeconds_ = 0.0f;
+    fallVelocity_ = {};
+    fallAngularVelocity_ = {};
     hitScale_ = {};
 }
 

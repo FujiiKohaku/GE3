@@ -51,7 +51,17 @@ void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 	const FireInput fireInput = ReadFireInput(input);
 
 	// 射撃状態に応じて熱量を更新
-	UpdateAssaultHeat(dt, canFire && isAssault && fireInput.isHeld);
+	const bool isAssaultFiring = canFire && isAssault && fireInput.isHeld;
+	UpdateAssaultHeat(dt, isAssaultFiring);
+
+	if (isAssaultFiring) {
+		const float heatRatio = isOverheated_ ? 1.0f : std::clamp(heatGauge_, 0.0f, 1.0f);
+		const float leftMotor = 0.08f + 0.72f * (heatRatio * heatRatio);
+		const float rightMotor = 0.12f + 0.78f * heatRatio;
+		input->SetGamepadVibration(leftMotor, rightMotor);
+	} else {
+		input->StopGamepadVibration();
+	}
 
 	
 	if (!canFire) {
@@ -267,7 +277,6 @@ bool PlayerWeaponController::FireBullet()
 	if (player_.IsDead() || bulletModel_ == nullptr || camera_ == nullptr) { return false; }
 	const bool isAssault = currentWeapon_ == kWeaponAssault;
 	const bool isHoming = IsHomingMissileSelected();
-	if (isAssault && IsOverheated()) { return false; }
 	if (!IsWeaponReady()) { return false; }
 	if (isHoming) {
 		RemoveInvalidHomingLocks();
@@ -312,7 +321,7 @@ void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 	}
 	constexpr Vector4 kColdBulletColor = { 0.12f, 0.48f, 1.0f, 1.0f };
 	constexpr Vector4 kHotBulletColor = { 0.85f, 0.015f, 0.008f, 1.0f };
-	const float heatRatio = std::clamp(GetHeatRatio(), 0.0f, 1.0f);
+	const float heatRatio = isOverheated_ ? 1.0f : std::clamp(GetHeatRatio(), 0.0f, 1.0f);
 	const Vector4 bulletColor = {
 		kColdBulletColor.x + (kHotBulletColor.x - kColdBulletColor.x) * heatRatio,
 		kColdBulletColor.y + (kHotBulletColor.y - kColdBulletColor.y) * heatRatio,
@@ -443,8 +452,11 @@ void PlayerWeaponController::DrawAimDebugLines()
 // 熱量が高いほど威力を増やす。発射時点の熱量でその弾の威力を決める。
 int PlayerWeaponController::GetShotDamage(int baseDamage) const
 {
-	// 発射時の熱量で威力を確定する。0%で等倍、100%で2倍。
+	// 発射時の熱量で威力を確定する。0%で等倍、100%およびオーバーヒート中は上限2倍。
 	if (baseDamage <= 0) { return 0; }
+	if (isOverheated_) {
+		return static_cast<int>(std::lround(baseDamage * kOverheatDamageMultiplier));
+	}
 	return static_cast<int>(std::lround(baseDamage * (1.0f + heatGauge_)));
 }
 
@@ -455,19 +467,16 @@ void PlayerWeaponController::UpdateAssaultHeat(float deltaTimeSeconds, bool isAs
 		return;
 	}
 
-	// 過熱中は冷却し、熱量0で解除
-	if (isOverheated_) {
-		heatGauge_ = (std::max)(0.0f,heatGauge_ - kOverheatCoolingPerSecond * deltaTimeSeconds);
-		if (heatGauge_ <= 0.0f) {
-			isOverheated_ = false;
-		}
+	// 射撃停止中は過熱を解除して冷却
+	if (!isAssaultFireActive) {
+		isOverheated_ = false;
+		graceRemainingSeconds_ = 0.0f;
+		heatGauge_ = (std::max)(0.0f, heatGauge_ - kCoolingPerSecond * deltaTimeSeconds);
 		return;
 	}
 
-	// 射撃停止中は猶予を終了して冷却
-	if (!isAssaultFireActive) {
-		graceRemainingSeconds_ = 0.0f;
-		heatGauge_ = (std::max)(0.0f,heatGauge_ - kCoolingPerSecond * deltaTimeSeconds);
+	// 過熱中に撃ち続けている間はゲージをクールダウンさせずMAXのまま維持
+	if (isOverheated_) {
 		return;
 	}
 

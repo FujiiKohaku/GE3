@@ -2,6 +2,7 @@
 
 #include <numbers>
 #include "Engine/Math/MathStruct.h"
+#include <array>
 #include <cstdint>
 #include <memory>
 
@@ -26,6 +27,8 @@ public:
     void ClearHitState();
     // 寸法を設定する。
     void SetDimensions(float length, float width);
+    // チャージ演出の状態を設定する。
+    void SetChargeVisual(bool isCharging, float progress, float elapsedSeconds);
     // 姿勢を設定する。
     void SetPose(const Vector3& position, const Vector3& direction);
     // 現在位置を返す。
@@ -55,9 +58,11 @@ private:
     static constexpr float kPlayerCollisionRadius = 1.0f;
     static constexpr int32_t kDamage = 1;
     static constexpr float kHitEffectIntervalSeconds = 0.05f;
+    static constexpr size_t kChargeStreamCount = 10;
 
     std::unique_ptr<Object3d> object_;
     std::unique_ptr<Object3d> glowObject_;
+    std::array<std::unique_ptr<Object3d>, kChargeStreamCount> chargeStreams_;
     Vector3 position_ {};
     Vector3 direction_ = { 0.0f, 0.0f, -1.0f };
     float length_ = 0.0f;
@@ -65,4 +70,7 @@ private:
     float uvScrollOffset_ = 0.0f;
     float hitEffectElapsedSeconds_ = 0.0f;
     bool isHittingPlayer_ = false;
+    bool isCharging_ = false;
+    float chargeProgress_ = 0.0f;
+    float chargeElapsedSeconds_ = 0.0f;
 };

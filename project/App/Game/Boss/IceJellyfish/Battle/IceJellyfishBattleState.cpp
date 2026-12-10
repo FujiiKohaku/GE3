@@ -2,16 +2,18 @@
 #include "../IceJellyfish.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Time/TimeManager.h"
+#include <algorithm>
 #include <cmath>
 
 namespace {
 // 調整用の設定値。意味が異なる値は、数値が同じでも個別に保持する。
-constexpr float kHoverHorizontalFrequency = 0.48f;
+constexpr float kHoverHorizontalFrequency = 0.32f;
 constexpr float kHoverHorizontalAmplitude = 8.0f;
-constexpr float kHoverVerticalFrequency = 1.10f;
+constexpr float kHoverVerticalFrequency = 0.72f;
 constexpr float kHoverVerticalAmplitude = 5.0f;
 constexpr float kAttackArmThreshold = -0.72f;
 constexpr float kAttackStartThreshold = -0.05f;
+constexpr float kAttackIntervalSeconds = 2.0f; // 攻撃と攻撃の間のインターバル（秒）
 }
 
 
@@ -20,6 +22,7 @@ void IceJellyfishBattleState::Reset()
 {
     nextAttackIndex_ = 0;
     isPulseAttackArmed_ = false;
+    attackIntervalRemainingSeconds_ = 0.0f;
     pulseBarrageAttack_.Reset();
     iceSpearAttack_.Reset();
     icePillarAttack_.Reset();
@@ -57,6 +60,10 @@ void IceJellyfishBattleState::UpdateAttackSequence(IceJellyfish& boss, float flo
     pulseBarrageAttack_.Update(boss, deltaTimeSeconds);
     iceSpearAttack_.Update(boss, deltaTimeSeconds);
     icePillarAttack_.Update(boss, deltaTimeSeconds);
+    if (attackIntervalRemainingSeconds_ > 0.0f) {
+        attackIntervalRemainingSeconds_ = (std::max)(0.0f, attackIntervalRemainingSeconds_ - deltaTimeSeconds);
+        return;
+    }
     const float pulse = std::sin(floatPhase);
     if (pulse <= kAttackArmThreshold) {
         isPulseAttackArmed_ = true;
@@ -72,6 +79,7 @@ void IceJellyfishBattleState::UpdateAttackSequence(IceJellyfish& boss, float flo
     }
     nextAttackIndex_ = (nextAttackIndex_ + 1) % 3;
     isPulseAttackArmed_ = false;
+    attackIntervalRemainingSeconds_ = kAttackIntervalSeconds;
 }
 
 // 氷の槍エミッターの状態かを返す。

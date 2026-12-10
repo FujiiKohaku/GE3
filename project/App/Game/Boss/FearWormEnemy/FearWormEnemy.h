@@ -137,10 +137,10 @@ private:
 
     // 基本設定
     static constexpr float kHeadHp = 40.0f;
-    static constexpr float kBaseMoveSpeed = 0.10f;
+    static constexpr float kBaseMoveSpeed = 0.065f;
     float moveSpeed_ = kBaseMoveSpeed;
 
-    static constexpr float kMaximumMovementSpeedAdd = 0.45f;
+    static constexpr float kMaximumMovementSpeedAdd = 0.25f;
 
     // 部位のHP・外見・被弾演出
     static constexpr int32_t kWormSegmentCount = 10;

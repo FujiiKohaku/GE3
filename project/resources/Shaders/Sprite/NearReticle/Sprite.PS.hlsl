@@ -3,7 +3,7 @@
 
 static const float kNearFrameHalfExtentPixels = 52.0f;
 static const float kNearFrameCornerLengthPixels = 14.0f;
-static const float3 kNearFrameColor = float3(1.0f, 1.0f, 1.0f);
+static const float3 kNearFrameColor = float3(0.28f, 0.78f, 0.52f);
 
 float SegmentDistance(float2 position, float2 start, float2 end)
 {

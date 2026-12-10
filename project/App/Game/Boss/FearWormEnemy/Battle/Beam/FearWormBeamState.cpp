@@ -160,27 +160,36 @@ void FearWormBeamState::UpdatePhase(FearWormBattleState& battle, FearWormEnemy& 
 void FearWormBeamState::UpdateWait(FearWormBattleState& battle, FearWormEnemy& boss, float)
 {
     beam_.SetDimensions(0.0f, 0.0f);
+    beam_.SetChargeVisual(false, 0.0f, 0.0f);
     if (elapsedSeconds_ >= 4.0f) ChangePhase(battle, boss, Phase::Charge);
 }
 
 // チャージを更新する。
 void FearWormBeamState::UpdateCharge(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
 {
+    constexpr float kChargeDurationSeconds = 1.5f;
+    constexpr float kChargeLockLeadSeconds = 0.35f;
+    const float chargeProgress = std::clamp(elapsedSeconds_ / kChargeDurationSeconds, 0.0f, 1.0f);
     beam_.SetDimensions(0.0f, 0.0f);
-    const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
-    battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
-        FearWormTiming::CalculateFollowBlend(0.08f, dt)));
+    beam_.SetChargeVisual(true, chargeProgress, elapsedSeconds_);
+    if (elapsedSeconds_ < kChargeDurationSeconds - kChargeLockLeadSeconds) {
+        const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
+        battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
+            FearWormTiming::CalculateFollowBlend(0.08f, dt)));
+    }
+    const float flashInterval = 0.22f - 0.13f * chargeProgress;
     effectTimerSeconds_ += dt;
-    if (effectTimerSeconds_ >= 0.25f) {
-        effectTimerSeconds_ = std::fmod(effectTimerSeconds_, 0.25f);
+    if (effectTimerSeconds_ >= flashInterval) {
+        effectTimerSeconds_ = std::fmod(effectTimerSeconds_, flashInterval);
         pendingShotEffectCount_++;
     }
-    if (elapsedSeconds_ >= 1.5f) ChangePhase(battle, boss, Phase::Fire);
+    if (elapsedSeconds_ >= kChargeDurationSeconds) ChangePhase(battle, boss, Phase::Fire);
 }
 
 // 射撃を更新する。
 void FearWormBeamState::UpdateFire(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
 {
+    beam_.SetChargeVisual(false, 0.0f, 0.0f);
     beam_.SetDimensions((std::min)(400.0f, beam_.GetLength() + 1000.0f * dt), 3.5f);
     const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
     battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
@@ -211,6 +220,9 @@ void FearWormBeamState::ChangePhase(FearWormBattleState& battle, FearWormEnemy& 
     elapsedSeconds_ = 0.0f;
     if (state != Phase::Fire) {
         beam_.ClearHitState();
+    }
+    if (state != Phase::Charge) {
+        beam_.SetChargeVisual(false, 0.0f, 0.0f);
     }
     switch (state) {
     case Phase::Intimidating:

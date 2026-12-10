@@ -63,7 +63,9 @@ public:
         if (input.left) AdjustSensitivity(context, -0.1f);
         if (input.right) AdjustSensitivity(context, 0.1f);
         if (input.back) {
-            if (context.menuActions[0]) {
+            if (context.menuActions[2]) {
+                context.changeState(PauseViewState::Menu, 2);
+            } else if (context.menuActions[0]) {
                 context.menuActions[0]();
             }
         } else if (input.confirm) {

@@ -294,10 +294,10 @@ void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settin
         feather->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
         feather->Update();
     }
-    const auto& initialState = GetPauseState(PauseViewState::Settings);
+    const auto& initialState = GetPauseState(PauseViewState::Menu);
     const PauseDisplay initialDisplay = initialState.GetDisplay({});
-    const auto firstRow = GetPauseRowRect(PauseViewState::Settings, 0);
-    const auto lastRow = GetPauseRowRect(PauseViewState::Settings, initialState.GetRowCount() - 1);
+    const auto firstRow = GetPauseRowRect(PauseViewState::Menu, 0);
+    const auto lastRow = GetPauseRowRect(PauseViewState::Menu, initialState.GetRowCount() - 1);
     const float dividerY = lastRow.y + lastRow.height + kSettingsDividerGap;
     const float dividerX = CalculateSlashAlignedX(dividerY);
     headingText_ = CreatePauseText(fontPath, kLeftAnchor, { headingX, headingY }, 52.0f, kLabelColor);
@@ -347,8 +347,8 @@ void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settin
     }
 
     for (int row = 0; row < static_cast<int>(rowSprites_.size()); ++row) {
-        const auto rect = GetPauseRowRect(PauseViewState::Settings, row);
-        const auto detail = GetPauseDetailRect(PauseViewState::Settings, row);
+        const auto rect = GetPauseRowRect(PauseViewState::Menu, row);
+        const auto detail = GetPauseDetailRect(PauseViewState::Menu, row);
         const float centerY = rect.y + rect.height * 0.5f;
         rowSprites_[row] = CreatePauseSprite({ rect.x, rect.y }, { rect.width, rect.height }, kUnselectedPauseRowColor);
         rowTexts_[row] = CreatePauseText(fontPath, kLeftAnchor, { rect.x + kRowLabelInset, centerY }, 22.0f, kLabelColor);
@@ -413,7 +413,7 @@ void PauseMenu::Reset(bool animateOpening)
 {
     pendingAction_ = PauseMenuAction::None;
     settingsWingScreenMatch_.reset();
-    ChangeState(PauseViewState::Settings, 0);
+    ChangeState(PauseViewState::Menu, 0);
     settingsWingTime_ = 0.0f;
     if (animateOpening) {
         settingsTransitionProgress_ = 0.0f;

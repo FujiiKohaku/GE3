@@ -60,6 +60,14 @@ public:
 
     // 死亡状態かを返す。
     bool IsDead() const override;
+    // 撃破後の落下演出中かを返す。
+    bool IsFallingOut() const { return isFallingOut_; }
+    // 撃破・落下演出が完了して削除可能かを返す。
+    bool ShouldRemove() const { return isDead_ && !isFallingOut_; }
+    // 撃破後の落下演出を進め、カメラ視界外へ出たら終了する。
+    void UpdateFallOut(const Camera* camera);
+    // 落下演出中の本体と外見パーツを描画する。
+    void DrawFallOut();
 
     // 現在位置を返す。
     virtual Vector3 GetPosition() const;
@@ -144,6 +152,11 @@ private:
     float appearanceRecoilSeconds_ = 0.0f;
     BossPartHitScale hitScale_;
     bool isDead_ = false;
+    bool isFallingOut_ = false;
+    float fallElapsedSeconds_ = 0.0f;
+    float fallSmokeTimerSeconds_ = 0.0f;
+    Vector3 fallVelocity_ {};
+    Vector3 fallAngularVelocity_ {};
 
     float hp_ = 1.0f;
 

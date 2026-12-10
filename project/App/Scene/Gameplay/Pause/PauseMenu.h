@@ -70,7 +70,7 @@ private:
     void UpdateSelectionBurst();
 
     int selection_ = 0;
-    const BasePauseState* state_ = &GetPauseState(PauseViewState::Settings);
+    const BasePauseState* state_ = &GetPauseState(PauseViewState::Menu);
     PauseStateContext context_ { selection_ };
     PauseMenuAction pendingAction_ = PauseMenuAction::None;
     float settingsTransitionProgress_ = 1.0f;

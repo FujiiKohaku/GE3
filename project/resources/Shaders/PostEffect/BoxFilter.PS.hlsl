@@ -9,8 +9,8 @@ float4 main(VertexShaderOutput input) : SV_TARGET
     uint height;
     gTexture.GetDimensions(width, height);
 
-    // ビネット強度/フェードパラメータ (1.0 -> 0.0 で徐々にサンプリング距離が縮小)
-    float blurStrength = saturate(vignetteStrength);
+    // smoothing 固有のブラー強度 (1.0 -> 0.0 で徐々にサンプリング距離が縮小)
+    float blurStrength = saturate(customParameter0);
 
     // 時間経過とともにサンプリングステップが 3.8px から 0.0px へスムーズにフェードアウト
     float2 uvStepSize = float2((3.8f * blurStrength) / float(width), (3.8f * blurStrength) / float(height));

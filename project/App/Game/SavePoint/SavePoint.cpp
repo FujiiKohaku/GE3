@@ -23,26 +23,17 @@ constexpr float kPreviewDistance = 1800.0f;
 constexpr float kBehindDistance = 140.0f;
 
 struct ArrivalPanelPart {
+    const char* texturePath;
     Vector2 offset;
     Vector2 size;
     float rotation;
     Vector4 color;
 };
 
-constexpr Vector4 kPanelColor { 0.025f, 0.075f, 0.15f, 0.88f };
-constexpr Vector4 kAccentColor { 0.25f, 0.91f, 1.0f, 0.90f };
-constexpr float kDiagonal = 0.785398f;
+constexpr const char* kCompactFrameTexture = "resources/Textures/UI/HudTutorialCompactFrame.png";
+constexpr Vector4 kAccentColor { 0.325f, 0.847f, 0.910f, 0.95f };
 constexpr ArrivalPanelPart kArrivalPanelParts[] = {
-    {{   0.0f,  0.0f }, { 800.0f, 84.0f }, 0.0f, kPanelColor},
-    {{  10.0f,-42.0f }, { 780.0f,  2.0f }, 0.0f, kAccentColor},
-    {{ -10.0f, 42.0f }, { 780.0f,  2.0f }, 0.0f, kAccentColor},
-    {{-390.0f,-32.0f }, {  28.3f,  2.0f }, -kDiagonal, kAccentColor},
-    {{ 390.0f, 32.0f }, {  28.3f,  2.0f }, -kDiagonal, kAccentColor},
-    {{-288.0f,  0.0f }, {   1.0f, 44.0f }, 0.0f, {0.25f, 0.91f, 1.0f, 0.45f}},
-    {{-338.0f,  0.0f }, {  36.0f, 36.0f }, kDiagonal, kAccentColor},
-    {{-338.0f,  0.0f }, {  31.0f, 31.0f }, kDiagonal, {0.025f, 0.075f, 0.15f, 1.0f}},
-    {{-344.0f,  3.0f }, {  10.0f,  4.0f }, kDiagonal, kAccentColor},
-    {{-334.0f,  0.0f }, {  21.0f,  4.0f }, -kDiagonal, kAccentColor},
+    { kCompactFrameTexture, { 0.0f, 0.0f }, { 760.0f, 108.0f }, 0.0f, { 1.0f, 1.0f, 1.0f, 0.96f } },
 };
 }
 
@@ -97,7 +88,7 @@ void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& pla
     arrivalPanel_.clear();
     for (const auto& part : kArrivalPanelParts) {
         auto sprite = std::make_unique<Sprite>();
-        sprite->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
+        sprite->Initialize(SpriteManager::GetInstance(), part.texturePath);
         sprite->SetAnchorPoint({ 0.5f, 0.5f });
         sprite->SetRotation(part.rotation);
         arrivalPanel_.push_back(std::move(sprite));
@@ -124,10 +115,14 @@ bool SavePoint::IsPassageCrossed(const SavePointSettings& settings,
     const float localX = crossingX * forwardZ - crossingZ * forwardX;
     const float localY = previousPosition.y
         + (currentPosition.y - previousPosition.y) * crossingRatio - settings.position.y;
-    const float halfHeight = kBoundaryHeight * 0.5f;
-    return std::abs(localX) <= kBoundaryHalfWidth * settings.scale.x
-        && localY >= (kBoundaryCenterHeight - halfHeight) * settings.scale.y
-        && localY <= (kBoundaryCenterHeight + halfHeight) * settings.scale.y;
+    constexpr float kMinTriggerHalfWidth = 36.0f;
+    constexpr float kMinTriggerHalfHeight = 32.0f;
+    const float triggerHalfWidth = (std::max)(kBoundaryHalfWidth * settings.scale.x, kMinTriggerHalfWidth);
+    const float triggerHalfHeight = (std::max)(kBoundaryHeight * 0.5f * settings.scale.y, kMinTriggerHalfHeight);
+    const float centerHeight = kBoundaryCenterHeight * settings.scale.y;
+    return std::abs(localX) <= triggerHalfWidth
+        && localY >= centerHeight - triggerHalfHeight
+        && localY <= centerHeight + triggerHalfHeight;
 }
 
 // セーブ地点を更新する。
@@ -176,8 +171,8 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
             sprite->SetSize({ part.size.x * hudScale, part.size.y * hudScale });
             sprite->Update();
         }
-        arrivalText_->SetPosition({ center.x + 24.0f * hudScale, center.y });
-        const float fontSize = 54.0f * hudScale;
+        arrivalText_->SetPosition({ center.x + 16.0f * hudScale, center.y - 2.0f * hudScale });
+        const float fontSize = 42.0f * hudScale;
         if (arrivalText_->GetFontSize() != fontSize) { arrivalText_->SetFontSize(fontSize); }
         arrivalText_->SetColor({ 1.0f, 1.0f, 1.0f, opacity });
         arrivalText_->Update();

@@ -20,7 +20,7 @@ float HeatFlameNoise(float2 position)
 float CalculateHeatLeak(float2 uv, float heatIntensity)
 {
     float2 centerDistance = abs(uv - 0.5f) * 2.0f;
-    float centerClear = smoothstep(0.36f, 0.86f, max(centerDistance.x, centerDistance.y));
+    float centerClear = smoothstep(0.62f, 0.94f, max(centerDistance.x, centerDistance.y));
     if (centerClear <= 0.0f)
     {
         return 0.0f;
@@ -30,10 +30,10 @@ float CalculateHeatLeak(float2 uv, float heatIntensity)
     float detail = HeatFlameNoise(uv * float2(39.0f, 14.0f) + float2(2.7f, time * 2.7f));
     float flame = flow * 0.7f + detail * 0.3f;
     float flickerStrength = lerp(0.3f, 1.0f, heatIntensity);
-    float2 flameUv = uv + float2((flow - 0.5f) * 0.045f,
-        (detail - 0.5f) * 0.055f) * flickerStrength;
+    float2 flameUv = uv + float2((flow - 0.5f) * 0.030f,
+        (detail - 0.5f) * 0.038f) * flickerStrength;
     // Light sources sit just inside the border so their visible cores are not clipped.
-    float width = lerp(0.075f, 0.15f, heatIntensity);
+    float width = lerp(0.045f, 0.085f, heatIntensity);
     float leftHeight = 0.72f + sin(time * 0.72f) * 0.045f;
     float rightHeight = 0.43f + sin(time * 0.57f + 1.8f) * 0.055f;
     float topPosition = 0.58f + sin(time * 0.61f + 0.8f) * 0.045f;

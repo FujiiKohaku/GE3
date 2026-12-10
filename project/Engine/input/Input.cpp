@@ -27,6 +27,44 @@ void Input::SetGamepadAimSensitivity(float sensitivity)
     }
 }
 
+void Input::SetGamepadVibration(float leftMotor, float rightMotor)
+{
+    if (!isGamepadConnected_ || gamepadIndex_ >= XUSER_MAX_COUNT || !isForeground_ || !isUsingGamepad_) {
+        StopGamepadVibration();
+        return;
+    }
+
+    const float clampedLeft = std::isfinite(leftMotor) ? std::clamp(leftMotor, 0.0f, 1.0f) : 0.0f;
+    const float clampedRight = std::isfinite(rightMotor) ? std::clamp(rightMotor, 0.0f, 1.0f) : 0.0f;
+    const WORD leftValue = static_cast<WORD>(std::lround(clampedLeft * 65535.0f));
+    const WORD rightValue = static_cast<WORD>(std::lround(clampedRight * 65535.0f));
+    if (leftValue == currentLeftVibration_ && rightValue == currentRightVibration_) {
+        return;
+    }
+
+    XINPUT_VIBRATION vibration = {};
+    vibration.wLeftMotorSpeed = leftValue;
+    vibration.wRightMotorSpeed = rightValue;
+    if (XInputSetState(gamepadIndex_, &vibration) == ERROR_SUCCESS) {
+        currentLeftVibration_ = leftValue;
+        currentRightVibration_ = rightValue;
+    }
+}
+
+void Input::StopGamepadVibration()
+{
+    if (currentLeftVibration_ == 0 && currentRightVibration_ == 0) {
+        return;
+    }
+
+    if (gamepadIndex_ < XUSER_MAX_COUNT) {
+        XINPUT_VIBRATION vibration = {};
+        XInputSetState(gamepadIndex_, &vibration);
+    }
+    currentLeftVibration_ = 0;
+    currentRightVibration_ = 0;
+}
+
 bool Input::Initialize(WinApp* winApp)
 {
     HRESULT result;
@@ -115,10 +153,12 @@ void Input::Update()
 
     isGamepadConnected_ = nextGamepadIndex < XUSER_MAX_COUNT;
     if (!isGamepadConnected_) {
+        StopGamepadVibration();
         gamepadState_ = {};
         gamepadIndex_ = XUSER_MAX_COUNT;
     } else {
         if (gamepadIndex_ != nextGamepadIndex) {
+            StopGamepadVibration();
             preGamepadState_ = nextGamepadState;
             gamepadButtonsReady_ = false;
         }
@@ -144,6 +184,7 @@ void Input::Update()
     }
     isForeground_ = isForeground;
     if (!isForeground) {
+        StopGamepadVibration();
         std::memset(keys_, 0, sizeof(keys_));
         mouseState_ = {};
         gamepadState_ = {};
@@ -301,6 +342,7 @@ void Input::Finalize()
         return;
     }
 
+    instance_->StopGamepadVibration();
     instance_->mouse_.Reset();
     instance_->keyboard_.Reset();
     instance_->directInput_.Reset();

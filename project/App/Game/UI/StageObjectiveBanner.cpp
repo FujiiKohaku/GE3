@@ -7,11 +7,13 @@
 
 namespace {
 constexpr const char* kFontPath = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
-constexpr const char* kPanelTexturePath = "resources/Textures/white.png";
-constexpr float kPanelWidth = 700.0f;
-constexpr float kTextMaxWidth = 652.0f;
-constexpr float kHiddenPanelY = -128.0f;
-constexpr float kPanelTravel = 162.0f;
+constexpr const char* kPanelTexturePath = "resources/Textures/UI/HudTutorialCompactFrame.png";
+constexpr const char* kWhiteTexturePath = "resources/Textures/white.png";
+constexpr float kPanelWidth = 740.0f;
+constexpr float kPanelHeight = 116.0f;
+constexpr float kTextMaxWidth = 540.0f;
+constexpr float kHiddenPanelY = -132.0f;
+constexpr float kPanelTravel = 152.0f;
 constexpr float kDelaySeconds = 0.4f;
 constexpr float kSlideInSeconds = 0.35f;
 constexpr float kHoldSeconds = 4.0f;
@@ -27,22 +29,22 @@ void StageObjectiveBanner::Initialize(const std::string& stageName, const std::s
 
     panelSprite_ = std::make_unique<Sprite>();
     panelSprite_->Initialize(SpriteManager::GetInstance(), kPanelTexturePath);
-    panelSprite_->SetSize({ kPanelWidth, 112.0f });
-    panelSprite_->SetColor({ 0.025f, 0.055f, 0.085f, 0.94f });
+    panelSprite_->SetSize({ kPanelWidth, kPanelHeight });
+    panelSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.96f });
     panelSprite_->SetPosition({ 0.0f, kHiddenPanelY });
     panelSprite_->Update();
 
     accentSprite_ = std::make_unique<Sprite>();
-    accentSprite_->Initialize(SpriteManager::GetInstance(), kPanelTexturePath);
-    accentSprite_->SetSize({ kPanelWidth, 3.0f });
+    accentSprite_->Initialize(SpriteManager::GetInstance(), kWhiteTexturePath);
+    accentSprite_->SetSize({ 3.5f, 44.0f });
     accentSprite_->SetColor(HudFrame::kPlayerActionCyan);
     accentSprite_->SetPosition({ 0.0f, kHiddenPanelY });
     accentSprite_->Update();
 
     labelText_ = std::make_unique<Text>();
     labelText_->Initialize(kFontPath);
-    labelText_->SetText("MISSION OBJECTIVE  /  " + stageName);
-    labelText_->SetFontSize(16.0f);
+    labelText_->SetText("作戦目標  /  " + stageName);
+    labelText_->SetFontSize(14.0f);
     labelText_->SetMaxWidth(kTextMaxWidth);
     labelText_->SetColor(HudFrame::kPlayerActionCyan);
     labelText_->Update();
@@ -50,7 +52,7 @@ void StageObjectiveBanner::Initialize(const std::string& stageName, const std::s
     objectiveText_ = std::make_unique<Text>();
     objectiveText_->Initialize(kFontPath);
     objectiveText_->SetText(objective);
-    objectiveText_->SetFontSize(24.0f);
+    objectiveText_->SetFontSize(22.0f);
     objectiveText_->SetMaxWidth(kTextMaxWidth);
     objectiveText_->SetColor({ 0.95f, 0.97f, 1.0f, 1.0f });
     objectiveText_->SetOutlineWidth(1.0f);
@@ -86,11 +88,11 @@ void StageObjectiveBanner::Update(float deltaTimeSeconds)
     const float panelY = kHiddenPanelY + kPanelTravel * visibility;
     panelSprite_->SetPosition({ panelX, panelY });
     panelSprite_->Update();
-    accentSprite_->SetPosition({ panelX, panelY });
+    accentSprite_->SetPosition({ panelX + 106.0f, panelY + 34.0f });
     accentSprite_->Update();
-    labelText_->SetPosition({ panelX + 24.0f, panelY + 14.0f });
+    labelText_->SetPosition({ panelX + 120.0f, panelY + 33.0f });
     labelText_->Update();
-    objectiveText_->SetPosition({ panelX + 24.0f, panelY + 40.0f });
+    objectiveText_->SetPosition({ panelX + 120.0f, panelY + 55.0f });
     objectiveText_->Update();
     isVisible_ = true;
 }

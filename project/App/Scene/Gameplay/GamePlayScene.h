@@ -133,6 +133,8 @@ public:
     // 敵弾障害物大まかなの段階の有効・無効を設定する。
     void SetEnemyBulletObstacleBroadPhaseEnabled(bool isEnabled) { isEnemyBulletObstacleBroadPhaseEnabled_ = isEnabled; }
 
+    // チェックポイント保存状態を初期化する。
+    static void ClearCheckpoint();
     // ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
     void Initialize() override;
 
@@ -337,6 +339,12 @@ private:
     std::vector<StageTrigger> stageTriggers_;
 
     RecoveryItems recoveryItems_;
+    struct SavedCheckpoint {
+        std::string stageId;
+        float railDistance = 0.0f;
+        bool isActive = false;
+    };
+    static SavedCheckpoint savedCheckpoint_;
     std::vector<std::unique_ptr<SavePoint>> savePoints_;
     std::vector<std::unique_ptr<ElectricGate>> electricGates_;
 

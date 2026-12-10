@@ -88,7 +88,7 @@ void GamePlayScene::BeginClearPresentation()
     clearDefeatedLabel_ = CreateResultText("撃破数", { 74.0f, 390.0f }, kLeftAnchor, 20.0f, HudFrame::kPlayerActionCyan);
     clearDefeatedValue_ = CreateResultText(std::to_string(defeatedTargetCount_),
         { 428.0f, 390.0f }, kRightAnchor, 27.0f, kResultWhite);
-    clearReturnText_ = CreateResultText("タイトルへ戻る [SPACE]",
+    clearReturnText_ = CreateResultText("タイトルへ戻る [ENTER / SPACE]",
         { 74.0f, 467.0f }, kLeftAnchor, 18.0f, kResultWhite);
 
     clearFadeSprite_ = std::make_unique<Sprite>();
@@ -124,11 +124,11 @@ void GamePlayScene::UpdateClearPresentation()
     }
 
     const bool isUsingGamepad = input && input->IsUsingGamepad();
-    const char* returnMessage = "タイトルへ戻る [SPACE]";
+    const char* returnMessage = "タイトルへ戻る [ENTER / SPACE]";
     if (isUsingGamepad) { returnMessage = "タイトルへ戻る [A / B]"; }
     clearReturnText_->SetText(returnMessage);
     clearReturnText_->Update();
-    const bool shouldConfirm = input && (input->IsKeyTrigger(DIK_SPACE) ||
+    const bool shouldConfirm = input && (input->IsKeyTrigger(DIK_SPACE) || input->IsKeyTrigger(DIK_RETURN) ||
         input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_A) || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_B));
     if (shouldConfirm) {
         if (hasSkippedClearResults_ || clearPresentationSeconds_ >= kContinueRevealSeconds) {

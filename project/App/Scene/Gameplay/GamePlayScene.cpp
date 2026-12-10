@@ -318,6 +318,13 @@ void GamePlayScene::PrepareEnemyBulletTrails()
     hasPreparedEnemyBulletTrails_ = true;
 }
 
+GamePlayScene::SavedCheckpoint GamePlayScene::savedCheckpoint_ {};
+
+void GamePlayScene::ClearCheckpoint()
+{
+    savedCheckpoint_ = {};
+}
+
 // ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
 void GamePlayScene::Initialize()
 {
@@ -738,12 +745,24 @@ void GamePlayScene::Initialize()
         player_->SetTranslate(pose.position);
         Logger::Log("[RuinsEntrySmoke] Started before the grand temple");
     }
-    if (stageId_ == "stage01" &&
+    const bool shouldResumeFromCheckpoint = savedCheckpoint_.isActive
+        && savedCheckpoint_.stageId == stageId_
+        && std::wstring_view(GetCommandLineW()).find(L"--verify-") == std::wstring_view::npos;
+    if (shouldResumeFromCheckpoint) {
+        railDistance_ = savedCheckpoint_.railDistance;
+        const StageRailPose pose = player_->WarpToRail(railDistance_);
+        enemySpawner_.SyncSwarmWavesAfterWarp(railDistance_, swarmWaves_);
+        InitializeSavePoints();
+        gameplayCamera_.ResetFollow();
+        UpdateCamera(pose.position, pose.forward, pose.right, pose.up, railDistance_);
+        UpdateRailBranchPresentation(railDistance_);
+        Logger::Log("[SavePoint] Resumed from checkpoint at distance " + std::to_string(railDistance_));
+    } else if (stageId_ == "stage01" &&
         std::wstring_view(GetCommandLineW()).find(L"--verify-") == std::wstring_view::npos) {
         if (isStageOpeningEnabled_ && !kSkipStage01OpeningForPlaytest) { BeginStageOpening(); }
         if (shouldStartInTraining_) { BeginConnectedTraining(); }
     }
-    if (!stageSettings_.allRangeMode && !debugCameraController_->GetDebugMode()) {
+    if (!shouldResumeFromCheckpoint && !stageSettings_.allRangeMode && !debugCameraController_->GetDebugMode()) {
         // 初回の機体更新が、ステージと無関係な初期カメラで画面内補正しないようにする。
         const StageRailPose pose = stageRail_->GetPose(railDistance_);
         gameplayCamera_.ResetFollow();
@@ -889,8 +908,12 @@ void GamePlayScene::Update()
                 TimeManager::GetInstance()->GetDeltaTime();
             if (playerDeathAfterExplosionTimer_ >= kUpdatePlayerDeathAfterExplosionTimerThreshold) {
                 ResetGameplayPostEffects();
+                const float totalLength = stageRail_ ? stageRail_->GetTotalLength() : 0.0f;
+                const float progressPercent = totalLength > 0.0f
+                    ? std::clamp(railDistance_ / totalLength * 100.0f, 0.0f, 100.0f)
+                    : 0.0f;
                 SceneManager::GetInstance()->SetNextScene(
-                    std::make_unique<GameOverScene>(stageId_));
+                    std::make_unique<GameOverScene>(stageId_, scoreHud_.GetScore(), progressPercent));
                 return;
             }
         }
@@ -943,12 +966,16 @@ void GamePlayScene::Update()
     {
         FpsScope fpsScope("Gameplay.Enemies");
         for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
+            if (enemy->IsFallingOut()) {
+                enemy->UpdateFallOut(camera_.get());
+                continue;
+            }
             if (stageId_ == "stage01") { enemy->SetAppearanceTarget(player_->GetTranslate()); }
             enemy->Update();
         }
 
         std::erase_if(enemies_, [](const std::unique_ptr<BaseEnemy>& enemy) {
-            return enemy->IsDead();
+            return enemy->ShouldRemove();
         });
     }
     const Vector3 currentRailPosition =
@@ -984,13 +1011,46 @@ void GamePlayScene::Update()
     // ボスの死亡演出後、機体を映すカメラ演出と暗転を経てクリアへ遷移。
     if (const BaseBoss* activeBoss = GetActiveBoss();
         activeBoss != nullptr && activeBoss->IsDead()) {
-        // 死亡演出は上のBossEncounterController::Updateで1回だけ進める。
-        EffectManager::GetInstance()->Update();
+        // 残存する敵弾を即座に消去し、すり抜けや余計な被弾を防ぐ。
+        enemyBulletManager_.Clear();
+        ClearCheckpoint();
 
         if (activeBoss->IsDeathSequenceFinished()) {
+            EffectManager::GetInstance()->Update();
             UpdateClearPresentation();
+            return;
         }
 
+        // 死亡演出中も自機・海面・魚群・海鳥・カメラ・エフェクトを動かし続け、世界のフリーズを防ぐ。
+        const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
+        const float nextRailDistance = AdvanceRailDistance();
+        const auto [currentPosition, forward, railRight, railUp] = UpdatePlayerTransform(nextRailDistance);
+        railDistance_ = nextRailDistance;
+        UpdateCamera(currentPosition, forward, railRight, railUp, nextRailDistance);
+        player_->UpdateAfterCamera(deltaTimeSeconds);
+        player_->UpdateEngineEffects(brakeReactionStrength_);
+        skyBox_->Update(camera_.get());
+        if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
+            oceanSurface->Update(deltaTimeSeconds);
+            if (!IsConnectedTrainingActive()) {
+                oceanSurface->UpdatePlayerWake(player_->GetTranslate(), player_->GetFlightForward(),
+                    !player_->IsDead(), deltaTimeSeconds);
+            }
+            if (auto* fearWorm = dynamic_cast<FearWormEnemy*>(GetActiveBoss())) {
+                fearWorm->UpdateOceanInteraction(*oceanSurface, deltaTimeSeconds);
+            }
+        }
+        if (stageFloor_.GetOceanSurface() && player_ && !IsConnectedTrainingActive()) {
+            const float seaHeight = stageSettings_.floorHeight;
+            fishSchool_.UpdateMotion(currentPosition, forward, railRight, seaHeight, deltaTimeSeconds);
+            seabirds_.UpdateMotion(currentPosition, forward, railRight, seaHeight, deltaTimeSeconds);
+            fishSchool_.UpdateModels();
+            seabirds_.UpdateModels();
+        }
+        stageFloor_.UpdatePlane();
+        EffectManager::GetInstance()->Update();
+        playerHud_.UpdateWeaponIcons(*player_, *camera_, true);
+        UpdateCameraShakePostEffect();
         return;
     }
 
@@ -1035,7 +1095,11 @@ void GamePlayScene::Update()
     if (!IsConnectedTrainingActive()) {
         for (const auto& savePoint : savePoints_) {
             if (savePoint->Update(player_->GetTranslate(), TimeManager::GetInstance()->GetDeltaTime())) {
-                Logger::Log("[SavePoint] Checkpoint reached in " + stageId_);
+                savedCheckpoint_ = { stageId_, railDistance_, true };
+                player_->Heal(player_->GetMaxHp());
+                SoundManager::GetInstance()->Play("HealPickup");
+                EffectManager::GetInstance()->PlayEffect("HealPickup", player_->GetTranslate());
+                Logger::Log("[SavePoint] Checkpoint saved in " + stageId_ + " at distance " + std::to_string(railDistance_));
             }
         }
 
@@ -1096,12 +1160,13 @@ void GamePlayScene::Update()
             paintEffectTimer_ = 0.0f;
             SceneManager::GetInstance()->RemovePostEffect(PostEffectType::Paint);
             SceneManager::GetInstance()->RemovePostEffect(PostEffectType::smoothing);
+            SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::smoothing, { 0.0f, 0.0f, 0.0f });
             SceneManager::GetInstance()->SetPaintProgress(0.0f);
             SceneManager::GetInstance()->SetPaintIntensity(0.0f);
         } else {
-            // 時間経過に伴い 1.0f -> 0.0f へ徐々にフェードアウトする BoxFilter ブラー強度
+            // 時間経過に伴い 1.0f -> 0.0f へ徐々にフェードアウトする BoxFilter ブラー強度（被弾ビネットと独立）
             float boxFilterFade = 1.0f - progress;
-            SceneManager::GetInstance()->SetVignetteStrength(boxFilterFade);
+            SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::smoothing, { boxFilterFade, 0.0f, 0.0f });
 
             SceneManager::GetInstance()->AddPostEffect(
                 PostEffectType::Paint,
@@ -1626,7 +1691,11 @@ void GamePlayScene::Draw3D()
         renderer->GetStageEnemyTimer().Begin();
     }
     for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
-        enemy->Draw();
+        if (enemy->IsFallingOut()) {
+            enemy->DrawFallOut();
+        } else {
+            enemy->Draw();
+        }
     }
     if (showStageObjects) {
         for (const auto& enemy : mainEnemiesAfterOpening_) {
@@ -2027,11 +2096,12 @@ void GamePlayScene::HandlePauseMenuAction(PauseMenuAction action)
     case PauseMenuAction::Retry:
         SetPaused(false);
         ResetGameplayPostEffects();
-        SceneManager::GetInstance()->SetNextScene(std::make_unique<GamePlayScene>(stageId_, IsConnectedTrainingActive()));
+        SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>(stageId_, IsConnectedTrainingActive());
         return;
     case PauseMenuAction::ReturnToTitle:
         SetPaused(false);
         ResetGameplayPostEffects();
+        ClearCheckpoint();
         SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
         return;
     }

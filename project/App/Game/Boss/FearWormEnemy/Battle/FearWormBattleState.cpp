@@ -20,7 +20,7 @@ void FearWormBattleState::Update(FearWormEnemy& boss)
     if (boss.player_ == nullptr || boss.segments_.empty()) {
         return;
     }
-    if (currentAction_ == nullptr) {
+    if (currentAction_ == nullptr && !hasPendingNextAction_) {
         ChangeAction(ActionType::OrbitShot, boss);
     }
     if (!boss.HasAliveBodyParts()) {
@@ -49,6 +49,22 @@ void FearWormBattleState::Update(FearWormEnemy& boss)
     hasPreviousMovementOrigin_ = true;
 
     const Vector3 previousHeadPosition = boss.segments_[0].position;
+    if (actionRecoveryRemainingSeconds_ > 0.0f) {
+        // 攻撃と攻撃の間は攻撃せず、緩やかに漂いながらプレイヤーに反撃の隙を作る。
+        actionRecoveryRemainingSeconds_ = (std::max)(0.0f, actionRecoveryRemainingSeconds_ - deltaTimeSeconds);
+        const FearWormMovementContext context = CreateMovementContext(boss);
+        UpdateBattleMovement(boss, FearWormMovement::CalculateDriftTarget(context));
+        if (deltaTimeSeconds > 0.0f) {
+            headVelocity_ = (boss.segments_[0].position - previousHeadPosition) * (1.0f / deltaTimeSeconds);
+        }
+        if (actionRecoveryRemainingSeconds_ <= 0.0f && hasPendingNextAction_) {
+            const ActionType nextAction = pendingNextAction_;
+            hasPendingNextAction_ = false;
+            ChangeAction(nextAction, boss);
+        }
+        return;
+    }
+
     currentAction_->Update(*this, boss);
     if (deltaTimeSeconds > 0.0f) {
         headVelocity_ = (boss.segments_[0].position - previousHeadPosition) * (1.0f / deltaTimeSeconds);
@@ -56,7 +72,9 @@ void FearWormBattleState::Update(FearWormEnemy& boss)
     if (currentAction_->IsFinished()) {
         FinishAction(boss);
     }
-    currentAction_->UpdateFormation(deltaTimeSeconds);
+    if (currentAction_ != nullptr) {
+        currentAction_->UpdateFormation(deltaTimeSeconds);
+    }
 }
 
 // 攻撃側で計算した目標位置へ、速度倍率と経過秒を反映して頭を動かす。
@@ -217,6 +235,9 @@ void FearWormBattleState::Reset(FearWormEnemy& boss)
     headVelocity_ = {};
     transitionStartVelocity_ = {};
     movementTransitionRemainingSeconds_ = 0.0f;
+    actionRecoveryRemainingSeconds_ = 0.0f;
+    pendingNextAction_ = ActionType::OrbitShot;
+    hasPendingNextAction_ = false;
     previousMovementOriginZ_ = 0.0f;
     hasPreviousMovementOrigin_ = false;
 }
@@ -326,6 +347,8 @@ void FearWormBattleState::ChangeAction(ActionType type, FearWormEnemy& boss)
     movementTransitionRemainingSeconds_ =
         currentAction_ != nullptr && type != ActionType::Beam ? kMovementTransitionSeconds : 0.0f;
     transitionStartVelocity_ = headVelocity_;
+    actionRecoveryRemainingSeconds_ = 0.0f;
+    hasPendingNextAction_ = false;
     Exit(boss);
     actionType_ = type;
     // 攻撃選択に使う記録は統括側だけで更新する。
@@ -342,18 +365,24 @@ void FearWormBattleState::ChangeAction(ActionType type, FearWormEnemy& boss)
 // 行動を完了する。
 void FearWormBattleState::FinishAction(FearWormEnemy& boss)
 {
+    ActionType nextAction = ActionType::OrbitShot;
     if (missileAttackTimer_ >= kMissileAttackInterval
         && actionType_ != ActionType::LineMissile && actionType_ != ActionType::SpiralBarrage) {
-        ChangeAction(ActionType::LineMissile, boss);
-        return;
+        nextAction = ActionType::LineMissile;
+    } else {
+        switch (actionType_) {
+        case ActionType::OrbitShot: nextAction = ActionType::WeaveSpread; break;
+        case ActionType::WeaveSpread: nextAction = ActionType::DriftBurst; break;
+        case ActionType::DriftBurst: nextAction = ActionType::CoilBarrage; break;
+        case ActionType::CoilBarrage: nextAction = ActionType::HeadCharge; break;
+        default: nextAction = ActionType::OrbitShot; break;
+        }
     }
-    switch (actionType_) {
-    case ActionType::OrbitShot: ChangeAction(ActionType::WeaveSpread, boss); break;
-    case ActionType::WeaveSpread: ChangeAction(ActionType::DriftBurst, boss); break;
-    case ActionType::DriftBurst: ChangeAction(ActionType::CoilBarrage, boss); break;
-    case ActionType::CoilBarrage: ChangeAction(ActionType::HeadCharge, boss); break;
-    default: ChangeAction(ActionType::OrbitShot, boss); break;
-    }
+    // 次の攻撃へ移る前に一定の「間」を設ける。
+    Exit(boss);
+    pendingNextAction_ = nextAction;
+    hasPendingNextAction_ = true;
+    actionRecoveryRemainingSeconds_ = kActionRecoverySeconds;
 }
 
 // 射撃が可能かを返す。

@@ -62,4 +62,5 @@ private:
     IceJellyfishIcePillarAttack icePillarAttack_;
     int32_t nextAttackIndex_ = 0;
     bool isPulseAttackArmed_ = false;
+    float attackIntervalRemainingSeconds_ = 0.0f;
 };

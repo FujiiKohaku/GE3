@@ -8,6 +8,7 @@ static const float3 kLowHeatColor = float3(1.0f, 0.62f, 0.02f);
 static const float3 kMidHeatColor = float3(1.0f, 0.32f, 0.02f);
 static const float3 kOverheatColor = float3(1.0f, 0.08f, 0.04f);
 static const float3 kAssaultSwitchColor = float3(1.0f, 0.38f, 0.06f);
+static const float3 kReticleBaseColor = float3(0.28f, 0.78f, 0.52f);
 
 float4 main(SpriteVertexOutput input) : SV_Target0
 {
@@ -54,24 +55,16 @@ float4 main(SpriteVertexOutput input) : SV_Target0
     float trackMask = max(dotMask * 0.80f, lineMask * 0.85f);
     float alpha = max(lerp(trackMask, max(dotMask, lineMask), switchPulse), activeMask * pulse);
     alpha = max(alpha, max(dotMask, lineMask) * readyFlash);
-    float3 color = lerp(float3(1.0f, 1.0f, 1.0f), kAssaultSwitchColor, switchPulse);
+    float3 color = lerp(kReticleBaseColor, kAssaultSwitchColor, switchPulse);
     if (activeMask > 0.0f) {
         color = lerp(heatColor, color, switchPulse);
     }
     float centerMask = ReticleStrokeMask(radius - 0.5f);
     float2 aimPosition = RotateReticleAim(position, gEffect.speed);
-    if (isOverheated) {
-        // Rotate only the center sight; the heat gauge keeps its position.
-        aimPosition = float2(aimPosition.x + aimPosition.y, aimPosition.y - aimPosition.x) * 0.70710678f;
-    }
     float2 absolutePosition = abs(aimPosition);
     float2 innerMask = smoothstep(6.0f, 7.0f, absolutePosition);
     float2 innerOutlineMask = smoothstep(
         6.0f - kOutlineWidthPixels, 7.0f - kOutlineWidthPixels, absolutePosition);
-    if (isOverheated) {
-        innerMask = float2(1.0f, 1.0f);
-        innerOutlineMask = float2(1.0f, 1.0f);
-    }
     float horizontalMask = ReticleStrokeMask(absolutePosition.y) *
         innerMask.x *
         (1.0f - smoothstep(14.0f, 15.0f, absolutePosition.x));
@@ -81,8 +74,9 @@ float4 main(SpriteVertexOutput input) : SV_Target0
     float aimMask = max(centerMask, max(horizontalMask, verticalMask));
     float frameAlpha = alpha * (1.0f - aimMask);
     alpha = aimMask + frameAlpha;
+    float3 aimColor = isOverheated ? lerp(kMidHeatColor, kOverheatColor, pulse) : kReticleBaseColor;
     if (alpha > 0.0f) {
-        color = (float3(1.0f, 1.0f, 1.0f) * aimMask + color * frameAlpha) / alpha;
+        color = (aimColor * aimMask + color * frameAlpha) / alpha;
     }
     float centerOutlineMask = ReticleOutlineMask(radius - 0.5f);
     float horizontalOutlineMask = ReticleOutlineMask(absolutePosition.y) *

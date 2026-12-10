@@ -45,6 +45,8 @@ public:
     void ToggleGamepadPitchInverted() { gamepadPitchInverted_ = !gamepadPitchInverted_; }
     float GetGamepadAimSensitivity() const { return gamepadAimSensitivity_; }
     void SetGamepadAimSensitivity(float sensitivity);
+    void SetGamepadVibration(float leftMotor, float rightMotor);
+    void StopGamepadVibration();
 
 public:
     class ConstructorKey {
@@ -92,4 +94,6 @@ private:
     int gamepadDiagnosticsPeakLeftX_ = 0;
     int gamepadDiagnosticsPeakLeftY_ = 0;
     unsigned int gamepadDiagnosticsDisconnectedFrames_ = 0;
+    WORD currentLeftVibration_ = 0;
+    WORD currentRightVibration_ = 0;
 };

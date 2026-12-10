@@ -148,9 +148,13 @@ private:
     float orbitAngle_ = 0.0f;
     float movementPatternDuration_ = 3.40f;
     static constexpr float kMovementTransitionSeconds = 0.22f;
+    static constexpr float kActionRecoverySeconds = 1.6f; // 攻撃と攻撃の間のインターバル（秒）
     Vector3 headVelocity_ {};
     Vector3 transitionStartVelocity_ {};
     float movementTransitionRemainingSeconds_ = 0.0f;
+    float actionRecoveryRemainingSeconds_ = 0.0f;
+    ActionType pendingNextAction_ = ActionType::OrbitShot;
+    bool hasPendingNextAction_ = false;
     float previousMovementOriginZ_ = 0.0f;
     bool hasPreviousMovementOrigin_ = false;
 

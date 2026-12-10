@@ -7,14 +7,16 @@
 
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
+#include <array>
 #include <memory>
 #include <string>
+#include <vector>
 class GameOverScene : public BaseScene {
 
 public:
     // ゲームオーバーシーンのインスタンスを作る。
-    explicit GameOverScene(const std::string& stageId = "stage01")
-        : stageId_(stageId) {}
+    explicit GameOverScene(const std::string& stageId = "stage01", int score = 0, float progressPercent = 0.0f)
+        : stageId_(stageId), score_(score), progressPercent_(progressPercent) {}
     // ゲームオーバー表示と再挑戦・タイトルへ戻る操作案内を準備する。
     void Initialize()override;
 
@@ -35,8 +37,22 @@ public:
 
 private:
     std::string stageId_;
+    int score_ = 0;
+    float progressPercent_ = 0.0f;
+    int selection_ = 0;
+    float elapsedSeconds_ = 0.0f;
     std::unique_ptr<Camera> camera_;
-    std::unique_ptr<Sprite> titleSprite_;
+    std::unique_ptr<Sprite> backdropSprite_;
+    std::unique_ptr<Sprite> slashAccentSprite_;
+    std::vector<std::unique_ptr<Sprite>> panelFrameSprites_;
+    std::unique_ptr<Sprite> titleAccentSprite_;
+    std::array<std::unique_ptr<Sprite>, 3> featherSprites_;
+    std::unique_ptr<Sprite> selectedFeatherSprite_;
+    std::unique_ptr<Text> titleText_;
+    std::unique_ptr<Text> scoreLabelText_;
+    std::unique_ptr<Text> scoreValueText_;
+    std::unique_ptr<Text> progressLabelText_;
+    std::unique_ptr<Text> progressValueText_;
+    std::array<std::unique_ptr<Text>, 2> optionTexts_;
     std::unique_ptr<Text> retryGuideText_;
-    std::unique_ptr<Sprite> creditSprite_;
 };

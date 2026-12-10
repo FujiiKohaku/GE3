@@ -159,8 +159,8 @@ private:
     //熱量が満タンになってから、オーバーヒートするまでの残り猶予時間
     float graceRemainingSeconds_ = 0.0f;
     static constexpr float kGraceDurationSeconds = 30.0f / GameTiming::kReferenceFramesPerSecond;
-    static constexpr float kAssaultShotHeat = 0.020f;
-    static constexpr float kCoolingPerSecond = 0.45f;
+    static constexpr float kAssaultShotHeat = 0.0075f;
+    static constexpr float kCoolingPerSecond = 0.3f;
     static constexpr float kOverheatCoolingPerSecond = 0.35f;
     static constexpr float kMaxForwardDistance = 250.0f;
     static constexpr float kBulletSpawnOffsetY = 0.3f;
@@ -169,6 +169,7 @@ private:
     int currentWeapon_ = kWeaponAssault;
     static constexpr float kAssaultFireIntervalSeconds = 3.0f / GameTiming::kReferenceFramesPerSecond;
     static constexpr int kAssaultBaseDamage = 1;
+    static constexpr float kOverheatDamageMultiplier = 2.0f;
     float assaultCooldownSeconds_ = 0.0f;
     bool isNextAssaultShotLeft_ = true;
     double homingCooldownRemainingSeconds_ = 0.0;
