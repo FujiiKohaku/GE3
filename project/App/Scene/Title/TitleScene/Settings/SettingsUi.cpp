@@ -122,6 +122,18 @@ void AdjustTitleMouseSensitivity(float amount)
     PauseMenu::AdjustSharedMouseSensitivity(amount);
 }
 
+void AdjustTitleBgmVolume(float amount)
+{
+    auto* sound = SoundManager::GetInstance();
+    sound->SetBgmVolume(sound->GetBgmVolume() + amount);
+}
+
+void AdjustTitleSeVolume(float amount)
+{
+    auto* sound = SoundManager::GetInstance();
+    sound->SetSeVolume(sound->GetSeVolume() + amount);
+}
+
 void ToggleTitleGamepadPitch()
 {
     Input::GetInstance()->ToggleGamepadPitchInverted();
@@ -135,12 +147,14 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
     context_.menuActions[0] = std::bind_front(&SettingsUi::RequestClose, this);
     context_.adjustPad = AdjustTitleGamepadSensitivity;
     context_.adjustMouse = AdjustTitleMouseSensitivity;
+    context_.adjustBgm = AdjustTitleBgmVolume;
+    context_.adjustSe = AdjustTitleSeVolume;
     context_.togglePitch = ToggleTitleGamepadPitch;
     context_.toggleControl = []() {};
 
     settingsShortcutText_ = std::make_unique<Text>();
     settingsShortcutText_->Initialize(fontPath);
-    settingsShortcutText_->SetText("S  設定");
+    settingsShortcutText_->SetText("TAB  設定");
     settingsShortcutText_->SetPosition(kShortcutTextPosition);
     settingsShortcutText_->SetFontSize(20.0f);
     settingsShortcutText_->SetColor(kShortcutTextColor);
@@ -206,12 +220,14 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
         burst->Update();
     }
 
-    for (auto& segment : sensitivityGaugeSprites_) {
-        segment = CreateSolidSprite(texturePath, {}, { 8.0f, 14.0f },
-            { kGaugeInactiveColor.x, kGaugeInactiveColor.y, kGaugeInactiveColor.z, 0.0f });
-        segment->SetAnchorPoint(kCenterAnchor);
-        segment->SetRotation(0.24f);
-        segment->Update();
+    for (auto& rowGauge : sensitivityGaugeSprites_) {
+        for (auto& segment : rowGauge) {
+            segment = CreateSolidSprite(texturePath, {}, { 8.0f, 14.0f },
+                { kGaugeInactiveColor.x, kGaugeInactiveColor.y, kGaugeInactiveColor.z, 0.0f });
+            segment->SetAnchorPoint(kCenterAnchor);
+            segment->SetRotation(0.24f);
+            segment->Update();
+        }
     }
 
     for (int row = 0; row < static_cast<int>(rowSprites_.size()); ++row) {
@@ -330,6 +346,10 @@ bool SettingsUi::HandleMouseInput(const Input& input)
 bool SettingsUi::HandleInput(const Input& input)
 {
     wantsClose_ = false;
+    // タイトル設定ではどのサブ画面にいても TAB で設定自体を閉じる。
+    if (input.IsKeyTrigger(DIK_TAB)) {
+        return true;
+    }
     const int previousSelection = selection_;
     const BasePauseState* previousState = state_;
     if (!HandleMouseInput(input)) {
@@ -340,8 +360,7 @@ bool SettingsUi::HandleInput(const Input& input)
             input.IsKeyTrigger(DIK_LEFT) || input.IsKeyTrigger(DIK_LBRACKET);
         pauseInput.right = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT) ||
             input.IsKeyTrigger(DIK_RIGHT) || input.IsKeyTrigger(DIK_RBRACKET);
-        pauseInput.back = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B) ||
-            input.IsKeyTrigger(DIK_ESCAPE) || input.IsKeyTrigger(DIK_BACK) || input.IsKeyTrigger(DIK_S);
+        pauseInput.back = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B) || input.IsKeyTrigger(DIK_BACK);
         pauseInput.confirm = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_A) || input.IsKeyTrigger(DIK_RETURN);
         state_->HandleInput(context_, pauseInput);
         if (selection_ != previousSelection || state_ != previousState) {
@@ -411,7 +430,7 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
     if (isGamepad) {
         settingsShortcutText_->SetText("Y  設定");
     } else {
-        settingsShortcutText_->SetText("S  設定");
+        settingsShortcutText_->SetText("TAB  設定");
     }
     settingsShortcutText_->SetPosition(
         { kShortcutTextPosition.x + titleOffset * kShortcutExitOffsetScale, kShortcutTextPosition.y });
@@ -446,6 +465,10 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
         displayInput.padSensitivity = input->GetGamepadAimSensitivity();
     }
     displayInput.mouseSensitivity = PauseMenu::GetSharedMouseSensitivity();
+    if (auto* sound = SoundManager::GetInstance()) {
+        displayInput.bgmVolume = sound->GetBgmVolume();
+        displayInput.seVolume = sound->GetSeVolume();
+    }
 
     const PauseDisplay display = state_->GetDisplay(displayInput);
     const PauseViewState page = state_->GetType();
@@ -456,14 +479,14 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
     dividerSprite_->SetSize({ lastRow.width, 1.0f });
     dividerSprite_->SetColor({ kDividerColor.x, kDividerColor.y, kDividerColor.z, kDividerColor.w * alpha });
 
-    showSensitivityGauge_ = false;
+    rowHasGauge_.fill(false);
     float selectedSlideOffset = 0.0f;
     for (int row = 0; row < rowCount; ++row) {
         const auto rect = GetPauseRowRect(page, row);
         const auto detail = GetPauseDetailRect(page, row);
         const bool isSelected = row == selection_;
         const bool hasGauge = state_->HasSensitivityControls(row) &&
-            (page == PauseViewState::Settings || page == PauseViewState::Controller);
+            (page == PauseViewState::Settings || page == PauseViewState::Controller || page == PauseViewState::Audio);
         auto& sprite = *rowSprites_[row];
         sprite.SetPosition({ rect.x + slideOffsetX, rect.y });
         sprite.SetSize({ rect.width, rect.height });
@@ -528,19 +551,26 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
         }
 
         if (hasGauge) {
-            showSensitivityGauge_ = true;
-            float sensitivityValue = displayInput.mouseSensitivity;
+            rowHasGauge_[row] = true;
+            float normalized = std::clamp(displayInput.mouseSensitivity / 2.0f, 0.0f, 1.0f);
+            int minLit = 1;
             if (page == PauseViewState::Controller) {
-                sensitivityValue = displayInput.padSensitivity;
+                normalized = std::clamp(displayInput.padSensitivity / 2.0f, 0.0f, 1.0f);
+            } else if (page == PauseViewState::Audio) {
+                minLit = 0;
+                if (row == 0) {
+                    normalized = std::clamp(displayInput.bgmVolume, 0.0f, 1.0f);
+                } else {
+                    normalized = std::clamp(displayInput.seVolume, 0.0f, 1.0f);
+                }
             }
-            const float normalized = std::clamp(sensitivityValue / 2.0f, 0.0f, 1.0f);
             const int litSegments = std::clamp(
                 static_cast<int>(std::lround(normalized * static_cast<float>(kSensitivityGaugeSegments))),
-                1, kSensitivityGaugeSegments);
+                minLit, kSensitivityGaugeSegments);
             const float gaugeLeft = detail.x + slideOffsetX + rowSlideX + 36.0f;
             const float segmentStep = 11.2f;
             for (int seg = 0; seg < kSensitivityGaugeSegments; ++seg) {
-                auto& bar = *sensitivityGaugeSprites_[seg];
+                auto& bar = *sensitivityGaugeSprites_[row][seg];
                 bar.SetPosition({ gaugeLeft + static_cast<float>(seg) * segmentStep, centerY });
                 if (seg < litSegments) {
                     bar.SetColor({ HudFrame::kPlayerActionCyan.x, HudFrame::kPlayerActionCyan.y,
@@ -585,7 +615,7 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
         if (isGamepad) {
             hint = "十字キー 選択・調整 / A 決定 / B 戻る";
         } else {
-            hint = "↑↓ 選択 / ←→ 調整 / ENTER 決定\nESC・BACKSPACE・S 戻る";
+            hint = "↑↓ 選択 / ←→ 調整 / ENTER 決定\nTAB 設定を閉じる";
         }
     }
     const float hintY = dividerY + kSettingsHintGap;
@@ -609,7 +639,9 @@ void SettingsUi::UpdateObjects()
     dividerSprite_->Update();
     for (auto& row : rowSprites_) { row->Update(); }
     for (auto& detail : detailSprites_) { detail->Update(); }
-    for (auto& bar : sensitivityGaugeSprites_) { bar->Update(); }
+    for (auto& rowGauge : sensitivityGaugeSprites_) {
+        for (auto& bar : rowGauge) { bar->Update(); }
+    }
     for (auto& button : adjustmentSprites_) { button->Update(); }
 
     settingsShortcutText_->Update();
@@ -636,9 +668,11 @@ void SettingsUi::DrawBackground()
     selectedRowFlashSprite_->Draw();
     selectedRowFeatherSprite_->Draw();
     dividerSprite_->Draw();
-    for (int row = 0; row < rowCount; ++row) { detailSprites_[row]->Draw(); }
-    if (showSensitivityGauge_) {
-        for (const auto& bar : sensitivityGaugeSprites_) { bar->Draw(); }
+    for (int row = 0; row < rowCount; ++row) {
+        detailSprites_[row]->Draw();
+        if (rowHasGauge_[row]) {
+            for (const auto& bar : sensitivityGaugeSprites_[row]) { bar->Draw(); }
+        }
     }
     for (int index = 0; index < static_cast<int>(adjustmentSprites_.size()); ++index) {
         if (state_->HasSensitivityControls(index / 2)) { adjustmentSprites_[index]->Draw(); }

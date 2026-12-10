@@ -56,7 +56,7 @@ public:
     // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Settings; }
     // 行の数を返す。
-    int GetRowCount() const override { return kShowGraphicsSettings ? 4 : 3; }
+    int GetRowCount() const override { return 4; }
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
@@ -74,7 +74,7 @@ public:
     void Activate(PauseStateContext& context) const override {
         if (context.selection == 0) context.changeState(PauseViewState::Controller, 0);
         if (context.selection == 1) context.togglePitch();
-        if (kShowGraphicsSettings && context.selection == 3) context.changeState(PauseViewState::Graphics, 0);
+        if (context.selection == 3) context.changeState(PauseViewState::Audio, 0);
     }
     // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
@@ -88,20 +88,13 @@ public:
     }
     // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
-        PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度" },
-            "↑↓ 選択 / ←→ 調整 / ENTER 決定 / ESC・TAB 再開",
-            { "ENTER", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * 100.0f + 0.5f)) + "%" } };
+        PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度", "音量" },
+            "↑↓ 選択 / ←→ 調整 / ENTER 決定 / TAB 再開",
+            { "ENTER", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * 100.0f + 0.5f)) + "%", "ENTER" } };
         if (input.gamepad) {
             display.hint = "十字キー 選択・調整 / A 決定 / B 再開";
             display.rowDetails[0] = "A";
-        }
-        if (kShowGraphicsSettings) {
-            display.rows[3] = "映像設定";
-            if (input.gamepad) {
-                display.rowDetails[3] = "A";
-            } else {
-                display.rowDetails[3] = "ENTER";
-            }
+            display.rowDetails[3] = "A";
         }
         if (input.invertedPitch) { display.rowDetails[1] = "反転"; }
         if (input.gamepad) {
@@ -140,12 +133,15 @@ public:
     bool HasSensitivityControls(int row) const override { return row == 0; }
     // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
-        PauseDisplay display { "コントローラー設定", {}, "↑↓ / 十字キー: 選択　←→: 変更\nENTER / A: 決定　ESC / B: 戻る" };
+        PauseDisplay display { "コントローラー設定", {}, "↑↓ 選択 / ←→ 変更 / ENTER 決定・戻る\nTAB 設定を閉じる" };
+        if (input.gamepad) {
+            display.hint = "十字キー 選択・変更 / A 決定 / B 戻る";
+        }
         std::string pitchLabel = "通常";
         if (input.invertedPitch) { pitchLabel = "反転"; }
         display.rows = { "照準感度", "上下操作", "戻る" };
         display.rowDetails = { std::to_string(static_cast<int>(input.padSensitivity * 100.0f + 0.5f)) + "%",
-            pitchLabel, "ENTER / ESC" };
+            pitchLabel, "ENTER" };
         if (input.gamepad) { display.rowDetails[2] = "A / B"; }
         return display;
     }
@@ -236,6 +232,59 @@ public:
     }
 };
 
+class PauseAudioState final : public BasePauseState {
+public:
+    // 種類を返す。
+    PauseViewState GetType() const override { return PauseViewState::Audio; }
+    // 行の数を返す。
+    int GetRowCount() const override { return 3; }
+    // 入力を処理する。
+    void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
+        Navigate(context, input);
+        if (input.left) AdjustSensitivity(context, -0.1f);
+        if (input.right) AdjustSensitivity(context, 0.1f);
+        if (input.back) {
+            context.changeState(PauseViewState::Settings, 3);
+        } else if (input.confirm) {
+            Activate(context);
+        }
+    }
+    // 音量設定の決定を処理する。
+    void Activate(PauseStateContext& context) const override {
+        if (context.selection == 2) {
+            context.changeState(PauseViewState::Settings, 3);
+        }
+    }
+    // BGM・SE音量を調整する。
+    void AdjustSensitivity(PauseStateContext& context, float amount) const override {
+        if (context.selection == 0 && context.adjustBgm) {
+            context.adjustBgm(amount);
+        }
+        if (context.selection == 1 && context.adjustSe) {
+            context.adjustSe(amount);
+        }
+    }
+    // ゲージと±ボタンがあるかを返す。
+    bool HasSensitivityControls(int row) const override { return row == 0 || row == 1; }
+    // 表示を返す。
+    PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
+        PauseDisplay display { "音量設定", {}, "↑↓ 選択 / ←→ 変更 / ENTER 決定・戻る\nTAB 設定を閉じる" };
+        if (input.gamepad) {
+            display.hint = "十字キー 選択・変更 / A 決定 / B 戻る";
+        }
+        display.rows = { "BGM音量", "SE音量", "戻る" };
+        display.rowDetails = {
+            std::to_string(static_cast<int>(input.bgmVolume * 100.0f + 0.5f)) + "%",
+            std::to_string(static_cast<int>(input.seVolume * 100.0f + 0.5f)) + "%",
+            "ENTER"
+        };
+        if (input.gamepad) {
+            display.rowDetails[2] = "A / B";
+        }
+        return display;
+    }
+};
+
 // メニューか設定かに応じて、共有のポーズ状態オブジェクトを返す。
 const BasePauseState& GetPauseState(PauseViewState state)
 {
@@ -244,10 +293,13 @@ const BasePauseState& GetPauseState(PauseViewState state)
     static const PauseCameraState camera;
     static const PauseGraphicsState graphics;
     static const PauseControllerState controller;
+    static const PauseAudioState audio;
+    if (state == PauseViewState::Audio) return audio;
     if (state == PauseViewState::Controller) return controller;
     if (state == PauseViewState::Graphics) return graphics;
     if (state == PauseViewState::Camera) return camera;
-    return state == PauseViewState::Settings ? static_cast<const BasePauseState&>(settings) : static_cast<const BasePauseState&>(menu);
+    if (state == PauseViewState::Settings) return settings;
+    return menu;
 }
 
 // ポーズ行矩形を返す。中央の斜めライン（中心574,302・傾き0.28rad）に連動させる。

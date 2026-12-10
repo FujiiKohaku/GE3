@@ -4,16 +4,19 @@
 #include "App/Game/UI/HudFrame.h"
 #include "Engine/2D/Text/FontManager.h"
 #include "Engine/Camera/Camera.h"
+#include "Engine/Time/TimeManager.h"
 #include "Engine/Winapp/WinApp.h"
 #include <algorithm>
 #include <cmath>
 
 namespace {
-const std::string kRailBranchUpperText = "↑ 海上ルート";
-const std::string kRailBranchLowerText = "↓ 海底ルート";
+const std::string kRailBranchUpperText = "海上ルート";
+const std::string kRailBranchLowerText = "海底ルート";
 const std::string kRailBranchSelectionStatus = "機体を上下に動かしてルートを選択";
 const std::string kRailBranchUnderwaterStatus = "海底ルート ― この先で海上ルートに合流";
 const std::string kRailBranchMergeStatus = "海上ルートに合流しました";
+const std::string kSurfaceConfirmed = "海上ルートに決定";
+const std::string kSeafloorConfirmed = "海底ルートに決定";
 constexpr float kScreenWidth = static_cast<float>(WinApp::kClientWidth);
 constexpr float kScreenHeight = static_cast<float>(WinApp::kClientHeight);
 constexpr Vector2 kCenteredAnchor { 0.5f, 0.5f };
@@ -25,9 +28,13 @@ constexpr Vector4 kSeafloorTint { 0.02f, 0.33f, 0.44f, 0.13f };
 constexpr Vector4 kSurfaceHighlight { 0.88f, 0.96f, 1.0f, 1.0f };
 constexpr Vector4 kSeafloorHighlight { 0.39f, 0.98f, 1.0f, 1.0f };
 constexpr Vector4 kInactiveLabel { 0.72f, 0.83f, 0.89f, 1.0f };
-constexpr Vector4 kDividerColor { 0.63f, 0.91f, 1.0f, 0.64f };
-constexpr float kDividerThickness = 2.0f;
-constexpr float kDividerSegmentWidth = kScreenWidth * 0.37f;
+constexpr Vector4 kDividerColor { 0.78f, 0.95f, 1.0f, 0.95f };
+constexpr Vector4 kSelectionBorderColor { 0.63f, 0.91f, 1.0f, 0.76f };
+constexpr float kDividerThickness = 5.0f;
+constexpr float kDividerSegmentWidth = kScreenWidth * 0.43f;
+constexpr float kSelectionBorderThickness = 4.0f;
+constexpr float kConfirmationDuration = 0.86f;
+constexpr float kArrowCycleSeconds = 0.92f;
 
 // フレーム強調を設定する。
 void SetFrameHighlight(const std::vector<std::unique_ptr<Sprite>>& frame, bool isSelected)
@@ -52,6 +59,8 @@ void RailBranchHud::PrepareFont(const std::string& fontPath)
     fontManager->EnsureGlyphs(fontHandle, kRailBranchSelectionStatus);
     fontManager->EnsureGlyphs(fontHandle, kRailBranchUnderwaterStatus);
     fontManager->EnsureGlyphs(fontHandle, kRailBranchMergeStatus);
+    fontManager->EnsureGlyphs(fontHandle, kSurfaceConfirmed);
+    fontManager->EnsureGlyphs(fontHandle, kSeafloorConfirmed);
 }
 
 // レール分岐HUDを初期化する。
@@ -60,6 +69,13 @@ void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
     selectionOverlay_.clear();
     upperFrame_.clear();
     lowerFrame_.clear();
+    confirmationPulse_.clear();
+    upperArrow_.clear();
+    lowerArrow_.clear();
+    wasPreviewVisible_ = false;
+    confirmedLowerRoute_ = false;
+    confirmationSeconds_ = 0.0f;
+    arrowTime_ = 0.0f;
     if (!isEnabled) {
         upperText_.reset();
         lowerText_.reset();
@@ -73,8 +89,23 @@ void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
     HudFrame::AddHudFramePart(selectionOverlay_, {}, { kDividerSegmentWidth, kDividerThickness }, kDividerColor);
     HudFrame::AddHudFramePart(selectionOverlay_, { kScreenWidth - kDividerSegmentWidth, 0.0f },
         { kDividerSegmentWidth, kDividerThickness }, kDividerColor);
+    HudFrame::AddHudFramePart(selectionOverlay_, {}, { kScreenWidth, kSelectionBorderThickness }, kSelectionBorderColor);
+    HudFrame::AddHudFramePart(selectionOverlay_, { 0.0f, kScreenHeight - kSelectionBorderThickness },
+        { kScreenWidth, kSelectionBorderThickness }, kSelectionBorderColor);
+    HudFrame::AddHudFramePart(selectionOverlay_, {}, { kSelectionBorderThickness, kScreenHeight }, kSelectionBorderColor);
+    HudFrame::AddHudFramePart(selectionOverlay_, { kScreenWidth - kSelectionBorderThickness, 0.0f },
+        { kSelectionBorderThickness, kScreenHeight }, kSelectionBorderColor);
     HudFrame::Initialize(upperFrame_, kUpperLabelPosition, kRouteFrameSize, kCenteredAnchor, kSurfaceHighlight);
     HudFrame::Initialize(lowerFrame_, kLowerLabelPosition, kRouteFrameSize, kCenteredAnchor, kSeafloorHighlight);
+    for (int side = 0; side < 4; ++side) {
+        HudFrame::AddHudFramePart(confirmationPulse_, {}, { 1.0f, 1.0f }, kSurfaceHighlight);
+    }
+    for (int part = 0; part < 3; ++part) {
+        HudFrame::AddHudFramePart(upperArrow_, {}, { 1.0f, 1.0f }, kSurfaceHighlight);
+        HudFrame::AddHudFramePart(lowerArrow_, {}, { 1.0f, 1.0f }, kSeafloorHighlight);
+        upperArrow_.back()->SetAnchorPoint(kCenteredAnchor);
+        lowerArrow_.back()->SetAnchorPoint(kCenteredAnchor);
+    }
 
     upperText_ = std::make_unique<Text>();
     upperText_->Initialize(fontPath);
@@ -117,18 +148,118 @@ void RailBranchHud::Update(const StageRail& stageRail, const RailBranchSettings&
     }
     static const std::string kEmptyStatus;
     const std::string* status = &kEmptyStatus;
-    if (stageRail.IsLowerRoutePreviewVisible(distance)) {
+    const bool isPreviewVisible = stageRail.IsLowerRoutePreviewVisible(distance);
+    if (isPreviewVisible || distance < branchSettings.startDistance || distance >= branchSettings.endDistance) {
+        confirmationSeconds_ = 0.0f;
+    } else if (wasPreviewVisible_) {
+        confirmedLowerRoute_ = stageRail.IsLowerRouteSelected();
+        confirmationSeconds_ = kConfirmationDuration;
+        SetFrameHighlight(upperFrame_, !confirmedLowerRoute_);
+        SetFrameHighlight(lowerFrame_, confirmedLowerRoute_);
+        upperText_->SetColor(kSurfaceHighlight);
+        lowerText_->SetColor(kSeafloorHighlight);
+        upperText_->Update();
+        lowerText_->Update();
+    } else {
+        confirmationSeconds_ = (std::max)(0.0f, confirmationSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
+    }
+    wasPreviewVisible_ = isPreviewVisible;
+    if (isPreviewVisible) {
+        arrowTime_ = std::fmod(arrowTime_ + TimeManager::GetInstance()->GetDeltaTime(), kArrowCycleSeconds);
         status = &kRailBranchSelectionStatus;
         UpdateSelection(stageRail, branchSettings, distance, playerRailOffset, camera);
+        UpdateDirectionArrows(playerRailOffset.y < branchSettings.selectionOffsetY, 0.0f);
+    } else if (confirmationSeconds_ > 0.0f) {
+        status = &kSurfaceConfirmed;
+        if (confirmedLowerRoute_) { status = &kSeafloorConfirmed; }
+        UpdateConfirmationPulse();
+        UpdateDirectionArrows(confirmedLowerRoute_, confirmationSeconds_ / kConfirmationDuration);
     } else if (stageRail.IsLowerRouteActive(distance)) {
         status = &kRailBranchUnderwaterStatus;
     } else if (stageRail.IsLowerRouteSelected() &&
         distance < branchSettings.endDistance + 140.0f) {
         status = &kRailBranchMergeStatus;
     }
+    float statusSize = 23.0f;
+    if (confirmationSeconds_ > 0.0f) { statusSize = 30.0f; }
+    statusText_->SetFontSize(statusSize);
     statusText_->SetText(*status);
-    statusText_->SetPosition({ kScreenWidth * 0.5f, kScreenHeight * 0.17f });
+    float statusY = kScreenHeight * 0.17f;
+    if (isPreviewVisible || confirmationSeconds_ > 0.0f) { statusY = kScreenHeight * 0.085f; }
+    statusText_->SetPosition({ kScreenWidth * 0.5f, statusY });
     statusText_->Update();
+}
+
+void RailBranchHud::UpdateDirectionArrows(bool isLowerSelected, float confirmationStrength)
+{
+    const float phase = arrowTime_ / kArrowCycleSeconds;
+    const float wave = 0.5f - 0.5f * std::cos(phase * 6.2831853f);
+    for (bool isLower : { false, true }) {
+        auto* arrow = &upperArrow_;
+        Vector2 center = kUpperLabelPosition;
+        Vector4 color = kSurfaceHighlight;
+        float direction = -1.0f;
+        if (isLower) {
+            arrow = &lowerArrow_;
+            center = kLowerLabelPosition;
+            color = kSeafloorHighlight;
+            direction = 1.0f;
+        }
+        float scale = 1.16f;
+        float lift = 16.0f * wave;
+        color.w = 0.30f + 0.10f * wave;
+        if (isLower == isLowerSelected) {
+            color.w = 0.49f + 0.15f * wave;
+            if (confirmationStrength > 0.0f) {
+                scale += 0.22f * confirmationStrength;
+                lift = 22.0f * (1.0f - confirmationStrength);
+                color.w = confirmationStrength * (0.42f + 0.45f * confirmationStrength);
+            }
+        }
+        center.y += direction * lift;
+        (*arrow)[0]->SetPosition(center);
+        (*arrow)[0]->SetSize({ 24.0f * scale, 112.0f * scale });
+        const float headY = center.y + direction * 48.0f * scale;
+        (*arrow)[1]->SetPosition({ center.x - 20.0f * scale, headY });
+        (*arrow)[2]->SetPosition({ center.x + 20.0f * scale, headY });
+        (*arrow)[1]->SetRotation(-direction * 0.7853982f);
+        (*arrow)[2]->SetRotation(direction * 0.7853982f);
+        for (size_t part = 1; part < arrow->size(); ++part) {
+            (*arrow)[part]->SetSize({ 63.0f * scale, 22.0f * scale });
+        }
+        for (auto& part : *arrow) {
+            part->SetColor(color);
+            part->Update();
+        }
+    }
+}
+
+void RailBranchHud::UpdateConfirmationPulse()
+{
+    Vector2 center = kUpperLabelPosition;
+    Vector4 color = kSurfaceHighlight;
+    if (confirmedLowerRoute_) {
+        center = kLowerLabelPosition;
+        color = kSeafloorHighlight;
+    }
+    const float remaining = confirmationSeconds_ / kConfirmationDuration;
+    const float expansion = 1.0f - remaining * remaining * remaining;
+    color.w = remaining;
+    const Vector2 size{ kRouteFrameSize.x + 84.0f * expansion, kRouteFrameSize.y + 42.0f * expansion };
+    const Vector2 topLeft{ center.x - size.x * 0.5f, center.y - size.y * 0.5f };
+    constexpr float thickness = 5.0f;
+    confirmationPulse_[0]->SetPosition(topLeft);
+    confirmationPulse_[1]->SetPosition({ topLeft.x, topLeft.y + size.y - thickness });
+    confirmationPulse_[2]->SetPosition(topLeft);
+    confirmationPulse_[3]->SetPosition({ topLeft.x + size.x - thickness, topLeft.y });
+    confirmationPulse_[0]->SetSize({ size.x, thickness });
+    confirmationPulse_[1]->SetSize({ size.x, thickness });
+    confirmationPulse_[2]->SetSize({ thickness, size.y });
+    confirmationPulse_[3]->SetSize({ thickness, size.y });
+    for (const auto& part : confirmationPulse_) {
+        part->SetColor(color);
+        part->Update();
+    }
 }
 
 // 選択を更新する。
@@ -183,10 +314,23 @@ void RailBranchHud::UpdateSelection(const StageRail& stageRail, const RailBranch
 // スプライトを描画する。
 void RailBranchHud::DrawSprites(const StageRail& stageRail, float distance)
 {
-    if (statusText_ == nullptr || !stageRail.IsLowerRoutePreviewVisible(distance)) { return; }
-    HudFrame::Draw(selectionOverlay_);
-    HudFrame::Draw(upperFrame_);
-    HudFrame::Draw(lowerFrame_);
+    if (statusText_ == nullptr) { return; }
+    if (stageRail.IsLowerRoutePreviewVisible(distance)) {
+        HudFrame::Draw(selectionOverlay_);
+        HudFrame::Draw(upperArrow_);
+        HudFrame::Draw(lowerArrow_);
+        HudFrame::Draw(upperFrame_);
+        HudFrame::Draw(lowerFrame_);
+    } else if (confirmationSeconds_ > 0.0f) {
+        if (confirmedLowerRoute_) {
+            HudFrame::Draw(lowerArrow_);
+            HudFrame::Draw(lowerFrame_);
+        } else {
+            HudFrame::Draw(upperArrow_);
+            HudFrame::Draw(upperFrame_);
+        }
+        HudFrame::Draw(confirmationPulse_);
+    }
 }
 
 // テキストを描画する。
@@ -198,6 +342,12 @@ void RailBranchHud::DrawText(const StageRail& stageRail, float distance)
     if (stageRail.IsLowerRoutePreviewVisible(distance)) {
         upperText_->Draw();
         lowerText_->Draw();
+    } else if (confirmationSeconds_ > 0.0f) {
+        if (confirmedLowerRoute_) {
+            lowerText_->Draw();
+        } else {
+            upperText_->Draw();
+        }
     }
     statusText_->Draw();
 }

@@ -151,6 +151,8 @@ private:
     Vector3 headVelocity_ {};
     Vector3 transitionStartVelocity_ {};
     float movementTransitionRemainingSeconds_ = 0.0f;
+    float previousMovementOriginZ_ = 0.0f;
+    bool hasPreviousMovementOrigin_ = false;
 
     // 共通の射撃設定と描画用の照準・移動情報。
     static constexpr float kFireIntervalSeconds = 22.0f / 60.0f;

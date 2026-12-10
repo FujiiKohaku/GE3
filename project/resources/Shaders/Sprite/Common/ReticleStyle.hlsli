@@ -7,6 +7,14 @@ static const float3 kReticleColor = float3(0.95f, 0.97f, 1.0f);
 static const float3 kReticleReadyColor = float3(0.325f, 0.847f, 0.910f);
 static const float3 kReticleTrackColor = float3(0.20f, 0.27f, 0.32f);
 
+float2 RotateReticleAim(float2 position, float angle)
+{
+    float sine, cosine;
+    sincos(angle, sine, cosine);
+    return float2(cosine * position.x + sine * position.y,
+        cosine * position.y - sine * position.x);
+}
+
 float ReticleStrokeMask(float distancePixels)
 {
     return 1.0f - smoothstep(kReticleStrokeWidthPixels,

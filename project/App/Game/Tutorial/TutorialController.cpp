@@ -102,8 +102,13 @@ void TutorialController::Update(const Input& input, const Player& player, float 
         return;
     }
     UpdateStep(ReadStepInput(input, player), deltaTimeSeconds);
-    // 素早く達成しても、説明を読むための最低時間を過ぎてから成功を表示する。
-    if (hasAchievedStep_ && stepTimeSeconds_ >= 6.0f) {
+    const StepData* currentStep = GetCurrentStep();
+    bool isReadyToConfirm = stepTimeSeconds_ >= 6.0f;
+    if (currentStep != nullptr && currentStep->type == StepType::Pause) {
+        isReadyToConfirm = true;
+    }
+    // 素早く達成しても、説明を読むための最低時間を過ぎてから成功を表示する（ポーズ課題は戻った直後に即完了）。
+    if (hasAchievedStep_ && isReadyToConfirm) {
         successTimeSeconds_ = 3.0f;
         SoundManager::GetInstance()->Play("TutorialConfirm");
     }
@@ -213,8 +218,8 @@ float TutorialController::LimitRailDistance(float distance) const
 std::string TutorialController::GetTitle() const
 {
     const StepData* step = GetCurrentStep();
-    if (step == nullptr) { return "TRAINING COMPLETE // GATE OPEN"; }
-    return "TRAINING " + std::to_string(stepIndex_ + 1) + " / " + std::to_string(kStepCount) + " // " + step->title;
+    if (step == nullptr) { return "トレーニング完了 // ゲート開放"; }
+    return "トレーニング " + std::to_string(stepIndex_ + 1) + " / " + std::to_string(kStepCount) + "　" + step->title;
 }
 
 // 操作説明テキストを返す。
@@ -292,9 +297,9 @@ std::vector<std::string> TutorialController::GetStepButtonHints() const
 std::string TutorialController::GetGlyphText()
 {
     std::string glyphText =
-        "SIMULATION INITIALIZING TRAINING START TRAINING AI ONLINE "
-        "TRAINING COMPLETE // GATE OPEN SIMULATION COMPLETE // LAUNCH STAGE 1 "
-        "SKIP → STAGE 1 [BACK / VIEW] [ENTER] 0123456789 "
+        "トレーニング準備中 トレーニング開始 トレーニング完了 // ゲート開放 "
+        "ステージ1へ出撃 TRAINING AI ONLINE "
+        "SKIP → STAGE 1 [BACK / VIEW] [ENTER] 0123456789 /　"
         "完了 練習中 練習クリア 前方のゲートへ進もう。 前方のゲートへ進む";
     TutorialController tutorial;
     for (int stepIndex = 0; stepIndex < kStepCount; ++stepIndex) {
@@ -327,13 +332,13 @@ const std::array<TutorialController::StepData, TutorialController::kStepCount>& 
         "射撃長押しでロック。離して発射。\n発射間隔は{:g}秒。敵を3体倒そう。",
         PlayerWeaponController::kHomingFireIntervalSeconds);
     static const std::array<StepData, kStepCount> steps = {{
-        StepData { StepType::Move, "MOVE", "マウスを上下左右に動かそう。", "左スティックを上下左右に倒そう。", "", "", { "LS" }, 0, false, "", 180.0f, false },
-        StepData { StepType::DefeatTargets, "FIRE", "左クリック長押しで敵を3体倒そう。", "AかRTを長押しして敵を3体倒そう。", "", "", { "A", "RT" }, 3, true, "", 450.0f, false },
-        StepData { StepType::Heat, "HEAT", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "", "", { "A", "RT" }, 0, false, "", 450.0f, true },
-        StepData { StepType::Shield, "SHIELD", "SHIFTか右クリックを1.5秒押し続けよう。", "Xでシールドを張り、1.5秒押し続けよう。", "SHIFT / 右クリックでシールド", "長押しでシールド", { "X" }, 0, false, "", 750.0f, false },
-        StepData { StepType::Brake, "BRAKE", "CTRLで減速し、1.5秒押し続けよう。", "Yで減速し、1.5秒押し続けよう。", "CTRL 長押し", "長押しで減速", { "Y" }, 0, false, "", 1050.0f, false },
+        StepData { StepType::Move, "移動", "マウスを上下左右に動かそう。", "左スティックを上下左右に倒そう。", "", "", { "LS" }, 0, false, "", 180.0f, false },
+        StepData { StepType::DefeatTargets, "射撃", "左クリック長押しで敵を3体倒そう。", "AかRTを長押しして敵を3体倒そう。", "", "", { "A", "RT" }, 3, true, "", 450.0f, false },
+        StepData { StepType::Heat, "オーバーヒート", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "", "", { "A", "RT" }, 0, false, "", 450.0f, true },
+        StepData { StepType::Shield, "シールド", "SHIFTか右クリックを1.5秒押し続けよう。", "Xでシールドを張り、1.5秒押し続けよう。", "SHIFT / 右クリックでシールド", "長押しでシールド", { "X" }, 0, false, "", 750.0f, false },
+        StepData { StepType::Brake, "ブレーキ", "CTRLで減速し、1.5秒押し続けよう。", "Yで減速し、1.5秒押し続けよう。", "CTRL 長押し", "長押しで減速", { "Y" }, 0, false, "", 1050.0f, false },
         StepData { StepType::WeaponPractice, "ホーミングミサイル", kHomingInstruction, kHomingInstruction, "", "", { "LB", "RB" }, 3, false, "ホーミングミサイル", 2070.0f, true },
-        StepData { StepType::Pause, "PAUSE", "TABでポーズし、ESCで戻ろう。", "メニューボタンでポーズし、Bで戻ろう。", "TABでポーズ", "ポーズ", { "MENU" }, 0, false, "", 2400.0f, false },
+        StepData { StepType::Pause, "ポーズ", "TABでポーズし、もう一度TABで戻ろう。", "メニューボタンでポーズし、Bで戻ろう。", "TABでポーズ", "ポーズ", { "MENU" }, 0, false, "", 2400.0f, false },
     }};
     return steps;
 }

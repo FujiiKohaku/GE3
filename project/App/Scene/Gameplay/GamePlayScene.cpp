@@ -812,7 +812,11 @@ void GamePlayScene::Update()
     }
     stepDevelopmentFrame_ = false;
 #endif
-    const PauseRequest pauseRequest = PauseMenu::GetPauseRequest(input);
+    PauseRequest pauseRequest = PauseMenu::GetPauseRequest(input);
+    if (pauseRequest == PauseRequest::Toggle && isPaused_ &&
+        pauseMenu_.GetSettingsTransitionProgress() < 1.0f) {
+        pauseRequest = PauseRequest::None;
+    }
     const bool hasPauseRequest = pauseRequest != PauseRequest::None;
     if (pauseRequest == PauseRequest::ControllerDisconnected) {
         SetPaused(true);
@@ -1545,12 +1549,9 @@ void GamePlayScene::InitializeWaterPillars()
         float delaySeconds;
     };
     constexpr Placement kPlacements[] = {
-        { 520.0f, 0.0f, 0.0f },
-        { 820.0f, -10.0f, 0.0f },
-        { 820.0f, 10.0f, 0.55f },
-        { 1130.0f, -13.0f, 0.0f },
-        { 1130.0f, 0.0f, 0.45f },
-        { 1130.0f, 13.0f, 0.90f },
+        { 1320.0f, -13.0f, 0.0f },
+        { 1320.0f, 0.0f, 0.45f },
+        { 1320.0f, 13.0f, 0.90f },
         { 1480.0f, 9.0f, 0.0f },
         { 1480.0f, -9.0f, 0.65f },
     };
@@ -1911,10 +1912,15 @@ bool GamePlayScene::UpdateTutorialPresentation()
     if (stageId_ != "tutorial" || !tutorialTitleText_) return false;
     auto* input = Input::GetInstance();
     const bool pad = input->IsUsingGamepad();
-    tutorialTitleText_->SetText(tutorialExitTime_ >= 0.0f
-        ? "SIMULATION COMPLETE // LAUNCH STAGE 1"
-        : (tutorialIntroTime_ < kTutorialInitializingEndSeconds ? "SIMULATION INITIALIZING"
-            : (tutorialIntroTime_ < kTutorialStartTitleEndSeconds ? "TRAINING START" : tutorialController_.GetTitle())));
+    std::string titleText = tutorialController_.GetTitle();
+    if (tutorialExitTime_ >= 0.0f) {
+        titleText = "トレーニング完了 // ステージ1へ出撃";
+    } else if (tutorialIntroTime_ < kTutorialInitializingEndSeconds) {
+        titleText = "トレーニング準備中";
+    } else if (tutorialIntroTime_ < kTutorialStartTitleEndSeconds) {
+        titleText = "トレーニング開始";
+    }
+    tutorialTitleText_->SetText(titleText);
     if (tutorialIntroTime_ >= kTutorialControlsEnableSeconds && tutorialExitTime_ < 0.0f && !isPaused_) {
         tutorialCommPanel_->ShowMessage(tutorialController_.GetInstructionText(*input),
             tutorialController_.GetOperation(*input, *player_), tutorialController_.GetButtonHints(*input),

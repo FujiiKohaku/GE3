@@ -102,6 +102,10 @@ public:
     bool Play(const std::string& id);
     bool PlayBgm(const std::string& filename, float volume);
     void StopBgm();
+    float GetBgmVolume() const { return bgmVolumeScale_; }
+    void SetBgmVolume(float volume);
+    float GetSeVolume() const { return seVolumeScale_; }
+    void SetSeVolume(float volume);
 
 private:
     void InitializeAudio();
@@ -123,6 +127,9 @@ private:
     IXAudio2MasteringVoice* masterVoice = nullptr;
     IXAudio2SourceVoice* bgmVoice_ = nullptr;
     SoundData bgmData_;
+    float bgmBaseVolume_ = 1.0f;
+    float bgmVolumeScale_ = 1.0f;
+    float seVolumeScale_ = 1.0f;
     struct ActiveVoice {
         IXAudio2SourceVoice* voice = nullptr;
         std::unique_ptr<SoundVoiceCallback> callback;

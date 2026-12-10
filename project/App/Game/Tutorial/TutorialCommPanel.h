@@ -2,6 +2,7 @@
 #pragma once
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
+#include <array>
 #include <memory>
 #include <optional>
 #include <string>
@@ -32,8 +33,6 @@ private:
     // 描画用の矩形を用意し、位置・大きさ・色を設定する。
     void AddRectangle(float centerX, float centerY, float width, float height,
         Vector4 color, float rotation = 0.0f);
-    // 始点と終点から長さと角度を求め、細い矩形で線を表す。
-    void AddLine(float startX, float startY, float endX, float endY, Vector4 color);
     // 矩形と角の部品を組み合わせ、角を丸めたパネル形状を作る。
     void AddRoundedRectangle(float centerX, float centerY, float width, float height,
         float radius, Vector4 color);
@@ -42,6 +41,9 @@ private:
 
     std::vector<std::unique_ptr<Sprite>> parts_;
     size_t activePartCount_ = 0;
+    std::unique_ptr<Sprite> frameSprite_;
+    std::unique_ptr<Sprite> compactFrameSprite_;
+    std::array<std::unique_ptr<Sprite>, 14> progressFeatherSprites_;
     Vector2 panelPosition_ {};
     float panelScale_ = 1.0f;
     std::unique_ptr<Text> header_;
@@ -58,5 +60,4 @@ private:
     int total_ = 5;
     float alpha_ = 0.0f;
     float elapsed_ = 0.0f;
-    float height_ = 144.0f;
 };

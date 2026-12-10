@@ -97,8 +97,8 @@ private:
     std::array<std::unique_ptr<Text>, 4> rowTexts_;
     std::array<std::unique_ptr<Sprite>, 4> detailSprites_;
     std::array<std::unique_ptr<Text>, 4> detailTexts_;
-    std::array<std::unique_ptr<Sprite>, 10> sensitivityGaugeSprites_;
-    bool showSensitivityGauge_ = false;
+    std::array<std::array<std::unique_ptr<Sprite>, 10>, 4> sensitivityGaugeSprites_;
+    std::array<bool, 4> rowHasGauge_ {};
     std::array<std::unique_ptr<Sprite>, 8> adjustmentSprites_;
     std::array<std::unique_ptr<Text>, 8> adjustmentTexts_;
 };

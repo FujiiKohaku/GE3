@@ -39,7 +39,7 @@ private:
     bool wantsClose_ = false;
     bool controlsRevealed_ = false;
     bool selectionReactStrong_ = false;
-    bool showSensitivityGauge_ = false;
+    std::array<bool, 4> rowHasGauge_ {};
     float uiTime_ = 0.0f;
     float selectionReactTime_ = 10.0f;
     Vector2 selectionReactOrigin_ {};
@@ -53,7 +53,7 @@ private:
     std::unique_ptr<Sprite> dividerSprite_;
     std::array<std::unique_ptr<Sprite>, 4> rowSprites_;
     std::array<std::unique_ptr<Sprite>, 4> detailSprites_;
-    std::array<std::unique_ptr<Sprite>, 10> sensitivityGaugeSprites_;
+    std::array<std::array<std::unique_ptr<Sprite>, 10>, 4> sensitivityGaugeSprites_;
     std::array<std::unique_ptr<Sprite>, 8> adjustmentSprites_;
 
     std::unique_ptr<Text> settingsShortcutText_;

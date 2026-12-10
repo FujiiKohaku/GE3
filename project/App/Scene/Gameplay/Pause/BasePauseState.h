@@ -11,7 +11,7 @@ inline constexpr int kDefaultGifRecordingSeconds = 5;
 inline constexpr float kDefaultCameraFovDegrees = 25.783f;
 }
 
-enum class PauseViewState { Menu, Settings, Camera, Graphics, Controller };
+enum class PauseViewState { Menu, Settings, Camera, Graphics, Controller, Audio };
 struct PauseStateInput {
     bool up = false, down = false, left = false, right = false;
     bool back = false, confirm = false;
@@ -23,6 +23,8 @@ struct PauseStateContext {
     std::function<void(PauseViewState, int)> changeState;
     std::function<void(float)> adjustPad;
     std::function<void(float)> adjustMouse;
+    std::function<void(float)> adjustBgm;
+    std::function<void(float)> adjustSe;
     std::function<void()> togglePitch;
     std::function<void()> toggleControl;
     std::function<void(int)> cycleCameraPreset;
@@ -36,6 +38,8 @@ struct PauseDisplayInput {
     bool invertedPitch;
     float padSensitivity;
     float mouseSensitivity;
+    float bgmVolume = 1.0f;
+    float seVolume = 1.0f;
     int gifRecordingSeconds = BasePauseStateTuning::kDefaultGifRecordingSeconds;
     std::string cameraPreset = "標準";
     float cameraDistance = BasePauseStateTuning::kDefaultsCameraDistanceDefault;

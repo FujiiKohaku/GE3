@@ -269,7 +269,7 @@ private:
 
     float moveTime_ = 0.0f;
     float segmentSpacing_ = 5.0f;
-    float parallelForwardOffset_ = 102.0f;
+    float parallelForwardOffset_ = 140.0f;
 
     bool vulnerableEffectPlayed_ = false;
 

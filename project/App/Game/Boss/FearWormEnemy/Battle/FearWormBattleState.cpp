@@ -37,6 +37,17 @@ void FearWormBattleState::Update(FearWormEnemy& boss)
         missileAttackTimer_ += deltaTimeSeconds;
     }
 
+    const float currentMovementOriginZ = boss.GetBattleMovementOrigin().z;
+    if (hasPreviousMovementOrigin_) {
+        const float originDeltaZ = currentMovementOriginZ - previousMovementOriginZ_;
+        if (deltaTimeSeconds > 0.0f && std::isfinite(originDeltaZ)) {
+            boss.segments_[0].position.z += originDeltaZ;
+            boss.transform_.translate.z = boss.segments_[0].position.z;
+        }
+    }
+    previousMovementOriginZ_ = currentMovementOriginZ;
+    hasPreviousMovementOrigin_ = true;
+
     const Vector3 previousHeadPosition = boss.segments_[0].position;
     currentAction_->Update(*this, boss);
     if (deltaTimeSeconds > 0.0f) {
@@ -206,6 +217,8 @@ void FearWormBattleState::Reset(FearWormEnemy& boss)
     headVelocity_ = {};
     transitionStartVelocity_ = {};
     movementTransitionRemainingSeconds_ = 0.0f;
+    previousMovementOriginZ_ = 0.0f;
+    hasPreviousMovementOrigin_ = false;
 }
 
 // 開始周回の角度ラジアンを設定する。
@@ -263,7 +276,18 @@ void FearWormBattleState::SubmitRaytracing(FearWormEnemy& boss, DxrRenderer& ren
 void FearWormBattleState::Enter(FearWormEnemy& boss)
 {
     const bool verifyCoil = std::wstring(GetCommandLineW()).find(L"--verify-coil-performance") != std::wstring::npos;
-    ChangeAction(verifyCoil ? ActionType::CoilBarrage : ActionType::OrbitShot, boss);
+    ActionType startAction = ActionType::OrbitShot;
+    if (verifyCoil) {
+        startAction = ActionType::CoilBarrage;
+    }
+    ChangeAction(startAction, boss);
+    if (boss.HasAttackTarget()) {
+        previousMovementOriginZ_ = boss.GetBattleMovementOrigin().z;
+        hasPreviousMovementOrigin_ = true;
+    } else {
+        previousMovementOriginZ_ = 0.0f;
+        hasPreviousMovementOrigin_ = false;
+    }
 }
 
 // フィアワーム戦闘の状態を抜けるときの処理を行う。

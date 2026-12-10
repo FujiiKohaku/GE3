@@ -181,6 +181,21 @@ void AdjustGamepadSensitivity(float amount)
     input->SetGamepadAimSensitivity(input->GetGamepadAimSensitivity() + amount);
 }
 
+// BGM音量を調整する。
+void AdjustBgmVolume(float amount)
+{
+    auto* sound = SoundManager::GetInstance();
+    sound->SetBgmVolume(sound->GetBgmVolume() + amount);
+}
+
+// SE音量を調整し、確認音を鳴らす。
+void AdjustSeVolume(float amount)
+{
+    auto* sound = SoundManager::GetInstance();
+    sound->SetSeVolume(sound->GetSeVolume() + amount);
+    sound->Play("PauseToggle");
+}
+
 // ゲームパッドピッチのオンとオフを切り替える。
 void ToggleGamepadPitch()
 {
@@ -232,6 +247,8 @@ void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settin
     };
     context_.adjustPad = AdjustGamepadSensitivity;
     context_.adjustMouse = std::move(settingsActions.adjustMouseSensitivity);
+    context_.adjustBgm = AdjustBgmVolume;
+    context_.adjustSe = AdjustSeVolume;
     context_.togglePitch = ToggleGamepadPitch;
     context_.toggleControl = std::move(settingsActions.toggleControlMode);
     context_.cycleCameraPreset = std::move(settingsActions.cycleCameraPreset);
@@ -320,11 +337,13 @@ void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settin
         burst->Update();
     }
 
-    for (auto& segment : sensitivityGaugeSprites_) {
-        segment = CreatePauseSprite({}, { 8.0f, 14.0f }, kGaugeInactiveColor);
-        segment->SetAnchorPoint(kCenterAnchor);
-        segment->SetRotation(0.24f);
-        segment->Update();
+    for (auto& rowGauge : sensitivityGaugeSprites_) {
+        for (auto& segment : rowGauge) {
+            segment = CreatePauseSprite({}, { 8.0f, 14.0f }, kGaugeInactiveColor);
+            segment->SetAnchorPoint(kCenterAnchor);
+            segment->SetRotation(0.24f);
+            segment->Update();
+        }
     }
 
     for (int row = 0; row < static_cast<int>(rowSprites_.size()); ++row) {
@@ -488,8 +507,7 @@ PauseMenuAction PauseMenu::HandleInput(const Input& input)
             input.IsKeyTrigger(DIK_LEFT) || input.IsKeyTrigger(DIK_LBRACKET);
         pauseInput.right = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_DPAD_RIGHT) ||
             input.IsKeyTrigger(DIK_RIGHT) || input.IsKeyTrigger(DIK_RBRACKET);
-        pauseInput.back = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B) ||
-            input.IsKeyTrigger(DIK_ESCAPE) || input.IsKeyTrigger(DIK_BACK);
+        pauseInput.back = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_B) || input.IsKeyTrigger(DIK_BACK);
         pauseInput.confirm = input.IsGamepadButtonTrigger(XINPUT_GAMEPAD_A) || input.IsKeyTrigger(DIK_RETURN);
         pauseInput.settings = input.IsKeyTrigger(DIK_S);
         pauseInput.retry = input.IsKeyTrigger(DIK_R);
@@ -746,6 +764,10 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
         displayInput.padSensitivity = input->GetGamepadAimSensitivity();
     }
     displayInput.mouseSensitivity = mouseSensitivity;
+    if (auto* sound = SoundManager::GetInstance()) {
+        displayInput.bgmVolume = sound->GetBgmVolume();
+        displayInput.seVolume = sound->GetSeVolume();
+    }
     displayInput.gifRecordingSeconds = GifRecordingManager::GetInstance()->GetRecordingSeconds();
     displayInput.cameraPreset = cameraPreferences.PresetName();
     displayInput.cameraDistance = cameraPreferences.distance;
@@ -776,14 +798,14 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
     dividerSprite_->SetSize({ lastRow.width, 1.0f });
     dividerSprite_->Update();
 
-    showSensitivityGauge_ = false;
+    rowHasGauge_.fill(false);
     float selectedSlideOffset = 0.0f;
     for (int row = 0; row < rowCount; ++row) {
         const auto rect = GetPauseRowRect(page, row);
         const auto detail = GetPauseDetailRect(page, row);
         const bool isSelected = row == selection_;
         const bool hasGauge = state_->HasSensitivityControls(row) &&
-            (page == PauseViewState::Settings || page == PauseViewState::Controller);
+            (page == PauseViewState::Settings || page == PauseViewState::Controller || page == PauseViewState::Audio);
         auto& sprite = *rowSprites_[row];
         sprite.SetPosition({ rect.x, rect.y });
         sprite.SetSize({ rect.width, rect.height });
@@ -853,19 +875,26 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
         detailSprites_[row]->Update();
 
         if (hasGauge) {
-            showSensitivityGauge_ = true;
-            float sensitivityValue = displayInput.mouseSensitivity;
+            rowHasGauge_[row] = true;
+            float normalized = std::clamp(displayInput.mouseSensitivity / 2.0f, 0.0f, 1.0f);
+            int minLit = 1;
             if (page == PauseViewState::Controller) {
-                sensitivityValue = displayInput.padSensitivity;
+                normalized = std::clamp(displayInput.padSensitivity / 2.0f, 0.0f, 1.0f);
+            } else if (page == PauseViewState::Audio) {
+                minLit = 0;
+                if (row == 0) {
+                    normalized = std::clamp(displayInput.bgmVolume, 0.0f, 1.0f);
+                } else {
+                    normalized = std::clamp(displayInput.seVolume, 0.0f, 1.0f);
+                }
             }
-            const float normalized = std::clamp(sensitivityValue / 2.0f, 0.0f, 1.0f);
             const int litSegments = std::clamp(
                 static_cast<int>(std::lround(normalized * static_cast<float>(kSensitivityGaugeSegments))),
-                1, kSensitivityGaugeSegments);
+                minLit, kSensitivityGaugeSegments);
             const float gaugeLeft = detail.x + rowSlideX + 36.0f;
             const float segmentStep = 11.2f;
             for (int seg = 0; seg < kSensitivityGaugeSegments; ++seg) {
-                auto& bar = *sensitivityGaugeSprites_[seg];
+                auto& bar = *sensitivityGaugeSprites_[row][seg];
                 bar.SetPosition({ gaugeLeft + static_cast<float>(seg) * segmentStep, centerY });
                 if (seg < litSegments) {
                     bar.SetColor(HudFrame::kPlayerActionCyan);
@@ -941,9 +970,11 @@ void PauseMenu::DrawSprites() const
     selectedRowFlashSprite_->Draw();
     selectedRowFeatherSprite_->Draw();
     dividerSprite_->Draw();
-    for (int row = 0; row < rowCount; ++row) { detailSprites_[row]->Draw(); }
-    if (showSensitivityGauge_) {
-        for (const auto& bar : sensitivityGaugeSprites_) { bar->Draw(); }
+    for (int row = 0; row < rowCount; ++row) {
+        detailSprites_[row]->Draw();
+        if (rowHasGauge_[row]) {
+            for (const auto& bar : sensitivityGaugeSprites_[row]) { bar->Draw(); }
+        }
     }
 
     for (int index = 0; index < static_cast<int>(adjustmentSprites_.size()); ++index) {

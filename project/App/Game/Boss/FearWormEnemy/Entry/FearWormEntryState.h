@@ -77,7 +77,7 @@ private:
     static constexpr float kExitOrbitAngleRadians = std::numbers::pi_v<float> / 2.0f;
     // レール中央を基準にした、水面上の出現位置のオフセット。
     static constexpr float kEntrySurfaceOffsetX = 0.0f;
-    static constexpr float kEntrySurfaceOffsetZ = 86.0f;
+    static constexpr float kEntrySurfaceOffsetZ = 124.0f;
     static constexpr int kMaxPhaseUpdatesPerFrame = 2;
 
     // 段階を切り替える。

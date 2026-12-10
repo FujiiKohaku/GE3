@@ -3,6 +3,8 @@
 
 static const float kMissileModeBoundary = 0.5f;
 static const float kLockMarkerModeBoundary = 1.5f;
+static const float3 kHomingCooldownColor = float3(0.62f, 0.22f, 0.94f);
+static const float3 kHomingSwitchColor = float3(0.71f, 0.19f, 1.0f);
 
 float BoxDistance(float2 position, float2 halfSize)
 {
@@ -31,16 +33,16 @@ float SquarePerimeterProgress(float2 position, float halfExtent)
 }
 
 float4 ComposeCooldownReticle(float frameDistance, float aimDistance,
-    float progress, float reloadRatio, float readyFlash, float switchPulse)
+    float progress, float reloadRatio, float readyFlash, float switchPulse,
+    float3 cooldownColor, float3 switchColor)
 {
-    float3 weaponColor = gMaterial.color.rgb;
     float3 frameColor = float3(0.6f, 0.6f, 0.6f);
     if (reloadRatio >= 1.0f) {
         frameColor = lerp(float3(1.0f, 1.0f, 1.0f), kReticleReadyColor, readyFlash);
     } else if (reloadRatio > 0.0f && progress <= reloadRatio) {
-        frameColor = kReticleReadyColor;
+        frameColor = cooldownColor;
     }
-    frameColor = lerp(frameColor, saturate(weaponColor * 1.25f), switchPulse);
+    frameColor = lerp(frameColor, switchColor, switchPulse);
     frameDistance -= 1.1f + 0.9f * max(switchPulse, readyFlash);
     aimDistance -= 0.65f;
     float frameMask = ReticleStrokeMask(frameDistance);
@@ -82,21 +84,25 @@ float4 main(SpriteVertexOutput input) : SV_Target0
         float progress = SquarePerimeterProgress(position, kFrameHalfExtentPixels);
         float aimDistance = min(radius - 0.5f, min(horizontalTick, verticalTick));
         return ComposeCooldownReticle(frameDistance, aimDistance,
-            progress, reloadRatio, readyFlash, switchPulse);
+            progress, reloadRatio, readyFlash, switchPulse,
+            kReticleReadyColor, saturate(gMaterial.color.rgb * 1.25f));
     } else if (gEffect.strength < kLockMarkerModeBoundary) {
         // Match the assault ring's outer size while retaining the homing diamond.
         const float kDiamondExtentPixels = 40.0f;
         float frameDistance = abs(absolutePosition.x + absolutePosition.y - kDiamondExtentPixels) * 0.70710678f;
+        float2 aimPosition = RotateReticleAim(position, gEffect.speed);
         float horizontalTick = BoxDistance(
-            float2(absolutePosition.x - 10.5f, position.y), float2(3.5f, 0.0f));
+            float2(abs(aimPosition.x) - 10.5f, aimPosition.y), float2(3.5f, 0.0f));
         float verticalTick = BoxDistance(
-            float2(position.x, absolutePosition.y - 10.5f), float2(0.0f, 3.5f));
+            float2(aimPosition.x, abs(aimPosition.y) - 10.5f), float2(0.0f, 3.5f));
         float aimDistance = min(radius - 0.5f, min(horizontalTick, verticalTick));
         // Rotate the diamond into a square and shift the start to its top vertex.
         float2 squarePosition = float2(position.x + position.y, position.y - position.x);
         float progress = frac(SquarePerimeterProgress(squarePosition, kDiamondExtentPixels) + 0.125f);
+        float homingSwitchPulse = switchPulse * (2.0f - switchPulse);
         return ComposeCooldownReticle(frameDistance, aimDistance,
-            progress, saturate(gEffect.threshold), readyFlash, switchPulse);
+            progress, saturate(gEffect.threshold), readyFlash, homingSwitchPulse,
+            kHomingCooldownColor, kHomingSwitchColor);
     } else {
         // Fold into one quadrant to draw all four corner brackets.
         float horizontalDistance = BoxDistance(

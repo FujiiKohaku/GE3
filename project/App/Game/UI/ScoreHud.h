@@ -4,7 +4,6 @@
 #include "Engine/2D/Text/Text.h"
 #include <cstdint>
 #include <memory>
-#include <vector>
 
 class ScoreHud {
 public:
@@ -20,9 +19,11 @@ public:
     void DrawText() const;
 
 private:
+    void RefreshScoreTexts();
+
     std::uint32_t score_ = 0;
-    std::vector<std::unique_ptr<Sprite>> frameSprites_;
-    std::unique_ptr<Sprite> backgroundSprite_;
+    std::unique_ptr<Sprite> frameSprite_;
     std::unique_ptr<Text> labelText_;
+    std::unique_ptr<Text> leadingZerosText_;
     std::unique_ptr<Text> valueText_;
 };

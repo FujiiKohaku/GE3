@@ -19,13 +19,16 @@ constexpr Vector2 kLockMarkerSizeUi { 84.0f, 84.0f };
 constexpr float kAssaultReticleMode = 0.0f;
 constexpr float kHomingReticleMode = 1.0f;
 constexpr float kLockMarkerReticleMode = 2.0f;
-constexpr Vector2 kWeaponHudBackgroundSizeUi { 280.0f, 76.0f };
-constexpr float kWeaponLabelFontSize = 16.0f;
-constexpr float kWeaponNameFontSize = 22.0f;
-constexpr float kWeaponNameMaxWidth = 198.0f;
-constexpr float kWeaponNameOutlineWidth = 1.0f;
-constexpr Vector2 kPersistentWeaponIconSizeUi { 52.0f, 52.0f };
-constexpr Vector2 kPersistentWeaponIconInsetUi { 60.0f, 62.0f };
+constexpr Vector2 kWeaponHudFramePositionUi { 8.0f, 8.0f };
+constexpr Vector2 kWeaponHudBackgroundSizeUi { 304.0f, 108.0f };
+constexpr float kWeaponLabelFontSize = 13.5f;
+constexpr float kWeaponNameFontSize = 21.0f;
+constexpr float kWeaponNameMinFontSize = 12.5f;
+constexpr float kWeaponNameSingleLineMaxWidth = 144.0f;
+constexpr float kWeaponNameOutlineWidth = 0.8f;
+constexpr Vector2 kPersistentWeaponIconSizeUi { 42.0f, 42.0f };
+constexpr Vector2 kPersistentWeaponIconInsetUi { 85.5f, 49.6f };
+constexpr Vector4 kWeaponLabelDarkColor { 0.008f, 0.015f, 0.030f, 1.0f };
 constexpr int kAssaultWeaponIconIndex = 0;
 constexpr int kHomingWeaponIconIndex = 2;
 constexpr float kWeaponSwitchIconSizeUi = 64.0f;
@@ -39,6 +42,7 @@ constexpr float kWeaponSwitchAimOffset = 108.0f;
 constexpr float kWeaponSwitchPopScale = 0.14f;
 constexpr float kWeaponSwitchDisplaySeconds = 0.8f;
 constexpr float kWeaponSwitchReticlePulseSeconds = 0.40f;
+constexpr float kWeaponSwitchCrosshairTurnSeconds = 0.16f;
 constexpr Vector3 kAssaultWeaponColor { 1.0f, 0.62f, 0.24f };
 constexpr Vector3 kHomingWeaponColor { 0.63f, 0.68f, 1.0f };
 constexpr float kWeaponSwitchNameOffsetY = 40.0f;
@@ -54,12 +58,24 @@ constexpr float kHudFrameLeftInset = 20.0f;
 constexpr float kHudFrameBottomInset = 20.0f;
 constexpr float kOverheatFrameWidth = 288.0f;
 constexpr float kOverheatFrameHeight = 84.0f;
-constexpr float kInitializeWeaponHudBgSpritePositionX = 24.0f;
-constexpr float kInitializeWeaponHudBgSpritePositionY = 24.0f;
-constexpr float kInitializeWeaponHudLabelTextPositionX = 98.0f;
-constexpr float kInitializeWeaponHudLabelTextPositionY = 92.0f;
-constexpr float kInitializeWeaponHudNameTextPositionX = 98.0f;
-constexpr float kInitializeWeaponHudNameTextPositionY = 68.0f;
+constexpr float kInitializeWeaponHudLabelTextPositionX = 126.0f;
+constexpr float kInitializeWeaponHudLabelTextPositionY = 76.5f;
+constexpr float kInitializeWeaponHudNameTextPositionX = 126.0f;
+constexpr float kInitializeWeaponHudNameTextPositionY = 50.0f;
+
+void FitWeaponNameSingleLine(Text& text)
+{
+    text.SetMaxWidth(0.0f);
+    text.SetFontSize(kWeaponNameFontSize);
+    text.Update();
+    const float measuredWidth = text.Measure().x;
+    if (measuredWidth > kWeaponNameSingleLineMaxWidth && measuredWidth > 1.0f) {
+        const float fittedSize = (std::max)(kWeaponNameMinFontSize,
+            kWeaponNameFontSize * (kWeaponNameSingleLineMaxWidth / measuredWidth));
+        text.SetFontSize(fittedSize);
+        text.Update();
+    }
+}
 constexpr float kUpdateHpRatioThreshold = 0.45f;
 constexpr Vector4 kPlayerHpGreen { 0.240f, 0.840f, 0.350f, 1.0f };
 constexpr Vector4 kHudBrass { 0.714f, 0.541f, 0.290f, 1.0f };
@@ -155,38 +171,38 @@ void PlayerHud::InitializeReticles()
 // 武器パネルを初期化する。
 void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weaponFont)
 {
-    // 画面左下に表示する現在武器HUD
-    HudFrame::Initialize(
-        weaponHudFrameSprites_,
-        { kHudFrameLeftInset, WinApp::GetInstance()->kClientHeight - kHudFrameBottomInset },
-        { kOverheatFrameWidth, kOverheatFrameHeight },
-        { 0.0f, 1.0f },
-        HudFrame::kPlayerActionCyan);
+    // 画面左下に表示する現在武器HUD（羽＋六角エンブレム＋斜めシアンタブ）
+    weaponHudFrameSprites_.clear();
     weaponHudBgSprite_ = std::make_unique<Sprite>();
-    weaponHudBgSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
+    weaponHudBgSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/HudWeaponFrame.png");
     weaponHudBgSprite_->SetSize(kWeaponHudBackgroundSizeUi);
     weaponHudBgSprite_->SetAnchorPoint({ 0.0f, 1.0f });
-    weaponHudBgSprite_->SetPosition({ kInitializeWeaponHudBgSpritePositionX, WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudBgSpritePositionY });
-    weaponHudBgSprite_->SetColor(HudFrame::kHudPanel);
+    weaponHudBgSprite_->SetPosition({ kWeaponHudFramePositionUi.x,
+        WinApp::GetInstance()->kClientHeight - kWeaponHudFramePositionUi.y });
+    weaponHudBgSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     weaponHudBgSprite_->Update();
 
     weaponHudLabelText_ = std::make_unique<Text>();
     weaponHudLabelText_->Initialize(defaultFont);
+    weaponHudLabelText_->SetAnchorPoint({ 0.0f, 0.5f });
     weaponHudLabelText_->SetText("WEAPON");
-    weaponHudLabelText_->SetPosition({ kInitializeWeaponHudLabelTextPositionX, WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudLabelTextPositionY });
+    weaponHudLabelText_->SetPosition({ kInitializeWeaponHudLabelTextPositionX,
+        WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudLabelTextPositionY });
     weaponHudLabelText_->SetFontSize(kWeaponLabelFontSize);
-    weaponHudLabelText_->SetColor(HudFrame::kPlayerActionCyan);
+    weaponHudLabelText_->SetLetterSpacing(1.2f);
+    weaponHudLabelText_->SetColor(kWeaponLabelDarkColor);
+    weaponHudLabelText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.0f });
     weaponHudLabelText_->Update();
 
     weaponHudNameText_ = std::make_unique<Text>();
     weaponHudNameText_->Initialize(weaponFont);
+    weaponHudNameText_->SetAnchorPoint({ 0.0f, 0.5f });
     weaponHudNameText_->SetText("アサルト");
-    weaponHudNameText_->SetPosition({ kInitializeWeaponHudNameTextPositionX, WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudNameTextPositionY });
-    weaponHudNameText_->SetFontSize(kWeaponNameFontSize);
-    weaponHudNameText_->SetMaxWidth(kWeaponNameMaxWidth);
-    weaponHudNameText_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+    weaponHudNameText_->SetPosition({ kInitializeWeaponHudNameTextPositionX,
+        WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudNameTextPositionY });
+    weaponHudNameText_->SetColor({ 0.97f, 0.99f, 1.0f, 1.0f });
     weaponHudNameText_->SetOutlineWidth(kWeaponNameOutlineWidth);
-    weaponHudNameText_->Update();
+    FitWeaponNameSingleLine(*weaponHudNameText_);
 }
 
 // ゲージを初期化する。
@@ -384,16 +400,24 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
     wasHomingReloadSelected_ = isHomingReloadSelected;
     aimSprite_->SetEffectThreshold(missileReloadRatio);
     aimSprite_->SetEffectPhase(missileReadyFlashRemainingSeconds_ / kMissileReadyFlashDurationSeconds);
-    const float switchPulse = std::clamp(1.0f -
-        (kWeaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_) / kWeaponSwitchReticlePulseSeconds,
+    const float elapsedSinceSwitch = kWeaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_;
+    const float switchPulse = std::clamp(1.0f - elapsedSinceSwitch / kWeaponSwitchReticlePulseSeconds,
         0.0f, 1.0f);
+    const float turnRemaining = std::clamp(1.0f - elapsedSinceSwitch / kWeaponSwitchCrosshairTurnSeconds,
+        0.0f, 1.0f);
+    float turnAngle = 0.0f;
+    if (turnRemaining > 0.0f) {
+        turnAngle = 1.5707963f * (1.0f - turnRemaining * turnRemaining * turnRemaining);
+    }
     const Vector3& weaponColor = isHomingReloadSelected ? kHomingWeaponColor : kAssaultWeaponColor;
     aimSprite_->SetEffectAmplitude(switchPulse);
+    aimSprite_->SetEffectSpeed(turnAngle);
     aimSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, 1.0f });
     aimSprite_->SetPosition(aimUiPosition);
     aimSprite_->Update();
     overheatGaugeSprite_->SetPosition(aimUiPosition);
     overheatGaugeSprite_->SetEffectAmplitude(switchPulse);
+    overheatGaugeSprite_->SetEffectSpeed(-turnAngle);
     overheatGaugeSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, 1.0f });
     overheatGaugeSprite_->SetEffectThreshold(player.GetHeatRatio());
     constexpr float kOverheatReadyFlashDurationSeconds = 0.22f;
@@ -430,7 +454,7 @@ void PlayerHud::UpdateWeaponName(const Player& player)
 {
     if (weaponHudNameText_) {
         weaponHudNameText_->SetText(player.GetCurrentWeaponDisplayName());
-        weaponHudNameText_->Update();
+        FitWeaponNameSingleLine(*weaponHudNameText_);
     }
 }
 

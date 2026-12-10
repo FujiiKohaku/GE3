@@ -8,16 +8,22 @@
 #include <cmath>
 
 namespace {
-constexpr Vector4 kCyan { 0.18f, 0.86f, 1.0f, 1.0f };
+constexpr Vector4 kCyan { 0.24f, 0.90f, 1.0f, 1.0f };
+constexpr Vector4 kHeaderBadgeText { 0.008f, 0.015f, 0.030f, 1.0f };
+constexpr Vector4 kSuccessTint { 0.07f, 0.30f, 0.42f, 0.52f };
+constexpr Vector4 kSuccessAccent { 0.46f, 0.96f, 1.0f, 1.0f };
 constexpr const char* kFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
+constexpr float kNormalFrameWidth = 660.0f;
+constexpr float kNormalFrameHeight = 192.0f;
+constexpr float kCompactFrameWidth = 620.0f;
+constexpr float kCompactFrameHeight = 84.0f;
 }
 
 // パネルの文字と図形を準備し、表示を開始できる状態にする。
 void TutorialCommPanel::Initialize()
 {
     parts_.clear();
-    // 現行の最大構成は通常枠38個 + DPAD6個 + A/RT各40個。
-    constexpr size_t kInitialPartCount = 124;
+    constexpr size_t kInitialPartCount = 120;
     parts_.reserve(kInitialPartCount);
     for (size_t index = 0; index < kInitialPartCount; ++index) {
         auto part = std::make_unique<Sprite>();
@@ -25,6 +31,21 @@ void TutorialCommPanel::Initialize()
         part->SetAnchorPoint({ 0.5f, 0.5f });
         parts_.push_back(std::move(part));
     }
+
+    frameSprite_ = std::make_unique<Sprite>();
+    frameSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/HudTutorialFrame.png");
+    frameSprite_->SetAnchorPoint({ 0.0f, 0.0f });
+
+    compactFrameSprite_ = std::make_unique<Sprite>();
+    compactFrameSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/HudTutorialCompactFrame.png");
+    compactFrameSprite_->SetAnchorPoint({ 0.0f, 0.0f });
+
+    for (auto& feather : progressFeatherSprites_) {
+        feather = std::make_unique<Sprite>();
+        feather->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/HudFeatherPip.png");
+        feather->SetAnchorPoint({ 0.5f, 0.5f });
+    }
+
     header_ = CreateText();
     status_ = CreateText();
     message_ = CreateText();
@@ -34,14 +55,15 @@ void TutorialCommPanel::Initialize()
         buttonLabels_.push_back(CreateText());
         buttonLabels_.back()->SetAnchorPoint({ 0.5f, 0.5f });
     }
+    header_->SetAnchorPoint({ 0.5f, 0.5f });
     header_->SetText("TRAINING AI");
-    status_->SetText("ONLINE");
-    status_->SetAnchorPoint({ 1.0f, 0.5f });
+    header_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.0f });
+    status_->SetAnchorPoint({ 0.5f, 0.5f });
+    status_->SetText("練習中");
     holdProgress_.reset();
     visible_ = false;
     compact_ = false;
     alpha_ = elapsed_ = 0.0f;
-    height_ = 240.0f;
     Update(0.0f);
 }
 
@@ -80,159 +102,197 @@ void TutorialCommPanel::Update(float deltaTime)
     const float follow = 1.0f - std::exp(-10.0f * dt);
     float targetAlpha = 0.0f;
     if (visible_) targetAlpha = 1.0f;
-    float targetHeight = 240.0f;
-    if (compact_) targetHeight = 72.0f;
     alpha_ += (targetAlpha - alpha_) * follow;
-    height_ += (targetHeight - height_) * follow;
+
     const float screenWidth = static_cast<float>(WinApp::kClientWidth);
     const float screenHeight = static_cast<float>(WinApp::kClientHeight);
     const float scale = (std::max)(0.1f, (std::min)(screenWidth / 1280.0f, screenHeight / 720.0f));
-    constexpr float width = 720.0f;
-    panelPosition_ = { (screenWidth - width * scale) * 0.5f,
-        screenHeight - (44.0f + height_ - 12.0f * (1.0f - alpha_)) * scale };
+    float frameWidth = kNormalFrameWidth;
+    float frameHeight = kNormalFrameHeight;
+    if (compact_) {
+        frameWidth = kCompactFrameWidth;
+        frameHeight = kCompactFrameHeight;
+    }
+    panelPosition_ = { (screenWidth - frameWidth * scale) * 0.5f,
+        screenHeight - (20.0f + frameHeight - 10.0f * (1.0f - alpha_)) * scale };
     panelScale_ = scale;
     activePartCount_ = 0;
-    const Vector4 background { 0.006f, 0.018f, 0.040f, 0.91f };
-    AddRectangle(width * 0.5f, height_ * 0.5f, width - 24.0f, height_, background);
-    AddRectangle(6.0f, height_ * 0.5f, 12.0f, height_ - 24.0f, background);
-    AddRectangle(width - 6.0f, height_ * 0.5f, 12.0f, height_ - 24.0f, background);
-    // white.pngの回転した細線で、角を切った外枠を作る。
-    AddLine(12, 0, width - 12, 0, kCyan);
-    AddLine(width - 12, 0, width, 12, kCyan);
-    AddLine(width, 12, width, height_ - 12, kCyan);
-    AddLine(width, height_ - 12, width - 12, height_, kCyan);
-    AddLine(width - 12, height_, 12, height_, kCyan);
-    AddLine(12, height_, 0, height_ - 12, kCyan);
-    AddLine(0, height_ - 12, 0, 12, kCyan);
-    AddLine(0, 12, 12, 0, kCyan);
-    const Vector4 divider { 0.18f, 0.64f, 0.78f, 0.55f };
-    AddLine(22, 32, width - 22, 32, divider);
-    constexpr float kMessageLeft = 132.0f;
-    float messageY = 94.0f;
+
+    // 1. SCORE / WEAPON と完全統一された一体型フレームスプライト
+    if (compact_) {
+        compactFrameSprite_->SetPosition(panelPosition_);
+        compactFrameSprite_->SetSize({ frameWidth * scale, frameHeight * scale });
+        compactFrameSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ });
+        compactFrameSprite_->Update();
+    } else {
+        frameSprite_->SetPosition(panelPosition_);
+        frameSprite_->SetSize({ frameWidth * scale, frameHeight * scale });
+        frameSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ });
+        frameSprite_->Update();
+    }
+
+    // 2. 波形インジケーター（通常表示時のみ左内側へ）
     if (!compact_) {
-        AddLine(22, height_ - 78, width - 22, height_ - 78, divider);
-        AddLine(108, 46, 108, height_ - 88, divider);
-        if (holdProgress_) {
-            constexpr float kGaugeHeight = 10.0f;
-            constexpr float kGaugeWidth = width - 22.0f - kMessageLeft;
-            const float gaugeY = height_ - 90.0f;
-            const float fillWidth = kGaugeWidth * *holdProgress_;
-            AddRectangle(kMessageLeft + kGaugeWidth * 0.5f, gaugeY, kGaugeWidth, kGaugeHeight,
-                { 0.12f, 0.30f, 0.40f, 1.0f });
-            if (fillWidth > 0.0f) {
-                Vector4 fillColor = kCyan;
-                if (*holdProgress_ >= 1.0f) fillColor = { 0.30f, 1.0f, 0.55f, 1.0f };
-                AddRectangle(kMessageLeft + fillWidth * 0.5f, gaugeY, fillWidth, kGaugeHeight, fillColor);
-            }
-            messageY = 88.0f;
+        const float waveHeights[] = { 6.0f, 12.0f, 22.0f, 16.0f, 34.0f, 44.0f, 28.0f, 38.0f, 20.0f, 12.0f, 6.0f };
+        for (int i = 0; i < 11; ++i) {
+            const float pulse = 0.78f + 0.22f * std::sin(elapsed_ * 5.6f + static_cast<float>(i) * 0.65f);
+            AddRectangle(96.0f + static_cast<float>(i) * 5.8f, 76.0f, 2.6f, waveHeights[i] * pulse, kCyan);
         }
     }
-    float waveY = 74.0f;
-    float waveScale = 1.0f;
+
+    // 3. ホールドゲージ（必要な課題のみ）
+    constexpr float kMessageLeft = 172.0f;
+    float messageY = 76.0f;
+    if (!compact_ && holdProgress_) {
+        constexpr float kGaugeHeight = 7.0f;
+        constexpr float kGaugeWidth = 394.0f;
+        constexpr float gaugeY = 104.0f;
+        const float fillWidth = kGaugeWidth * (*holdProgress_);
+        AddRectangle(kMessageLeft + kGaugeWidth * 0.5f, gaugeY, kGaugeWidth, kGaugeHeight,
+            { 0.08f, 0.20f, 0.30f, 1.0f });
+        if (fillWidth > 0.0f) {
+            Vector4 fillColor = kCyan;
+            if (*holdProgress_ >= 1.0f) fillColor = kSuccessAccent;
+            AddRectangle(kMessageLeft + fillWidth * 0.5f, gaugeY, fillWidth, kGaugeHeight, fillColor);
+        }
+        messageY = 66.0f;
+    }
+
+    // 4. 下部サブトレイ内のアクセント・ボタン・羽ステップ
+    float operationY = 141.6f;
+    float trayLeft = 89.0f;
+    float trayWidth = 482.0f;
+    float trayHeight = 36.0f;
+    float buttonBaseX = 112.0f;
+    float pipRightX = 556.0f;
     if (compact_) {
-        waveY = 50.0f;
-        waveScale = 0.45f;
+        operationY = 43.0f;
+        trayLeft = 80.0f;
+        trayWidth = 468.0f;
+        trayHeight = 40.0f;
+        buttonBaseX = 104.0f;
+        pipRightX = 540.0f;
     }
-    const float waveHeights[] = { 10, 22, 34, 46, 34, 22, 10 };
-    for (int i = 0; i < 7; ++i) {
-        const float pulse = 0.85f + 0.15f * std::sin(elapsed_ * 5.0f + i * 0.7f);
-        AddRectangle(40.0f + i * 6.0f, waveY, 3.0f,
-            waveHeights[i] * pulse * waveScale, kCyan);
-    }
+
     Vector4 accent = kCyan;
-    Vector4 operationBackground { 0.025f, 0.085f, 0.14f, 1.0f };
     if (success_) {
-        accent = { 0.30f, 1.0f, 0.55f, 1.0f };
-        operationBackground = { 0.025f, 0.16f, 0.075f, 1.0f };
+        accent = kSuccessAccent;
+        AddRectangle(trayLeft + trayWidth * 0.5f, operationY, trayWidth, trayHeight - 2.0f, kSuccessTint);
     }
-    const float operationY = height_ - 43.0f;
-    AddRectangle(width * 0.5f, operationY, width - 44, 58,
-        operationBackground);
-    AddRectangle(24, operationY, 4, 58, accent);
+    AddRectangle(trayLeft, operationY, 3.5f, trayHeight, accent);
+
+    // 完了チェックマーク（Spriteの反時計回り回転に合わせて正しい「✓」形状にする）
     if (success_) {
-        AddRectangle(46.5f, operationY + 4.5f, 13.0f, 4.0f, accent, (std::numbers::pi_v<float> / 4.0f));
-        AddRectangle(60.0f, operationY - 0.5f, 26.0f, 4.0f, accent, -0.812f);
+        AddRectangle(buttonBaseX - 6.0f, operationY + 3.0f, 10.0f, 3.0f, accent, -(std::numbers::pi_v<float> / 4.0f));
+        AddRectangle(buttonBaseX + 5.0f, operationY - 1.5f, 20.0f, 3.0f, accent, 0.812f);
     }
-    // 小さなUI図形として描画し、解像度に合わせてボタンの輪郭も拡大する。
+
     for (size_t i = 0; i < buttons_.size(); ++i) {
         const std::string& button = buttons_[i];
-        const float cx = 54.0f + static_cast<float>(i) * 58.0f;
-        const Vector4 rim { 0.65f, 0.76f, 0.84f, 1.0f };
-        Vector4 fill { 0.08f, 0.12f, 0.17f, 1.0f };
-        if (button == "A") fill = { 0.08f, 0.56f, 0.22f, 1.0f };
-        if (button == "B") fill = { 0.78f, 0.13f, 0.15f, 1.0f };
-        if (button == "X") fill = { 0.08f, 0.36f, 0.85f, 1.0f };
-        if (button == "Y") fill = { 0.96f, 0.73f, 0.10f, 1.0f };
+        const float cx = buttonBaseX + static_cast<float>(i) * 40.0f;
+        const Vector4 rim { 0.72f, 0.84f, 0.94f, 1.0f };
+        Vector4 fill { 0.06f, 0.11f, 0.18f, 1.0f };
+        if (button == "A") fill = { 0.08f, 0.54f, 0.28f, 1.0f };
+        if (button == "B") fill = { 0.76f, 0.15f, 0.18f, 1.0f };
+        if (button == "X") fill = { 0.08f, 0.36f, 0.84f, 1.0f };
+        if (button == "Y") fill = { 0.88f, 0.68f, 0.12f, 1.0f };
         if (button == "DPAD") {
-            AddRectangle(cx, operationY, 14, 38, rim);
-            AddRectangle(cx, operationY, 38, 14, rim);
-            AddRectangle(cx, operationY, 10, 34, fill);
-            AddRectangle(cx, operationY, 34, 10, fill);
-            // 今回使う左右の方向を明るく示す。
-            AddRectangle(cx - 13, operationY, 6, 6, kCyan);
-            AddRectangle(cx + 13, operationY, 6, 6, kCyan);
+            AddRectangle(cx, operationY, 9.0f, 26.0f, rim);
+            AddRectangle(cx, operationY, 26.0f, 9.0f, rim);
+            AddRectangle(cx, operationY, 6.5f, 23.0f, fill);
+            AddRectangle(cx, operationY, 23.0f, 6.5f, fill);
+            AddRectangle(cx - 8.5f, operationY, 4.5f, 4.5f, kCyan);
+            AddRectangle(cx + 8.5f, operationY, 4.5f, 4.5f, kCyan);
         } else {
             const bool isShoulder = button == "LB" || button == "RB";
             const bool isTrigger = button == "RT";
-            float buttonWidth = 40.0f;
-            float buttonHeight = 40.0f;
-            float radius = 20.0f;
+            float buttonWidth = 26.0f;
+            float buttonHeight = 26.0f;
+            float radius = 13.0f;
             if (isShoulder) {
-                buttonWidth = 50.0f;
-                buttonHeight = 30.0f;
-                radius = 8.0f;
+                buttonWidth = 36.0f;
+                buttonHeight = 22.0f;
+                radius = 6.0f;
             } else if (isTrigger) {
-                buttonWidth = 34.0f;
-                buttonHeight = 44.0f;
-                radius = 8.0f;
+                buttonWidth = 24.0f;
+                buttonHeight = 30.0f;
+                radius = 6.0f;
             }
             AddRoundedRectangle(cx, operationY, buttonWidth, buttonHeight, radius, rim);
-            AddRoundedRectangle(cx, operationY, buttonWidth - 4, buttonHeight - 4, radius - 2, fill);
-            if (button == "LS") AddRoundedRectangle(cx, operationY - 4, 18, 18, 9, rim);
+            AddRoundedRectangle(cx, operationY, buttonWidth - 3.5f, buttonHeight - 3.5f, radius - 1.5f, fill);
+            if (button == "LS") AddRoundedRectangle(cx, operationY - 2.0f, 12.0f, 12.0f, 6.0f, rim);
             if (button == "MENU") {
-                for (int bar = -1; bar <= 1; ++bar) AddRectangle(cx, operationY + bar * 6, 18, 2, rim);
+                for (int bar = -1; bar <= 1; ++bar) {
+                    AddRectangle(cx, operationY + static_cast<float>(bar) * 4.2f, 12.0f, 1.8f, rim);
+                }
             }
         }
     }
-    for (int i = 0; i < total_; ++i) {
-        Vector4 progressColor { 0.12f, 0.30f, 0.40f, 1.0f };
-        if (i < completed_) progressColor = kCyan;
-        AddRectangle(width - 26.0f - (total_ - 1 - i) * 30.0f, height_ - 7.0f,
-            22.0f, 4.0f, progressColor);
+
+    // 5. 右下の羽型ステップインジケーター
+    constexpr float pipStepX = 14.5f;
+    for (int i = 0; i < static_cast<int>(progressFeatherSprites_.size()); ++i) {
+        auto& feather = *progressFeatherSprites_[i];
+        if (i >= total_) {
+            feather.SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
+            feather.Update();
+            continue;
+        }
+        const float px = pipRightX - static_cast<float>(total_ - 1 - i) * pipStepX;
+        Vector4 color { 0.24f, 0.34f, 0.46f, 0.55f * alpha_ };
+        if (i < completed_) {
+            color = { 0.95f, 0.99f, 1.0f, alpha_ };
+        } else if (i == completed_) {
+            const float glow = 0.72f + 0.28f * std::sin(elapsed_ * 4.2f);
+            color = { 0.32f, 0.88f, 1.0f, glow * alpha_ };
+        }
+        feather.SetPosition({ panelPosition_.x + px * scale, panelPosition_.y + operationY * scale });
+        feather.SetSize({ 13.0f * scale, 19.5f * scale });
+        feather.SetColor(color);
+        feather.Update();
     }
-    AddRectangle(width - 22, 17, 4, 4, kCyan);
-    message_->SetMaxWidth(560.0f * scale);
+
+    // 6. テキスト配置
+    if (!compact_) {
+        UpdateText(*header_, 170.0f, 23.0f, 12.5f, kHeaderBadgeText);
+        Vector4 statusColor { 0.96f, 0.99f, 1.0f, 1.0f };
+        if (success_) statusColor = kSuccessAccent;
+        UpdateText(*status_, 319.0f, 23.0f, 13.5f, statusColor);
+    }
+
+    message_->SetMaxWidth(398.0f * scale);
     message_->SetLineSpacing(4.0f * scale);
-    UpdateText(*header_, 26, 17, 13, kCyan);
-    UpdateText(*status_, width - 34, 17, 14, accent);
-    Vector4 messageColor { 0.90f, 0.97f, 1.0f, 1.0f };
+    Vector4 messageColor { 0.95f, 0.98f, 1.0f, 1.0f };
     if (compact_) messageColor.w = 0.0f;
-    UpdateText(*message_, kMessageLeft, messageY, 20, messageColor);
-    float operationX = 40.0f;
-    float operationFontSize = 20.0f;
-    Vector4 operationColor { 0.96f, 0.99f, 1.0f, 1.0f };
+    UpdateText(*message_, kMessageLeft, messageY, 19.0f, messageColor);
+
+    float operationX = trayLeft + 14.0f;
+    float operationFontSize = 16.0f;
+    Vector4 operationColor { 0.94f, 0.98f, 1.0f, 1.0f };
     if (success_) {
-        operationX = 86.0f;
-        operationFontSize = 26.0f;
+        operationX = buttonBaseX + 26.0f;
+        operationFontSize = 19.0f;
         operationColor = accent;
     } else if (!buttons_.empty()) {
-        operationX = 84.0f + static_cast<float>(buttons_.size()) * 58.0f;
+        operationX = buttonBaseX + 22.0f + static_cast<float>(buttons_.size() - 1) * 40.0f;
     }
-    operation_->SetMaxWidth((width - operationX - 30) * scale);
+    const float pipLeftEdge = pipRightX - static_cast<float>(total_) * pipStepX - 10.0f;
+    operation_->SetMaxWidth((std::max)(80.0f, pipLeftEdge - operationX) * scale);
     operation_->SetLineSpacing(2.0f * scale);
     UpdateText(*operation_, operationX, operationY, operationFontSize, operationColor);
+
     for (size_t i = 0; i < buttonLabels_.size(); ++i) {
         const bool shouldShowLabel = i < buttons_.size() && buttons_[i] != "DPAD" && buttons_[i] != "MENU" && buttons_[i] != "LS";
         std::string label;
-        float labelFontSize = 17.0f;
-        Vector4 labelColor { 1, 1, 1, 1 };
+        float labelFontSize = 12.5f;
+        Vector4 labelColor { 1.0f, 1.0f, 1.0f, 1.0f };
         if (shouldShowLabel) {
             label = buttons_[i];
-            if (label.size() == 1) labelFontSize = 24.0f;
+            if (label.size() == 1) labelFontSize = 17.0f;
             if (label == "Y") labelColor = { 0.07f, 0.06f, 0.02f, 1.0f };
         }
         buttonLabels_[i]->SetText(label);
-        UpdateText(*buttonLabels_[i], 54.0f + static_cast<float>(i) * 58.0f, operationY,
+        UpdateText(*buttonLabels_[i], buttonBaseX + static_cast<float>(i) * 40.0f, operationY,
             labelFontSize, labelColor);
     }
 }
@@ -242,13 +302,23 @@ void TutorialCommPanel::Draw()
 {
     if (alpha_ < 0.001f) return;
     SpriteManager::GetInstance()->PreDraw();
+    if (compact_) {
+        if (compactFrameSprite_) compactFrameSprite_->Draw();
+    } else {
+        if (frameSprite_) frameSprite_->Draw();
+    }
     for (size_t index = 0; index < activePartCount_; ++index) {
         parts_[index]->Draw();
     }
+    for (int i = 0; i < total_; ++i) {
+        progressFeatherSprites_[i]->Draw();
+    }
     TextRenderer::GetInstance()->PreDraw();
-    header_->Draw();
-    status_->Draw();
-    if (!compact_) message_->Draw();
+    if (!compact_) {
+        header_->Draw();
+        status_->Draw();
+        message_->Draw();
+    }
     operation_->Draw();
     for (auto& label : buttonLabels_) label->Draw();
 }
@@ -280,16 +350,6 @@ void TutorialCommPanel::AddRectangle(float centerX, float centerY, float width, 
     color.w *= alpha_;
     sprite.SetColor(color);
     sprite.Update();
-}
-
-// 始点と終点から長さと角度を求め、細い矩形で線を表す。
-void TutorialCommPanel::AddLine(float startX, float startY, float endX, float endY, Vector4 color)
-{
-    const float differenceX = endX - startX;
-    const float differenceY = endY - startY;
-    AddRectangle((startX + endX) * 0.5f, (startY + endY) * 0.5f,
-        std::sqrt(differenceX * differenceX + differenceY * differenceY), 1.0f, color,
-        std::atan2(differenceY, differenceX));
 }
 
 // 矩形と角の部品を組み合わせ、角を丸めたパネル形状を作る。

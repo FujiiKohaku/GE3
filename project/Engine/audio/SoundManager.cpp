@@ -250,7 +250,7 @@ bool SoundManager::SoundPlayWave(const SoundData& soundData, float volume)
     buffer.Flags = XAUDIO2_END_OF_STREAM;
     result = voice->SubmitSourceBuffer(&buffer);
     if (FAILED(result)) { voice->DestroyVoice(); return false; }
-    result = voice->SetVolume(std::clamp(volume, 0.0f, 1.0f));
+    result = voice->SetVolume(std::clamp(volume * seVolumeScale_, 0.0f, 1.0f));
     if (FAILED(result)) { voice->DestroyVoice(); return false; }
     result = voice->Start();
     if (FAILED(result)) { voice->DestroyVoice(); return false; }
@@ -351,12 +351,13 @@ bool SoundManager::PlayBgm(const std::string& filename, float volume)
         return false;
     }
 
+    bgmBaseVolume_ = std::clamp(volume, 0.0f, 1.0f);
     XAUDIO2_BUFFER buffer {};
     buffer.pAudioData = bgmData_.buffer.data();
     buffer.AudioBytes = static_cast<UINT32>(bgmData_.buffer.size());
     buffer.LoopCount = XAUDIO2_LOOP_INFINITE;
     if (FAILED(bgmVoice_->SubmitSourceBuffer(&buffer)) ||
-        FAILED(bgmVoice_->SetVolume(std::clamp(volume, 0.0f, 1.0f))) ||
+        FAILED(bgmVoice_->SetVolume(std::clamp(bgmBaseVolume_ * bgmVolumeScale_, 0.0f, 1.0f))) ||
         FAILED(bgmVoice_->Start())) {
         StopBgm();
         return false;
@@ -371,6 +372,21 @@ void SoundManager::StopBgm()
         bgmVoice_ = nullptr;
     }
     bgmData_ = {};
+}
+
+void SoundManager::SetBgmVolume(float volume)
+{
+    if (!std::isfinite(volume)) { return; }
+    bgmVolumeScale_ = std::clamp(volume, 0.0f, 1.0f);
+    if (bgmVoice_ != nullptr) {
+        bgmVoice_->SetVolume(std::clamp(bgmBaseVolume_ * bgmVolumeScale_, 0.0f, 1.0f));
+    }
+}
+
+void SoundManager::SetSeVolume(float volume)
+{
+    if (!std::isfinite(volume)) { return; }
+    seVolumeScale_ = std::clamp(volume, 0.0f, 1.0f);
 }
 
 void SoundManager::Finalize()
