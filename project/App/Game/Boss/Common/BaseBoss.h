@@ -72,6 +72,18 @@ public:
     virtual float GetHeadHpFraction() const = 0;
     // 胴体HPの残量を割合で返す。
     virtual float GetBodyHpFraction() const = 0;
+    // 頭上HPゲージを表示すべき状態かを返す。
+    virtual bool ShouldShowHpGauge() const { return !IsDead(); }
+    // 頭上HPゲージの基準となるワールド位置を返す。
+    virtual Vector3 GetHpGaugeAnchorPosition() const { return GetPosition(); }
+    // 歯車HPリングの回転角（ラジアン）を返す。
+    virtual float GetHpGearSpinRadians() const { return 0.0f; }
+    // 登場演出などのゲージ充填割合を返す。
+    virtual float GetHpGaugeFillProgress() const { return 1.0f; }
+    // 頭部へのダメージが現在有効かを返す。
+    virtual bool IsHeadHpVulnerable() const { return GetBodyHpFraction() <= 0.0f; }
+    // HUD表示用のボス名を返す。
+    virtual const char* GetBossDisplayName() const { return "BOSS"; }
     // 弾が障害物に遮られるかを確認する必要があるかを返す。
     virtual bool RequiresBulletOcclusionCheck() const { return false; }
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)

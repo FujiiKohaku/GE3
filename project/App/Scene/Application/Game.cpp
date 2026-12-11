@@ -318,28 +318,6 @@ void Game::Update()
     }
     */
 
-    if (Input::GetInstance()->IsKeyTrigger(DIK_ESCAPE) && !SceneManager::GetInstance()->IsPauseMenuOpen()) {
-        Logger::Log("Escape exit confirmation opened");
-        FpsMonitor::GetInstance().SkipFrame();
-        WinApp* window = WinApp::GetInstance();
-        const bool wasCursorVisible = window->IsCursorVisible();
-        window->SetCursorVisible(true);
-        const int result = MessageBoxW(
-            window->GetHwnd(),
-            L"本当にゲームを終了しますか？",
-            L"終了確認",
-            MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2);
-        if (result == IDYES) {
-            Logger::Log("Exit confirmed");
-            endRequest_ = true;
-        } else {
-            window->SetCursorVisible(wasCursorVisible);
-            Logger::Log("Exit canceled");
-        }
-        Profiler::GetInstance()->EndFrame();
-        return;
-    }
-
 #ifdef USE_IMGUI
     ImGuiManager::GetInstance()->Begin();
 #endif

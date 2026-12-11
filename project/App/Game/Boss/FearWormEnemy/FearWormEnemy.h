@@ -89,6 +89,18 @@ public:
     float GetHeadHpFraction() const override;
     // 胴体の残りHPをまとめて割合で返し、ボスのHP表示に使う。
     float GetBodyHpFraction() const override;
+    // 頭上HPゲージを表示すべき状態かを返す。
+    bool ShouldShowHpGauge() const override;
+    // 頭上HPゲージの基準となるワールド位置を返す。
+    Vector3 GetHpGaugeAnchorPosition() const override;
+    // 歯車HPリングの回転角（ラジアン）を返す。
+    float GetHpGearSpinRadians() const override { return headHpGearSpinRadians_; }
+    // 登場演出のゲージ充填割合を返す。
+    float GetHpGaugeFillProgress() const override;
+    // 頭部へのダメージが現在有効かを返す。
+    bool IsHeadHpVulnerable() const override { return IsHeadVulnerable(); }
+    // HUD表示用のボス名を返す。
+    const char* GetBossDisplayName() const override { return "FEAR WORM"; }
 
     // 攻撃に渡す情報は値として公開し、部位や描画オブジェクトは公開しない。
     bool HasAttackTarget() const { return player_ != nullptr; }

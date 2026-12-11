@@ -25,6 +25,13 @@ void FearWormDeadState::Enter(FearWormEnemy& boss)
     if (boss.segments_[0].object) {
         rotationRadians_ = boss.segments_[0].object->GetRotate();
     }
+    if (boss.HasAttackTarget()) {
+        previousMovementOriginZ_ = boss.GetBattleMovementOrigin().z;
+        hasPreviousMovementOrigin_ = true;
+    } else {
+        previousMovementOriginZ_ = 0.0f;
+        hasPreviousMovementOrigin_ = false;
+    }
 }
 
 // フィアワーム撃破状態を連射する。
@@ -66,7 +73,22 @@ void FearWormDeadState::Update(FearWormEnemy& boss)
     if (isDeathSequenceFinished_) {
         return;
     }
-    elapsedSeconds_ += (std::max)(0.0f, TimeManager::GetInstance()->GetDeltaTime());
+    const float deltaTimeSeconds = (std::max)(0.0f, TimeManager::GetInstance()->GetDeltaTime());
+    elapsedSeconds_ += deltaTimeSeconds;
+
+    // 撃破演出中にプレイヤーが前進しても爆発中のボスを通り抜けないよう、レール基準のZ移動量に追従する。
+    if (boss.HasAttackTarget()) {
+        const float currentMovementOriginZ = boss.GetBattleMovementOrigin().z;
+        if (hasPreviousMovementOrigin_) {
+            const float originDeltaZ = currentMovementOriginZ - previousMovementOriginZ_;
+            if (deltaTimeSeconds > 0.0f && std::isfinite(originDeltaZ)) {
+                origin_.z += originDeltaZ;
+            }
+        }
+        previousMovementOriginZ_ = currentMovementOriginZ;
+        hasPreviousMovementOrigin_ = true;
+    }
+
     if (!hasPlayedPrelude_ && elapsedSeconds_ >= kFreezeDurationSeconds) {
         hasPlayedPrelude_ = true;
         EffectManager::GetInstance()->PlayEffect("FearWormDeathPrelude", origin_);

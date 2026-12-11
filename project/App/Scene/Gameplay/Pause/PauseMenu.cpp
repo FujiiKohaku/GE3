@@ -233,6 +233,16 @@ void CycleRenderQuality(int direction)
     const int nextQuality = (static_cast<int>(currentQuality) + step) % 3;
     renderer->SetRenderQualityPreset(static_cast<RenderQualityPreset>(nextQuality));
 }
+
+// ウィンドウへ終了メッセージを送り、安全にゲームを終了する。
+void RequestExitGame()
+{
+    if (WinApp* window = WinApp::GetInstance()) {
+        if (HWND hwnd = window->GetHwnd()) {
+            PostMessageW(hwnd, WM_CLOSE, 0, 0);
+        }
+    }
+}
 }
 
 // ポーズメニューを初期化する。
@@ -256,6 +266,7 @@ void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settin
     context_.adjustCameraFov = std::move(settingsActions.adjustCameraFov);
     context_.cycleAntiAliasing = CycleAntiAliasing;
     context_.cycleRenderQuality = CycleRenderQuality;
+    context_.exitGame = RequestExitGame;
 
     settingsFadeSprite_ = CreatePauseSprite({}, { WinApp::kClientWidth, WinApp::kClientHeight },
         { 0.94f, 0.97f, 1.0f, 0.0f });
@@ -386,7 +397,8 @@ PauseRequest PauseMenu::GetPauseRequest(const Input* input)
     if (input->WasActiveGamepadDisconnected()) {
         return PauseRequest::ControllerDisconnected;
     }
-    if (input->IsKeyTrigger(DIK_TAB) || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_START)) {
+    if (input->IsKeyTrigger(DIK_TAB) || input->IsKeyTrigger(DIK_ESCAPE) ||
+        input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_START)) {
         return PauseRequest::Toggle;
     }
     return PauseRequest::None;
@@ -863,9 +875,13 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
         text.SetText(display.rows[row]);
         text.Update();
 
+        const bool hasDetailBox = hasGauge || !display.rowDetails[row].empty();
         detailSprites_[row]->SetPosition({ detail.x + rowSlideX, detail.y });
         detailSprites_[row]->SetSize({ detail.width, detail.height });
-        if (isSelected) {
+        if (!hasDetailBox) {
+            detailSprites_[row]->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
+            detailTexts_[row]->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
+        } else if (isSelected) {
             detailSprites_[row]->SetColor(kSelectedDetailColor);
             detailTexts_[row]->SetColor(kSelectedDetailTextColor);
         } else {

@@ -546,10 +546,14 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\HomingMissileBullet.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\Aim\PlayerAim.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\HudFrame.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\BossHpHud.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\CircuitVisorHud.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\ScoreHud.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\RailBranchHud.h" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\BossHpHud.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\CircuitVisorHud.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\ScoreHud.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\RailBranchHud.cpp" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerHud.h" />

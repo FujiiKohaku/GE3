@@ -32,6 +32,7 @@ struct PauseStateContext {
     std::function<void(float)> adjustCameraFov;
     std::function<void(int)> cycleAntiAliasing;
     std::function<void(int)> cycleRenderQuality;
+    std::function<void()> exitGame;
 };
 struct PauseDisplayInput {
     bool gamepad;
@@ -51,9 +52,9 @@ struct PauseDisplayInput {
 };
 struct PauseDisplay {
     std::string title;
-    std::array<std::string, 4> rows;
+    std::array<std::string, 5> rows;
     std::string hint;
-    std::array<std::string, 4> rowDetails {};
+    std::array<std::string, 5> rowDetails {};
 };
 
 class BasePauseState {

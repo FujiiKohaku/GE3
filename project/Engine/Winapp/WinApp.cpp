@@ -46,12 +46,18 @@ void WinApp::FinalizeInstance()
 LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     if (instance_ != nullptr && instance_->hwnd_ == hwnd && !instance_->isCursorVisible_) {
-        if (msg == WM_SETCURSOR && LOWORD(lparam) == HTCLIENT) {
-            SetCursor(nullptr);
-            return TRUE;
+        if (msg == WM_SETCURSOR) {
+            if (LOWORD(lparam) == HTCLIENT) {
+                SetCursor(nullptr);
+                return TRUE;
+            }
+            return DefWindowProc(hwnd, msg, wparam, lparam);
         }
         if (msg == WM_SETFOCUS) { instance_->ApplyCursorState(); }
         if (msg == WM_KILLFOCUS) { ClipCursor(nullptr); }
+        if ((msg == WM_SIZE || msg == WM_MOVE) && GetForegroundWindow() == hwnd) {
+            instance_->ApplyCursorState();
+        }
     }
 
     // ImGui用メッセージ処理（優先）
@@ -221,6 +227,20 @@ void WinApp::ApplyCursorState() const
     if (isCursorVisible_) {
         ClipCursor(nullptr);
         SetCursor(wc_.hCursor);
+        return;
+    }
+
+    if (!isBorderlessFullscreen_) {
+        // ウィンドウモード時は画面外やタイトルバーへ自由に出られるようクリップしない。
+        ClipCursor(nullptr);
+        POINT cursorPos {};
+        RECT clientRect {};
+        if (GetCursorPos(&cursorPos) && ScreenToClient(hwnd_, &cursorPos) &&
+            GetClientRect(hwnd_, &clientRect) && PtInRect(&clientRect, cursorPos)) {
+            SetCursor(nullptr);
+        } else {
+            SetCursor(wc_.hCursor);
+        }
         return;
     }
 

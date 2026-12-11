@@ -138,6 +138,15 @@ void ToggleTitleGamepadPitch()
 {
     Input::GetInstance()->ToggleGamepadPitchInverted();
 }
+
+void RequestTitleExitGame()
+{
+    if (WinApp* window = WinApp::GetInstance()) {
+        if (HWND hwnd = window->GetHwnd()) {
+            PostMessageW(hwnd, WM_CLOSE, 0, 0);
+        }
+    }
+}
 }
 
 // 設定UIを初期化する。
@@ -151,6 +160,7 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
     context_.adjustSe = AdjustTitleSeVolume;
     context_.togglePitch = ToggleTitleGamepadPitch;
     context_.toggleControl = []() {};
+    context_.exitGame = RequestTitleExitGame;
 
     settingsShortcutText_ = std::make_unique<Text>();
     settingsShortcutText_->Initialize(fontPath);
@@ -539,9 +549,13 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
         }
         text.SetText(display.rows[row]);
 
+        const bool hasDetailBox = hasGauge || !display.rowDetails[row].empty();
         detailSprites_[row]->SetPosition({ detail.x + slideOffsetX + rowSlideX, detail.y });
         detailSprites_[row]->SetSize({ detail.width, detail.height });
-        if (isSelected) {
+        if (!hasDetailBox) {
+            detailSprites_[row]->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
+            detailTexts_[row]->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
+        } else if (isSelected) {
             detailSprites_[row]->SetColor({ kSelectedDetailColor.x, kSelectedDetailColor.y, kSelectedDetailColor.z, alpha });
             detailTexts_[row]->SetColor(
                 { kSelectedDetailTextColor.x, kSelectedDetailTextColor.y, kSelectedDetailTextColor.z, alpha });

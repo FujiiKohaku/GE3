@@ -2,6 +2,7 @@
 
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -11,6 +12,8 @@ class Player;
 // 機体の照準・武器・耐久状態を画面に表示する。
 class PlayerHud {
 public:
+    enum class HitMarkerKind { Normal, Kill, Guarded };
+
     // レティクルを初期化する。
     void InitializeReticles();
     // 武器パネルを初期化する。
@@ -22,6 +25,8 @@ public:
 
     // レティクルを更新する。
     void UpdateReticles(const Player& player, const Camera& camera);
+    // 命中時のヒットマーカー演出を開始する。
+    void TriggerHitMarker(HitMarkerKind kind);
     // 武器の名前を更新する。
     void UpdateWeaponName(const Player& player);
     // 武器アイコンを更新する。
@@ -50,6 +55,11 @@ private:
     std::unique_ptr<Sprite> overheatGaugeSprite_;
     bool wasReticleOverheated_ = false;
     float overheatReadyFlashRemainingSeconds_ = 0.0f;
+    std::array<std::unique_ptr<Sprite>, 4> hitMarkerOutlineSprites_;
+    std::array<std::unique_ptr<Sprite>, 4> hitMarkerSprites_;
+    float hitMarkerRemainingSeconds_ = 0.0f;
+    float hitMarkerDurationSeconds_ = 0.14f;
+    HitMarkerKind hitMarkerKind_ = HitMarkerKind::Normal;
     std::vector<std::unique_ptr<Sprite>> homingLockSprites_;
     std::unique_ptr<Sprite> weaponHudBgSprite_;
     std::unique_ptr<Sprite> weaponHudIconSprite_;

@@ -5,6 +5,7 @@
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
 
+#include <array>
 #include <cstddef>
 #include <chrono>
 #include <memory>
@@ -35,16 +36,27 @@ public:
 private:
     enum class EntryStep { LoadResources, WarmUpDlaa, PrepareBulletTrails };
 
+    static constexpr std::size_t kFeatherRingCount = 16;
+
     // シェーダーウォームアップ上を更新する。
     void UpdateShaderWarmUp();
     // 演出を更新する。
     void UpdatePresentation(float progress, std::chrono::steady_clock::time_point now);
+    // 羽リングとパーセント表示を更新する。
+    void UpdateFeatherRingVisual(float progress, float elapsedSeconds);
     // シーン登場を更新する。
     void UpdateSceneEntry(GamePlayScene& gamePlayScene);
 
     std::unique_ptr<BaseScene> nextScene_;
     std::unique_ptr<Sprite> loadingScreenSprite_;
+    std::array<std::unique_ptr<Sprite>, kFeatherRingCount> featherRingSprites_;
+    std::unique_ptr<Sprite> tipPanelSprite_;
+    std::unique_ptr<Sprite> tipAccentSprite_;
+    std::unique_ptr<Text> progressPercentText_;
     std::unique_ptr<Text> loadingText_;
+    std::unique_ptr<Text> tipText_;
+    int lastDisplayedPercent_ = -1;
+    float elapsedPresentationSeconds_ = 0.0f;
     bool hasDrawnFirstFrame_ = false;
     bool gameResourcesInitialized_ = false;
     bool simulationBoot_ = false;

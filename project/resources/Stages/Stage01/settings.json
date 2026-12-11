@@ -24,7 +24,7 @@
   },
   "name": "FIRST FLIGHT",
   "objective": "敵の攻撃を突破し、フィアワームを撃破せよ",
-  "description": "Fly through the block gates and defeat Fear Worm.",
+  "description": "海上と海底の古代遺跡を駆け抜け、巨大な脅威「フィアワーム」を撃破せよ。",
   "layout": "resources/Scenes/stage01.json",
   "opening": {
     "boss_spawn_distance": 65.0,

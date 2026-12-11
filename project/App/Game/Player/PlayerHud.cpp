@@ -166,6 +166,23 @@ void PlayerHud::InitializeReticles()
         marker->Update();
         homingLockSprites_.push_back(std::move(marker));
     }
+
+    for (size_t i = 0; i < hitMarkerSprites_.size(); ++i) {
+        auto& outline = hitMarkerOutlineSprites_[i];
+        outline = std::make_unique<Sprite>();
+        outline->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
+        outline->SetAnchorPoint(kCenteredAnchor);
+        outline->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
+        outline->Update();
+
+        auto& tick = hitMarkerSprites_[i];
+        tick = std::make_unique<Sprite>();
+        tick->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
+        tick->SetAnchorPoint(kCenteredAnchor);
+        tick->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
+        tick->Update();
+    }
+    hitMarkerRemainingSeconds_ = 0.0f;
 }
 
 // 武器パネルを初期化する。
@@ -447,6 +464,69 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
             WinApp::GetInstance()->ClientToUi(camera.WorldToScreen(homingLockPositions[index])));
         homingLockSprites_[index]->Update();
     }
+
+    // 命中ヒットマーカー（レティクル中央から4本の斜めティックが弾けて消える）。
+    const float deltaTime = (std::max)(0.0f, TimeManager::GetInstance()->GetDeltaTime());
+    if (hitMarkerRemainingSeconds_ > 0.0f) {
+        hitMarkerRemainingSeconds_ = (std::max)(0.0f, hitMarkerRemainingSeconds_ - deltaTime);
+        const float progress = 1.0f - (hitMarkerRemainingSeconds_ / (std::max)(0.001f, hitMarkerDurationSeconds_));
+        const float easedOut = 1.0f - (1.0f - progress) * (1.0f - progress);
+        const float alpha = std::clamp(1.0f - progress * progress, 0.0f, 1.0f);
+
+        float startRadius = 12.0f;
+        float endRadius = 21.0f;
+        float tickLength = 11.0f;
+        float tickThickness = 2.6f;
+        Vector3 tickColor { 1.0f, 1.0f, 1.0f };
+        if (hitMarkerKind_ == HitMarkerKind::Kill) {
+            startRadius = 14.0f;
+            endRadius = 28.0f;
+            tickLength = 15.0f;
+            tickThickness = 3.2f;
+            tickColor = { 1.0f, 0.24f, 0.20f };
+        } else if (hitMarkerKind_ == HitMarkerKind::Guarded) {
+            startRadius = 11.0f;
+            endRadius = 15.0f;
+            tickLength = 8.5f;
+            tickThickness = 2.2f;
+            tickColor = { 0.52f, 0.58f, 0.64f };
+        }
+
+        const float radius = startRadius + (endRadius - startRadius) * easedOut;
+        constexpr float kQuarterPi = 0.78539816f;
+        for (size_t i = 0; i < hitMarkerSprites_.size(); ++i) {
+            const float angle = kQuarterPi * static_cast<float>(2 * i + 1);
+            const Vector2 pos {
+                aimUiPosition.x + std::cos(angle) * radius,
+                aimUiPosition.y + std::sin(angle) * radius
+            };
+            auto& outline = *hitMarkerOutlineSprites_[i];
+            outline.SetPosition(pos);
+            outline.SetSize({ tickLength + 2.4f, tickThickness + 2.4f });
+            outline.SetRotation(-angle);
+            outline.SetColor({ 0.02f, 0.03f, 0.05f, alpha * 0.85f });
+            outline.Update();
+
+            auto& tick = *hitMarkerSprites_[i];
+            tick.SetPosition(pos);
+            tick.SetSize({ tickLength, tickThickness });
+            tick.SetRotation(-angle);
+            tick.SetColor({ tickColor.x, tickColor.y, tickColor.z, alpha });
+            tick.Update();
+        }
+    }
+}
+
+// 命中時のヒットマーカー演出を開始する。
+void PlayerHud::TriggerHitMarker(HitMarkerKind kind)
+{
+    // 撃破演出中は弱いヒットで上書きしない。
+    if (hitMarkerRemainingSeconds_ > 0.0f && hitMarkerKind_ == HitMarkerKind::Kill && kind != HitMarkerKind::Kill) {
+        return;
+    }
+    hitMarkerKind_ = kind;
+    hitMarkerDurationSeconds_ = (kind == HitMarkerKind::Kill) ? 0.24f : 0.14f;
+    hitMarkerRemainingSeconds_ = hitMarkerDurationSeconds_;
 }
 
 // 武器の名前を更新する。
@@ -469,6 +549,14 @@ void PlayerHud::DrawReticles(const Player& player) const
     }
     if (isNearAimVisible_ && !player.IsDead()) {
         nearAimSprite_->Draw();
+    }
+    if (hitMarkerRemainingSeconds_ > 0.0f && !player.IsDead()) {
+        for (const auto& outline : hitMarkerOutlineSprites_) {
+            if (outline) { outline->Draw(); }
+        }
+        for (const auto& tick : hitMarkerSprites_) {
+            if (tick) { tick->Draw(); }
+        }
     }
     std::vector<Vector3> homingLockPositions;
     player.GetHomingLockPositions(homingLockPositions);

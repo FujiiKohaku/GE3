@@ -995,6 +995,37 @@ float FearWormEnemy::GetBodyHpFraction() const
     return currentTotalHp / totalMaxHp;
 }
 
+// 頭上HPゲージを表示すべき状態かを返す。
+bool FearWormEnemy::ShouldShowHpGauge() const
+{
+    if (IsDead() || segments_.empty() || !segments_[0].isAlive) {
+        return false;
+    }
+    if (state_ == BossState::Battle) {
+        return true;
+    }
+    if (state_ == BossState::Entry) {
+        return entryState_.GetHeadTurnProgress() >= 1.0f && entryState_.GetGearJoinProgress() >= 1.0f;
+    }
+    return false;
+}
+
+// 頭上HPゲージの基準となるワールド位置を返す。
+Vector3 FearWormEnemy::GetHpGaugeAnchorPosition() const
+{
+    if (segments_.empty()) {
+        return GetPosition();
+    }
+    const Vector3 headPosition = segments_[0].position;
+    return { headPosition.x, headPosition.y + segments_[0].radius + 6.5f, headPosition.z };
+}
+
+// 登場演出のゲージ充填割合を返す。
+float FearWormEnemy::GetHpGaugeFillProgress() const
+{
+    return state_ == BossState::Entry ? entryState_.GetGearFillProgress() : 1.0f;
+}
+
 // 攻撃対象の位置を返す。
 Vector3 FearWormEnemy::GetAttackTargetPosition() const
 {

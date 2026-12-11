@@ -52,6 +52,8 @@
 #include "App/Game/Hazard/WaterPillars.h"
 #include "App/Game/Hazard/ElectricGate.h"
 #include "App/Game/Item/RecoveryItems.h"
+#include "App/Game/UI/BossHpHud.h"
+#include "App/Game/UI/CircuitVisorHud.h"
 #include "App/Game/UI/ScoreHud.h"
 #include "App/Game/UI/StageObjectiveBanner.h"
 #include "App/Game/UI/RailBranchHud.h"
@@ -225,7 +227,7 @@ private:
     std::string slowestLoadingAsset_;
     bool hasLoadedStageSettings_ = false;
     bool hasPreparedEnemyBulletTrails_ = false;
-    bool isResourcePreloadEnabled_ = false;
+    bool isResourcePreloadEnabled_ = true;
 
     // 配置データの種類に応じてモデル・障害物・トリガーなどを生成する。
     void CreateLevelObjects(const LevelData& levelData);
@@ -357,6 +359,8 @@ private:
     std::unique_ptr<Sprite> testSprite_;
     PlayerHud playerHud_;
     StageObjectiveBanner stageObjectiveBanner_;
+    BossHpHud bossHpHud_;
+    CircuitVisorHud circuitVisorHud_;
     ScoreHud scoreHud_;
     // BGM / SE
     SoundData bgm;

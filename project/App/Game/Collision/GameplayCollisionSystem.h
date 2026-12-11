@@ -26,6 +26,9 @@ struct DestructibleLevelObject {
 struct GameplayCollisionEvents {
     bool paintBulletHitPlayer = false;
     bool hasShieldDeflectedBullet = false;
+    bool playerBulletHitEnemy = false;
+    bool playerBulletDefeatedEnemy = false;
+    bool playerBulletGuarded = false;
     uint32_t scoreAwarded = 0;
     std::uint32_t defeatedTargetCount = 0;
     std::vector<std::string> enteredTriggers;

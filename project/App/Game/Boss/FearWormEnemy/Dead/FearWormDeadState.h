@@ -36,4 +36,6 @@ private:
     bool hasBurst_ = false;
     Vector3 origin_ {};
     Vector3 rotationRadians_ {};
+    float previousMovementOriginZ_ = 0.0f;
+    bool hasPreviousMovementOrigin_ = false;
 };

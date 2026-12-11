@@ -320,6 +320,7 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
         if (nearest.enemy != nullptr) {
             CombatTarget& enemy = *nearest.enemy;
             if (enemy.IsCollisionPartDamageable(nearest.partIndex)) {
+                events.playerBulletHitEnemy = true;
                 bullet->OnHitEnemy(nearest.hit.position);
                 if (bullet->GetHitDamage() > 0.0f) {
                     // 部位中心へ埋まらないよう、弾の接触時の位置へ小さな火花を出す。
@@ -328,10 +329,12 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
                 }
                 SoundManager::GetInstance()->Play("EnemyHit");
             } else {
+                events.playerBulletGuarded = true;
                 SoundManager::GetInstance()->Play("ArmorDeflect");
             }
             enemy.OnBulletHit(nearest.partIndex, bullet->GetHitDamage(), nearest.hit.position);
             if (enemy.IsDead()) {
+                events.playerBulletDefeatedEnemy = true;
                 ++events.defeatedTargetCount;
                 if (&enemy == boss) {
                     SoundManager::GetInstance()->Play("BossDestroyed");

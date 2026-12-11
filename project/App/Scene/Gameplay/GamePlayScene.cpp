@@ -11,6 +11,7 @@
 #include "App/Game/Enemy/DashEnemy/DashEnemy.h"
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
 #include "App/Game/Enemy/Bullet/Types/PaintBullet.h"
+#include "Engine/2D/Text/FontManager.h"
 #include "Engine/Animation/AnimationLoder.h"
 #include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Effect/EffectManager.h"
@@ -106,12 +107,33 @@ constexpr float kInitializeSideOffsetDefault = 8.0f;
 constexpr float kInitializePaintEnemyPositionMultiplier = 2.0f;
 constexpr auto kStageAssetLoadBudget = std::chrono::milliseconds(4);
 constexpr const char* kFlightModelPath = "Characters/AI_Android/AI_Android_Game_Cruise_White_Wings.glb";
-constexpr const char* kStage01ModelPreloadPaths[] = {
+constexpr const char* kCommonStageModelPreloadPaths[] = {
     kFlightModelPath,
     "fish/fish.obj",
     "Debug/BaikinMusi/baikinMusi.obj",
     "Enemy/Bullet/LowPolySphere/lowPolySphere.obj",
     "Player/ShieldShard.obj",
+};
+constexpr const char* kFearWormBossModelPreloadPaths[] = {
+    "Boss/FearWorm/HpGear/Frame.obj",
+    "Boss/FearWorm/HpGear/FrameHalf.obj",
+    "Boss/FearWorm/HpGear/HpSegment.obj",
+    "Boss/FearWorm/HpGear/ShieldSegment.obj",
+};
+constexpr const char* kStage01UiTexturePreloadPaths[] = {
+    "resources/Textures/UI/HudScoreFrame.png",
+    "resources/Textures/UI/HudWeaponFrame.png",
+    "resources/Textures/UI/HudTutorialFrame.png",
+    "resources/Textures/UI/HudTutorialCompactFrame.png",
+    "resources/Textures/UI/HudFeatherPip.png",
+    "resources/Textures/UI/HudBossGearIcon.png",
+    "resources/Textures/UI/HudCircuitWingLeft.png",
+    "resources/Textures/UI/HudCircuitWingRight.png",
+    "resources/Textures/UI/HudCircuitNodeGlow.png",
+    "resources/Textures/UI/SettingsFeather.png",
+    "resources/Textures/UI/SettingsSelectedFeather.png",
+    "resources/Textures/UI/SettingsRightWing.png",
+    "resources/Textures/UI/SettingsWingHandoff.png",
 };
 constexpr float kUpdateCameraShakeTimeDefault = 0.45f;
 constexpr float kUpdateCameraShakeDurationDefault = 0.45f;
@@ -157,11 +179,18 @@ constexpr Vector4 kDangerVermilion { 1.000f, 0.353f, 0.239f, 1.0f };
 
 }
 
-// 分岐・合流の案内に使う文字を、プレイ開始前にまとめて作成する。
+// 分岐・合流の案内やHUD・クリア画面に使う文字を、プレイ開始前にまとめて作成する。
 void GamePlayScene::PrepareLoadingFont() const
 {
-    if (stageId_ != "stage01") { return; }
     RailBranchHud::PrepareFont(kDefaultFont);
+    if (FontManager* fontManager = FontManager::GetInstance()) {
+        const FontHandle fontHandle = fontManager->LoadFont(kDefaultFont);
+        fontManager->EnsureGlyphs(fontHandle,
+            "STAGE CLEAR SCORE WEAPON FEAR WORM SHIELD CORE PAUSE MENU CHECKPOINT "
+            "撃破数 タイトルへ戻る 作戦目標 セーブポイント通過 0123456789 "
+            "[ENTER / SPACE] [A / B] ゲーム再開 リトライ 設定 音量 BGM音量 SE音量 戻る "
+            "コントローラー 上下操作 マウス感度 通常 反転 照準感度");
+    }
 }
 
 // ステージの設定を読み込む。
@@ -194,7 +223,7 @@ void GamePlayScene::LoadStageSettings()
 // ロードリソースを開始する。
 void GamePlayScene::BeginLoadingResources()
 {
-    if (!isResourcePreloadEnabled_ || stageId_ != "stage01" || hasLoadedStageSettings_) {
+    if (!isResourcePreloadEnabled_ || hasLoadedStageSettings_) {
         return;
     }
 
@@ -206,6 +235,9 @@ void GamePlayScene::BeginLoadingResources()
         loadingAssets_.push_back({ LoadingAssetType::Texture, stageSettings_.skybox });
     }
     loadingAssets_.push_back({ LoadingAssetType::Texture, "resources/Textures/aim.png" });
+    for (const char* path : kStage01UiTexturePreloadPaths) {
+        loadingAssets_.push_back({ LoadingAssetType::Texture, path });
+    }
     loadingAssets_.push_back({ LoadingAssetType::LinearTexture, "resources/Textures/Normals/metal_detail.png" });
     if (!stageSettings_.savePointDistances.empty()) {
         loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/SavePoint/SavePointBody.obj" });
@@ -215,8 +247,13 @@ void GamePlayScene::BeginLoadingResources()
         loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/ElectricGate/ElectricGateBody.obj" });
         loadingAssets_.push_back({ LoadingAssetType::Model, "Environment/ElectricGate/ElectricGateEmitters.obj" });
     }
-    for (const char* path : kStage01ModelPreloadPaths) {
+    for (const char* path : kCommonStageModelPreloadPaths) {
         loadingAssets_.push_back({ LoadingAssetType::Model, path });
+    }
+    if (stageSettings_.bossType == "FearWorm") {
+        for (const char* path : kFearWormBossModelPreloadPaths) {
+            loadingAssets_.push_back({ LoadingAssetType::Model, path });
+        }
     }
     if (shouldStartInTraining_) { QueueConnectedTrainingAssets(); }
     if (!stageSettings_.recoveryItemPositions.empty() || !stageSettings_.recoveryItemDistances.empty()) {
@@ -566,6 +603,12 @@ void GamePlayScene::Initialize()
     railBranchHud_.Initialize(kDefaultFont, stageSettings_.railBranch.isEnabled);
 
     scoreHud_.Initialize(kDefaultFont);
+    bossHpHud_.Initialize(kDefaultFont);
+    // サーキットバイザーHUDはいったん保留（有効化時は true にする）。
+    constexpr bool kEnableCircuitVisorHud = false;
+    if (kEnableCircuitVisorHud) {
+        circuitVisorHud_.Initialize();
+    }
 
     playerHud_.InitializeGauges();
 
@@ -1050,6 +1093,7 @@ void GamePlayScene::Update()
         stageFloor_.UpdatePlane();
         EffectManager::GetInstance()->Update();
         playerHud_.UpdateWeaponIcons(*player_, *camera_, true);
+        bossHpHud_.Update(GetActiveBoss(), *camera_, deltaTimeSeconds);
         UpdateCameraShakePostEffect();
         return;
     }
@@ -1225,6 +1269,7 @@ void GamePlayScene::Update()
     // コリジョン判定の実行
     CheckCollision(previousPlayerPosition);
     playerHud_.UpdateGauges(*player_, *camera_);
+    bossHpHud_.Update(GetActiveBoss(), *camera_, TimeManager::GetInstance()->GetDeltaTime());
     if (isDashVerification_) {
         for (const auto& enemy : enemies_) {
             const auto* dash = dynamic_cast<const DashEnemy*>(enemy.get());
@@ -1506,6 +1551,11 @@ bool GamePlayScene::UpdateRuinsEntry()
     if (!isRuinsEntryActive_) {
         isRuinsEntryActive_ = true;
         ruinsEntryStartOffset_ = player_->GetRailOffset();
+        enemyBulletManager_.Clear();
+        player_->ClearHomingTargets();
+        if (Input* input = Input::GetInstance()) {
+            input->StopGamepadVibration();
+        }
         if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
             oceanSurface->ResetPlayerWake();
         }
@@ -1570,7 +1620,41 @@ bool GamePlayScene::UpdateRuinsEntry()
     skyBox_->Update(camera_.get());
     if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
         oceanSurface->Update(deltaTimeSeconds);
+        const float seaHeight = stageSettings_.floorHeight;
+        fishSchool_.UpdateMotion(position, forward, right, seaHeight, deltaTimeSeconds);
+        seabirds_.UpdateMotion(position, forward, right, seaHeight, deltaTimeSeconds);
+        fishSchool_.UpdateModels();
+        seabirds_.UpdateModels();
     }
+    stageFloor_.UpdatePlane();
+    for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
+        if (enemy->IsFallingOut()) {
+            enemy->UpdateFallOut(camera_.get());
+        }
+    }
+    std::erase_if(enemies_, [](const std::unique_ptr<BaseEnemy>& enemy) {
+        return enemy->ShouldRemove();
+    });
+    if (isPaintEffectActive_) {
+        paintEffectTimer_ += deltaTimeSeconds;
+        const float paintProgress = paintEffectTimer_ / paintEffectDuration_;
+        if (paintProgress >= 1.0f) {
+            isPaintEffectActive_ = false;
+            paintEffectTimer_ = 0.0f;
+            SceneManager::GetInstance()->RemovePostEffect(PostEffectType::Paint);
+            SceneManager::GetInstance()->RemovePostEffect(PostEffectType::smoothing);
+            SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::smoothing, { 0.0f, 0.0f, 0.0f });
+            SceneManager::GetInstance()->SetPaintProgress(0.0f);
+            SceneManager::GetInstance()->SetPaintIntensity(0.0f);
+        } else {
+            const float boxFilterFade = 1.0f - paintProgress;
+            SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::smoothing, { boxFilterFade, 0.0f, 0.0f });
+            SceneManager::GetInstance()->SetPaintProgress(paintProgress);
+        }
+    }
+    UpdateWaterDropEffect();
+    UpdatePlayerDamagePostEffects();
+    UpdateCameraShakePostEffect();
     player_->UpdateEngineEffectDirection();
     EffectManager::GetInstance()->Update();
     return true;
@@ -1854,6 +1938,7 @@ void GamePlayScene::Draw2D()
         railBranchHud_.DrawSprites(*stageRail_, railDistance_);
     }
     if (GetActiveBoss() == nullptr || !GetActiveBoss()->IsDead()) {
+        bossHpHud_.DrawSprites();
         playerHud_.DrawReticles(*player_);
     }
 
@@ -1880,6 +1965,9 @@ void GamePlayScene::Draw2D()
         railBranchHud_.DrawText(*stageRail_, railDistance_);
     }
     scoreHud_.DrawText();
+    if (GetActiveBoss() == nullptr || !GetActiveBoss()->IsDead()) {
+        bossHpHud_.DrawText();
+    }
     const bool shouldDrawTutorial = stageId_ == "tutorial" ||
         (IsConnectedTrainingActive() && !isConnectedTrainingExiting_);
     if (shouldDrawTutorial) {
@@ -2167,8 +2255,15 @@ void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
 
     if (IsConnectedTrainingActive() && gameplayCollisionSystem_) {
         std::vector<DestructibleLevelObject> noDestructibles;
-        gameplayCollisionSystem_->UpdatePlayerBulletCollisions(
+        const GameplayCollisionEvents trainingEvents = gameplayCollisionSystem_->UpdatePlayerBulletCollisions(
             *player_, enemies_, nullptr, noDestructibles, nullptr, false, {});
+        if (trainingEvents.playerBulletDefeatedEnemy) {
+            playerHud_.TriggerHitMarker(PlayerHud::HitMarkerKind::Kill);
+        } else if (trainingEvents.playerBulletHitEnemy) {
+            playerHud_.TriggerHitMarker(PlayerHud::HitMarkerKind::Normal);
+        } else if (trainingEvents.playerBulletGuarded) {
+            playerHud_.TriggerHitMarker(PlayerHud::HitMarkerKind::Guarded);
+        }
         return;
     }
 
@@ -2190,6 +2285,13 @@ void GamePlayScene::CheckCollision(const Vector3& previousPlayerPosition)
         if (!IsConnectedTrainingActive()) {
             scoreHud_.AddScore(events.scoreAwarded);
             defeatedTargetCount_ += events.defeatedTargetCount;
+        }
+        if (events.playerBulletDefeatedEnemy) {
+            playerHud_.TriggerHitMarker(PlayerHud::HitMarkerKind::Kill);
+        } else if (events.playerBulletHitEnemy) {
+            playerHud_.TriggerHitMarker(PlayerHud::HitMarkerKind::Normal);
+        } else if (events.playerBulletGuarded) {
+            playerHud_.TriggerHitMarker(PlayerHud::HitMarkerKind::Guarded);
         }
         const BaseBoss* activeBoss = GetActiveBoss();
         const bool enemyBulletsCollideWithObstacles = activeBoss == nullptr || activeBoss->IsDead();

@@ -860,11 +860,15 @@
     <ClCompile Include="App\Game\Player\PlayerBullet\HomingMissileBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\Aim\PlayerAim.h"><Filter>Player\Aim</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\HudFrame.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\BossHpHud.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\CircuitVisorHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\ScoreHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\RailBranchHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\StageObjectiveBanner.h"><Filter>UI</Filter></ClInclude>
     <ClCompile Include="App\Game\UI\RailBranchHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\StageObjectiveBanner.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\UI\BossHpHud.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\UI\CircuitVisorHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\ScoreHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\PlayerHud.h"><Filter>Player</Filter></ClInclude>
     <ClInclude Include="App\Game\Player\PlayerMovement.h"><Filter>Player</Filter></ClInclude>

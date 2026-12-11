@@ -87,6 +87,14 @@ public:
     float GetHeadHpFraction() const override;
     // 触手などの残りHPをHUD用の割合として返す。
     float GetBodyHpFraction() const override;
+    // 頭上HPゲージを表示すべき状態かを返す。
+    bool ShouldShowHpGauge() const override { return !IsDead() && state_ == BossState::Battle; }
+    // 頭上HPゲージの基準となるワールド位置を返す。
+    Vector3 GetHpGaugeAnchorPosition() const override { return { bodyPosition_.x, bodyPosition_.y + 10.0f, bodyPosition_.z }; }
+    // 頭部へのダメージが現在有効かを返す。
+    bool IsHeadHpVulnerable() const override { return coreExposed_; }
+    // HUD表示用のボス名を返す。
+    const char* GetBossDisplayName() const override { return "ICE JELLYFISH"; }
     // HPを返す。
     float GetHp() const { return GetHealth(); }
 

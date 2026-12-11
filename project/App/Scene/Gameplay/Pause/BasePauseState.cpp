@@ -23,6 +23,8 @@ class PauseMenuState final : public BasePauseState {
 public:
     // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Menu; }
+    // 行の数を返す。
+    int GetRowCount() const override { return 5; }
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
@@ -34,17 +36,20 @@ public:
     }
     // ポーズメニューの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
+        if (context.selection == 4 && context.exitGame) {
+            context.exitGame();
+            return;
+        }
         if (context.selection >= 0 && context.selection < 4 && context.menuActions[context.selection]) {
             context.menuActions[context.selection]();
         }
     }
     // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
-        PauseDisplay display { "PAUSE MENU", { "ゲーム再開", "リトライ", "設定", "タイトルに戻る" },
-            "↑↓ 選択  /  ENTER 決定", { "TAB", "R", "S / ENTER", "T" } };
+        PauseDisplay display { "PAUSE MENU", { "ゲーム再開", "リトライ", "設定", "タイトルに戻る", "ゲームを終了する" },
+            "↑↓ 選択  /  ENTER 決定", {} };
         if (input.gamepad) {
             display.hint = "十字キー上下 選択  /  A 決定";
-            display.rowDetails = { "A / B / START", "A", "A", "A" };
         }
         return display;
     }
@@ -56,7 +61,7 @@ public:
     // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Settings; }
     // 行の数を返す。
-    int GetRowCount() const override { return 4; }
+    int GetRowCount() const override { return 5; }
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
@@ -77,6 +82,7 @@ public:
         if (context.selection == 0) context.changeState(PauseViewState::Controller, 0);
         if (context.selection == 1) context.togglePitch();
         if (context.selection == 3) context.changeState(PauseViewState::Audio, 0);
+        if (context.selection == 4 && context.exitGame) context.exitGame();
     }
     // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
@@ -90,19 +96,15 @@ public:
     }
     // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
-        PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度", "音量" },
+        PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度", "音量", "ゲームを終了する" },
             "↑↓ 選択 / ←→ 調整 / ENTER 決定 / TAB 再開",
-            { "ENTER", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * 100.0f + 0.5f)) + "%", "ENTER" } };
+            { "", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * 100.0f + 0.5f)) + "%", "", "" } };
         if (input.gamepad) {
             display.hint = "十字キー 選択・調整 / A 決定 / B 再開";
-            display.rowDetails[0] = "A";
-            display.rowDetails[3] = "A";
         }
         if (input.invertedPitch) { display.rowDetails[1] = "反転"; }
-        if (input.gamepad) {
-            display.hint += "\nF7-F9 GIF録画: " + std::to_string(input.gifRecordingSeconds) + "秒";
-        } else {
-            display.hint += "\nC マウス操作切替 / F7-F9 GIF録画: " + std::to_string(input.gifRecordingSeconds) + "秒";
+        if (!input.gamepad) {
+            display.hint += "\nC マウス操作切替";
         }
         return display;
     }
@@ -143,8 +145,7 @@ public:
         if (input.invertedPitch) { pitchLabel = "反転"; }
         display.rows = { "照準感度", "上下操作", "戻る" };
         display.rowDetails = { std::to_string(static_cast<int>(input.padSensitivity * 100.0f + 0.5f)) + "%",
-            pitchLabel, "ENTER" };
-        if (input.gamepad) { display.rowDetails[2] = "A / B"; }
+            pitchLabel, "" };
         return display;
     }
 };
@@ -278,11 +279,8 @@ public:
         display.rowDetails = {
             std::to_string(static_cast<int>(input.bgmVolume * 100.0f + 0.5f)) + "%",
             std::to_string(static_cast<int>(input.seVolume * 100.0f + 0.5f)) + "%",
-            "ENTER"
+            ""
         };
-        if (input.gamepad) {
-            display.rowDetails[2] = "A / B";
-        }
         return display;
     }
 };
@@ -306,14 +304,15 @@ const BasePauseState& GetPauseState(PauseViewState state)
 
 // ポーズ行矩形を返す。中央の斜めライン（中心574,302・傾き0.28rad）に連動させる。
 PauseButtonRect GetPauseRowRect(PauseViewState, int row) {
-    constexpr float kSettingsRowCenters[] = { 283.0f, 351.0f, 419.0f, 487.0f };
+    constexpr float kSettingsRowCenters[] = { 258.0f, 320.0f, 382.0f, 444.0f, 506.0f };
     constexpr float kCenterSlashX = 574.0f;
     constexpr float kCenterSlashY = 302.0f;
     constexpr float kCenterSlashSlope = 0.287554f;
     constexpr float kRowOffsetFromSlash = 162.0f;
-    const float centerY = kSettingsRowCenters[row];
+    const int clampedRow = (row < 0) ? 0 : (row > 4 ? 4 : row);
+    const float centerY = kSettingsRowCenters[clampedRow];
     const float rowX = kCenterSlashX + (centerY - kCenterSlashY) * kCenterSlashSlope + kRowOffsetFromSlash;
-    return { rowX, centerY - 25.0f, 464.0f, 50.0f };
+    return { rowX, centerY - 24.0f, 464.0f, 48.0f };
 }
 // ポーズ詳細矩形を返す。
 PauseButtonRect GetPauseDetailRect(PauseViewState page, int row) {
