@@ -1,4 +1,6 @@
 #pragma once
+#include "Engine/math/ValueValidation.h"
+#include <cstdint>
 #include "Engine/ImGuiManager/ImGuiManager.h"
 #include "Engine/Math/MathStruct.h"
 #include "Engine/Math/MatrixMath.h"
@@ -15,15 +17,21 @@ public:
     // 更新
     void Update();
     void DrawImGui();
+    void ResetMotionHistory() { motionHistoryId_ = nextMotionHistoryId_++; }
+    uint64_t GetMotionHistoryId() const { return motionHistoryId_; }
+    void SetProjectionJitter(const Vector2& jitterNdc) { projectionJitterNdc_ = jitterNdc; RecalculateMatrices(); }
+    const Matrix4x4& GetUnjitteredViewProjectionMatrix() const { return unjitteredViewProjectionMatrix_; }
+    const Vector2& GetProjectionJitter() const { return projectionJitterNdc_; }
     // ===============================
     // setter（外部から値を設定）
     // ===============================
-    void SetRotate(const Vector3& rotate) { transform_.rotate = rotate; }
-    void SetTranslate(const Vector3& translate) { transform_.translate = translate; }
-    void SetFovY(float fovY) { fovY_ = fovY; }
-    void SetAspectRatio(float aspectRatio) { aspectRatio_ = aspectRatio; }
-    void SetNearClip(float nearClip) { nearClip_ = nearClip; }
-    void SetFarClip(float farClip) { farClip_ = farClip; }
+    void SetRotate(const Vector3& rotate) { if (ValueValidation::IsFinite(rotate)) { transform_.rotate = rotate; } }
+    void SetTranslate(const Vector3& translate) { if (ValueValidation::IsFinite(translate)) { transform_.translate = translate; } }
+    void SetScale(const Vector3& scale) { if (ValueValidation::IsFinite(scale)) { transform_.scale = scale; } }
+    void SetFovY(float fovY) { if (std::isfinite(fovY) && fovY > 0.001f && fovY < 3.14159265f) { fovY_ = fovY; } }
+    void SetAspectRatio(float aspectRatio) { if (std::isfinite(aspectRatio) && aspectRatio > 0.0f) { aspectRatio_ = aspectRatio; } }
+    void SetNearClip(float nearClip) { if (std::isfinite(nearClip) && nearClip > 0.0f && nearClip < farClip_) { nearClip_ = nearClip; } }
+    void SetFarClip(float farClip) { if (std::isfinite(farClip) && farClip > nearClip_) { farClip_ = farClip; } }
     void LookAt(const Vector3& eye, const Vector3& target);
     Vector2 WorldToScreen (const Vector3& worldPosition) const;
     // ===============================
@@ -39,8 +47,7 @@ public:
     // 各種Transform情報
     const Vector3& GetRotate() const { return transform_.rotate; }
     const Vector3& GetTranslate() const { return transform_.translate; }
-    Vector3& GetTranslate() { return transform_.translate; }
-    Vector3& GetRotate() { return transform_.rotate; }
+    const Vector3& GetScale() const { return transform_.scale; }
     // 各種プロジェクション設定値
     float GetFovY() const { return fovY_; }
     float GetAspectRatio() const { return aspectRatio_; }
@@ -52,6 +59,8 @@ public:
     }
 
 private:
+    inline static uint64_t nextMotionHistoryId_ = 1;
+    uint64_t motionHistoryId_ = nextMotionHistoryId_++;
     struct CameraForGPU {
         Vector3 worldPosition;
     };
@@ -64,6 +73,8 @@ private:
     Matrix4x4 viewMatrix_;
     Matrix4x4 projectionMatrix_;
     Matrix4x4 viewProjectionMatrix_;
+    Matrix4x4 unjitteredViewProjectionMatrix_ {};
+    Vector2 projectionJitterNdc_ = {};
     // プロジェクション計算用パラメータ
     float fovY_ = 0.45f; // 垂直方向の視野角
     float aspectRatio_ = static_cast<float>(WinApp::kClientWidth) / static_cast<float>(WinApp::kClientHeight);

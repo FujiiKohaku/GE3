@@ -1,9 +1,12 @@
 #include "ParticleRenderManager.h"
+#include <stdexcept>
 #include "Engine/DirectXCommon/DirectXCommon.h"
 #include "Engine/Logger/Logger.h"
 #include "Engine/StringUtility/StringUtility.h"
 #include <cassert>
+#include <chrono>
 #include <filesystem>
+#include <format>
 #pragma region
 void ParticleRenderManager::Initialize(DirectXCommon* dxCommon)
 {
@@ -120,7 +123,7 @@ void ParticleRenderManager::CreateRootSignature()
         signatureBlob->GetBufferSize(),
         IID_PPV_ARGS(&rootSignature_));
 
-    assert(SUCCEEDED(result));
+    if (FAILED(result)) { throw std::runtime_error("Particle root signature creation failed"); }
 }
 #pragma endregion
 #pragma region
@@ -141,14 +144,19 @@ void ParticleRenderManager::CreateDefaultGraphicsPipelines()
 }
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticleRenderManager::CreateGraphicsPipeline(
-    const GraphicsPipelineDesc& desc)
+    const GraphicsPipelineDesc& desc, bool shouldReloadShaders)
 {
     const std::string cacheKey = MakePipelineCacheKey(desc);
     std::unordered_map<std::string, Microsoft::WRL::ComPtr<ID3D12PipelineState>>::iterator pipelineIterator =
         pipelineStateCache_.find(cacheKey);
-    if (pipelineIterator != pipelineStateCache_.end()) {
+    if (!shouldReloadShaders && pipelineIterator != pipelineStateCache_.end()) {
         return pipelineIterator->second;
     }
+
+#ifdef _DEBUG
+    const std::chrono::steady_clock::time_point beginTime =
+        std::chrono::steady_clock::now();
+#endif
 
     D3D12_INPUT_ELEMENT_DESC inputElementDescriptions[3] = {};
 
@@ -166,8 +174,10 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticleRenderManager::CreateGraphic
     inputElementDescriptions[2].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
 
     D3D12_INPUT_LAYOUT_DESC inputLayoutDesc {};
-    inputLayoutDesc.pInputElementDescs = inputElementDescriptions;
-    inputLayoutDesc.NumElements = _countof(inputElementDescriptions);
+    if (desc.usesVertexInput) {
+        inputLayoutDesc.pInputElementDescs = inputElementDescriptions;
+        inputLayoutDesc.NumElements = _countof(inputElementDescriptions);
+    }
 
     D3D12_RASTERIZER_DESC rasterizerDesc {};
     rasterizerDesc.CullMode = desc.cullMode;
@@ -185,17 +195,15 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticleRenderManager::CreateGraphic
     }
     depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
-    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = CompileShaderWithLog(
+    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = LoadCompiledShaderWithLog(
         desc.effectName,
         "VS",
-        desc.vertexShaderPath,
-        L"vs_6_0");
-    Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = CompileShaderWithLog(
+        desc.vertexShaderPath, shouldReloadShaders);
+    Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = LoadCompiledShaderWithLog(
         desc.effectName,
         "PS",
-        desc.pixelShaderPath,
-        L"ps_6_0");
-    assert(vertexShaderBlob && pixelShaderBlob);
+        desc.pixelShaderPath, shouldReloadShaders);
+    if (!vertexShaderBlob || !pixelShaderBlob) { throw std::runtime_error("Particle render shader load failed: " + desc.effectName); }
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineStateDesc {};
     pipelineStateDesc.pRootSignature = rootSignature_.Get();
@@ -205,7 +213,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticleRenderManager::CreateGraphic
     pipelineStateDesc.RasterizerState = rasterizerDesc;
     pipelineStateDesc.DepthStencilState = depthStencilDesc;
     pipelineStateDesc.NumRenderTargets = 1;
-    pipelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    pipelineStateDesc.RTVFormats[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
     pipelineStateDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
     pipelineStateDesc.SampleDesc.Count = 1;
     pipelineStateDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
@@ -216,17 +224,24 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticleRenderManager::CreateGraphic
     HRESULT result = dxCommon_->GetDevice()->CreateGraphicsPipelineState(
         &pipelineStateDesc,
         IID_PPV_ARGS(&pipelineState));
-    assert(SUCCEEDED(result));
+    if (FAILED(result)) { throw std::runtime_error("Particle graphics PSO creation failed: " + desc.effectName + " HRESULT:" + std::to_string(static_cast<unsigned long>(result))); }
+
+#ifdef _DEBUG
+    Logger::Log(std::format(
+        "[EffectPSO] {} Render Graphics: {} ms",
+        desc.effectName,
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - beginTime).count()));
+#endif
 
     pipelineStateCache_[cacheKey] = pipelineState;
     return pipelineState;
 }
 
-Microsoft::WRL::ComPtr<IDxcBlob> ParticleRenderManager::CompileShaderWithLog(
+Microsoft::WRL::ComPtr<IDxcBlob> ParticleRenderManager::LoadCompiledShaderWithLog(
     const std::string& effectName,
     const std::string& shaderStage,
-    const std::string& shaderPath,
-    const wchar_t* profile)
+    const std::string& shaderPath, bool shouldRecompile)
 {
     const std::filesystem::path shaderFilePath(shaderPath);
     const std::filesystem::path fullShaderPath = std::filesystem::absolute(shaderFilePath);
@@ -236,21 +251,22 @@ Microsoft::WRL::ComPtr<IDxcBlob> ParticleRenderManager::CompileShaderWithLog(
             "Particle render shader file is missing. Effect:" + effectName +
             " Stage:" + shaderStage +
             " Path:" + fullShaderPath.generic_string());
-        assert(false);
-        return nullptr;
+        throw std::runtime_error("Particle render shader file is missing: " + fullShaderPath.generic_string());
     }
 
+#ifdef _DEBUG
     Logger::Log(
-        "Compile particle render shader. Effect:" + effectName +
+        "Load particle render shader. Effect:" + effectName +
         " Stage:" + shaderStage +
         " Path:" + fullShaderPath.generic_string());
+#endif
 
     Microsoft::WRL::ComPtr<IDxcBlob> shaderBlob =
-        dxCommon_->CompileShader(StringUtility::ConvertString(shaderPath), profile);
+        dxCommon_->LoadCompiledShader(StringUtility::ConvertString(shaderPath), shouldRecompile);
 
     if (!shaderBlob) {
         Logger::Error(
-            "Particle render shader compile failed. Effect:" + effectName +
+            "Particle render shader load failed. Effect:" + effectName +
             " Stage:" + shaderStage +
             " Path:" + fullShaderPath.generic_string());
     }
@@ -274,6 +290,12 @@ std::string ParticleRenderManager::MakePipelineCacheKey(const GraphicsPipelineDe
     }
     cacheKey += "|DepthWrite:";
     if (desc.depthWrite) {
+        cacheKey += "1";
+    } else {
+        cacheKey += "0";
+    }
+    cacheKey += "|VertexInput:";
+    if (desc.usesVertexInput) {
         cacheKey += "1";
     } else {
         cacheKey += "0";

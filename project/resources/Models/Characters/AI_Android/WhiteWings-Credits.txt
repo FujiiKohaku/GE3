@@ -1,0 +1,6 @@
+Wings by Dlm
+Source: https://blendswap.com/blend/12447
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Adapted for OVERFLOW: recolored white, posed, simplified, and attached to the player flight rig.

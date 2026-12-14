@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "reply": {"type": "string"},
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "key": {"type": "string"},
+          "value": {"anyOf": [{"type": "number"}, {"type": "string"}, {"$ref": "#/$defs/point"}]}
+        },
+        "required": ["key", "value"]
+      }
+    }
+  },
+  "required": ["reply", "changes"],
+  "$defs": {
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {"x": {"type": "number"}, "y": {"type": "number"}, "z": {"type": "number"}},
+      "required": ["x", "y", "z"]
+    }
+  }
+}

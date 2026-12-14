@@ -1,7 +1,9 @@
 #include "SrvManager.h"
+
+#include <stdexcept>
 std::unique_ptr<SrvManager> SrvManager::instance = nullptr;
-// 最大SRV数(最大テクスチャ枚数)//kMaxSRVCountは512です
-const uint32_t SrvManager::kMaxSRVCount = 512;
+// テクスチャ・描画バッファ・パーティクルが共有する登録枠。
+const uint32_t SrvManager::kMaxSRVCount = 1024;
 SrvManager* SrvManager::GetInstance()
 {
     if (!instance) {
@@ -38,7 +40,9 @@ uint32_t SrvManager::Allocate()
     }
 
     // 上限チェック
-    assert(useIndex < kMaxSRVCount);
+    if (useIndex >= kMaxSRVCount) {
+        throw std::runtime_error("SrvManager::Allocate: SRV descriptor heap is full");
+    }
     // retrunする番号を一旦記録しておく
     uint32_t index = useIndex;
     allocatedFlags_[index] = true;
@@ -60,6 +64,40 @@ void SrvManager::Free(uint32_t index)
 
     allocatedFlags_[index] = false;
     freeIndices_.push_back(index);
+}
+
+bool SrvManager::FreeByCPUHandle(D3D12_CPU_DESCRIPTOR_HANDLE handle)
+{
+    if (!descriptorHeap) {
+        return false;
+    }
+    if (descriptorSize == 0) {
+        return false;
+    }
+
+    D3D12_CPU_DESCRIPTOR_HANDLE heapStart = descriptorHeap->GetCPUDescriptorHandleForHeapStart();
+    if (handle.ptr < heapStart.ptr) {
+        return false;
+    }
+
+    SIZE_T byteOffset = handle.ptr - heapStart.ptr;
+    if (byteOffset % descriptorSize != 0) {
+        return false;
+    }
+
+    uint32_t index = static_cast<uint32_t>(byteOffset / descriptorSize);
+    if (index >= useIndex) {
+        return false;
+    }
+    if (index >= allocatedFlags_.size()) {
+        return false;
+    }
+    if (!allocatedFlags_[index]) {
+        return false;
+    }
+
+    Free(index);
+    return true;
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE SrvManager::GetCPUDescriptorHandle(uint32_t index)

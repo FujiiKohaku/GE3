@@ -45,6 +45,21 @@ void WinApp::FinalizeInstance()
 //==================================================================
 LRESULT CALLBACK WinApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
+    if (instance_ != nullptr && instance_->hwnd_ == hwnd && !instance_->isCursorVisible_) {
+        if (msg == WM_SETCURSOR) {
+            if (LOWORD(lparam) == HTCLIENT) {
+                SetCursor(nullptr);
+                return TRUE;
+            }
+            return DefWindowProc(hwnd, msg, wparam, lparam);
+        }
+        if (msg == WM_SETFOCUS) { instance_->ApplyCursorState(); }
+        if (msg == WM_KILLFOCUS) { ClipCursor(nullptr); }
+        if ((msg == WM_SIZE || msg == WM_MOVE) && GetForegroundWindow() == hwnd) {
+            instance_->ApplyCursorState();
+        }
+    }
+
     // ImGui用メッセージ処理（優先）
     if (ImGui_ImplWin32_WndProcHandler(hwnd, msg, wparam, lparam)) {
         return true;
@@ -88,8 +103,12 @@ int32_t WinApp::GetClientWidth() const
     }
 
     RECT clientRect {};
-    GetClientRect(hwnd_, &clientRect);
-    return clientRect.right - clientRect.left;
+    if (!GetClientRect(hwnd_, &clientRect)) {
+        return kClientWidth;
+    }
+    // サイズを取得できない間も、呼び出し側に正の幅を返す。
+    const int32_t width = clientRect.right - clientRect.left;
+    return width > 0 ? width : kClientWidth;
 }
 
 int32_t WinApp::GetClientHeight() const
@@ -99,8 +118,143 @@ int32_t WinApp::GetClientHeight() const
     }
 
     RECT clientRect {};
-    GetClientRect(hwnd_, &clientRect);
-    return clientRect.bottom - clientRect.top;
+    if (!GetClientRect(hwnd_, &clientRect)) {
+        return kClientHeight;
+    }
+    // サイズを取得できない間も、呼び出し側に正の高さを返す。
+    const int32_t height = clientRect.bottom - clientRect.top;
+    return height > 0 ? height : kClientHeight;
+}
+
+int32_t WinApp::GetRenderWidth() const
+{
+    if (isBorderlessFullscreen_) {
+        return kFullscreenWidth;
+    }
+    return kClientWidth;
+}
+
+int32_t WinApp::GetRenderHeight() const
+{
+    if (isBorderlessFullscreen_) {
+        return kFullscreenHeight;
+    }
+    return kClientHeight;
+}
+
+Vector2 WinApp::ClientToUi(const Vector2& clientPosition) const
+{
+    const int32_t clientWidth = GetClientWidth();
+    const int32_t clientHeight = GetClientHeight();
+    if (clientWidth <= 0 || clientHeight <= 0) {
+        return {};
+    }
+    return { clientPosition.x * kClientWidth / clientWidth, clientPosition.y * kClientHeight / clientHeight };
+}
+
+Vector2 WinApp::UiToClient(const Vector2& uiPosition) const
+{
+    return { uiPosition.x * GetClientWidth() / kClientWidth, uiPosition.y * GetClientHeight() / kClientHeight };
+}
+
+bool WinApp::SetBorderlessFullscreen(bool isEnabled)
+{
+    if (hwnd_ == nullptr) {
+        return false;
+    }
+    if (isEnabled == isBorderlessFullscreen_) {
+        return true;
+    }
+    POINT cursorPosition {};
+    GetCursorPos(&cursorPosition);
+    ScreenToClient(hwnd_, &cursorPosition);
+    const Vector2 uiCursorPosition = ClientToUi({ static_cast<float>(cursorPosition.x), static_cast<float>(cursorPosition.y) });
+    const bool hasFocus = GetForegroundWindow() == hwnd_;
+    const bool isWindowVisible = IsWindowVisible(hwnd_) != FALSE;
+    DWORD visibilityStyle = 0;
+    if (isWindowVisible) { visibilityStyle = WS_VISIBLE; }
+    if (hasFocus && !isCursorVisible_) { ClipCursor(nullptr); }
+    if (isEnabled) {
+        MONITORINFO monitorInfo { sizeof(MONITORINFO) };
+        if (!GetWindowPlacement(hwnd_, &windowPlacement_) ||
+            !GetMonitorInfo(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &monitorInfo)) {
+            return false;
+        }
+        SetWindowLongPtr(hwnd_, GWL_STYLE, WS_POPUP | visibilityStyle);
+        if (!SetWindowPos(hwnd_, HWND_TOP, monitorInfo.rcMonitor.left, monitorInfo.rcMonitor.top,
+            monitorInfo.rcMonitor.right - monitorInfo.rcMonitor.left,
+            monitorInfo.rcMonitor.bottom - monitorInfo.rcMonitor.top,
+            SWP_FRAMECHANGED | SWP_NOOWNERZORDER | SWP_NOACTIVATE)) {
+            SetWindowLongPtr(hwnd_, GWL_STYLE, kWindowStyle | visibilityStyle);
+            WINDOWPLACEMENT placement = windowPlacement_;
+            if (!isWindowVisible) { placement.showCmd = SW_HIDE; }
+            SetWindowPlacement(hwnd_, &placement);
+            return false;
+        }
+    } else {
+        SetWindowLongPtr(hwnd_, GWL_STYLE, kWindowStyle | visibilityStyle);
+        WINDOWPLACEMENT placement = windowPlacement_;
+        if (isWindowVisible && placement.showCmd == SW_HIDE) { placement.showCmd = SW_SHOWNORMAL; }
+        if (!isWindowVisible) { placement.showCmd = SW_HIDE; }
+        SetWindowPlacement(hwnd_, &placement);
+        UINT frameFlags = SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE;
+        if (isWindowVisible) { frameFlags |= SWP_SHOWWINDOW; }
+        SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0, frameFlags);
+    }
+    isBorderlessFullscreen_ = isEnabled;
+    if (hasFocus) {
+        const Vector2 clientCursorPosition = UiToClient(uiCursorPosition);
+        cursorPosition = { static_cast<LONG>(clientCursorPosition.x), static_cast<LONG>(clientCursorPosition.y) };
+        ClientToScreen(hwnd_, &cursorPosition);
+        SetCursorPos(cursorPosition.x, cursorPosition.y);
+    }
+    return true;
+}
+
+void WinApp::SetCursorVisible(bool isVisible)
+{
+    isCursorVisible_ = isVisible;
+    if (ImGui::GetCurrentContext() != nullptr) {
+        ImGuiIO& io = ImGui::GetIO();
+        if (isVisible) { io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange; }
+        else { io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange; }
+    }
+    if (hwnd_ != nullptr && GetForegroundWindow() == hwnd_) { ApplyCursorState(); }
+}
+
+void WinApp::ApplyCursorState() const
+{
+    if (isCursorVisible_) {
+        ClipCursor(nullptr);
+        SetCursor(wc_.hCursor);
+        return;
+    }
+
+    if (!isBorderlessFullscreen_) {
+        // ウィンドウモード時は画面外やタイトルバーへ自由に出られるようクリップしない。
+        ClipCursor(nullptr);
+        POINT cursorPos {};
+        RECT clientRect {};
+        if (GetCursorPos(&cursorPos) && ScreenToClient(hwnd_, &cursorPos) &&
+            GetClientRect(hwnd_, &clientRect) && PtInRect(&clientRect, cursorPos)) {
+            SetCursor(nullptr);
+        } else {
+            SetCursor(wc_.hCursor);
+        }
+        return;
+    }
+
+    SetCursor(nullptr);
+    RECT clientRect {};
+    if (!GetClientRect(hwnd_, &clientRect)) { return; }
+    POINT upperLeft { clientRect.left, clientRect.top };
+    POINT lowerRight { clientRect.right, clientRect.bottom };
+    if (ClientToScreen(hwnd_, &upperLeft) && ClientToScreen(hwnd_, &lowerRight)) {
+        const RECT cursorBounds { upperLeft.x, upperLeft.y, lowerRight.x, lowerRight.y };
+        if (cursorBounds.left < cursorBounds.right && cursorBounds.top < cursorBounds.bottom) {
+            ClipCursor(&cursorBounds);
+        }
+    }
 }
 
 //==================================================================
@@ -122,6 +276,7 @@ void WinApp::initialize()
     wc_.hCursor = LoadCursor(nullptr, IDC_ARROW); // カーソル設定
 
     // ウィンドウクラスを登録
+    wc_.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
     RegisterClass(&wc_);
 
     // クライアント領域を元にウィンドウサイズを調整
@@ -131,13 +286,17 @@ void WinApp::initialize()
     // ウィンドウ生成
     hwnd_ = CreateWindow(
         wc_.lpszClassName, // クラス名
-        L"LE3B_21_フジイ_コハク", // タイトル
+        L"OVERFLOW", // タイトル
         kWindowStyle, // スタイル
         CW_USEDEFAULT, CW_USEDEFAULT, // 位置（自動）
         wrc.right - wrc.left, // 幅
         wrc.bottom - wrc.top, // 高さ
         nullptr, nullptr, wc_.hInstance, nullptr);
 
+}
+
+void WinApp::Show()
+{
     // ウィンドウ表示
     ShowWindow(hwnd_, SW_SHOW);
 }
@@ -148,6 +307,7 @@ void WinApp::initialize()
 //==================================================================
 void WinApp::Finalize()
 {
+    ClipCursor(nullptr);
     CloseWindow(hwnd_);
     CoUninitialize();
 }

@@ -3,6 +3,7 @@
 #include "ModelCommon.h"
 #include "Object3d.h"
 
+#include <string_view>
 #include <vector>
 #include <wrl.h>
 
@@ -17,6 +18,9 @@ public:
     void Initialize(ModelCommon* modelCommon, const std::string& directorypath, const std::string& filename); // 初期化（共通設定の受け取り）
     void Initialize(ModelCommon* modelCommon, const ModelData& modelData);
     void Draw(); // 描画
+    void DrawDepth(uint32_t textureRootIndex = UINT_MAX);
+    const Vector3& GetBoundsCenter() const { return boundsCenter_; }
+    float GetBoundsRadius() const { return boundsRadius_; }
 
     // ===============================
     // 構造体定義
@@ -26,45 +30,24 @@ public:
     // メンバ変数
     // ===============================
     // Objファイルから読み込んだモデルデータ
+private:
     ModelData modelData_;
+public:
 
     // getter
     const ModelData& GetModelData() const { return modelData_; }
-    void SetTexture(const std::string& filePath)
-    {
-        textureFilePath_ = filePath;
-    }
-
-    const std::string& GetTexture() const
-    {
-        return textureFilePath_;
-    }
-    const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView() const {
-        return vertexBufferView_;
-    }
-    ID3D12Resource* GetVertexResource() const { return vertexResource_.Get(); }
+    void SetTexture(const std::string& filePath, uint32_t materialIndex = 0);
+    const std::string& GetTexture(uint32_t materialIndex = 0) const;
+    const MaterialData& GetMaterial(uint32_t materialIndex) const;
 
 private:
-    void CreateMeshResources();
+    friend class ModelManager;
 
-    std::string textureFilePath_;
-    // ===============================
-    // GPUリソース関連
-    // ===============================
+    void CreateMeshResources(std::string_view modelPath);
+    void ReleaseMeshBuffersForShutdownDiagnostics(std::string_view modelPath);
+    Vector3 boundsCenter_ {};
+    float boundsRadius_ = 0.0f;
 
     // 共通設定へのポインタ（DirectXデバイス・コマンドなどを使う）
     ModelCommon* modelCommon_ = nullptr;
-
-    // 頂点バッファ
-    Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
-    D3D12_VERTEX_BUFFER_VIEW vertexBufferView_ {}; // 頂点バッファビュー
-    VertexData* vertexData_ = nullptr; // 頂点データ書き込み用
-
-    // indexバッファ
-    Microsoft::WRL::ComPtr<ID3D12Resource> indexResource;
-    D3D12_VERTEX_BUFFER_VIEW indexBufferViewSprite;
-
-    // マテリアル用定数バッファ
-    Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
-    Material* materialData_ = nullptr; // 書き込み用ポインタ
 };

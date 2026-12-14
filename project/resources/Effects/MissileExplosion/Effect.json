@@ -5,52 +5,77 @@
     "Vertex": "Render.VS.hlsl",
     "Pixel": "Render.PS.hlsl"
   },
-
   "Emitter": {
     "Shape": "Sphere",
-    "Count": 84,
-    "Radius": 0.55,
-    "Frequency": 0.001
+    "Count": 1,
+    "Radius": 0.0,
+    "Frequency": 1.0
   },
-
   "Particle": {
-    "LifeTime": 0.68,
-
-    "StartScale": 0.85,
-    "EndScale": 4.8,
-
+    "LifeTime": 0.5,
+    "StartScale": 8.0,
+    "EndScale": 8.0,
     "StartRotation": 0.0,
     "RotationSpeed": 0.0,
-
-    "Velocity": [0.0, 0.0, 0.0],
-
-    "StartColor": [1.0, 0.95, 0.55, 1.0],
-    "EndColor": [0.28, 0.06, 0.0, 0.0]
+    "Velocity": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "StartColor": [
+      1.0,
+      0.88,
+      0.35,
+      1.0
+    ],
+    "EndColor": [
+      0.9,
+      0.1,
+      0.005,
+      0.0
+    ],
+    "MaxParticles": 1
   },
-
   "Simulation": {
     "EnableGravity": false,
     "Gravity": 0.0,
-
-    "EnableDrag": true,
+    "EnableDrag": false,
     "Drag": 0.88,
-
     "EnableNoise": false,
     "NoiseStrength": 0.0,
-
     "EnableAttraction": false,
     "AttractionStrength": 0.0
   },
-
   "Render": {
-    "Texture": "resources/Effects/MissileExplosion/missileExplosion.png",
-    "MeshType": "Board",
+    "Texture": "../../Textures/white.png",
+    "MeshType": "Sphere",
     "BlendMode": "Add",
     "DepthTest": true,
     "DepthWrite": false,
     "CullMode": "None",
-
     "Loop": false,
-    "Duration": 0.95
-  }
+    "Duration": 0.55
+  },
+  "Light": {
+    "Enabled": true,
+    "Type": "Point",
+    "Color": [
+      0.2,
+      0.82,
+      1.0,
+      1.0
+    ],
+    "Intensity": 8.0,
+    "Radius": 11.0,
+    "Decay": 2.0,
+    "Offset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "FollowEmitter": false,
+    "FadeOut": true,
+    "FadeDuration": 0.25
+  },
+  "DisplayName": "ミサイルの球状爆発"
 }

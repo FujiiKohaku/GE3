@@ -1,0 +1,1145 @@
+{
+  "swarmWaves": [{"distance": 450}, {"distance": 950}, {"distance": 1450}, {"distance": 1950}, {"distance": 2450}],
+  "scene": [
+    {
+      "name": "Ice_Spire_00_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -65,
+          180,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0
+        ],
+        "scale": [
+          30,
+          32,
+          75
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_00_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          65,
+          290,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0
+        ],
+        "scale": [
+          30,
+          32,
+          75
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_00_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_boulder.obj",
+      "transform": {
+        "translation": [
+          -95,
+          335,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0.0
+        ],
+        "scale": [
+          48,
+          44,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_01_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -77,
+          490,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0.37
+        ],
+        "scale": [
+          34,
+          32,
+          90
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_01_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          77,
+          600,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0.37
+        ],
+        "scale": [
+          34,
+          32,
+          90
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_01_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_slab.obj",
+      "transform": {
+        "translation": [
+          95,
+          645,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0.37
+        ],
+        "scale": [
+          48,
+          18,
+          48
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_02_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -89,
+          800,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0.74
+        ],
+        "scale": [
+          38,
+          32,
+          105
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_02_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_arch.obj",
+      "transform": {
+        "translation": [
+          100,
+          910,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          70,
+          22,
+          95
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_02_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_boulder.obj",
+      "transform": {
+        "translation": [
+          -95,
+          955,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0.74
+        ],
+        "scale": [
+          48,
+          44,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_03_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -65,
+          1110,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.1099999999999999
+        ],
+        "scale": [
+          30,
+          32,
+          75
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_03_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          65,
+          1220,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.1099999999999999
+        ],
+        "scale": [
+          30,
+          32,
+          75
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_03_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_slab.obj",
+      "transform": {
+        "translation": [
+          95,
+          1265,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.1099999999999999
+        ],
+        "scale": [
+          48,
+          18,
+          48
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_04_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -77,
+          1420,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.48
+        ],
+        "scale": [
+          34,
+          32,
+          90
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_04_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          77,
+          1530,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.48
+        ],
+        "scale": [
+          34,
+          32,
+          90
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_04_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_boulder.obj",
+      "transform": {
+        "translation": [
+          -95,
+          1575,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.48
+        ],
+        "scale": [
+          48,
+          44,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_05_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -89,
+          1730,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.85
+        ],
+        "scale": [
+          38,
+          32,
+          105
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_05_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          89,
+          1840,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.85
+        ],
+        "scale": [
+          38,
+          32,
+          105
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_05_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_slab.obj",
+      "transform": {
+        "translation": [
+          95,
+          1885,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          1.85
+        ],
+        "scale": [
+          48,
+          18,
+          48
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_06_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_arch.obj",
+      "transform": {
+        "translation": [
+          -100,
+          2040,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          70,
+          22,
+          95
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_06_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          65,
+          2150,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          2.2199999999999998
+        ],
+        "scale": [
+          30,
+          32,
+          75
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_06_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_boulder.obj",
+      "transform": {
+        "translation": [
+          -95,
+          2195,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          2.2199999999999998
+        ],
+        "scale": [
+          48,
+          44,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_07_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -77,
+          2350,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          2.59
+        ],
+        "scale": [
+          34,
+          32,
+          90
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_07_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          77,
+          2460,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          2.59
+        ],
+        "scale": [
+          34,
+          32,
+          90
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_07_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_slab.obj",
+      "transform": {
+        "translation": [
+          95,
+          2505,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          2.59
+        ],
+        "scale": [
+          48,
+          18,
+          48
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_08_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -89,
+          2660,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          2.96
+        ],
+        "scale": [
+          38,
+          32,
+          105
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_08_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          89,
+          2770,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          2.96
+        ],
+        "scale": [
+          38,
+          32,
+          105
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_08_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_boulder.obj",
+      "transform": {
+        "translation": [
+          -95,
+          2815,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          2.96
+        ],
+        "scale": [
+          48,
+          44,
+          30
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_09_L",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          -65,
+          2970,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          3.33
+        ],
+        "scale": [
+          30,
+          32,
+          75
+        ]
+      }
+    },
+    {
+      "name": "Ice_Spire_09_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/IceSpike.obj",
+      "transform": {
+        "translation": [
+          65,
+          3080,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          3.33
+        ],
+        "scale": [
+          30,
+          32,
+          75
+        ]
+      }
+    },
+    {
+      "name": "Ice_Boulder_09_R",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_slab.obj",
+      "transform": {
+        "translation": [
+          95,
+          3125,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          3.33
+        ],
+        "scale": [
+          48,
+          18,
+          48
+        ]
+      }
+    },
+    {
+      "name": "Ice_Island_01",
+      "type": "MESH",
+      "file_name": "Environment/Ice/ice_island.obj",
+      "transform": {
+        "translation": [
+          145,
+          800,
+          -35
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          90,
+          90,
+          72
+        ]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_01_L",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [-56, 390, -35.2],
+        "rotation": [0, 0, 0.2],
+        "scale": [14, 16, 18]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_02_R",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [56, 685, -35.2],
+        "rotation": [0, 0, -0.4],
+        "scale": [16, 15, 22]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_03_L",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [-58, 1060, -35.2],
+        "rotation": [0, 0, 0.65],
+        "scale": [12, 14, 17]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_04_R",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [58, 1360, -35.2],
+        "rotation": [0, 0, -0.8],
+        "scale": [16, 14, 21]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_05_L",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [-60, 1660, -35.2],
+        "rotation": [0, 0, 1.1],
+        "scale": [16, 17, 24]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_06_R",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [58, 1970, -35.2],
+        "rotation": [0, 0, -1.35],
+        "scale": [15, 16, 22]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_07_L",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [-59, 2290, -35.2],
+        "rotation": [0, 0, 1.6],
+        "scale": [14, 16, 20]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_08_R",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [60, 2580, -35.2],
+        "rotation": [0, 0, -1.85],
+        "scale": [15, 16, 19]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_09_L",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [-82, 2860, -35.2],
+        "rotation": [0, 0, 2.1],
+        "scale": [13, 14, 18]
+      }
+    },
+    {
+      "name": "IceSpike_Accent_10_R",
+      "type": "MESH",
+      "file_name": "IceSpike.obj",
+      "transform": {
+        "translation": [85, 3250, -35.2],
+        "rotation": [0, 0, -2.35],
+        "scale": [12, 14, 16]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_01_L_Main",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [-72, 415, -35.2],
+        "rotation": [0, 0, 0.3],
+        "scale": [25, 24, 32]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_01_L_Small",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [-50, 445, -35.2],
+        "rotation": [0, 0, -0.4],
+        "scale": [16, 18, 22]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_02_R_Main",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [84, 675, -35.2],
+        "rotation": [0, 0, -0.6],
+        "scale": [27, 22, 36]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_02_R_Small",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [54, 650, -35.2],
+        "rotation": [0, 0, 0.7],
+        "scale": [17, 16, 23]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_03_L_Main",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [-78, 1030, -35.2],
+        "rotation": [0, 0, 0.9],
+        "scale": [26, 24, 38]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_03_L_Small",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [-49, 1000, -35.2],
+        "rotation": [0, 0, -0.2],
+        "scale": [16, 18, 24]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_04_R_Main",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [80, 1390, -35.2],
+        "rotation": [0, 0, -1.1],
+        "scale": [28, 26, 34]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_04_R_Small",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [51, 1420, -35.2],
+        "rotation": [0, 0, 0.5],
+        "scale": [18, 18, 24]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_05_L_Main",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [-84, 1690, -35.2],
+        "rotation": [0, 0, 1.3],
+        "scale": [26, 24, 40]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_05_L_Small",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [-54, 1720, -35.2],
+        "rotation": [0, 0, -0.7],
+        "scale": [17, 17, 26]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_06_R_Main",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [80, 1940, -35.2],
+        "rotation": [0, 0, -1.5],
+        "scale": [28, 22, 38]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_06_R_Small",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [50, 1910, -35.2],
+        "rotation": [0, 0, 0.8],
+        "scale": [16, 17, 24]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_07_L_Main",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [-79, 2260, -35.2],
+        "rotation": [0, 0, 1.7],
+        "scale": [26, 24, 36]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_07_L_Small",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [-51, 2230, -35.2],
+        "rotation": [0, 0, -0.9],
+        "scale": [17, 18, 23]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_08_R_Main",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [82, 2610, -35.2],
+        "rotation": [0, 0, -1.9],
+        "scale": [28, 24, 35]
+      }
+    },
+    {
+      "name": "IceCrystal_Cluster_08_R_Small",
+      "type": "MESH",
+      "file_name": "Environment/Ice/crystal.obj",
+      "transform": {
+        "translation": [54, 2640, -35.2],
+        "rotation": [0, 0, 1],
+        "scale": [17, 16, 24]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_1",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [-10.0, 200.0, 5.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_2",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [10.0, 200.0, 5.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Move_1",
+      "type": "EnemySpawn",
+      "file_name": "MoveEnemy",
+      "transform": {
+        "translation": [0.0, 500.0, 8.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Armored_1",
+      "type": "EnemySpawn",
+      "file_name": "ArmoredEnemy",
+      "transform": {
+        "translation": [-12.0, 750.0, 5.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_3",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [12.0, 750.0, 5.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_4",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [-10.0, 1050.0, 8.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_5",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [10.0, 1050.0, 8.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Move_2",
+      "type": "EnemySpawn",
+      "file_name": "MoveEnemy",
+      "transform": {
+        "translation": [-8.0, 1350.0, 6.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Move_3",
+      "type": "EnemySpawn",
+      "file_name": "MoveEnemy",
+      "transform": {
+        "translation": [8.0, 1350.0, 12.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Armored_2",
+      "type": "EnemySpawn",
+      "file_name": "ArmoredEnemy",
+      "transform": {
+        "translation": [-6.0, 1650.0, 4.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Armored_3",
+      "type": "EnemySpawn",
+      "file_name": "ArmoredEnemy",
+      "transform": {
+        "translation": [6.0, 1650.0, 4.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Move_4",
+      "type": "EnemySpawn",
+      "file_name": "MoveEnemy",
+      "transform": {
+        "translation": [0.0, 2000.0, 10.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_6",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [-12.0, 2250.0, 10.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_7",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [0.0, 2250.0, 6.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_8",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [12.0, 2250.0, 10.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Armored_4",
+      "type": "EnemySpawn",
+      "file_name": "ArmoredEnemy",
+      "transform": {
+        "translation": [-10.0, 2650.0, 8.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Armored_5",
+      "type": "EnemySpawn",
+      "file_name": "ArmoredEnemy",
+      "transform": {
+        "translation": [10.0, 2650.0, 8.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_9",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [-12.0, 2950.0, 8.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_10",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [0.0, 2950.0, 4.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Normal_11",
+      "type": "EnemySpawn",
+      "file_name": "NormalEnemy",
+      "transform": {
+        "translation": [12.0, 2950.0, 8.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {
+      "name": "Stage03_Enemy_Armored_6",
+      "type": "EnemySpawn",
+      "file_name": "ArmoredEnemy",
+      "transform": {
+        "translation": [0.0, 2950.0, 12.0],
+        "rotation": [0, 0, 0]
+      }
+    },
+    {"name": "Enemy_Side_IceEntryWest", "type": "EnemySpawn", "file_name": "StrafeEnemy", "level": 1, "strafeEnemy": {"entrySide": "left", "activationDistance": 131, "durationSeconds": 2.45, "forwardOffset": 103, "offsetY": 6, "sideDistance": 52, "shotCount": 3, "fireStartProgress": 0.25, "fireEndProgress": 0.7}, "transform": {"translation": [0, 320, 4], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_IceSpireEast", "type": "EnemySpawn", "file_name": "DASHENEMY", "dashEnemy": {"activationDistance": 155, "forwardOffset": 112, "entrySeconds": 0.55, "trackingSeconds": 0.55, "lockSeconds": 0.85, "dashSpeed": 185, "dashDistance": 155, "recoverySeconds": 0.48, "exitSeconds": 0.4, "hp": 4, "damage": 1}, "transform": {"translation": [17, 650, 6], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_GlacierWest", "type": "EnemySpawn", "file_name": "LoopEnemy", "loopEnemy": {"count": 2, "entrySide": "left", "spawnIntervalSeconds": 0.7, "activationDistance": 135}, "transform": {"translation": [0, 895, 8], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_GlacierEast", "type": "EnemySpawn", "file_name": "PaceEnemy", "level": 1, "paceEnemy": {"entrySide": "right", "activationDistance": 133, "entryDurationSeconds": 1, "holdDurationSeconds": 2.1, "exitDurationSeconds": 0.9, "forwardOffset": 106, "offsetX": 6, "offsetY": 8, "swayAmplitude": 4, "swayPeriodSeconds": 3.7, "sideTravelDistance": 52}, "transform": {"translation": [0, 1200, 7], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_FrozenLakeWest", "type": "EnemySpawn", "file_name": "DASHENEMY", "dashEnemy": {"activationDistance": 155, "forwardOffset": 112, "entrySeconds": 0.55, "trackingSeconds": 0.55, "lockSeconds": 0.85, "dashSpeed": 185, "dashDistance": 155, "recoverySeconds": 0.48, "exitSeconds": 0.4, "hp": 4, "damage": 1}, "transform": {"translation": [-18, 1515, 5], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_FrozenLakeEast", "type": "EnemySpawn", "file_name": "StrafeEnemy", "level": 1, "strafeEnemy": {"entrySide": "right", "activationDistance": 131, "durationSeconds": 2.45, "forwardOffset": 103, "offsetY": 6, "sideDistance": 52, "shotCount": 3, "fireStartProgress": 0.25, "fireEndProgress": 0.7}, "transform": {"translation": [0, 1780, 6], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_IceValleyEast", "type": "EnemySpawn", "file_name": "LoopEnemy", "loopEnemy": {"count": 2, "entrySide": "right", "spawnIntervalSeconds": 0.7, "activationDistance": 135}, "transform": {"translation": [0, 2130, 8], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_IceValleyChargeEast", "type": "EnemySpawn", "file_name": "DASHENEMY", "dashEnemy": {"activationDistance": 155, "forwardOffset": 112, "entrySeconds": 0.55, "trackingSeconds": 0.55, "lockSeconds": 0.85, "dashSpeed": 185, "dashDistance": 155, "recoverySeconds": 0.48, "exitSeconds": 0.4, "hp": 4, "damage": 1}, "transform": {"translation": [18, 2380, 6], "rotation": [0, 0, 0]}},
+    {"name": "Enemy_Side_BossApproachWest", "type": "EnemySpawn", "file_name": "PaceEnemy", "level": 1, "paceEnemy": {"entrySide": "left", "activationDistance": 133, "entryDurationSeconds": 1, "holdDurationSeconds": 2.1, "exitDurationSeconds": 0.9, "forwardOffset": 106, "offsetX": -6, "offsetY": 8, "swayAmplitude": 4, "swayPeriodSeconds": 3.7, "sideTravelDistance": 52}, "transform": {"translation": [0, 2720, 7], "rotation": [0, 0, 0]}}
+  ]
+}

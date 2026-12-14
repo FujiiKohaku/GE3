@@ -1,0 +1,1443 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="App\Game\Tutorial\TutorialController.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Tutorial\TutorialController.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Tutorial\TutorialCommPanel.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Tutorial\TutorialCommPanel.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClCompile Include="Engine\Development\DevelopmentWebPanel.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\Development\DevelopmentWebPanel.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClCompile Include="Engine\Development\CodexEditorClient.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\Development\CodexEditorClient.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClCompile Include="Engine\Screenshot\ScreenshotManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\Screenshot\ScreenshotManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <None Include="resources\Shaders\PostEffect\BokehShape.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\LensFlare.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Glare.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\LightShafts.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\VolumetricLight.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\AnamorphicFlare.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Halo.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\LightStreak.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\NeonGlow.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\GhostImage.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\CameraShake.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\ChromaticAberration.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\DepthOfField.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\FilmGrain.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Fisheye.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\LensDirt.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\LensDistortion.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\MotionBlur.PS.hlsl" />
+    <ClCompile Include="App\Scene\Loading\LoadingScene.cpp" />
+    <Filter Include="ソース ファイル">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
+    </Filter>
+    <Filter Include="ヘッダー ファイル">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
+    </Filter>
+    <Filter Include="リソース ファイル">
+      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="imgui">
+      <UniqueIdentifier>{d676b960-bbd0-41fb-9aac-685f6071d21f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\audio">
+      <UniqueIdentifier>{c0060395-db8e-44c4-9b5f-4a144088266d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\input">
+      <UniqueIdentifier>{96ce1756-2160-4569-bd61-d08405e03b92}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\debugcamera">
+      <UniqueIdentifier>{ac24e221-d5eb-44d3-96f6-0e612f5b5cbd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\math">
+      <UniqueIdentifier>{99407f51-3cf0-4804-8d9d-9e5b3179ba92}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\WinApp">
+      <UniqueIdentifier>{9c9059a2-26ba-48c5-888f-4d7b4c25273f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="DirectXCommon">
+      <UniqueIdentifier>{ffbdf257-b292-4192-a192-92dca806674a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\Logger">
+      <UniqueIdentifier>{0153ab7e-ebf4-41f7-8149-372d423ba380}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="StringUtility">
+      <UniqueIdentifier>{f3d9afa2-224d-42fb-8e38-e5e0af6ec655}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="D3DResourceLeakChecker">
+      <UniqueIdentifier>{a537d7ad-5527-4f54-833e-a480547bfe07}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="2D">
+      <UniqueIdentifier>{edafcbac-5a5e-47d6-a370-f1e10087cd83}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="3D">
+      <UniqueIdentifier>{8f3c17a0-50ff-4cbe-819a-662485ffc2a0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Debug">
+      <UniqueIdentifier>{fcb1a365-fc01-40ad-833f-517db871dc2f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Rail">
+      <UniqueIdentifier>{2bfb0e7d-4e0e-4d6e-bff5-985f4f9e6044}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Renderer">
+      <UniqueIdentifier>{31A1888E-8B1B-4DAF-8F0D-79A38E5F6A7B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Player\Aim"><UniqueIdentifier>{4192c86c-93ec-48a8-9aa1-e11a418e6839}</UniqueIdentifier></Filter>
+    <Filter Include="UI">
+      <UniqueIdentifier>{A2A33D27-21A0-4CA8-B21A-BDB2471F72B2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Player\PlayerBullet">
+      <UniqueIdentifier>{386F0D90-B250-4646-AE86-EE06F53295CC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Player">
+      <UniqueIdentifier>{0a321359-6667-4f8c-b0dc-d2d513976287}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="App\main.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Winapp\Utility.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\audio\SoundManager.cpp">
+      <Filter>ソース ファイル\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\input\Input.cpp">
+      <Filter>ソース ファイル\input</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\MatrixMath.cpp">
+      <Filter>ソース ファイル\math</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Winapp\WinApp.cpp">
+      <Filter>ソース ファイル\WinApp</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\DirectXCommon\DirectXCommon.cpp">
+      <Filter>DirectXCommon</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Logger\Logger.cpp">
+      <Filter>ソース ファイル\Logger</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\StringUtility\StringUtility.cpp">
+      <Filter>StringUtility</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\D3DResourceLeakChecker\D3DResourceLeakChecker.cpp">
+      <Filter>D3DResourceLeakChecker</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\Sprite.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\SpriteMaterialManager.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\SpriteMeshManager.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\SpriteManager.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\SpriteRenderManager.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\Text\FontManager.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\Text\Text.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\Text\TextRenderer.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\2D\Text\Utf8Utility.cpp">
+      <Filter>2D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\TextureManager\TextureManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\Object3dManager.cpp">
+      <Filter>3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\Object3d.cpp">
+      <Filter>3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\ModelCommon.cpp">
+      <Filter>3D</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\ModelManager.cpp">
+      <Filter>3D</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Application\Game.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Camera\Camera.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\SrvManager\SrvManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\ImGuiManager\ImGuiManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\blend\BlendUtil.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\GamePlayScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\GamePlaySceneDevelopment.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\GamePlaySceneOpening.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\GamePlaySceneTraining.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\GamePlaySceneClear.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\Pause\BasePauseState.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\Pause\PauseMenu.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Stage\StageCatalog.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Title\TitleScene\TitleScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Title\Base\BaseTitleState.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Title\TitleScene\Menu\TitleMenuStates.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Title\TitleScene\Settings\SettingsState.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Title\TitleScene\Settings\SettingsUi.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Title\TitleScene\Settings\SettingsTransitionState.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Title\TitleScene\StageSelect\StageSelectStates.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Test\SpriteTestScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Test\TextTestScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Test\TestScene1.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Common\BaseScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Common\SceneManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SphereObject.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\SpriteStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\MathStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\Object3DStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Light\LightManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Debug\DebugRenderer.cpp">
+      <Filter>Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Stage\Rail.cpp">
+      <Filter>Rail</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Stage\StageRail.cpp">
+      <Filter>Rail</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\Light.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\KeyFrame.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\NodeAnimation.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\Animation.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\AnimationLoder.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\PlayAnimation.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Skeleton\Joint.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Skeleton\Skeleton.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\Model.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkinCluster.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkinningObject3dManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkinningObject3d.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\AnimationActor.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkyBox\SkyBox.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkyBox\SkyBoxManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\debugcamera\DebugCameraController.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\ParticleRenderManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleMeshManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\ParticleData.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Player\Player.cpp">
+      <Filter>Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\OffscreenRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\CopyImageRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleBoardMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleBoxMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleSphereMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleConeMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleRingMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleCylinderMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\EngineStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Effect\EffectManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\Fog\FogManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\Fog\FogRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Renderer\Renderer.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\GPUParticleStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\PostEffectType.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\LevelEditor\LevelData.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Common\BaseScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Common\SceneManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SphereObject.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\SpriteStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\MathStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\Object3DStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Light\LightManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Debug\DebugRenderer.cpp">
+      <Filter>Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\Light.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\KeyFrame.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\NodeAnimation.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\Animation.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\AnimationLoder.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\Event\AnimationEventLoader.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\PlayAnimation.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Skeleton\Joint.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Skeleton\Skeleton.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\Model.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkinCluster.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkinningObject3dManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkinningObject3d.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Animation\AnimationActor.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkyBox\SkyBox.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\3D\SkyBox\SkyBoxManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\debugcamera\DebugCameraController.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\ParticleRenderManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleMeshManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\ParticleData.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Player\Player.cpp">
+      <Filter>Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\OffscreenRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\CopyImageRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleBoardMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleBoxMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleSphereMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleConeMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleRingMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Particle\MeshManager\ParticleCylinderMesh.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\EngineStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Effect\EffectManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\Fog\FogManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\Fog\FogRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Renderer\Renderer.cpp">
+      <Filter>Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\GPUParticleStruct.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\PostEffect\PostEffectType.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\LevelEditor\LevelData.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\LevelEditor\LevelDataLoader.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\EditorManager\EditorManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\Ray.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\Sphere.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\math\Collision.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\CollisionManager\CollisionManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\SceneObjectManager\SceneObjectManager.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Result\ClearScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Result\GameOverScene.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\BaseEnemy.cpp">
+      <Filter>App\Game\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\Debug\EnemyDebugViews.cpp">
+      <Filter>App\Game\Enemy\Debug</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\Bullet\Common\EnemyBullet.cpp">
+      <Filter>App\Game\Enemy\Bullet\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\Bullet\EnemyBulletManager.cpp">
+      <Filter>App\Game\Enemy\Bullet</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\Bullet\EnemyBulletTrailRenderer.cpp">
+      <Filter>App\Game\Enemy\Bullet</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\Bullet\Types\NormalEnemyBullet.cpp">
+      <Filter>App\Game\Enemy\Bullet\Types</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\Bullet\Types\SwarmPulseBullet.cpp">
+      <Filter>App\Game\Enemy\Bullet\Types</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\Bullet\Types\TrackingEnemyBullet.cpp">
+      <Filter>App\Game\Enemy\Bullet\Types</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\Bullet\Types\PaintBullet.cpp">
+      <Filter>App\Game\Enemy\Bullet\Types</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\NormalEnemy\NormalEnemy.cpp">
+      <Filter>App\Game\Enemy\NormalEnemy</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.cpp">
+      <Filter>App\Game\Enemy\ArmoredEnemy</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\EnemySpawner.cpp">
+      <Filter>App\Game\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\SwarmEnemy\SwarmEnemy.cpp">
+      <Filter>App\Game\Enemy\SwarmEnemy</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Enemy\PaintEnemy\PaintShooterEnemy.cpp">
+      <Filter>App\Game\Enemy\PaintEnemy</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\FearWormEnemy.cpp">
+      <Filter>App\Game\Boss\FearWormEnemy</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Boss\Encounter\BossEncounterController.cpp">
+      <Filter>App\Game\Boss\Encounter</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\IceJellyfish.cpp">
+      <Filter>App\Game\Boss\IceJellyfish</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Common\Bullet\BaseBullet.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="resources\Shaders\Object3D\Object3d.VS.hlsl" />
+    <FxCompile Include="resources\Shaders\Object3D\Object3d.PS.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="App\Game\Enemy\PaintEnemy\PaintShooterEnemy.h">
+      <Filter>App\Game\Enemy\PaintEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\Bullet\Types\PaintBullet.h">
+      <Filter>App\Game\Enemy\Bullet\Types</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\D3DResourceLeakChecker\D3DResourceLeakChecker.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\Sprite.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\SpriteMaterialManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\SpriteMeshManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\SpriteManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\SpriteRenderManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\Text\FontManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\Text\Text.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\Text\TextRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\Text\TextStruct.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\2D\Text\Utf8Utility.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\TextureManager\TextureManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\Object3dManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\Object3d.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\ModelCommon.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\ModelManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Application\Game.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Camera\Camera.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\SrvManager\SrvManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\ImGuiManager\ImGuiManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\blend\BlendUtil.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Gameplay\GamePlayScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Gameplay\Pause\BasePauseState.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Gameplay\Pause\PauseMenu.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Common\PageTransition.h" />
+    <ClInclude Include="App\Game\Stage\StageCatalog.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Stage\EnemyAppearanceTable.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Loading\LoadingScene.h" />
+    <ClInclude Include="App\Scene\Title\TitleScene\TitleScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Title\Base\BaseTitleState.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Title\TitleScene\Menu\TitleMenuStates.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Title\TitleScene\Settings\SettingsState.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Title\TitleScene\Settings\SettingsUi.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Title\TitleScene\Settings\SettingsTransitionState.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Title\TitleScene\StageSelect\StageSelectStates.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Test\SpriteTestScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Test\TextTestScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Test\TestScene1.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Common\BaseScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Common\SceneManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\SphereObject.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\SpriteStruct.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\MathStruct.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\Easing.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\MathUtility.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\Bezier.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\Object3DStruct.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Light\LightManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Debug\DebugRenderer.h">
+      <Filter>Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Stage\Rail.h">
+      <Filter>Rail</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Stage\StageRail.h">
+      <Filter>Rail</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Stage\RuinsBranchRoute.h">
+      <Filter>Rail</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Camera\GameplayCameraController.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Camera\GameplayCameraController.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Camera\CameraRail.h">
+      <Filter>Rail</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\Light.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Animation\KeyFrame.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Animation\NodeAnimation.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Animation\Animation.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Animation\AnimationLoder.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Animation\Event\AnimationEvent.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Animation\Event\AnimationEventLoader.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Animation\PlayAnimation.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Skeleton\Joint.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Skeleton\Skeleton.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\Model.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\SkinCluster.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\SkinningObject3dManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\SkinningObject3d.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Animation\AnimationActor.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\SkyBox\SkyBox.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\3D\SkyBox\SkyBoxManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\debugcamera\DebugCameraController.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\ParticleRenderManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\MeshManager\ParticleMeshManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\ParticleData.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerWeaponController.h"><Filter>Player</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerBullet\PlayerBullet.h"><Filter>Player\PlayerBullet</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerBullet\NormalBullet.h"><Filter>Player\PlayerBullet</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerBullet\HomingMissileBullet.h"><Filter>Player\PlayerBullet</Filter></ClInclude>
+    <ClCompile Include="App\Game\Player\PlayerWeaponController.cpp"><Filter>Player</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerBullet\PlayerBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerBullet\NormalBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerBullet\HomingMissileBullet.cpp"><Filter>Player\PlayerBullet</Filter></ClCompile>
+    <ClInclude Include="App\Game\Player\Aim\PlayerAim.h"><Filter>Player\Aim</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\HudFrame.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\BossHpHud.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\CircuitVisorHud.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\ScoreHud.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\RailBranchHud.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\StageObjectiveBanner.h"><Filter>UI</Filter></ClInclude>
+    <ClCompile Include="App\Game\UI\RailBranchHud.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\UI\StageObjectiveBanner.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\UI\BossHpHud.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\UI\CircuitVisorHud.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\UI\ScoreHud.cpp"><Filter>UI</Filter></ClCompile>
+    <ClInclude Include="App\Game\Player\PlayerHud.h"><Filter>Player</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerMovement.h"><Filter>Player</Filter></ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerState.h"><Filter>Player</Filter></ClInclude>
+    <ClCompile Include="App\Game\Player\Aim\PlayerAim.cpp"><Filter>Player\Aim</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerHud.cpp"><Filter>Player</Filter></ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerMovement.cpp"><Filter>Player</Filter></ClCompile>
+    <ClInclude Include="App\Game\Player\Player.h">
+      <Filter>Player</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerShield.h">
+      <Filter>Player</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Player\PlayerShield.cpp">
+      <Filter>Player</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Boss\Common\BaseBoss.h">
+      <Filter>App\Game\Boss\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Boss\Common\BossPartHitScale.h">
+      <Filter>App\Game\Boss\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\PostEffect\OffscreenRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\PostEffect\CopyImageRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\MeshManager\ParticleBoardMesh.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\MeshManager\ParticleBoxMesh.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\MeshManager\ParticleSphereMesh.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\MeshManager\ParticleConeMesh.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\MeshManager\ParticleRingMesh.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Particle\MeshManager\ParticleCylinderMesh.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\EngineStruct.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Effect\EffectManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\PostEffect\Fog\FogData.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\PostEffect\Fog\FogManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\PostEffect\Fog\FogRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Renderer\Renderer.h">
+      <Filter>Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\GPUParticleStruct.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\PostEffect\PostEffectType.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\LevelEditor\LevelData.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\LevelEditor\LevelDataLoader.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\EditorManager\EditorManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\Ray.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\Sphere.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\math\Collision.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\CollisionManager\CollisionManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\SceneObjectManager\SceneObjectManager.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Result\ClearScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Result\GameOverScene.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\BaseEnemy.h">
+      <Filter>App\Game\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\Debug\BaseEnemyDebugView.h">
+      <Filter>App\Game\Enemy\Debug</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\Bullet\Common\EnemyBullet.h">
+      <Filter>App\Game\Enemy\Bullet\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\Bullet\Types\NormalEnemyBullet.h">
+      <Filter>App\Game\Enemy\Bullet\Types</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\Bullet\Types\SwarmPulseBullet.h">
+      <Filter>App\Game\Enemy\Bullet\Types</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\Bullet\Types\TrackingEnemyBullet.h">
+      <Filter>App\Game\Enemy\Bullet\Types</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\NormalEnemy\NormalEnemy.h">
+      <Filter>App\Game\Enemy\NormalEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.h">
+      <Filter>App\Game\Enemy\ArmoredEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\EnemySpawner.h">
+      <Filter>App\Game\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\SwarmEnemy\SwarmEnemy.h">
+      <Filter>App\Game\Enemy\SwarmEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\FearWormEnemy.h">
+      <Filter>App\Game\Boss\FearWormEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Boss\Encounter\BossEncounterController.h">
+      <Filter>App\Game\Boss\Encounter</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Boss\IceJellyfish\IceJellyfish.h">
+      <Filter>App\Game\Boss\IceJellyfish</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Common\Bullet\BaseBullet.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="resources\Shaders\Debug\DebugLine.GS.hlsl" />
+    <None Include="resources\Shaders\Debug\DebugLine.PS.hlsl" />
+    <None Include="resources\Shaders\Debug\DebugLine.VS.hlsl" />
+    <None Include="resources\Shaders\Common\Fog.hlsli" />
+    <None Include="resources\Shaders\PostEffect\Bloom\Bloom.hlsli" />
+    <None Include="resources\Shaders\PostEffect\Bloom\BloomBlur.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Bloom\BloomComposite.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Bloom\BloomExtract.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Fog\DistanceFog.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Fog\Fog.VS.hlsl" />
+    <None Include="resources\Shaders\Object3D\Object3d.hlsli" />
+    <None Include="resources\Shaders\PostEffect\BoxFilter.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\ColorAdjust.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\DepthBasedOutline.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Dissolve.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Fullscreen.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Fullscreen.VS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Fullscreen.hlsli" />
+    <None Include="resources\Shaders\PostEffect\FocusLine.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\GaussianFilter.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\GrayScale.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\LuminanceBasedOutline.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Pixelate.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\RadialBlur.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Random.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\Vignette.PS.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\Time\TimeManager.cpp" />
+    <ClInclude Include="Engine\Time\TimeManager.h" />
+    <ClCompile Include="Engine\PostEffect\Bloom\BloomRenderer.cpp" />
+    <ClInclude Include="Engine\PostEffect\Bloom\BloomRenderer.h" />
+    <ClCompile Include="Engine\PostEffect\PostEffectManager.cpp" />
+    <ClInclude Include="Engine\PostEffect\PostEffectManager.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\Shadow\LocalShadowRenderer.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\Shadow\LocalShadowRenderer.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="resources\Shaders\Atmosphere\Scattering.hlsli" />
+    <None Include="resources\Shaders\Object3D\EnvironmentLighting.hlsli" />
+    <None Include="resources\Shaders\PostEffect\ScreenLighting.PS.hlsl" />
+    <None Include="resources\Shaders\PostEffect\BoostSparks.PS.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\Lighting\ScreenSpaceGlobalIllumination.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\Lighting\ScreenSpaceGlobalIllumination.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <None Include="resources\Shaders\GlobalIllumination\Blur.hlsli" />
+    <None Include="resources\Shaders\GlobalIllumination\BlurHorizontal.PS.hlsl" />
+    <None Include="resources\Shaders\GlobalIllumination\BlurVertical.PS.hlsl" />
+    <None Include="resources\Shaders\GlobalIllumination\Common.hlsli" />
+    <None Include="resources\Shaders\GlobalIllumination\Composite.PS.hlsl" />
+    <None Include="resources\Shaders\GlobalIllumination\Temporal.PS.hlsl" />
+    <None Include="resources\Shaders\GlobalIllumination\Trace.PS.hlsl" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App">
+      <UniqueIdentifier>{f581800f-1f80-53c8-bd9d-0c76e2ad31b4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game">
+      <UniqueIdentifier>{ee291e8c-2038-5ca2-a7e6-7280bd8a7904}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Common">
+      <UniqueIdentifier>{9cc21f9a-b87d-4ded-998e-ec4d50ee5002}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss">
+      <UniqueIdentifier>{4cd7400c-bc3b-57bd-a6f9-f23e1fd5dfcc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\Common">
+      <UniqueIdentifier>{9e23683b-00ab-5664-aa2a-de6e9fea9339}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\Encounter">
+      <UniqueIdentifier>{385e906c-a63f-5fbf-8edc-ee187bafb5e1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\FearWormEnemy">
+      <UniqueIdentifier>{3e1089a6-bc4a-5161-b575-aed6262c4950}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\IceJellyfish">
+      <UniqueIdentifier>{15081e1b-16a9-5293-8d88-ef1ae7f06370}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="App\Game\Enemy\Bullet\EnemyBulletManager.h">
+      <Filter>App\Game\Enemy\Bullet</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\Bullet\EnemyBulletTrailRenderer.h">
+      <Filter>App\Game\Enemy\Bullet</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Enemy">
+      <UniqueIdentifier>{19104477-ff38-5c7f-83da-cca8eb972b61}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Enemy\Bullet">
+      <UniqueIdentifier>{b6e95b65-8a0f-5296-8000-bcbb9f4e3a22}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Enemy\Bullet\Common">
+      <UniqueIdentifier>{49f30e79-db19-527b-b918-5786630d0aff}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Enemy\Bullet\Types">
+      <UniqueIdentifier>{3037587e-8624-5c8f-9352-e04f20064f86}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Enemy\ArmoredEnemy">
+      <UniqueIdentifier>{0a6e21cb-4104-52ec-a459-c6ab0c2b012b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Enemy\Debug">
+      <UniqueIdentifier>{6801f471-5193-558b-88bc-8f3dd18a356e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Enemy\NormalEnemy">
+      <UniqueIdentifier>{e76e3407-1f12-5ce9-8771-e7e1a4c24240}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Enemy\PaintEnemy">
+      <UniqueIdentifier>{ddf5122d-65e7-5651-94f0-b5a3cb7165ae}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Enemy\SwarmEnemy">
+      <UniqueIdentifier>{d5a48a87-8836-5a96-b000-e474ca0fbc1b}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Wait\FearWormWaitState.cpp">
+      <Filter>App\Game\Boss\FearWormEnemy\Wait</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Wait\FearWormWaitState.h">
+      <Filter>App\Game\Boss\FearWormEnemy\Wait</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Entry\FearWormEntryState.cpp">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Entry\FearWormEntryState.h">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\FearWormBattleState.cpp">
+      <Filter>App\Game\Boss\FearWormEnemy\Battle</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\FearWormBattleState.h">
+      <Filter>App\Game\Boss\FearWormEnemy\Battle</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Dead\FearWormDeadState.cpp">
+      <Filter>App\Game\Boss\FearWormEnemy\Dead</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Dead\FearWormDeadState.h">
+      <Filter>App\Game\Boss\FearWormEnemy\Dead</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\State\FearWormState.h">
+      <Filter>App\Game\Boss\FearWormEnemy\State</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Wait">
+      <UniqueIdentifier>{AA17CC5C-C9E7-5729-9C4B-C38960593A6B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Entry">
+      <UniqueIdentifier>{F32B289A-4D5C-5B97-9B3D-7675572B2452}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle">
+      <UniqueIdentifier>{E4ADB393-E8E3-5FDA-B2FA-65639910173C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Dead">
+      <UniqueIdentifier>{E836C823-8895-5445-8424-77D95CA86678}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\FearWormEnemy\State">
+      <UniqueIdentifier>{336F2509-A1AA-54E7-A4C1-118233D7035C}</UniqueIdentifier>
+    </Filter>
+    <ClInclude Include="Tests\FearWormStateTests.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Entry\State\FearWormEntryPhase.h">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry\State</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Entry\JumOut\FearWormJumOutState.h">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry\JumOut</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Entry\JumOut\FearWormJumOutState.cpp">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry\JumOut</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Entry\WaitForBody\FearWormWaitForBodyState.h">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry\WaitForBody</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Entry\WaitForBody\FearWormWaitForBodyState.cpp">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry\WaitForBody</Filter>
+    </ClCompile>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Entry\State">
+      <UniqueIdentifier>{3A88AF3E-7F8C-585A-8C05-62A14AA384D1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Entry\JumOut">
+      <UniqueIdentifier>{4311106B-3C39-5AB6-8E7C-FCA76AD68A0A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Entry\WaitForBody">
+      <UniqueIdentifier>{AC35309A-1356-5F00-A292-E2AD6DC03B52}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\OrbitShot\FearWormOrbitShotState.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\OrbitShot</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\OrbitShot\FearWormOrbitShotState.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\OrbitShot</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\WeaveSpread\FearWormWeaveSpreadState.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\WeaveSpread</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\WeaveSpread\FearWormWeaveSpreadState.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\WeaveSpread</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\DriftBurst\FearWormDriftBurstState.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\DriftBurst</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\DriftBurst\FearWormDriftBurstState.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\DriftBurst</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\CoilBarrage\FearWormCoilBarrageState.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\CoilBarrage</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\CoilBarrage\FearWormCoilBarrageState.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\CoilBarrage</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\HeadCharge\FearWormHeadChargeState.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\HeadCharge</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\HeadCharge\FearWormHeadChargeState.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\HeadCharge</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\LineMissile\FearWormLineMissileState.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\LineMissile</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\LineMissile\FearWormLineMissileState.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\LineMissile</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\SpiralBarrage\FearWormSpiralBarrageState.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\SpiralBarrage</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\SpiralBarrage\FearWormSpiralBarrageState.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\SpiralBarrage</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\Beam\FearWormBeamState.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\Beam</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\Beam\FearWormBeamState.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\Beam</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\State\FearWormBattleAction.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\State</Filter></ClInclude>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\State\FearWormTiming.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\State</Filter></ClInclude>
+    <ClInclude Include="App\Game\Common\GameTiming.h"><Filter>App\Game\Common</Filter></ClInclude>
+    <ClInclude Include="App\Game\Common\CombatTarget.h"><Filter>App\Game\Common</Filter></ClInclude>
+    <ClInclude Include="App\Game\Common\EnemyBulletService.h"><Filter>App\Game\Common</Filter></ClInclude>
+    <ClInclude Include="Tests\FearWormBattleActionTests.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
+    <ClInclude Include="Tests\FearWormTimingTests.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
+    <ClInclude Include="Tests\AppTimingTests.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\OrbitShot" />
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\WeaveSpread" />
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\DriftBurst" />
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\CoilBarrage" />
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\HeadCharge" />
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\LineMissile" />
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\SpiralBarrage" />
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\Beam" />
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\State" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\Beam\FearWormBeam.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\Beam</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\Beam\FearWormBeam.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\Beam</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Boss\FearWormEnemy\Battle\Movement" />
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Battle\Movement\FearWormMovement.h"><Filter>App\Game\Boss\FearWormEnemy\Battle\Movement</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Battle\Movement\FearWormMovement.cpp"><Filter>App\Game\Boss\FearWormEnemy\Battle\Movement</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Boss\IceJellyfish\Wait" />
+    <ClInclude Include="App\Game\Boss\IceJellyfish\Wait\IceJellyfishWaitState.h"><Filter>App\Game\Boss\IceJellyfish\Wait</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\Wait\IceJellyfishWaitState.cpp"><Filter>App\Game\Boss\IceJellyfish\Wait</Filter></ClCompile>
+    <Filter Include="App\Game\Boss\IceJellyfish\Entry" />
+    <ClInclude Include="App\Game\Boss\IceJellyfish\Entry\IceJellyfishEntryState.h"><Filter>App\Game\Boss\IceJellyfish\Entry</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\Entry\IceJellyfishEntryState.cpp"><Filter>App\Game\Boss\IceJellyfish\Entry</Filter></ClCompile>
+    <Filter Include="App\Game\Boss\IceJellyfish\Battle" />
+    <Filter Include="App\Game\Boss\IceJellyfish\Battle\Common" />
+    <Filter Include="App\Game\Boss\IceJellyfish\Battle\IcePillar" />
+    <Filter Include="App\Game\Boss\IceJellyfish\Battle\IceSpear" />
+    <Filter Include="App\Game\Boss\IceJellyfish\Battle\PulseBarrage" />
+    <ClInclude Include="App\Game\Boss\IceJellyfish\Battle\IceJellyfishBattleState.h"><Filter>App\Game\Boss\IceJellyfish\Battle</Filter></ClInclude>
+    <ClInclude Include="App\Game\Boss\IceJellyfish\Battle\PulseBarrage\IceJellyfishPulseBarrageAttack.h"><Filter>App\Game\Boss\IceJellyfish\Battle\PulseBarrage</Filter></ClInclude>
+    <ClInclude Include="App\Game\Boss\IceJellyfish\Battle\IceSpear\IceJellyfishIceSpearAttack.h"><Filter>App\Game\Boss\IceJellyfish\Battle\IceSpear</Filter></ClInclude>
+    <ClInclude Include="App\Game\Boss\IceJellyfish\Battle\IcePillar\IceJellyfishIcePillarAttack.h"><Filter>App\Game\Boss\IceJellyfish\Battle\IcePillar</Filter></ClInclude>
+    <ClInclude Include="App\Game\Boss\IceJellyfish\Battle\Common\IceJellyfishAttackMotion.h"><Filter>App\Game\Boss\IceJellyfish\Battle\Common</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\Battle\IceJellyfishBattleState.cpp"><Filter>App\Game\Boss\IceJellyfish\Battle</Filter></ClCompile>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\Battle\PulseBarrage\IceJellyfishPulseBarrageAttack.cpp"><Filter>App\Game\Boss\IceJellyfish\Battle\PulseBarrage</Filter></ClCompile>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\Battle\IceSpear\IceJellyfishIceSpearAttack.cpp"><Filter>App\Game\Boss\IceJellyfish\Battle\IceSpear</Filter></ClCompile>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\Battle\IcePillar\IceJellyfishIcePillarAttack.cpp"><Filter>App\Game\Boss\IceJellyfish\Battle\IcePillar</Filter></ClCompile>
+    <Filter Include="App\Game\Boss\IceJellyfish\Dead" />
+    <ClInclude Include="App\Game\Boss\IceJellyfish\Dead\IceJellyfishDeadState.h"><Filter>App\Game\Boss\IceJellyfish\Dead</Filter></ClInclude>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\Dead\IceJellyfishDeadState.cpp"><Filter>App\Game\Boss\IceJellyfish\Dead</Filter></ClCompile>
+    <Filter Include="App\Game\Boss\IceJellyfish\State" />
+    <ClInclude Include="App\Game\Boss\IceJellyfish\State\IceJellyfishState.h"><Filter>App\Game\Boss\IceJellyfish\State</Filter></ClInclude>
+    <ClInclude Include="Tests\IceJellyfishStateTests.h"><Filter>ヘッダー ファイル</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Boss\IceJellyfish\PoseController" />
+    <ClCompile Include="App\Game\Boss\IceJellyfish\IceJellyfishCollision.cpp"><Filter>App\Game\Boss\IceJellyfish</Filter></ClCompile>
+    <ClCompile Include="App\Game\Boss\IceJellyfish\PoseController\IceJellyfishPoseController.cpp"><Filter>App\Game\Boss\IceJellyfish\PoseController</Filter></ClCompile>
+    <ClInclude Include="App\Game\Boss\IceJellyfish\PoseController\IceJellyfishPoseController.h"><Filter>App\Game\Boss\IceJellyfish\PoseController</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="App\Game\Stage\RailBranchRoute.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="Engine\Debug\Profiler\StartupTiming.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClCompile Include="Engine\Debug\Profiler\StartupTiming.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Enemy\LoopEnemy" />
+    <ClCompile Include="App\Game\Enemy\LoopEnemy\LoopEnemy.cpp">
+      <Filter>App\Game\Enemy\LoopEnemy</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Enemy\LoopEnemy\LoopEnemy.h">
+      <Filter>App\Game\Enemy\LoopEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\LoopEnemy\LoopEnemyPath.h">
+      <Filter>App\Game\Enemy\LoopEnemy</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Enemy\PaceEnemy" />
+    <ClCompile Include="App\Game\Enemy\PaceEnemy\PaceEnemy.cpp">
+      <Filter>App\Game\Enemy\PaceEnemy</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Enemy\PaceEnemy\PaceEnemy.h">
+      <Filter>App\Game\Enemy\PaceEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\PaceEnemy\PaceEnemyPath.h">
+      <Filter>App\Game\Enemy\PaceEnemy</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Enemy\TurretEnemy" />
+    <ClCompile Include="App\Game\Enemy\TurretEnemy\TurretEnemy.cpp">
+      <Filter>App\Game\Enemy\TurretEnemy</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Enemy\TurretEnemy\TurretEnemy.h">
+      <Filter>App\Game\Enemy\TurretEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\TurretEnemy\TurretEnemyAim.h">
+      <Filter>App\Game\Enemy\TurretEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\TurretEnemy\TurretShotFeedback.h">
+      <Filter>App\Game\Enemy\TurretEnemy</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="App\Game\Enemy\Bullet\Types\TurretEnemyBullet.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Enemy\Bullet\Types\TurretEnemyBullet.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Enemy\StrafeEnemy" />
+    <ClCompile Include="App\Game\Enemy\StrafeEnemy\StrafeEnemy.cpp">
+      <Filter>App\Game\Enemy\StrafeEnemy</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Enemy\StrafeEnemy\StrafeEnemy.h">
+      <Filter>App\Game\Enemy\StrafeEnemy</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Enemy\StrafeEnemy\StrafeEnemyPath.h">
+      <Filter>App\Game\Enemy\StrafeEnemy</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="App\Game\Hazard\ElectricGate.cpp" />
+    <ClInclude Include="App\Game\Hazard\ElectricGate.h" />
+    <ClCompile Include="App\Game\Hazard\WaterPillars.cpp" />
+    <ClInclude Include="App\Game\Hazard\WaterPillars.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Item" />
+    <ClCompile Include="App\Game\Item\RecoveryItems.cpp">
+      <Filter>App\Game\Item</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Item\RecoveryItems.h">
+      <Filter>App\Game\Item</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Stage" />
+    <ClCompile Include="App\Game\Stage\StageUnderwaterPresentation.cpp"><Filter>App\Game\Stage</Filter></ClCompile>
+    <ClCompile Include="App\Game\Stage\StageFloor.cpp">
+      <Filter>App\Game\Stage</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Stage\StageUnderwaterPresentation.h"><Filter>App\Game\Stage</Filter></ClInclude>
+    <ClInclude Include="App\Game\Stage\StageFloor.h">
+      <Filter>App\Game\Stage</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Stage\FishSchool.cpp">
+      <Filter>App\Game\Stage</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Stage\FishSchool.h">
+      <Filter>App\Game\Stage</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Stage\Seabirds.cpp">
+      <Filter>App\Game\Stage</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Stage\Seabirds.h">
+      <Filter>App\Game\Stage</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="App\Game\Enemy\TutorialTarget" />
+    <ClCompile Include="App\Game\Enemy\TutorialTarget\TutorialTarget.cpp">
+      <Filter>App\Game\Enemy\TutorialTarget</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Enemy\TutorialTarget\TutorialTarget.h">
+      <Filter>App\Game\Enemy\TutorialTarget</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Engine\3D\OceanSurfaceInteraction.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClInclude Include="Engine\3D\OceanSurfaceMath.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

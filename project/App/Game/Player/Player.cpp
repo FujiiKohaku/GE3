@@ -1,711 +1,1318 @@
 #include "App/Game/Player/Player.h"
-#include "App/Game/Player/Bullet/MissileBullet.h"
-#include "App/Game/Player/Bullet/NormalBullet.h"
-#include "App/Game/Enemy/BaseEnemy.h"
-#include "Engine/3D/ModelManager.h"
-#include "Engine/3D/Object3dManager.h"
-#include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Effect/EffectManager.h"
-#include "Engine/Input/Input.h"
-#include "Engine/debugcamera/DebugCameraController.h"
-#include <algorithm>
-#include <cassert>
+#include "App/Game/Common/GameTiming.h"
+#include "App/Game/Stage/StageRail.h"
 #include <cmath>
-#include <numbers>
-
-#ifdef _DEBUG
-#include "externals/imgui/ImGuizmo.h"
-#endif
-
-#include "Engine/EditorManager/EditorManager.h"
+#include "App/Game/Common/CombatTarget.h"
+#include "Engine/Time/TimeManager.h"
+#include "App/Game/Enemy/BaseEnemy.h"
+#include <algorithm>
+#include "Engine/audio/SoundManager.h"
+#include "Engine/Camera/Camera.h"
+#include "Engine/3D/ModelManager.h"
+#include "Engine/Input/Input.h"
+#include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Debug/DebugRenderer.h"
+#include "Engine/Winapp/WinApp.h"
+#include <numbers>
+#include "Engine/math/MatrixMath.h"
+#include "Engine/math/MathUtility.h"
+#include "Engine/3D/Object3dManager.h"
+#include <cassert>
+#include <functional>
 
 namespace {
-constexpr float kAimConvergenceDistance = 220.0f;
+constexpr float kNormalMapStrength = 0.25f;
+constexpr float kBodyRoughness = 0.30f;
+constexpr float kBodyMetallic = 0.72f;
+constexpr float kBodySpecularStrength = 0.90f;
+constexpr float kFlightModelAlphaCutoff = 0.35f;
+constexpr const char* kSettingsOpenAnimationPath = "Characters/AI_Android/AI_Android_Settings_Open.gltf";
+constexpr const char* kSettingsCameraNode = "SettingsTransitionCamera";
+// 受け渡し用画像と待機画像に共通する右外翼の頂点。演出最終姿勢のモデル座標。
+constexpr std::array<Vector3, 2> kSettingsWingLandmarks{{
+    { 0.884335f, 1.336787f, -0.261909f },
+    { 0.853060f, 1.323522f, -0.262118f },
+}};
+constexpr const char* kWhiteWingActionsPath = "Characters/AI_Android/AI_Android_White_Wing_Actions.gltf";
+
+float EasePoseWeight(float amount)
+{
+    const float t = std::clamp(amount, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+constexpr Vector3 kInitialPosition { 0.0f, -2.0f, 0.0f };
+constexpr Vector3 kExhaustLocalPosition { 0.0f, 0.0f, -1.0f };
+constexpr float kJetSpeed = 4.0f;
+constexpr float kJetSparkSpeed = 10.0f;
+constexpr float kJetBrakeReduction = 0.65f;
+constexpr float kJetSparkBrakeReduction = 0.55f;
+constexpr float kAimRailResponse = 1.5f;
+constexpr float kInvincibilityToleranceSeconds = 0.000001f;
+constexpr float kInvincibilityBlinkStepsPerSecond = 15.0f;
+constexpr float kBlinkStepTolerance = 0.00001f;
+
+constexpr float kMaxVisualBankRadians = 0.38f;
+
+// 関節ヒンジ回転を適用する。
+void ApplyJointHingeRotation(Skeleton& skeleton, int32_t jointIndex, const Quaternion& baseRotation,
+    const Vector3& hingeAxis, float halfAngleRadians)
+{
+    const Vector3 axis = hingeAxis * std::sin(halfAngleRadians);
+    const Quaternion hingeTurn{ axis.x, axis.y, axis.z, std::cos(halfAngleRadians) };
+    skeleton.SetJointRotation(jointIndex, MathUtility::MultiplyQuaternion(baseRotation, hingeTurn));
+}
 }
 
-void Player::Initialize(Model* model)
+// 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。
+float Player::CalculateFlightVisualPitch(float pitchRadians)
+{
+    constexpr float kForwardLean = 8.0f * std::numbers::pi_v<float> / 180.0f;
+    constexpr float kVerticalVisualPitchRatio = 0.18f;
+    constexpr float kMaxVerticalVisualPitch = 5.0f * std::numbers::pi_v<float> / 180.0f;
+    return std::clamp(pitchRadians * kVerticalVisualPitchRatio,-kMaxVerticalVisualPitch, kMaxVerticalVisualPitch) + kForwardLean;
+}
+// Player
+// Playerの姿勢と公開APIを保持し、登場・戦闘・死亡の更新を各Stateへ委譲する。
+
+// 機体のモデルと武器を準備し、照準と移動の初期状態を揃える。
+void Player::Initialize(Model* model, const std::string& flightModelPath,
+    std::optional<Animation> preparedFlightAnimation)
 {
     assert(model != nullptr);
 
     object_ = std::make_unique<Object3d>();
     object_->Initialize(Object3dManager::GetInstance());
+    object_->SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+    object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", kNormalMapStrength);
+    object_->SetCastShadow(true);
+    object_->SetReceiveShadow(true);
     object_->SetEnableLighting(true);
     object_->SetModel(model);
+    object_->SetSurfaceProperties(kBodyRoughness, kBodyMetallic, kBodySpecularStrength);
 
     if (camera_ != nullptr) {
         object_->SetCamera(camera_);
     }
-    ModelManager::GetInstance()->Load("Debug/block/block.obj");
-    bulletModel_ = ModelManager::GetInstance()->Load("Debug/block/block.obj");
+
+    flightVisual_.reset();
+    wingFinJoints_.clear();
+    cruiseLimbJoints_.clear();
+    flightVisualVertical_ = 0.0f;
+    flightVisualBank_ = 0.0f;
+    settingsPresentationProgress_ = 1.0f;
+    settingsVisualTransform_.reset();
+    settingsOpenAnimation_ = {};
+    flightClips_ = {};
+    flightClipTimes_.fill(0.0f);
+    hitClipTime_ = -1.0f;
+    brakePoseWeight_ = 0.0f;
+    flightBrakeHeld_ = false;
+    wingFinSteering_ = 0.0f;
+    if (!flightModelPath.empty()) {
+        flightVisual_ = std::make_unique<AnimationActor>();
+        flightVisual_->Initialize(flightModelPath, std::move(preparedFlightAnimation));
+        flightVisual_->SetSkeletonDebugVisible(false);
+        flightVisual_->GetObject()->SetCamera(camera_);
+        flightVisual_->GetObject()->SetFrustumCullingEnabled(false);
+        flightVisual_->GetObject()->SetAlphaCutoff(kFlightModelAlphaCutoff);
+
+        const Skeleton& skeleton = *flightVisual_->GetSkeleton();
+        if (skeleton.GetJointMap().contains("Wing_Flap_L")) {
+            settingsOpenAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", kSettingsOpenAnimationPath);
+            for (uint32_t i = 0; i < flightClips_.size(); ++i) {
+                flightClips_[i] = AnimationLoder::LoadAnimationFile("resources/Models", kWhiteWingActionsPath, i);
+            }
+        }
+        struct LimbResponse {
+            const char* name;
+            Vector3 axis;
+            float lateralDegrees;
+            float verticalDegrees;
+        };
+        constexpr LimbResponse limbResponses[] = {
+            { "J_Bip_L_LowerArm", { 0, 0, 1 }, 5.0f, -3.0f },
+            { "J_Bip_R_LowerArm", { 0, 0, 1 }, 5.0f, 3.0f },
+            { "J_Bip_L_Hand",     { 0, 0, 1 }, 3.0f, -2.0f },
+            { "J_Bip_R_Hand",     { 0, 0, 1 }, 3.0f, 2.0f },
+            { "J_Bip_L_LowerLeg", { 1, 0, 0 }, 9.0f, 10.0f },
+            { "J_Bip_R_LowerLeg", { 1, 0, 0 }, -9.0f, 10.0f },
+            { "J_Bip_L_Foot",     { 1, 0, 0 }, 5.0f, 5.0f },
+            { "J_Bip_R_Foot",     { 1, 0, 0 }, -5.0f, 5.0f },
+        };
+        for (const auto& response : limbResponses) {
+            const auto joint = skeleton.GetJointMap().find(response.name);
+            if (joint == skeleton.GetJointMap().end()) { continue; }
+            cruiseLimbJoints_.push_back({ joint->second, response.axis,
+                response.lateralDegrees, response.verticalDegrees });
+        }
+
+        constexpr std::array<std::pair<const char*, float>, 2> wingResponses{{
+            { "Wing_Flap_", 6.0f },
+            { "Wing_Tip_", 11.0f },
+        }};
+        for (const char side : { 'L', 'R' }) {
+            for (const auto& [prefix, degrees] : wingResponses) {
+                const auto name = std::string(prefix) + side;
+                const auto joint = skeleton.GetJointMap().find(name);
+                if (joint == skeleton.GetJointMap().end()) { continue; }
+                const int32_t index = joint->second;
+                const auto& rest = skeleton.GetJoints()[index].GetTransform();
+                wingFinJoints_.push_back({ index, rest.rotate, rest.translate,
+                    degrees * std::numbers::pi_v<float> / 180.0f, side == 'R' });
+            }
+        }
+    }
+
+    weaponController_.Initialize();
+    shield_.Initialize(camera_);
 
     transform_.scale = { 1.0f, 1.0f, 1.0f };
     transform_.rotate = { 0.0f, 0.0f, 0.0f };
-    transform_.translate = { 0.0f, -2.0f, 0.0f };
-    railBasePosition_ = transform_.translate;
-    railOffset_ = { 0.0f, 0.0f, 0.0f };
-    aimScreenPosition_.x = static_cast<float>(WinApp::GetInstance()->GetClientWidth()) / 2.0f;
-    aimScreenPosition_.y = static_cast<float>(WinApp::GetInstance()->GetClientHeight()) / 2.0f;
-    object_->SetScale(transform_.scale);
-    object_->SetRotate(transform_.rotate);
-    object_->SetTranslate(transform_.translate);
+    transform_.translate = kInitialPosition;
+    InitializeMovement();
 
-    aimScreenPosition_.x = static_cast<float>(WinApp::GetInstance()->GetClientWidth()) / 2.0f;
-    aimScreenPosition_.y = static_cast<float>(WinApp::GetInstance()->GetClientHeight()) / 2.0f;
+    // 初回描画前に飛行ポーズを適用
+    if (flightVisual_) { flightVisual_->Update(0.0f); }
+    ApplyTransform();
+
+    // プレイヤー初期化時に、照準を画面中央へ置き、狙う距離を基準値に戻す。
+    InitializeAim();
 }
 
-void Player::Update()
+// 入力・被弾状態・移動・武器を更新し、最後に機体の姿勢を描画へ反映する。
+void Player::Update(bool hasUpdatedFlightActions)
 {
-    if (object_ == nullptr) {
+    shouldUpdateWeaponsAfterCamera_ = false;
+    if (object_ == nullptr || TimeManager::GetInstance()->GetDeltaTime() <= 0.0f) {
+        // 未初期化・時間停止中は、入力や弾を含めて更新を進めない。
+        return;
+    }
+    if (state_ == State::Entry) {
+        entryState_.Update(*this);
+    }
+    switch (state_) {
+    case State::Battle:
+        if (!hasUpdatedFlightActions) {
+            UpdateFlightActionState();
+        }
+        battleState_.Update(*this);
+        break;
+    case State::Dead:
+        deadState_.Update(*this);
+        break;
+    case State::Entry:
+        break;
+    }
+    if (flightVisual_) {
+        const float delta = TimeManager::GetInstance()->GetDeltaTime();
+        if (state_ == State::Dead) {
+            const auto& clip = flightClips_[DeathFall];
+            flightVisual_->Update(0.0f, [this, &clip](Skeleton& skeleton) {
+                const float progress = deadState_.GetFallProgress();
+                ApplyFlightClip(skeleton, clip, progress * clip.duration, EasePoseWeight(progress * 10.0f));
+            });
+        } else {
+            AdvanceFlightClips(delta);
+            flightVisual_->Update(delta, std::bind_front(&Player::ApplyCruisePose, this));
+        }
+    }
+}
+
+void Player::AdvanceFlightClips(float deltaTime)
+{
+    if (flightClips_[Wingbeat].duration <= 0.0f) { return; }
+    flightClipTimes_[Wingbeat] = std::fmod(
+        flightClipTimes_[Wingbeat] + deltaTime, flightClips_[Wingbeat].duration);
+    const float bank = flightVisualBank_ / kMaxVisualBankRadians;
+    brakePoseWeight_ = std::lerp(brakePoseWeight_, flightBrakeHeld_ ? 1.0f : 0.0f,
+        1.0f - std::exp(-12.0f * deltaTime));
+    const std::array weights{ -bank, bank, brakePoseWeight_, flightVisualVertical_, -flightVisualVertical_ };
+    constexpr std::array peakTimes{ 14.0f / 24.0f, 14.0f / 24.0f, 15.0f / 24.0f, 14.0f / 24.0f, 12.0f / 24.0f };
+    for (size_t i = 0; i < weights.size(); ++i) {
+        auto& time = flightClipTimes_[BankLeft + i];
+        const bool hasInput = weights[i] > 0.025f;
+        const float target = hasInput ? peakTimes[i] : 0.0f;
+        const float response = hasInput ? 11.0f : 8.0f;
+        time = std::lerp(time, target, 1.0f - std::exp(-response * deltaTime));
+    }
+    if (hitClipTime_ >= 0.0f) {
+        hitClipTime_ += deltaTime;
+        if (hitClipTime_ >= flightClips_[HitReact].duration) { hitClipTime_ = -1.0f; }
+    }
+}
+
+// 巡航姿勢を適用する。
+void Player::ApplyCruisePose(Skeleton& skeleton)
+{
+    const float steering = flightVisualBank_ / kMaxVisualBankRadians;
+    if (flightClips_[Wingbeat].duration > 0.0f) {
+        UpdateWingFinPose(skeleton, wingFinSteering_ * 0.30f);
+        ApplyFlightClip(skeleton, flightClips_[Wingbeat], flightClipTimes_[Wingbeat], 0.80f, true);
+        const std::array weights{ -steering, steering, brakePoseWeight_, flightVisualVertical_, -flightVisualVertical_ };
+        for (size_t i = 0; i < weights.size(); ++i) {
+            ApplyFlightClip(skeleton, flightClips_[BankLeft + i], flightClipTimes_[BankLeft + i],
+                0.75f * EasePoseWeight(weights[i]), true);
+        }
+    } else {
+        UpdateCruiseLimbPose(skeleton, steering);
+        UpdateWingFinPose(skeleton, wingFinSteering_);
+    }
+    if (hitClipTime_ >= 0.0f) {
+        const auto& clip = flightClips_[HitReact];
+        const float envelope = (std::min)(hitClipTime_ / 0.06f, (clip.duration - hitClipTime_) / 0.18f);
+        ApplyFlightClip(skeleton, clip, hitClipTime_, EasePoseWeight(envelope), true);
+    }
+    if (!settingsVisualTransform_ || settingsOpenAnimation_.duration <= 0.0f) {
         return;
     }
 
-    Input* input = Input::GetInstance();
+    const float progress = settingsPresentationProgress_;
+    const float time = progress * settingsOpenAnimation_.duration;
+    const float blend = EasePoseWeight(progress / 0.16f);
+    ApplyFlightClip(skeleton, settingsOpenAnimation_, time, blend);
+}
 
+void Player::ApplyFlightClip(Skeleton& skeleton, const Animation& clip, float time, float weight, bool additive)
+{
+    if (weight <= 0.001f || clip.duration <= 0.0f) { return; }
+    auto& sampler = *flightVisual_->GetPlayAnimation();
+    for (const auto& [name, channel] : clip.nodeAnimations) {
+        const auto joint = skeleton.GetJointMap().find(name);
+        if (joint == skeleton.GetJointMap().end() || channel.rotation.empty()) { continue; }
+        const auto index = joint->second;
+        auto transform = skeleton.GetJoints()[index].GetTransform();
+        const Quaternion sampled = sampler.CalculateValue(channel.rotation, time);
+        if (additive) {
+            Quaternion base = channel.rotation.front().value;
+            if (&clip == &flightClips_[Wingbeat]) {
+                // Preserve the intentional inward bend on the first frame of the loop.
+                const auto wing = std::ranges::find(wingFinJoints_, index, &WingFinJoint::index);
+                if (wing != wingFinJoints_.end()) { base = wing->restRotation; }
+            }
+            const Quaternion inverseBase { -base.x, -base.y, -base.z, base.w };
+            const Quaternion offset = MathUtility::MultiplyQuaternion(inverseBase, sampled);
+            const Quaternion weighted = Slerp({ 0.0f, 0.0f, 0.0f, 1.0f }, offset, weight);
+            transform.rotate = Normalize(MathUtility::MultiplyQuaternion(transform.rotate, weighted));
+        } else {
+            transform.rotate = Slerp(transform.rotate, sampled, weight);
+            if (&clip == &settingsOpenAnimation_ && !channel.translate.empty()) {
+                const Vector3 target = sampler.CalculateValue(channel.translate, time);
+                transform.translate = transform.translate + (target - transform.translate) * weight;
+            }
+        }
+        skeleton.SetJointTransform(index, transform);
+    }
+}
+
+// PlayerEntryState
+// プレイヤー登場状態を更新する。
+void PlayerEntryState::Update(Player& player)
+{
+    player.ChangeState(Player::State::Battle);
+}
+
+// PlayerBattleState
+// プレイヤー戦闘の状態を更新する。
+void PlayerBattleState::Update(Player& player)
+{
+    Input* input = Input::GetInstance();
     if (input == nullptr) {
         return;
     }
-   
-    if (invincibleTimer_ > 0) {
-        --invincibleTimer_;
+    player.UpdateInvincibility(TimeManager::GetInstance()->GetDeltaTime());
+    player.SynchronizeGamepadControlStyle(*input);
+    if (player.isUsingDirectGamepadControl_ && !player.isDebugMode_) {
+        // 新方式ではスティックで機体を動かし、照準と発射はカメラ確定後に行う。
+        player.UpdateMovement(input);
+        player.ApplyRailPosition();
+        player.shouldUpdateWeaponsAfterCamera_ = true;
+        return;
     }
-
-    // デバッグカメラモードの取得
-    if (debugCameraController_ != nullptr) {
-        isDebugMode = debugCameraController_->GetDebugMode();
+    if (!player.isDebugMode_) {
+        // 照準を先に確定してから操舵し、発射と表示で参照する位置を揃える。
+        // 使用中の入力機器から照準を取得し、操舵とレティクル表示に使う。
+        player.UpdateMouseAim();
+        player.ClampAimScreenPosition();
+        player.UpdateMovement(input);
     }
-    // plaerの移動速度
- 
-    isBoosting_ = input->IsKeyPressed(DIK_LSHIFT);
-    velocity_.z = normalMaxSpeed_;
-    moveSpeed_ = normalAcceleration_;
-    if (isBoosting_) {
-        velocity_.z = boostMaxSpeed_;
-        moveSpeed_ = boostAcceleration_;
+    player.ApplyRailPosition();
+    if (!player.isDebugMode_) {
+        if (player.camera_ != nullptr) {
+            // マウス照準から、発射に使う奥行きを確定する。
+            player.UpdateAim(*player.camera_);
+        }
     }
-    UpdateWeaponSwitch(input);
-    if (missileFireCooldownFrames_ < kMissileFireIntervalFrames) {
-        ++missileFireCooldownFrames_;
-    }
-    // デバッグカメラモードでないときは、マウスで照準を動かし、キーボードでプレイヤーを動かす
-    if (!isDebugMode) {
-        UpdateMouseAim();
-        UpdateRolling(input);
-        UpdateKeyboardMove(input);
-        ClampAimScreenPosition();
-    }
-
-    transform_.translate = CalculateRailWorldPosition(railOffset_);
-
-    //  transform反映
-    ApplyTransform();
-    // 弾更新と死んだ弾の削除
-    UpdateBullets();
-    // 死んだ弾の削除
-    RemoveDeadBullets();
-
-    object_->Update();
-
+    player.ApplyTransform();
+    // 最新の照準と移動後の銃口から発射し、弾はこの後で1回だけ更新する。
+    player.weaponController_.UpdateInput(input, player.isDebugMode_);
+    player.weaponController_.UpdateBullets();
+    player.object_->Update();
 #ifdef _DEBUG
-    if (drawDebugLines_) {
-        // 1. AimCameraから飛ぶRay (青)
-        DebugRenderer::GetInstance()->AddLine(debugAimRayOrigin_, debugAimPoint_, { 0.0f, 0.0f, 1.0f, 1.0f }, 3.0f);
-
-        // 2. Playerのマズルから飛ぶ実際の弾の進行方向 (赤)
-        DebugRenderer::GetInstance()->AddLine(debugMuzzlePosition_, debugAimPoint_, { 1.0f, 0.0f, 0.0f, 1.0f }, 3.0f);
-
-        // 3. 描画用Cameraから飛ぶRay (黄色 - デバッグ比較専用)
-        DebugRenderer::GetInstance()->AddLine(debugDrawRayOrigin_, debugDrawAimPoint_, { 1.0f, 1.0f, 0.0f, 1.0f }, 3.0f);
-    }
+    player.weaponController_.DrawAimDebugLines();
 #endif
 }
 
-void Player::SetEnableLighting(bool enable)
+// PlayerDeadState
+// プレイヤー撃破状態に入るときの処理を行う。
+void PlayerDeadState::Enter(Player& player)
 {
-    if (object_ != nullptr) {
-        object_->SetEnableLighting(enable);
+    deathTimerSeconds_ = 0.0f;
+    isExplosionReady_ = false;
+    hasPlayedExplosion_ = false;
+    EulerTransform& transform = player.transform_;
+    if (player.flightVisual_) {
+        transform.rotate.x = Player::CalculateFlightVisualPitch(transform.rotate.x);
+        transform.rotate.z += player.flightVisualBank_;
     }
-}
-#pragma endregion
+    initialPitchRadians_ = transform.rotate.x;
 
-void Player::Draw()
+    const Vector3 flightVelocityPerFrame = player.GetAutomaticMovementVelocity();
+    constexpr float kForwardSpeedRetention = 0.65f;
+    constexpr float kMinimumForwardSpeedPerSecond = 8.0f;
+    const float flightSpeedPerSecond = GameTiming::CalculateReferenceStep(1.0f) *
+        std::hypot(flightVelocityPerFrame.x, flightVelocityPerFrame.z);
+    const float forwardSpeedPerSecond = (std::max)(
+        kMinimumForwardSpeedPerSecond, flightSpeedPerSecond * kForwardSpeedRetention);
+    const float yawRadians = transform.rotate.y;
+    forwardVelocityPerSecond_ = {
+        -std::sin(yawRadians) * forwardSpeedPerSecond,
+        0.0f,
+        std::cos(yawRadians) * forwardSpeedPerSecond,
+    };
+
+    player.StopMovement();
+    player.weaponController_.ResetHomingLock();
+}
+
+// プレイヤー撃破状態を更新する。
+void PlayerDeadState::Update(Player& player)
 {
-    if (object_ == nullptr) {
+    player.StopEngineEffects();
+    if (!isExplosionReady_) {
+        UpdateAnimation(player.transform_, TimeManager::GetInstance()->GetDeltaTime());
+        player.ApplyTransform();
+    }
+    // 発射済みの弾は死亡後も更新する。
+    player.weaponController_.UpdateBullets();
+    player.object_->Update();
+}
+
+// 前進の勢いを落としながら降下し、機首を滑らかに下げる。
+void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTimeSeconds)
+{
+    if (isExplosionReady_ || deltaTimeSeconds <= 0.0f) {
         return;
     }
-    for (std::unique_ptr<PlayerBullet>& bullet : bullets_) {
 
-        bullet->Draw();
-    }
-    if (invincibleTimer_ <= 0 || (invincibleTimer_ / 4) % 2 == 0) {
-        object_->Draw();
+    constexpr float kInitialFallSpeedPerSecond = 0.65f;
+    constexpr float kFallAccelerationPerSecondSquared = 2.0f;
+    constexpr float kFinalForwardSpeedRatio = 0.70f;
+    constexpr float kPitchBlendSeconds = 0.70f;
+    constexpr float kDivePitchRadians = 25.0f * std::numbers::pi_v<float> / 180.0f;
+    const float previousTimeSeconds = deathTimerSeconds_;
+    deathTimerSeconds_ = (std::min)(previousTimeSeconds + deltaTimeSeconds, kDeathFallDurationSeconds);
+    const float stepSeconds = deathTimerSeconds_ - previousTimeSeconds;
+    const float midpointSeconds = (previousTimeSeconds + deathTimerSeconds_) * 0.5f;
+    const float forwardSpeedRatio = std::lerp(1.0f, kFinalForwardSpeedRatio,midpointSeconds / kDeathFallDurationSeconds);
+    transform.translate += forwardVelocityPerSecond_ * (forwardSpeedRatio * stepSeconds);
+    const float fallSpeedPerSecond = kInitialFallSpeedPerSecond +kFallAccelerationPerSecondSquared * midpointSeconds;
+    transform.translate.y -= fallSpeedPerSecond * stepSeconds;
+
+    const float pitchProgress = (std::min)(deathTimerSeconds_ / kPitchBlendSeconds, 1.0f);
+    const float pitchBlend = pitchProgress * pitchProgress * (3.0f - 2.0f * pitchProgress);
+    transform.rotate.x = std::lerp(initialPitchRadians_, (std::max)(initialPitchRadians_, kDivePitchRadians), pitchBlend);
+
+    if (deathTimerSeconds_ >= kDeathFallDurationSeconds) {
+        isExplosionReady_ = true;
     }
 }
 
+// 爆発を再生を試みる。
+bool PlayerDeadState::TryPlayExplosion(const Vector3& position)
+{
+    if (!isExplosionReady_ || hasPlayedExplosion_) { return false; }
+
+    hasPlayedExplosion_ = true;
+    auto* effectManager = EffectManager::GetInstance();
+    effectManager->PlayEffect("ExplosionSmoke", position);
+    effectManager->PlayEffect("ExplosionFlame", position);
+    effectManager->PlayEffect("ExplosionSparks", position);
+    return true;
+}
+
+// 落下完了後、初回の爆発再生を要求したときだけ true を返す。
+bool Player::TryPlayDeathExplosion()
+{
+    return state_ == State::Dead && deadState_.TryPlayExplosion(transform_.translate);
+}
+
+// 巡航脚姿勢を更新する。
+void Player::UpdateCruiseLimbPose(Skeleton& skeleton, float steering)
+{
+    for (const auto& limb : cruiseLimbJoints_) {
+        const float degrees = steering * limb.horizontalDegrees +
+            flightVisualVertical_ * limb.verticalDegrees;
+        const float halfAngle = degrees * std::numbers::pi_v<float> / 360.0f;
+        const auto& cruiseRotation = skeleton.GetJoints()[limb.index].GetTransform().rotate;
+        ApplyJointHingeRotation(skeleton, limb.index, cruiseRotation, limb.hingeAxis, halfAngle);
+    }
+}
+
+// 翼ひれ姿勢を更新する。
+void Player::UpdateWingFinPose(Skeleton& skeleton, float steering)
+{
+    constexpr float kClosingSweepRatio = 0.55f;
+    constexpr Vector3 kFinHingeAxis { 0.0f, 1.0f, 0.0f };
+    for (const auto& fin : wingFinJoints_) {
+        // 巡航クリップに翼の位置キーがないので、ポーズ演出の移動をここで戻す。
+        auto transform = skeleton.GetJoints()[fin.index].GetTransform();
+        transform.translate = fin.restTranslation;
+        skeleton.SetJointTransform(fin.index, transform);
+        const bool opening = (steering > 0.0f) == fin.opensOnRightSteering;
+        const float sweep = opening ? 1.0f : kClosingSweepRatio;
+        const float halfAngle = 0.5f * steering * fin.maxAngleRadians * sweep;
+        ApplyJointHingeRotation(skeleton, fin.index, fin.restRotation, kFinHingeAxis, halfAngle);
+    }
+}
+
+// レールを進める前に減速とシールドの入力を反映する。
+void Player::UpdateFlightActionState()
+{
+    if (!IsAlive()) {
+        StopMovement();
+        return;
+    }
+    if (object_ == nullptr || TimeManager::GetInstance()->GetDeltaTime() <= 0.0f) {
+        return;
+    }
+    Input* input = Input::GetInstance();
+    if (input == nullptr) {
+        return;
+    }
+    if (debugCameraController_ != nullptr) {
+        isDebugMode_ = debugCameraController_->GetDebugMode();
+    }
+    UpdateFlightActions(input, isDebugMode_);
+}
+
+// 使用クラス：GamePlayScene。機体・移動・武器で使うカメラを揃える。
 void Player::SetCamera(Camera* camera)
 {
     camera_ = camera;
-
+    movement_.SetCamera(camera);
+    weaponController_.SetCamera(camera);
+    shield_.SetCamera(camera);
     if (object_ != nullptr) {
-        object_->SetCamera(camera_);
+        object_->SetCamera(camera);
+    }
+    if (flightVisual_) {
+        flightVisual_->GetObject()->SetCamera(camera);
     }
 }
 
+// 使用クラス：GamePlayScene。デバッグカメラ中に通常操作を止めるための参照を設定する。
 void Player::SetDebugCameraController(DebugCameraController* debugCameraController)
 {
     debugCameraController_ = debugCameraController;
 }
 
+// ライティングの有効・無効を設定する。
+void Player::SetEnableLighting(bool isEnabled)
+{
+    if (object_ != nullptr) {
+        object_->SetEnableLighting(isEnabled);
+    }
+    if (flightVisual_) {
+        flightVisual_->GetObject()->SetEnableLighting(isEnabled);
+    }
+}
+
+// 位置を設定する。
+void Player::SetTranslate(const Vector3& translate)
+{
+    SetExternalPosition(translate, true);
+}
+
+// 外部の位置を設定する。
+void Player::SetExternalPosition(const Vector3& translate, bool useFlightVisualAssist)
+{
+    transform_.translate = translate;
+    // 次のレール位置計算で、外部から設定した位置が元へ戻らないようにする。
+    SynchronizePosition();
+    if (object_ != nullptr) {
+        ApplyTransform(useFlightVisualAssist);
+        object_->Update();
+    }
+}
+
+// 使用クラス：GamePlayScene。ロール中のZ回転を保ち、全方向飛行の内部姿勢も同期する。
+void Player::SetRotate(const Vector3& rotate)
+{
+    transform_.rotate.x = rotate.x;
+    transform_.rotate.y = rotate.y;
+    transform_.rotate.z = rotate.z;
+    SynchronizeOrientation();
+}
+
+// 演出姿勢を設定する。
+void Player::SetCinematicPose(const Vector3& translate, const Vector3& rotate, float rollProgress, bool rollRight)
+{
+    SetRotate(rotate);
+    SetExternalPosition(translate, false);
+    if (flightVisual_) {
+        const auto& clip = flightClips_[rollRight ? RollRight : RollLeft];
+        flightVisual_->Update(0.0f, [this, &clip, rollProgress](Skeleton& skeleton) {
+            ApplyFlightClip(skeleton, clip, rollProgress * clip.duration, 1.0f);
+        });
+    }
+}
+
+void Player::SetSettingsPresentation(float progress, bool isActive)
+{
+    if (!camera_ || !flightVisual_) { return; }
+    auto* visual = flightVisual_->GetObject();
+    if (!isActive) {
+        if (!settingsVisualTransform_) { return; }
+        const auto saved = *settingsVisualTransform_;
+        settingsVisualTransform_.reset();
+        settingsPresentationProgress_ = 1.0f;
+        visual->SetTranslate(saved.translate);
+        visual->SetRotate(saved.rotate);
+        flightVisual_->Update(0.0f, std::bind_front(&Player::ApplyCruisePose, this));
+        return;
+    }
+
+    const auto track = settingsOpenAnimation_.nodeAnimations.find(kSettingsCameraNode);
+    if (track == settingsOpenAnimation_.nodeAnimations.end() || track->second.translate.empty() ||
+        track->second.rotation.empty()) { return; }
+    if (!settingsVisualTransform_) {
+        settingsVisualTransform_ = EulerTransform{ visual->GetScale(), visual->GetRotate(), visual->GetTranslate() };
+    }
+    settingsPresentationProgress_ = progress;
+
+    const float time = progress * settingsOpenAnimation_.duration;
+    auto& sampler = *flightVisual_->GetPlayAnimation();
+    const auto& channel = track->second;
+    const Vector3 localPosition = sampler.CalculateValue(channel.translate, time);
+    const Quaternion localRotation = sampler.CalculateValue(channel.rotation, time);
+    const auto authoredCamera = MatrixMath::Multiply(
+        MatrixMath::MakeRotateYMatrix(std::numbers::pi_v<float>),
+        MatrixMath::MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, localRotation, localPosition));
+    const auto& saved = *settingsVisualTransform_;
+    // Blenderでのカメラとの位置関係を、固定されたゲームカメラの前で再現する。
+    const auto modelWorld = MatrixMath::Multiply(
+        MatrixMath::Multiply(MatrixMath::Inverse(authoredCamera), MatrixMath::Matrix4x4MakeScaleMatrix(saved.scale)),
+        camera_->GetWorldMatrix());
+    const Vector3 position = MatrixMath::Transform({}, modelWorld);
+    const Vector3 right = Normalize(MatrixMath::Transform({ 1.0f, 0.0f, 0.0f }, modelWorld) - position);
+    const Vector3 up = Normalize(MatrixMath::Transform({ 0.0f, 1.0f, 0.0f }, modelWorld) - position);
+    const Vector3 forward = Normalize(MatrixMath::Transform({ 0.0f, 0.0f, 1.0f }, modelWorld) - position);
+    const Vector3 angle{ std::atan2(up.z, forward.z), std::asin(std::clamp(right.z, -1.0f, 1.0f)),
+        std::atan2(-right.y, right.x) };
+    const float blend = EasePoseWeight(progress / 0.62f);
+    const auto blendAngle = [blend](float from, float to) {
+        return from + std::remainder(to - from, 2.0f * std::numbers::pi_v<float>) * blend;
+    };
+    visual->SetTranslate(saved.translate + (position - saved.translate) * blend);
+    visual->SetRotate({ blendAngle(saved.rotate.x, angle.x), blendAngle(saved.rotate.y, angle.y),
+        blendAngle(saved.rotate.z, angle.z) });
+    flightVisual_->Update(0.0f, std::bind_front(&Player::ApplyCruisePose, this));
+}
+
+std::optional<std::array<Vector2, 2>> Player::GetSettingsWingScreenMatch() const
+{
+    if (!camera_ || !flightVisual_ || !settingsVisualTransform_ ||
+        settingsPresentationProgress_ < 1.0f) { return std::nullopt; }
+
+    const auto& modelWorld = flightVisual_->GetObject()->GetWorldMatrix();
+    const auto viewProjection = camera_->GetUnjitteredViewProjectionMatrix();
+    std::array<Vector2, 2> points{};
+    for (size_t i = 0; i < points.size(); ++i) {
+        const Vector3 world = MatrixMath::Transform(kSettingsWingLandmarks[i], modelWorld);
+        const Vector3 clip = MatrixMath::Transform(world, viewProjection);
+        if (!ValueValidation::IsFinite(clip) || clip.z < 0.0f || clip.z > 1.0f) {
+            return std::nullopt;
+        }
+        points[i] = { (clip.x + 1.0f) * 0.5f, (1.0f - clip.y) * 0.5f };
+    }
+    return points;
+}
+
+// クリア飛行を開始する。
+void Player::BeginClearFlight()
+{
+    invincibleRemainingSeconds_ = 0.0f;
+    shield_.Reset();
+    weaponController_.ClearHomingTargets();
+    for (const auto& bullet : weaponController_.GetBullets()) { bullet->SetDead(); }
+}
+
+// クリア飛行を更新する。
+void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDirection, float deltaTimeSeconds)
+{
+    constexpr float kLevelingBlend = 0.08f;
+    constexpr float kFullTurnRadians = 2.0f * std::numbers::pi_v<float>;
+    const float blend = GameTiming::CalculateFollowBlend(kLevelingBlend, deltaTimeSeconds);
+    const float targetYaw = -std::atan2(flightDirection.x, flightDirection.z);
+    const Vector3 rotation {
+        transform_.rotate.x + std::remainder(-transform_.rotate.x, kFullTurnRadians) * blend,
+        transform_.rotate.y + std::remainder(targetYaw - transform_.rotate.y, kFullTurnRadians) * blend,
+        transform_.rotate.z + std::remainder(-transform_.rotate.z, kFullTurnRadians) * blend
+    };
+    flightVisualBank_ = std::lerp(flightVisualBank_, 0.0f, blend);
+    wingFinSteering_ = std::lerp(wingFinSteering_, 0.0f, blend);
+    SetRotate(rotation);
+    SetTranslate(position);
+    if (flightVisual_) {
+        flightVisual_->Update(deltaTimeSeconds, std::bind_front(&Player::ApplyCruisePose, this));
+    }
+    UpdateEngineEffects(0.0f);
+}
+
+// 敵の照準などに使う前進速度を返す。死亡時は0、レール飛行では通常速度を使う。
+Vector3 Player::GetAutomaticWorldVelocity() const
+{
+    if (IsDead()) {
+        return {};
+    }
+    return GetAutomaticMovementVelocity();
+}
+
+// HP側の被弾判定を行い、死亡した場合は移動とロックオンも停止する。
 bool Player::ApplyDamage(int damage)
 {
-    if (damage <= 0 || invincibleTimer_ > 0 || isRolling_ || currentHp_ <= 0) {
+    if (shield_.IsActive()) {
+        if (damage > 0) { shield_.OnContactHit(transform_.translate); }
         return false;
     }
-
-    currentHp_ -= damage;
-    if (currentHp_ < 0) {
-        currentHp_ = 0;
+    const bool hasAppliedDamage = ApplyHealthDamage(damage);
+    if (hasAppliedDamage && IsDead()) {
+        // 死亡状態への移行に合わせ、シールドとロックオンを解除する。
+        ChangeState(State::Dead);
     }
-    invincibleTimer_ = kInvincibleFrames;
-    return true;
+    return hasAppliedDamage;
 }
 
-// 照準の画面上の位置を制限する関数
-void Player::ClampAimScreenPosition()
+// シールド弾ヒットが起きたときに状態や表示を反映する。
+void Player::OnShieldBulletHit(const Vector3& bulletCenter, const Vector3& bulletMovement)
 {
-    float halfAimSize = 64.0f;
-
-    // 左の制限64で固定
-    if (aimScreenPosition_.x < halfAimSize) {
-        aimScreenPosition_.x = halfAimSize;
-    }
-
-    // 右の制限はウィンドウ幅-64
-    if (aimScreenPosition_.x > static_cast<float>(WinApp::GetInstance()->GetClientWidth()) - halfAimSize) {
-        aimScreenPosition_.x = static_cast<float>(WinApp::GetInstance()->GetClientWidth()) - halfAimSize;
-    }
-
-    // 上の制限64で固定
-    if (aimScreenPosition_.y < halfAimSize) {
-        aimScreenPosition_.y = halfAimSize;
-    }
-
-    // 下の制限はウィンドウ高さ-64
-    if (aimScreenPosition_.y > static_cast<float>(WinApp::GetInstance()->GetClientHeight()) - halfAimSize) {
-        aimScreenPosition_.y = static_cast<float>(WinApp::GetInstance()->GetClientHeight()) - halfAimSize;
-    }
+    shield_.OnBulletHit(transform_.translate, bulletCenter, bulletMovement);
 }
 
-// マウスで照準を動かす関数
-void Player::UpdateMouseAim()
+// 現在表示するモデルや追加パーツを描画する。
+void Player::Draw()
 {
-    HWND hwnd = WinApp::GetInstance()->GetHwnd();
-
-    POINT mousePosition;
-    GetCursorPos(&mousePosition);
-    ScreenToClient(hwnd, &mousePosition);
-
-    aimScreenPosition_.x = static_cast<float>(mousePosition.x);
-    aimScreenPosition_.y = static_cast<float>(mousePosition.y);
-}
-
-Vector2 Player::CalculateScreenCorrection(const Vector3& railOffset) const
-{
-    Vector2 correction {};
-    correction.x = 0.0f;
-    correction.y = 0.0f;
-
-    if (camera_ == nullptr) {
-        return correction;
-    }
-
-    Vector3 playerPosition = CalculateRailWorldPosition(railOffset);
-    Vector2 screenPosition = camera_->WorldToScreen(playerPosition);
-
-    float minX = screenPosition.x;
-    float maxX = screenPosition.x;
-    float minY = screenPosition.y;
-    float maxY = screenPosition.y;
-
-    Vector3 rightExtent = railRight_ * playerBoundsHalfWidth_;
-    Vector3 upExtent = railUp_ * playerBoundsHalfHeight_;
-
-    UpdateScreenBounds(playerPosition + rightExtent + upExtent, minX, maxX, minY, maxY);
-    UpdateScreenBounds(playerPosition + rightExtent - upExtent, minX, maxX, minY, maxY);
-    UpdateScreenBounds(playerPosition - rightExtent + upExtent, minX, maxX, minY, maxY);
-    UpdateScreenBounds(playerPosition - rightExtent - upExtent, minX, maxX, minY, maxY);
-
-    float leftLimit = playerClampMarginX_;
-    float rightLimit = static_cast<float>(WinApp::GetInstance()->GetClientWidth()) - playerClampMarginX_;
-
-    float topLimit = playerClampMarginY_;
-    float bottomLimit = static_cast<float>(WinApp::GetInstance()->GetClientHeight()) - playerClampMarginY_;
-
-    if (minX < leftLimit) {
-        correction.x = leftLimit - minX;
-    } else if (maxX > rightLimit) {
-        correction.x = rightLimit - maxX;
-    }
-
-    if (minY < topLimit) {
-        correction.y = topLimit - minY;
-    } else if (maxY > bottomLimit) {
-        correction.y = bottomLimit - maxY;
-    }
-
-    return correction;
-}
-
-// 弾を発射する関数
-void Player::FireBullet(const Camera& activeCamera)
-{
-    if (bulletModel_ == nullptr) {
+    if (object_ == nullptr) {
         return;
     }
-
-    if (camera_ == nullptr) {
-        return;
-    }
-
-    if (currentWeapon_ == kWeaponMissileBullet) {
-        if (missileFireCooldownFrames_ < kMissileFireIntervalFrames) {
-            return;
-        }
-        missileFireCooldownFrames_ = 0;
-    }
-
-    float shotSpeed = bulletSpeed_;
-    std::unique_ptr<PlayerBullet> bullet = CreateBullet(shotSpeed);
-
-    bullet->Initialize(bulletModel_);
-    bullet->SetCamera(camera_);
-
-    Vector3 muzzlePosition = CalculateMuzzlePosition();
-    EffectManager::GetInstance()->PlayEffect("ShotBullet", muzzlePosition);
-
-    bullet->SetTranslate(muzzlePosition);
-
-    Ray aimRay {};
-    CreateAimRay(aimRay, activeCamera);
-
-    Vector3 aimPoint = ResolveAimPoint(aimRay, muzzlePosition);
-
-#ifdef _DEBUG
-    drawDebugLines_ = true;
-    debugAimRayOrigin_ = aimRay.origin;
-    debugAimPoint_ = aimPoint;
-    debugMuzzlePosition_ = muzzlePosition;
-
-    // 描画用カメラでの逆投影レイを作成してエイムポイントを計算する（デバッグ比較用）
-    Ray drawRay {};
-    CreateAimRay(drawRay, *camera_);
-    Vector3 drawAimPoint = ResolveAimPoint(drawRay, muzzlePosition);
-    debugDrawRayOrigin_ = drawRay.origin;
-    debugDrawAimPoint_ = drawAimPoint;
-#endif
-
-    Vector3 bulletDirection = Normalize(aimPoint - muzzlePosition);
-
-    // プレイヤーのワールド移動速度 (慣性) を進行方向とスピードから計算
-    Vector3 worldPlayerVelocity = railForward_ * velocity_.z;
-
-    Vector3 bulletVelocity;
-    bulletVelocity.x = bulletDirection.x * shotSpeed + worldPlayerVelocity.x;
-    bulletVelocity.y = bulletDirection.y * shotSpeed + worldPlayerVelocity.y;
-    bulletVelocity.z = bulletDirection.z * shotSpeed + worldPlayerVelocity.z;
-
-    bullet->SetVelocity(bulletVelocity);
-
-    // 描画前にワールド行列を最新座標に同期する
-    bullet->Update();
-
-    bullets_.push_back(std::move(bullet));
-}
-
-Vector3 Player::CalculateMuzzlePosition() const
-{
-    Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
-    Vector3 localMuzzle = { 0.0f, bulletSpawnOffsetY_, bulletSpawnOffsetZ_ };
-    Vector3 muzzlePosition = MatrixMath::Transform(localMuzzle, worldMatrix);
-
-    return muzzlePosition;
-}
-
-void Player::CreateAimRay(Ray& aimRay, const Camera& activeCamera) const
-{
-    float mouseX = aimScreenPosition_.x;
-    float mouseY = aimScreenPosition_.y;
-
-    float screenWidth = static_cast<float>(WinApp::GetInstance()->GetClientWidth());
-    float screenHeight = static_cast<float>(WinApp::GetInstance()->GetClientHeight());
-
-    float ndcX = (2.0f * mouseX / screenWidth) - 1.0f;
-    float ndcY = 1.0f - (2.0f * mouseY / screenHeight);
-
-    Matrix4x4 inverseProjection = MatrixMath::Inverse(activeCamera.GetProjectionMatrix());
-    Matrix4x4 inverseView = MatrixMath::Inverse(activeCamera.GetViewMatrix());
-
-    Vector3 nearPoint = { ndcX, ndcY, 0.0f };
-    Vector3 farPoint = { ndcX, ndcY, 1.0f };
-
-    nearPoint = MatrixMath::Transform(nearPoint, inverseProjection);
-    farPoint = MatrixMath::Transform(farPoint, inverseProjection);
-
-    nearPoint = MatrixMath::Transform(nearPoint, inverseView);
-    farPoint = MatrixMath::Transform(farPoint, inverseView);
-
-    aimRay.origin = nearPoint;
-    aimRay.direction = Normalize(farPoint - nearPoint);
-}
-
-Vector3 Player::CreateConvergencePoint(const Ray& aimRay) const
-{
-    return aimRay.origin + aimRay.direction * kAimConvergenceDistance;
-}
-
-Vector3 Player::ResolveAimPoint(
-    const Ray& aimRay,
-    const Vector3& muzzlePosition) const
-{
-    Vector3 convergencePoint = CreateConvergencePoint(aimRay);
-    Vector3 aimPoint = convergencePoint;
-    RaycastHit hit {};
-
-    // レティクルレイが敵の当たり判定に重なっている場合、
-    // 複雑な角度制限は一切無視して、無条件で弾道を敵の中心へ100%吸い付かせます
-    if (CollisionManager::GetInstance()->Raycast(aimRay, hit)) {
-        aimPoint = hit.enemy->GetPosition();
-    }
-
-    return aimPoint;
-}
-
-
-
-std::unique_ptr<PlayerBullet> Player::CreateBullet(float& shotSpeed)
-{
-    switch (currentWeapon_) {
-
-    case kWeaponMissileBullet: {
-        std::unique_ptr<MissileBullet> missileBullet = std::make_unique<MissileBullet>();
-
-        shotSpeed = missileBullet->GetSpeed() / 60.0f;
-
-        return missileBullet;
-    }
-
-    case kWeaponNormalBullet:
-    default: {
-        shotSpeed = bulletSpeed_;
-
-        return std::make_unique<NormalBullet>();
-    }
-    }
-}
-
-void Player::UpdateWeaponSwitch(Input* input)
-{
-    if (input->GetMouseWheel() > 0) {
-        currentWeapon_ = (currentWeapon_ + 1) % kWeaponCount;
-    }
-
-    if (input->GetMouseWheel() < 0) {
-        currentWeapon_ = (currentWeapon_ + kWeaponCount - 1) % kWeaponCount;
-    }
-}
-
-const char* Player::GetCurrentWeaponName() const
-{
-    switch (currentWeapon_) {
-    case kWeaponMissileBullet:
-        return "MissileBullet";
-    case kWeaponNormalBullet:
-    default:
-        return "NormalBullet";
-    }
-}
-
-// 弾更新
-void Player::UpdateBullets()
-{
-    for (std::unique_ptr<PlayerBullet>& bullet : bullets_) {
-        bullet->Update();
-    }
-}
-
-// 死んだ弾を削除する関数
-void Player::RemoveDeadBullets()
-{
-    for (uint32_t i = 0; i < bullets_.size();) {
-        if (!bullets_[i]->IsAlive()) {
-            bullets_.erase(bullets_.begin() + i);
+    weaponController_.DrawBullets();
+    // 被弾後の点滅で機体を隠す場合も、発射済みの弾は表示する。
+    if (ShouldDraw()) {
+        if (flightVisual_) {
+            SkinningObject3dManager::GetInstance()->PreDraw();
+            flightVisual_->Draw();
+            Object3dManager::GetInstance()->PreDraw();
         } else {
-            ++i;
+            object_->Draw();
+        }
+    }
+    shield_.Draw(transform_.translate);
+}
+
+// 影を落とす対象のモデルを、影用の描画処理へ渡す。
+void Player::DrawShadow(ShadowMapRenderer& renderer)
+{
+    if (object_ != nullptr && !flightVisual_ && ShouldDraw()) {
+        object_->DrawShadow(renderer);
+    }
+}
+
+// 描画対象をレイトレーシング用のシーンへ登録する。
+void Player::SubmitRaytracing(DxrRenderer& renderer) {
+    if (!object_) { return; }
+    weaponController_.SubmitRaytracing(renderer);
+    if (ShouldDraw()) {
+        if (flightVisual_) {
+            flightVisual_->GetObject()->SubmitRaytracing(renderer);
+        } else {
+            object_->SubmitRaytracing(renderer);
         }
     }
 }
 
-// transform反映
-void Player::ApplyTransform()
+// 機体の位置・回転・拡大率を描画オブジェクトへ反映する。
+void Player::ApplyTransform(bool useFlightVisualAssist)
 {
     object_->SetScale(transform_.scale);
     object_->SetRotate(transform_.rotate);
     object_->SetTranslate(transform_.translate);
-}
-
-void Player::UpdateKeyboardMove(Input* input)
-{
-    if (isRolling_) {
-        return;
-    }
-
-    Vector3 nextRailOffset = railOffset_;
-
-    if (input->IsKeyPressed(DIK_A)) {
-        nextRailOffset.x -= moveSpeed_;
-    }
-
-    if (input->IsKeyPressed(DIK_D)) {
-        nextRailOffset.x += moveSpeed_;
-    }
-
-    if (input->IsKeyPressed(DIK_W)) {
-        nextRailOffset.y += moveSpeed_;
-    }
-
-    if (input->IsKeyPressed(DIK_S)) {
-        nextRailOffset.y -= moveSpeed_;
-    }
-
-    nextRailOffset.z = 0.0f;
-    railOffset_ = ClampRailOffsetToScreen(nextRailOffset);
-}
-
-void Player::UpdateRolling(Input* input)
-{
-    if (rollCooldown_ > 0) {
-        rollCooldown_--;
-    }
-
-    if (isRolling_) {
-        rollTimer_--;
-
-        // 移動
-        Vector3 nextRailOffset = railOffset_;
-        nextRailOffset.x += rollDirection_ * kRollSpeed;
-        railOffset_ = ClampRailOffsetToScreen(nextRailOffset);
-
-        // 自機のZ軸回転（1回転）
-        // 30フレームで360度（2 * PI ラジアン）
-        float progress = static_cast<float>(kRollDuration - rollTimer_) / kRollDuration;
-        
-        // easeInOutSine イージングを適用して重みを表現
-        float easedProgress = 0.5f - 0.5f * std::cos(progress * std::numbers::pi_v<float>);
-        float rollAngle = easedProgress * std::numbers::pi_v<float> * 2.0f;
-
-        // 回転の向きを反転して修正
-        transform_.rotate.z = rollDirection_ * rollAngle;
-
-        if (rollTimer_ <= 0) {
-            isRolling_ = false;
-            transform_.rotate.z = 0.0f;
-            rollCooldown_ = kRollCooldownDuration;
+    if (flightVisual_) {
+        constexpr float kFlightVisualScale = 2.5f;
+        constexpr float kCruiseHipHeight = 1.02f;
+        const Vector3 visualScale = transform_.scale * kFlightVisualScale;
+        Vector3 visualRotation = transform_.rotate;
+        if (useFlightVisualAssist) {
+            if (IsAlive()) { visualRotation.x = CalculateFlightVisualPitch(visualRotation.x); }
+            visualRotation.z += flightVisualBank_;
         }
-    } else {
-        // キータップタイマーの更新
-        if (leftKeyTapTimer_ > 0) {
-            leftKeyTapTimer_--;
-        }
-        if (rightKeyTapTimer_ > 0) {
-            rightKeyTapTimer_--;
-        }
-
-        // ダブルタップの検出（非ローリング中かつクールダウン中でない場合）
-        if (rollCooldown_ <= 0) {
-            // Aキー（左）
-            if (input->IsKeyTrigger(DIK_A)) {
-                if (leftKeyTapTimer_ > 0) {
-                    isRolling_ = true;
-                    rollTimer_ = kRollDuration;
-                    rollDirection_ = -1.0f; // 左
-                    leftKeyTapTimer_ = 0;
-                } else {
-                    leftKeyTapTimer_ = kMaxTapInterval;
-                }
-            }
-            // Dキー（右）
-            if (input->IsKeyTrigger(DIK_D)) {
-                if (rightKeyTapTimer_ > 0) {
-                    isRolling_ = true;
-                    rollTimer_ = kRollDuration;
-                    rollDirection_ = 1.0f; // 右
-                    rightKeyTapTimer_ = 0;
-                } else {
-                    rightKeyTapTimer_ = kMaxTapInterval;
-                }
-            }
-        }
+        const Matrix4x4 visualTransform = MatrixMath::MakeAffineMatrix(
+            visualScale, visualRotation, transform_.translate);
+        flightVisual_->SetScale(visualScale);
+        flightVisual_->SetRotate(visualRotation);
+        flightVisual_->SetTranslate(MatrixMath::Transform(
+            {0.0f, -kCruiseHipHeight, 0.0f}, visualTransform));
+        flightVisual_->GetObject()->Update();
     }
 }
 
-Vector3 Player::CalculateRailWorldPosition(const Vector3& railOffset) const
-{
-    Vector3 position = railBasePosition_;
-    position += railRight_ * railOffset.x;
-    position += railUp_ * railOffset.y;
-    return position;
-}
-
-Vector3 Player::ClampRailOffsetToScreen(const Vector3& railOffset) const
-{
-    Vector3 correctedRailOffset = railOffset;
-    correctedRailOffset.z = 0.0f;
-
-    if (camera_ == nullptr) {
-        return correctedRailOffset;
-    }
-
-    const int correctionCount = 3;
-    for (int correctionIndex = 0; correctionIndex < correctionCount; ++correctionIndex) {
-        Vector2 screenCorrection = CalculateScreenCorrection(correctedRailOffset);
-
-        if (std::fabs(screenCorrection.x) < 0.01f && std::fabs(screenCorrection.y) < 0.01f) {
-            break;
-        }
-
-        Vector2 baseScreen = camera_->WorldToScreen(CalculateRailWorldPosition(correctedRailOffset));
-
-        Vector3 rightOffset = correctedRailOffset;
-        rightOffset.x += 1.0f;
-        Vector2 rightScreen = camera_->WorldToScreen(CalculateRailWorldPosition(rightOffset));
-
-        Vector3 upOffset = correctedRailOffset;
-        upOffset.y += 1.0f;
-        Vector2 upScreen = camera_->WorldToScreen(CalculateRailWorldPosition(upOffset));
-
-        float rightScreenX = rightScreen.x - baseScreen.x;
-        float rightScreenY = rightScreen.y - baseScreen.y;
-        float upScreenX = upScreen.x - baseScreen.x;
-        float upScreenY = upScreen.y - baseScreen.y;
-
-        float determinant = rightScreenX * upScreenY - rightScreenY * upScreenX;
-
-        if (std::fabs(determinant) > 0.0001f) {
-            float offsetX = (screenCorrection.x * upScreenY - screenCorrection.y * upScreenX) / determinant;
-            float offsetY = (rightScreenX * screenCorrection.y - rightScreenY * screenCorrection.x) / determinant;
-
-            correctedRailOffset.x += offsetX;
-            correctedRailOffset.y += offsetY;
-        } else {
-            float rightLengthSquared = rightScreenX * rightScreenX + rightScreenY * rightScreenY;
-            if (rightLengthSquared > 0.0001f) {
-                float offsetX = (screenCorrection.x * rightScreenX + screenCorrection.y * rightScreenY) / rightLengthSquared;
-                correctedRailOffset.x += offsetX;
-            }
-
-            float upLengthSquared = upScreenX * upScreenX + upScreenY * upScreenY;
-            if (upLengthSquared > 0.0001f) {
-                float offsetY = (screenCorrection.x * upScreenX + screenCorrection.y * upScreenY) / upLengthSquared;
-                correctedRailOffset.y += offsetY;
-            }
-        }
-
-        correctedRailOffset.z = 0.0f;
-    }
-
-    return correctedRailOffset;
-}
-
-void Player::UpdateScreenBounds(const Vector3& worldPosition,float& minX,float& maxX,float& minY,float& maxY) const
-{
-    if (camera_ == nullptr) {
-        return;
-    }
-
-    Vector2 screenPosition = camera_->WorldToScreen(worldPosition);
-
-    if (screenPosition.x < minX) {
-        minX = screenPosition.x;
-    }
-
-    if (screenPosition.x > maxX) {
-        maxX = screenPosition.x;
-    }
-
-    if (screenPosition.y < minY) {
-        minY = screenPosition.y;
-    }
-
-    if (screenPosition.y > maxY) {
-        maxY = screenPosition.y;
-    }
-}
-#ifdef _DEBUG
-
+// 開発用の画面に内部状態や調整項目を表示する。
 void Player::DrawImGui()
 {
-    ImGui::Begin("Player");
-
-    ImGui::Text("Position");
-
-    ImGui::Text("X : %.2f", transform_.translate.x);
-    ImGui::Text("Y : %.2f", transform_.translate.y);
-    ImGui::Text("Z : %.2f", transform_.translate.z);
-
-    ImGui::Separator();
-
-    ImGui::Text("Rail Offset");
-
-    ImGui::Text("X : %.2f", railOffset_.x);
-    ImGui::Text("Y : %.2f", railOffset_.y);
-    ImGui::Text("Z : %.2f", railOffset_.z);
-
-    ImGui::Separator();
-
-    ImGui::Text("Rail Frame");
-
-    ImGui::Text("Right X : %.2f Y : %.2f Z : %.2f", railRight_.x, railRight_.y, railRight_.z);
-    ImGui::Text("Up    X : %.2f Y : %.2f Z : %.2f", railUp_.x, railUp_.y, railUp_.z);
-
-    ImGui::Separator();
-
-    ImGui::Text("Velocity");
-
-    ImGui::Text("X : %.2f", velocity_.x);
-    ImGui::Text("Y : %.2f", velocity_.y);
-    ImGui::Text("Z : %.2f", velocity_.z);
-    ImGui::Separator();
-
-    ImGui::Text("Weapon No : %d", currentWeapon_);
-    ImGui::Text("Weapon Name : %s", GetCurrentWeaponName());
-    ImGui::Separator();
-
-    ImGui::Text("HP : %d / %d", currentHp_, maxHp_);
-    ImGui::Text("Invincible : %d", invincibleTimer_);
-    ImGui::Separator();
-
-    ImGui::Text("Screen Clamp Margin");
-
-    ImGui::DragFloat(
-        "ScreenMarginX",
-        &playerClampMarginX_,
-        0.1f);
-
-    ImGui::DragFloat(
-        "ScreenMarginY",
-        &playerClampMarginY_,
-        0.1f);
-
-    ImGui::DragFloat(
-        "BoundsHalfWidth",
-        &playerBoundsHalfWidth_,
-        0.1f);
-
-    ImGui::DragFloat(
-        "BoundsHalfHeight",
-        &playerBoundsHalfHeight_,
-        0.1f);
+#ifdef _DEBUG
+    ImGui::Begin("Player Controls");
+    ImGui::Text("HP: %d / %d", GetCurrentHp(), GetMaxHp());
+    ImGui::Text("Weapon: %s", weaponController_.GetCurrentWeaponName());
+    ImGui::Text("Heat: %.2f", weaponController_.GetHeatRatio());
+    ImGui::Text("Aim distance: %.2f", aim_.GetAimDistance());
     ImGui::End();
+#endif
+}
+// プレイヤーのインスタンスを破棄する。
+Player::~Player()
+{
+    StopWeaponHeatSteam();
+    StopEngineEffects();
 }
 
-#endif // _DEBUG
+// エンジンエフェクトを開始する。
+void Player::StartEngineEffects()
+{
+    StopEngineEffects();
+    auto* effects = EffectManager::GetInstance();
+    const auto exhaustPosition = [this] { return GetEngineExhaustPosition(); };
+    jetHandle_ = effects->AttachEffect("Jet", exhaustPosition);
+    jetSparkHandle_ = effects->AttachEffect("JetSpark", exhaustPosition);
+    UpdateEngineEffectDirection();
+}
+
+// エンジンエフェクトの方向を更新する。
+void Player::UpdateEngineEffectDirection()
+{
+    auto* effects = EffectManager::GetInstance();
+    const Vector3 direction = GetEngineExhaustDirection();
+    effects->SetEffectDirection(jetHandle_, direction);
+    effects->SetEffectDirection(jetSparkHandle_, direction);
+}
+
+// エンジンエフェクトを更新する。
+void Player::UpdateEngineEffects(float brakeReactionStrength)
+{
+    UpdateEngineEffectDirection();
+    auto* effects = EffectManager::GetInstance();
+    const float jetSpeed = kJetSpeed * (1.0f - kJetBrakeReduction * brakeReactionStrength);
+    const float sparkSpeed = kJetSparkSpeed * (1.0f - kJetSparkBrakeReduction * brakeReactionStrength);
+    effects->SetEffectVelocity(jetHandle_, { 0.0f, 0.0f, -jetSpeed });
+    effects->SetEffectVelocity(jetSparkHandle_, { 0.0f, 0.0f, -sparkSpeed });
+}
+
+// エンジンエフェクトを停止する。
+void Player::StopEngineEffects()
+{
+    if (jetHandle_ != kInvalidEffectHandle) {
+        EffectManager::GetInstance()->StopEffect(jetHandle_);
+        jetHandle_ = kInvalidEffectHandle;
+    }
+    if (jetSparkHandle_ != kInvalidEffectHandle) {
+        EffectManager::GetInstance()->StopEffect(jetSparkHandle_);
+        jetSparkHandle_ = kInvalidEffectHandle;
+    }
+}
+
+// 武器熱量エフェクトを更新する。
+Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
+{
+    constexpr float kOverheatFlashDurationSeconds = 0.28f;
+    constexpr float kRecoveryFlashDurationSeconds = 0.45f;
+    constexpr float kHeatWarningStartRatio = 0.50f;
+    constexpr float kHeatEdgeRiseRate = 4.0f;
+    constexpr float kHeatEdgeFadeRate = 3.0f;
+    constexpr float kHeatEdgeStopThreshold = 0.001f;
+
+    deltaTimeSeconds = (std::max)(deltaTimeSeconds, 0.0f);
+    weaponOverheatFlashRemainingSeconds_ = (std::max)(
+        0.0f, weaponOverheatFlashRemainingSeconds_ - deltaTimeSeconds);
+    weaponRecoveryFlashRemainingSeconds_ = (std::max)(
+        0.0f, weaponRecoveryFlashRemainingSeconds_ - deltaTimeSeconds);
+
+    const bool isPlayerActive = !IsDead();
+    const bool isOverheated = isPlayerActive && IsOverheated();
+    if (!isPlayerActive) {
+        weaponOverheatFlashRemainingSeconds_ = 0.0f;
+        weaponRecoveryFlashRemainingSeconds_ = 0.0f;
+    } else if (isOverheated && !wasWeaponOverheated_) {
+        weaponOverheatFlashRemainingSeconds_ = kOverheatFlashDurationSeconds;
+        weaponRecoveryFlashRemainingSeconds_ = 0.0f;
+    } else if (!isOverheated && wasWeaponOverheated_) {
+        weaponRecoveryFlashRemainingSeconds_ = kRecoveryFlashDurationSeconds;
+    }
+    wasWeaponOverheated_ = isOverheated;
+    if (!isOverheated) {
+        StopWeaponHeatSteam();
+    }
+
+    float targetHeatIntensity = 0.0f;
+    if (isPlayerActive) {
+        const float heatRatio = std::clamp(GetHeatRatio(), 0.0f, 1.0f);
+        const float warningRatio = std::clamp(
+            (heatRatio - kHeatWarningStartRatio) / (1.0f - kHeatWarningStartRatio), 0.0f, 1.0f);
+        targetHeatIntensity = warningRatio * warningRatio * (3.0f - 2.0f * warningRatio);
+        if (isOverheated) {
+            targetHeatIntensity = 0.25f + 0.75f * targetHeatIntensity;
+        }
+    }
+    float heatEaseRate = kHeatEdgeRiseRate;
+    if (targetHeatIntensity < weaponHeatEdgeIntensity_) {
+        heatEaseRate = kHeatEdgeFadeRate;
+    }
+    weaponHeatEdgeIntensity_ += (targetHeatIntensity - weaponHeatEdgeIntensity_) *
+        (1.0f - std::exp(-heatEaseRate * deltaTimeSeconds));
+    if (targetHeatIntensity == 0.0f && weaponHeatEdgeIntensity_ < kHeatEdgeStopThreshold) {
+        weaponHeatEdgeIntensity_ = 0.0f;
+    }
+
+    float recoverySignal = weaponRecoveryFlashRemainingSeconds_ / kRecoveryFlashDurationSeconds;
+    if (isOverheated) {
+        recoverySignal = -1.0f;
+    }
+    // 熱の強度、過熱開始の点滅、冷却中（-1）または冷却完了の点滅（0〜1）。
+    return { weaponHeatEdgeIntensity_,
+        weaponOverheatFlashRemainingSeconds_ / kOverheatFlashDurationSeconds, recoverySignal };
+}
+
+// 武器熱量エフェクトを初期状態に戻す。
+void Player::ResetWeaponHeatEffects()
+{
+    StopWeaponHeatSteam();
+    wasWeaponOverheated_ = false;
+    weaponHeatEdgeIntensity_ = 0.0f;
+    weaponOverheatFlashRemainingSeconds_ = 0.0f;
+    weaponRecoveryFlashRemainingSeconds_ = 0.0f;
+}
+
+// 武器熱量蒸気を停止する。
+void Player::StopWeaponHeatSteam()
+{
+    if (weaponHeatSteamHandle_ != kInvalidEffectHandle) {
+        EffectManager::GetInstance()->StopEffect(weaponHeatSteamHandle_);
+        weaponHeatSteamHandle_ = kInvalidEffectHandle;
+    }
+}
+
+// エンジン排気の位置を返す。
+Vector3 Player::GetEngineExhaustPosition() const
+{
+    const Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(
+        transform_.scale, transform_.rotate, transform_.translate);
+    return MatrixMath::Transform(kExhaustLocalPosition, worldMatrix);
+}
+
+// エンジン排気の方向を返す。
+Vector3 Player::GetEngineExhaustDirection() const
+{
+    const Matrix4x4 rotationMatrix = MatrixMath::MakeAffineMatrix(
+        Vector3 { 1.0f, 1.0f, 1.0f }, transform_.rotate, Vector3 {});
+    return Normalize(MatrixMath::Transform(Vector3 { 0.0f, 0.0f, -1.0f }, rotationMatrix));
+}
+
+// 使用中のパッドを優先し、パッドでなければ設定された操作方式を選ぶ。
+Player::ControlInputType Player::GetControlInputType(const Input& input) const
+{
+    if (input.IsUsingGamepad()) {
+        return ControlInputType::Gamepad;
+    }
+    return controlMode_ == ControlMode::Controller ? ControlInputType::Mouse : ControlInputType::Keyboard;
+}
+
+// キーボード操舵を読み取る。
+Vector2 Player::ReadKeyboardSteering(const Input& input)
+{
+    Vector2 steering = {};
+    if (input.IsKeyPressed(DIK_A)) { steering.x -= 1.0f; }
+    if (input.IsKeyPressed(DIK_D)) { steering.x += 1.0f; }
+    if (input.IsKeyPressed(DIK_W)) { steering.y += 1.0f; }
+    if (input.IsKeyPressed(DIK_S)) { steering.y -= 1.0f; }
+    return steering;
+}
+
+// 照準の画面位置を機体の左右・上下の操舵入力へ変換する。
+Player::ControlInput Player::UpdateAimSteering(const Vector2& screenSizePixels,
+    bool isAllRangeMode, float deltaTimeSeconds)
+{
+    UpdateSteering(GetAimScreenPosition(), screenSizePixels, isAllRangeMode, deltaTimeSeconds, false);
+    return { movement_.GetSteeringInput(), kAimRailResponse };
+}
+
+// キーボード・マウス・パッドの違いを、移動処理が共通に扱える入力へまとめる。
+Player::ControlInput Player::GetControlInput(const Input& input, const Vector2& screenSizePixels,
+    bool isAllRangeMode, float deltaTimeSeconds)
+{
+    const ControlInputType inputType = GetControlInputType(input);
+    if (inputType == ControlInputType::Gamepad) {
+        return GetDirectGamepadControl(input, deltaTimeSeconds);
+    }
+    if (inputType == ControlInputType::Mouse) {
+        return UpdateAimSteering(screenSizePixels, isAllRangeMode, deltaTimeSeconds);
+    }
+    if (isAllRangeMode) { UpdateAimSteering(screenSizePixels, true, deltaTimeSeconds); }
+    return { ReadKeyboardSteering(input), 1.0f };
+}
+
+// ゲームパッド操作スタイルを同期する。
+void Player::SynchronizeGamepadControlStyle(const Input& input)
+{
+    const bool shouldUseDirectControl = GetControlInputType(input) == ControlInputType::Gamepad;
+    if (isUsingDirectGamepadControl_ == shouldUseDirectControl) { return; }
+    isUsingDirectGamepadControl_ = shouldUseDirectControl;
+    aim_.ResetDirectGamepadAim();
+    ResetSteering();
+    InitializeAim();
+    BlockFireUntilRelease();
+}
+
+// 直接ゲームパッド操作を返す。
+Player::ControlInput Player::GetDirectGamepadControl(const Input& input, float deltaTimeSeconds)
+{
+    const Vector2 steering = aim_.UpdateDirectGamepadControl(input, deltaTimeSeconds);
+    movement_.SetSteeringInput(steering);
+    constexpr float kDirectMovementResponse = 1.5f;
+    return { steering, kDirectMovementResponse };
+}
+
+// 銃口から遠方の照準へ向かう射線上に、近距離表示用の点を置く。
+Vector3 Player::GetNearAimPoint() const
+{
+    return aim_.GetNearAimPoint(weaponController_.CalculateMuzzlePosition());
+}
+
+// 描画用カメラが確定した後、機首から照準を投影して発射する。
+void Player::UpdateAfterCamera(float deltaTimeSeconds)
+{
+    if (!shouldUpdateWeaponsAfterCamera_ || state_ != State::Battle || deltaTimeSeconds <= 0.0f) { return; }
+    shouldUpdateWeaponsAfterCamera_ = false;
+    Input* input = Input::GetInstance();
+    const Camera* camera = GetCamera();
+    if (input == nullptr || camera == nullptr) { return; }
+    aim_.UpdateDirectGamepadAim(*camera, transform_.translate,
+        movement_.IsAllRangeMode(), movement_.GetFlightForward(), movement_.GetRailRight(),
+        movement_.GetRailUp());
+    ApplyTransform();
+    object_->Update();
+    weaponController_.UpdateInput(input, false);
+    weaponController_.UpdateBullets();
+#ifdef _DEBUG
+    weaponController_.DrawAimDebugLines();
+#endif
+}
+
+// 被弾後の無敵時間を経過秒数で進める。残り時間が0になると通常状態に戻る。
+void Player::UpdateInvincibility(float deltaTimeSeconds)
+{
+    if (invincibleRemainingSeconds_ > kInvincibilityToleranceSeconds) {
+        invincibleRemainingSeconds_ = (std::max)(0.0f, invincibleRemainingSeconds_ - deltaTimeSeconds);
+    }
+}
+
+// 無敵中の点滅と死亡状態に応じて描画を判定する。
+bool Player::ShouldDraw() const
+{
+    if (state_ == State::Dead) {
+        return deadState_.ShouldDraw();
+    }
+    return invincibleRemainingSeconds_ <= kInvincibilityToleranceSeconds ||
+        static_cast<int>(invincibleRemainingSeconds_ * kInvincibilityBlinkStepsPerSecond + kBlinkStepTolerance) % 2 == 0;
+}
+
+// 無敵時間を確認し、HPを減らす。死亡状態への遷移は呼び出し元で行う。
+bool Player::ApplyHealthDamage(int damage)
+{
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (isInvincibleMode_) {
+        return false;
+    }
+#endif
+    if (damage <= 0 || invincibleRemainingSeconds_ > kInvincibilityToleranceSeconds || currentHp_ <= 0) {
+        return false;
+    }
+
+    currentHp_ -= damage;
+    if (currentHp_ > 0) { hitClipTime_ = 0.0f; }
+    SoundManager::GetInstance()->Play("PlayerDamage");
+    if (currentHp_ < 0) {
+        currentHp_ = 0;
+    }
+    invincibleRemainingSeconds_ = kInvincibleDurationSeconds;
+    return true;
+}
+// 生存中のHPを上限まで回復する。回復量が0以下、死亡中、またはHPが上限に達している場合は回復しない。
+bool Player::Heal(int amount)
+{
+    if (amount <= 0 || currentHp_ <= 0 || currentHp_ >= kMaxHp) {
+        return false;
+    }
+
+    currentHp_ += amount;
+    SoundManager::GetInstance()->Play("HealPickup");
+    if (currentHp_ > kMaxHp) {
+        currentHp_ = kMaxHp;
+    }
+
+    return true;
+}
+// 初期位置と姿勢を移動用の内部状態へ揃える。
+void Player::InitializeMovement()
+{
+    movement_.InitializeMovement(transform_);
+}
+
+// 外部から設定された機体位置を、レール基準の移動状態へ反映する。
+void Player::SynchronizePosition()
+{
+    movement_.SynchronizePosition(transform_);
+}
+
+// 外部から設定された回転角を、全方向飛行の機首方向へ反映する。
+void Player::SynchronizeOrientation()
+{
+    movement_.SynchronizeOrientation(transform_);
+}
+
+// 操作入力を読み、レール飛行か全方向飛行かに応じて移動処理を選ぶ。
+void Player::UpdateMovement(Input* input)
+{
+    const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
+    const ControlInput control = GetControlInput(*input,
+        { static_cast<float>(WinApp::GetInstance()->GetClientWidth()),
+          static_cast<float>(WinApp::GetInstance()->GetClientHeight()) },
+        movement_.IsAllRangeMode(), deltaTimeSeconds);
+    movement_.UpdateMovement(transform_, control.steering, control.railResponse, deltaTimeSeconds);
+
+
+    constexpr float kVisualBankResponse = 11.0f;
+    const float horizontalInput = std::clamp(control.steering.x, -1.0f, 1.0f);
+    const float targetBank = kMaxVisualBankRadians * horizontalInput;
+    const float bankBlend = 1.0f - std::exp(-kVisualBankResponse * deltaTimeSeconds);
+    flightVisualBank_ += (targetBank - flightVisualBank_) * bankBlend;
+
+    constexpr float kWingFinResponse = 36.0f;
+    const float wingFinBlend = 1.0f - std::exp(-kWingFinResponse * deltaTimeSeconds);
+    wingFinSteering_ += (horizontalInput - wingFinSteering_) * wingFinBlend;
+
+    const float verticalInput = std::clamp(control.steering.y, -1.0f, 1.0f);
+    constexpr float kLimbResponse = 7.0f;
+    const float limbBlend = 1.0f - std::exp(-kLimbResponse * deltaTimeSeconds);
+    flightVisualVertical_ += (verticalInput - flightVisualVertical_) * limbBlend;
+}
+
+// レール基準位置と操縦によるずれを合成し、画面内に収まる機体位置を決める。
+void Player::ApplyRailPosition()
+{
+    movement_.ApplyRailPosition(transform_);
+}
+
+// 死亡や操作停止時に、速度とロールなどの移動状態を解除する。
+void Player::StopMovement()
+{
+    shield_.Reset();
+    flightVisualVertical_ = 0.0f;
+    flightVisualBank_ = 0.0f;
+    wingFinSteering_ = 0.0f;
+}
+
+// 自動移動の速度を返す。
+Vector3 Player::GetAutomaticMovementVelocity() const
+{
+    return movement_.GetAutomaticMovementVelocity();
+}
+
+// ステージのレールを返す。
+const StageRail& Player::GetStageRail() const
+{
+    assert(stageRail_ != nullptr);
+    return *stageRail_;
+}
+
+// ステージのレールフレームを適用する。
+void Player::ApplyStageRailFrame(const StageRailPose& pose, float distance)
+{
+    if (!IsAllRangeMode()) {
+        SetRailHeightRange(GetStageRail().GetHeightRange(distance, pose.position.y));
+    }
+    SetRailFrame(pose.position, pose.right, pose.up, pose.forward);
+}
+
+// レールの高さ範囲を更新する。
+void Player::UpdateRailHeightRange(float distance)
+{
+    const StageRail& stageRail = GetStageRail();
+    SetRailHeightRange(stageRail.GetHeightRange(distance, stageRail.GetPositionByDistance(distance).y));
+}
+
+// レールの座標系を最新の状態にする。
+StageRailPose Player::RefreshRailFrame(float distance)
+{
+    const StageRailPose pose = GetStageRail().GetPose(distance);
+    ApplyStageRailFrame(pose, distance);
+    return pose;
+}
+
+// レール飛行を更新する。
+StageRailPose Player::UpdateRailFlight(float distance)
+{
+    const StageRailPose pose = RefreshRailFrame(distance);
+    // 加減速の状態はシーンがこのフレームの進行距離を求める前に確定している。
+    Update(true);
+    ApplyRailPose(pose.position, pose.right, pose.up, pose.forward);
+    return pose;
+}
+
+// へのレールを指定位置へ移す。
+StageRailPose Player::WarpToRail(float distance)
+{
+    const StageRailPose pose = GetStageRail().GetPose(distance);
+    SetTranslate(pose.position);
+    ResetRailMovementForWarp();
+    SetRotate({});
+    ApplyStageRailFrame(pose, distance);
+    return pose;
+}
+
+// 初期配置や固定姿勢のレール基準を設定する。
+void Player::SetRailFrame(const Vector3& railBasePosition,
+    const Vector3& railRight, const Vector3& railUp, const Vector3& railForward)
+{
+    movement_.SetRailFrame(railBasePosition, railRight, railUp, railForward);
+}
+
+// 操作入力を反映したレール飛行時の機首の向きと機体位置を確定する。
+void Player::ApplyRailPose(const Vector3& railBasePosition, const Vector3& railRight,
+    const Vector3& railUp, const Vector3& forward)
+{
+    if (forward.x != 0.0f || forward.y != 0.0f || forward.z != 0.0f) {
+        const float horizontalLength = std::sqrt(forward.x * forward.x + forward.z * forward.z);
+        Vector3 playerRotate {};
+        playerRotate.x = -std::atan2(forward.y, horizontalLength);
+        playerRotate.y = -std::atan2(forward.x, forward.z);
+        playerRotate.z = 0.0f;
+
+        if (GetControlMode() == ControlMode::Controller || Input::GetInstance()->IsUsingGamepad()) {
+            const float screenWidth = static_cast<float>(
+                WinApp::GetInstance()->GetClientWidth());
+            const float screenHeight = static_cast<float>(
+                WinApp::GetInstance()->GetClientHeight());
+            if (screenWidth > 0.0f && screenHeight > 0.0f) {
+                // 照準へ機首を向け、左右移動によるバンクは加えない。
+                constexpr float kMaxAimYaw = 0.42f;
+                constexpr float kMaxAimPitch = 0.34f;
+                if (IsUsingDirectGamepadControl()) {
+                    const Vector2& directAim = GetDirectGamepadAimInput();
+                    playerRotate.y -= directAim.x * kDirectAimYawRadians;
+                    playerRotate.x += directAim.y * kDirectAimPitchRadians;
+                } else {
+                    const Vector2& steering = GetSteeringInput();
+                    playerRotate.y -= steering.x * kMaxAimYaw;
+                    playerRotate.x += steering.y * kMaxAimPitch;
+                }
+            }
+        }
+        SetRotate(playerRotate);
+    }
+
+    // レール基準位置に、操作による左右・上下の移動量を足す。
+    const Vector3& railOffset = GetRailOffset();
+    Vector3 playerPosition = railBasePosition;
+    playerPosition += railRight * railOffset.x;
+    playerPosition += railUp * railOffset.y;
+    SetTranslate(playerPosition);
+}
+
+// ステージの外力をレール上の移動量へ反映する。
+void Player::ApplyRailAreaForce(const Vector3& force)
+{
+    movement_.ApplyRailAreaForce(force, TimeManager::GetInstance()->GetDeltaTime());
+}
+
+// 使用クラス：GamePlayScene。キーボード移動とマウス操舵を切り替える。
+void Player::SetControlMode(ControlMode mode)
+{
+    if (controlMode_ != mode) {
+        // 操作方式を変えた直後に、前のマウス操舵が残らないようにする。
+        ResetSteering();
+    }
+    controlMode_ = mode;
+}
+// 飛行行動を読み取る。
+Player::FlightActionInput Player::ReadFlightActions(const Input& input, bool isEnabled)
+{
+    FlightActionInput flightInput;
+    if (!isEnabled) {
+        return flightInput;
+    }
+    flightInput.isBraking = input.IsKeyPressed(DIK_LCONTROL) || input.IsKeyPressed(DIK_RCONTROL) ||
+        input.IsGamepadButtonPressed(XINPUT_GAMEPAD_Y);
+    flightInput.shouldActivateShield = input.IsKeyPressed(DIK_LSHIFT) || input.IsMousePressed(MouseButton::Right) ||
+        input.IsGamepadButtonPressed(XINPUT_GAMEPAD_X);
+    return flightInput;
+}
+
+// 減速とシールドの入力をそれぞれ反映する。
+void Player::UpdateFlightActions(Input* input, bool isDebugMode)
+{
+    const FlightActionInput flightInput = ReadFlightActions(*input, !isDebugMode);
+    movement_.UpdateBrake(flightInput.isBraking);
+    flightBrakeHeld_ = flightInput.isBraking;
+    shield_.Update(flightInput.shouldActivateShield, TimeManager::GetInstance()->GetDeltaTime());
+}
+
+// 使用クラス：GamePlayScene。指定した飛行範囲で全方向飛行へ切り替える。
+void Player::EnableAllRangeMode(float areaRadius, float minHeight, float maxHeight)
+{
+    movement_.EnableAllRangeMode(transform_, areaRadius, minHeight, maxHeight);
+}
+
+// 使用クラス：GamePlayScene。マウス操舵の感度を移動側へ設定する。
+void Player::SetMouseSensitivity(float sensitivity)
+{
+    movement_.SetMouseSensitivity(sensitivity);
+}
+
+// 照準の中心からのずれにデッドゾーンと感度を反映し、操舵入力を滑らかにする。
+void Player::UpdateSteering(const Vector2& aimPosition, const Vector2& screenSizePixels,
+    bool isAllRangeMode, float deltaTimeSeconds, bool isGamepad)
+{
+    movement_.UpdateSteering(aimPosition, screenSizePixels, isAllRangeMode, deltaTimeSeconds, isGamepad);
+}
+
+// レールの基準位置に左右・上下のずれを加え、ワールド位置へ変換する。
+Vector3 Player::CalculateRailWorldPosition(const Vector3& railOffset) const
+{
+    return movement_.CalculateRailWorldPosition(railOffset);
+}
+
+// 機体の大きさとカメラ投影を考慮し、画面からはみ出ないレール上のずれへ補正する。
+Vector3 Player::ClampRailOffsetToScreen(const Vector3& railOffset) const
+{
+    return movement_.ClampRailOffsetToScreen(railOffset);
+}
+
+// 状態の切替と開始処理を一か所で行う。
+void Player::ChangeState(State state)
+{
+    if (state_ == state) {
+        return;
+    }
+    state_ = state;
+    if (state_ == State::Dead) {
+        deadState_.Enter(*this);
+    }
+}

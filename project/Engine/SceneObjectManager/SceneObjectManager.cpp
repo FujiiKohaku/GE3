@@ -14,7 +14,7 @@ Object3d* SceneObjectManager::CreateObject(
 
     ModelManager::GetInstance()->Load(modelName);
 
-    object->SetModel(ModelManager::GetInstance()->FindModel(modelName));
+    object->SetModel(modelName);
 
     object->SetName(name);
 
@@ -70,5 +70,11 @@ void SceneObjectManager::Draw()
 {
     for (std::unique_ptr<Object3d>& object : objects_) {
         object->Draw();
+    }
+}
+
+void SceneObjectManager::SubmitRaytracing(DxrRenderer& renderer) {
+    for (const auto& object : objects_) {
+        if (object) { object->SubmitRaytracing(renderer); }
     }
 }

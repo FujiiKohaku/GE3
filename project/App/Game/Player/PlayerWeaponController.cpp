@@ -1,0 +1,633 @@
+#include "App/Game/Player/PlayerWeaponController.h"
+#include "App/Game/Player/Player.h"
+#include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
+#include "App/Game/Player/PlayerBullet/NormalBullet.h"
+#include <cmath>
+#include "App/Game/Common/CombatTarget.h"
+#include "Engine/Time/TimeManager.h"
+#include "App/Game/Enemy/BaseEnemy.h"
+#include <algorithm>
+#include "Engine/audio/SoundManager.h"
+#include "Engine/Camera/Camera.h"
+#include "Engine/3D/ModelManager.h"
+#include "Engine/Input/Input.h"
+#include "Engine/CollisionManager/CollisionManager.h"
+#include "Engine/Debug/DebugRenderer.h"
+#include "Engine/Winapp/WinApp.h"
+#include <numbers>
+#include "Engine/math/MatrixMath.h"
+#include "Engine/3D/Object3dManager.h"
+#include <cassert>
+
+namespace {
+constexpr float kCooldownToleranceSeconds = 0.000001f;
+constexpr float kAssaultMuzzleLateralOffset = 1.25f;
+#ifdef _DEBUG
+constexpr float kAimDebugLineWidth = 3.0f;
+#endif
+}
+
+// 武器切替・冷却・ミサイル間隔を更新し、選択中の武器へ射撃入力を渡す。
+void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
+{
+	// デバッグカメラ操作中でなければ、武器切替の入力を処理する
+	if (!isDebugMode) {
+		UpdateWeaponSwitch(input);
+	}
+	const float dt = TimeManager::GetInstance()->GetDeltaTime();
+	UpdateCooldowns(dt);
+
+	// ホーミングを選択中か
+	const bool isHoming = currentWeapon_ == kWeaponHomingMissile;
+	// アサルトを選択中か
+	const bool isAssault = currentWeapon_ == kWeaponAssault;
+	// デバッグ中かホーミング以外ならロック解除
+	if (isDebugMode || !isHoming) { ResetHomingLock(); }
+
+	// 射撃の基本条件を満たしているか
+	const bool canFire = CanFire(isDebugMode);
+
+	// 射撃入力を取得
+	const FireInput fireInput = ReadFireInput(input);
+
+	// 射撃状態に応じて熱量を更新
+	const bool isAssaultFiring = canFire && isAssault && fireInput.isHeld;
+	UpdateAssaultHeat(dt, isAssaultFiring);
+
+	if (isAssaultFiring) {
+		const float heatRatio = isOverheated_ ? 1.0f : std::clamp(heatGauge_, 0.0f, 1.0f);
+		const float leftMotor = 0.08f + 0.72f * (heatRatio * heatRatio);
+		const float rightMotor = 0.12f + 0.78f * heatRatio;
+		input->SetGamepadVibration(leftMotor, rightMotor);
+	} else {
+		input->StopGamepadVibration();
+	}
+
+	
+	if (!canFire) {
+		ResetHomingLock();
+		return;
+	}
+
+	switch (currentWeapon_) {
+	case kWeaponAssault:
+		UpdateAssaultInput(dt, fireInput.isHeld, fireInput.isTriggered);
+		break;
+	case kWeaponHomingMissile:
+		UpdateHomingInput(fireInput.isHeld);
+		break;
+	}
+}
+
+// ボタン状態と入力禁止を確認
+PlayerWeaponController::FireInput PlayerWeaponController::ReadFireInput(Input* input)
+{
+	// 射撃ボタンを押しているか
+	const bool isPhysicalFireHeld = IsPhysicalFireHeld(input);
+	// メニュー操作後は一度離すまで待つ
+	if (isFireBlocked_) {
+		if (!isPhysicalFireHeld) { isFireBlocked_ = false; }
+		return {};
+	}
+	// いずれかの射撃ボタンを押した瞬間
+	const bool isTriggered = input->IsKeyTrigger(DIK_SPACE)|| input->IsMouseTrigger(MouseButton::Left)|| input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_A)|| input->IsGamepadRightTriggerTrigger();
+
+	// 長押しと押した瞬間をまとめて返す
+	return { isPhysicalFireHeld, isTriggered };
+}
+
+// アサルトは押した瞬間と、押し続けた時間に応じて連射する。
+void PlayerWeaponController::UpdateAssaultInput(float deltaTimeSeconds, bool isFireHeld, bool isTriggered)
+{
+	const int requestedShotCount = GetRequestedShotCount(isFireHeld, isTriggered, deltaTimeSeconds);
+	for (int shotIndex = 0; shotIndex < requestedShotCount; ++shotIndex) {
+		FireBullet();
+	}
+}
+
+// ホーミングは押している間にロックし、離した瞬間に発射する。
+void PlayerWeaponController::UpdateHomingInput(bool isFireHeld)
+{
+	const bool shouldFire = UpdateHomingFireInput(isFireHeld, IsWeaponReady(),
+		camera_, transform_.translate, player_.GetFlightForward(), player_.GetAimScreenPosition());
+	if (shouldFire) {
+		const bool isFired = FireBullet();
+		if (isFired) {
+			lockedTargets_.clear();
+		}
+	}
+}
+
+
+// 前回の戦闘状態を破棄し、プレイヤー弾の表示に使うモデルを読み込む。
+void PlayerWeaponController::Initialize()
+{
+	ResetCombatState();
+	bulletModel_ = ModelManager::GetInstance()->Load("Enemy/Bullet/LowPolySphere/lowPolySphere.obj");
+}
+// クールダウンの残り時間を減らし、0未満になった場合は0に揃える。
+void PlayerWeaponController::UpdateCooldowns(float deltaTimeSeconds)
+{
+	homingCooldownRemainingSeconds_ -= deltaTimeSeconds;
+	if (homingCooldownRemainingSeconds_ < 0.0) {
+		homingCooldownRemainingSeconds_ = 0.0;
+	}
+}
+
+// 選択中の武器が発射可能かどうかを返す。クールダウン中はfalse。
+bool PlayerWeaponController::IsWeaponReady() const
+{
+	if (currentWeapon_ == kWeaponHomingMissile) {
+		if (homingCooldownRemainingSeconds_ > kCooldownToleranceSeconds) {
+			return false;
+		}
+		return true;
+	}
+	return true;
+}
+
+// 発射後に、選択中の武器のクールダウンを開始する。
+void PlayerWeaponController::StartCooldown()
+{
+	if (currentWeapon_ == kWeaponHomingMissile) { homingCooldownRemainingSeconds_ = kHomingFireIntervalSeconds; }
+}
+
+// ミサイル再読み込みの比率を返す。
+float PlayerWeaponController::GetMissileReloadRatio() const
+{
+	if (IsWeaponReady()) { return 1.0f; }
+	return std::clamp(static_cast<float>(1.0 - homingCooldownRemainingSeconds_ / kHomingFireIntervalSeconds), 0.0f, 1.0f);
+}
+
+// 要求済み射撃の数を返す。
+int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered, float deltaTimeSeconds)
+{
+	if (currentWeapon_ != kWeaponAssault) {
+		if (isTriggered) { return 1; }
+		return 0;
+	}
+	int requestedShotCount = 0;
+	if (isTriggered) {
+		assaultCooldownSeconds_ = 0.0f;
+		++requestedShotCount;
+	}
+	if (isHeld) {
+		assaultCooldownSeconds_ += deltaTimeSeconds;
+		while (assaultCooldownSeconds_ + kCooldownToleranceSeconds >= kAssaultFireIntervalSeconds) {
+			assaultCooldownSeconds_ = (std::max)(0.0f, assaultCooldownSeconds_ - kAssaultFireIntervalSeconds);
+			++requestedShotCount;
+		}
+	}
+	return requestedShotCount;
+}
+// 機体の姿勢と状態を参照する。参照先のPlayerは、この管理クラスより長く生存する必要がある。
+PlayerWeaponController::PlayerWeaponController(const Player& player)
+	: transform_(player.transform_), player_(player)
+{
+}
+
+
+
+// 戦闘の状態を初期状態に戻す。
+void PlayerWeaponController::ResetCombatState()
+{
+	// ミサイルの航跡など、弾種固有の終了処理を実行してから破棄する。
+	for (const auto& bullet : bullets_) {
+		bullet->SetDead();
+	}
+	bullets_.clear();
+	ClearHomingTargets();
+	heatGauge_ = 0.0f;
+	isOverheated_ = false;
+	graceRemainingSeconds_ = 0.0f;
+	shotsFired_ = 0;
+	isFireBlocked_ = false;
+	currentWeapon_ = kWeaponAssault;
+	assaultCooldownSeconds_ = 0.0f;
+	isNextAssaultShotLeft_ = true;
+	homingCooldownRemainingSeconds_ = 0.0;
+#ifdef _DEBUG
+	shouldDrawDebugLines_ = false;
+	debugAimRayOrigin_ = {};
+	debugAimPoint_ = {};
+	debugMuzzlePosition_ = {};
+	debugDrawRayOrigin_ = {};
+	debugDrawAimPoint_ = {};
+#endif
+}
+
+// 新しいカメラを記録し、すでに発射済みの弾にも同じカメラを設定する。
+void PlayerWeaponController::SetCamera(Camera* camera)
+{
+	camera_ = camera;
+	for (const auto& bullet : bullets_) {
+		bullet->SetCamera(camera);
+	}
+}
+
+// ボタンをすべて離すまで射撃とロックを受け付けない。
+void PlayerWeaponController::BlockFireUntilRelease()
+{
+	isFireBlocked_ = true;
+	ResetHomingLock();
+}
+//撃てるかどうかを判定する関数。
+bool PlayerWeaponController::CanFire(bool isDebugMode) const
+{
+	//プレイヤーが生きているかつバレットモデルがあるときかつカメラがあるかつデバッグモードではない場合
+	return !player_.IsDead()&& bulletModel_ != nullptr&& camera_ != nullptr&& !isDebugMode;
+}
+
+// 入力機器のいずれかで射撃ボタンが押されているかを確認する。
+bool PlayerWeaponController::IsPhysicalFireHeld(Input* input) const
+{
+	return input->IsKeyPressed(DIK_SPACE)
+		|| input->IsMousePressed(MouseButton::Left)
+		|| input->IsGamepadButtonPressed(XINPUT_GAMEPAD_A)
+		|| input->IsGamepadRightTriggerPressed();
+}
+
+// 追尾ミサイル選択中だけ、ロック表示に必要な敵の位置を書き出す。
+void PlayerWeaponController::GetHomingLockPositions(std::vector<Vector3>& positions) const
+{
+	positions.clear();
+	if (IsHomingMissileSelected()) {
+		GetLockedPositions(positions);
+	}
+}
+
+// 弾を描画する。
+void PlayerWeaponController::DrawBullets()
+{
+	for (const auto& bullet : bullets_) {
+		bullet->Draw();
+	}
+}
+
+// 描画対象をレイトレーシング用のシーンへ登録する。
+void PlayerWeaponController::SubmitRaytracing(DxrRenderer& renderer) {
+	for (const auto& bullet : bullets_) {
+		if (bullet) { bullet->SubmitRaytracing(renderer); }
+	}
+}
+
+// 現在の武器へ発射を要求し、その武器固有の過熱やクールダウン判定を使う。
+bool PlayerWeaponController::FireBullet()
+{
+	if (player_.IsDead() || bulletModel_ == nullptr || camera_ == nullptr) { return false; }
+	const bool isAssault = currentWeapon_ == kWeaponAssault;
+	const bool isHoming = IsHomingMissileSelected();
+	if (!IsWeaponReady()) { return false; }
+	if (isHoming) {
+		RemoveInvalidHomingLocks();
+		if (lockedTargets_.empty()) { return false; }
+
+		SoundManager::GetInstance()->Play("MissileShot");
+		for (const HomingTarget& target : lockedTargets_) {
+			FireSingleBullet(target);
+		}
+	}
+	else {
+		SoundManager::GetInstance()->Play("AssaultShot");
+		FireSingleBullet({});
+	}
+	StartCooldown();
+	if (isAssault) {
+		isNextAssaultShotLeft_ = !isNextAssaultShotLeft_;
+		AddShotHeat();
+	}
+	return true;
+}
+// 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
+void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
+{
+
+	float shotSpeed = kAssaultBulletSpeed;
+	std::unique_ptr<PlayerBullet> bullet;
+	NormalBullet* assaultBullet = nullptr;
+	if (currentWeapon_ == kWeaponAssault) {
+		auto normalBullet = std::make_unique<NormalBullet>();
+		normalBullet->Initialize(bulletModel_);
+		normalBullet->SetDamage(GetShotDamage(kAssaultBaseDamage));
+		assaultBullet = normalBullet.get();
+		bullet = std::move(normalBullet);
+	}
+	else {
+		auto homingBullet = std::make_unique<HomingMissileBullet>();
+		shotSpeed = homingBullet->GetSpeed() / GameTiming::kReferenceFramesPerSecond;
+		homingBullet->Initialize(bulletModel_);
+		homingBullet->SetTarget(homingTarget.target, homingTargets_, homingTarget.partIndex);
+		bullet = std::move(homingBullet);
+	}
+	constexpr Vector4 kColdBulletColor = { 0.12f, 0.48f, 1.0f, 1.0f };
+	constexpr Vector4 kHotBulletColor = { 0.85f, 0.015f, 0.008f, 1.0f };
+	const float heatRatio = isOverheated_ ? 1.0f : std::clamp(GetHeatRatio(), 0.0f, 1.0f);
+	const Vector4 bulletColor = {
+		kColdBulletColor.x + (kHotBulletColor.x - kColdBulletColor.x) * heatRatio,
+		kColdBulletColor.y + (kHotBulletColor.y - kColdBulletColor.y) * heatRatio,
+		kColdBulletColor.z + (kHotBulletColor.z - kColdBulletColor.z) * heatRatio,
+		1.0f
+	};
+	bullet->SetColor(bulletColor);
+	bullet->SetCamera(camera_);
+	Vector3 muzzlePosition = CalculateShotMuzzlePosition();
+
+	// 照準更新時に求めた目標点へ銃口を向ける。
+	Vector3 aimPoint = player_.GetAimPoint();
+
+
+#ifdef _DEBUG
+	shouldDrawDebugLines_ = true;
+	debugAimRayOrigin_ = player_.GetAimRayOrigin();
+	debugAimPoint_ = aimPoint;
+	debugMuzzlePosition_ = muzzlePosition;
+
+	debugDrawRayOrigin_ = player_.GetAimRayOrigin();
+	debugDrawAimPoint_ = player_.GetAimPoint();
+#endif
+
+	Vector3 bulletDirection = Normalize(aimPoint - muzzlePosition);
+	Vector3 worldPlayerVelocity = player_.GetWorldVelocity();
+
+	Vector3 bulletVelocity;
+	bulletVelocity.x = bulletDirection.x * shotSpeed + worldPlayerVelocity.x;
+	bulletVelocity.y = bulletDirection.y * shotSpeed + worldPlayerVelocity.y;
+	bulletVelocity.z = bulletDirection.z * shotSpeed + worldPlayerVelocity.z;
+
+	bullet->SetVelocity(bulletVelocity);
+	if (assaultBullet != nullptr) {
+		assaultBullet->AlignToFlight(bulletVelocity);
+	}
+	bullet->SetTranslate(muzzlePosition);
+
+	// 発射後の弾は管理側が所有し、以後の更新・衝突判定・削除の対象にする。
+	bullets_.push_back(std::move(bullet));
+	++shotsFired_;
+}
+
+// 機体に対する銃口の相対位置を、現在の姿勢でワールド位置へ変換する。
+Vector3 PlayerWeaponController::CalculateMuzzlePosition() const
+{
+	const Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+	return MatrixMath::Transform({ 0.0f, kBulletSpawnOffsetY, kBulletSpawnOffsetZ }, worldMatrix);
+}
+
+// 射撃銃口の位置を計算する。
+Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
+{
+	if (currentWeapon_ == kWeaponAssault && player_.flightVisual_) {
+		// 射撃専用のマーカーで自機の姿勢に追従する。
+		const Skeleton& skeleton = *player_.flightVisual_->GetSkeleton();
+		const char* jointName = isNextAssaultShotLeft_ ? "Assault_Muzzle_L" : "Assault_Muzzle_R";
+		const auto joint = skeleton.GetJointMap().find(jointName);
+		if (joint != skeleton.GetJointMap().end()) {
+			const Vector3 modelPosition = MatrixMath::Transform(
+				Vector3{}, skeleton.GetJoints()[joint->second].GetSkeletonSpaceMatrix());
+			return MatrixMath::Transform(modelPosition, player_.flightVisual_->GetObject()->GetWorldMatrix());
+		}
+	}
+	Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
+	Vector3 localMuzzle = { 0.0f, kBulletSpawnOffsetY, kBulletSpawnOffsetZ };
+	if (currentWeapon_ == kWeaponAssault) {
+		// 羽の骨を持たないモデルでも左右交互に発射する。
+		localMuzzle.x = isNextAssaultShotLeft_ ? -kAssaultMuzzleLateralOffset : kAssaultMuzzleLateralOffset;
+	}
+	return MatrixMath::Transform(localMuzzle, worldMatrix);
+}
+
+// ホイール・LB/RB・数字キーの入力を武器の選択番号へ反映する。
+void PlayerWeaponController::UpdateWeaponSwitch(Input* input)
+{
+	const auto previousWeapon = currentWeapon_;
+	if (input->GetMouseWheel() > 0 || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_RIGHT_SHOULDER)) {
+		currentWeapon_ = (currentWeapon_ + 1) % kWeaponCount;
+	}
+
+	if (input->GetMouseWheel() < 0 || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_LEFT_SHOULDER)) {
+		currentWeapon_ = (currentWeapon_ + kWeaponCount - 1) % kWeaponCount;
+	}
+
+	if (input->IsKeyTrigger(DIK_1)) currentWeapon_ = kWeaponAssault;
+	if (input->IsKeyTrigger(DIK_3)) currentWeapon_ = kWeaponHomingMissile;
+	if (currentWeapon_ != previousWeapon) {
+		SoundManager::GetInstance()->Play("WeaponSwitch");
+	}
+}
+
+// 現在武器の名前を返す。
+const char* PlayerWeaponController::GetCurrentWeaponName() const
+{
+	if (currentWeapon_ == kWeaponHomingMissile) { return "ホーミングミサイル"; }
+	return "アサルト";
+}
+// 所有しているプレイヤー弾を更新し、命中や寿命で消滅した弾を取り除く。
+void PlayerWeaponController::UpdateBullets()
+{
+	for (std::unique_ptr<PlayerBullet>& bullet : bullets_) {
+		bullet->Update();
+	}
+	std::erase_if(bullets_, [](const auto& bullet) {
+		return !bullet->IsAlive();
+	});
+}
+
+#ifdef _DEBUG
+// 照準レイと銃口からの射線を線で表示し、狙いのずれを確認できるようにする。
+void PlayerWeaponController::DrawAimDebugLines()
+{
+	if (shouldDrawDebugLines_) {
+		// AimCameraから飛ぶRay (青)
+		DebugRenderer::GetInstance()->AddLine(debugAimRayOrigin_, debugAimPoint_, { 0.0f, 0.0f, 1.0f, 1.0f }, kAimDebugLineWidth);
+
+		// Playerのマズルから飛ぶ実際の弾の進行方向 (赤)
+		DebugRenderer::GetInstance()->AddLine(debugMuzzlePosition_, debugAimPoint_, { 1.0f, 0.0f, 0.0f, 1.0f }, kAimDebugLineWidth);
+
+		// 描画用Cameraから飛ぶRay (黄色 - デバッグ比較専用)
+		DebugRenderer::GetInstance()->AddLine(debugDrawRayOrigin_, debugDrawAimPoint_, { 1.0f, 1.0f, 0.0f, 1.0f }, kAimDebugLineWidth);
+	}
+}
+#endif
+
+// 発熱と冷却の共通処理。
+// 熱量が高いほど威力を増やす。発射時点の熱量でその弾の威力を決める。
+int PlayerWeaponController::GetShotDamage(int baseDamage) const
+{
+	// 発射時の熱量で威力を確定する。0%で等倍、100%およびオーバーヒート中は上限2倍。
+	if (baseDamage <= 0) { return 0; }
+	if (isOverheated_) {
+		return static_cast<int>(std::lround(baseDamage * kOverheatDamageMultiplier));
+	}
+	return static_cast<int>(std::lround(baseDamage * (1.0f + heatGauge_)));
+}
+
+// 連射中の過熱猶予と、射撃停止中・過熱中の冷却を進める。
+void PlayerWeaponController::UpdateAssaultHeat(float deltaTimeSeconds, bool isAssaultFireActive)
+{
+	if (deltaTimeSeconds <= 0.0f) {
+		return;
+	}
+
+	// 射撃停止中は過熱を解除して冷却
+	if (!isAssaultFireActive) {
+		isOverheated_ = false;
+		graceRemainingSeconds_ = 0.0f;
+		heatGauge_ = (std::max)(0.0f, heatGauge_ - kCoolingPerSecond * deltaTimeSeconds);
+		return;
+	}
+
+	// 過熱中に撃ち続けている間はゲージをクールダウンさせずMAXのまま維持
+	if (isOverheated_) {
+		return;
+	}
+
+	// 満タンで撃ち続けると猶予が減り、時間切れで過熱
+	if (heatGauge_ >= 1.0f) {
+		graceRemainingSeconds_ -= deltaTimeSeconds;
+		if (graceRemainingSeconds_ <= 0.0f) {
+			isOverheated_ = true;
+		}
+	}
+}
+
+// アサルト一発分の熱量を加え、満タンになったときの猶予を準備する。
+void PlayerWeaponController::AddShotHeat()
+{
+	if (isOverheated_) {
+		return;
+	}
+	//ヒートゲージ追加 100パーセント(0～1)を超えないようにminを使用
+	heatGauge_ = (std::min)(1.0f, heatGauge_ + kAssaultShotHeat);
+	// 熱量が100％以上で、猶予が0秒以下なら0.5秒の猶予を設定
+	if (heatGauge_ >= 1.0f && graceRemainingSeconds_ <= 0.0f) {
+		graceRemainingSeconds_ = kGraceDurationSeconds;
+	}
+}
+
+// ロック対象の管理と発射タイミング。
+bool PlayerWeaponController::CompareHomingLockCandidates(
+	const HomingLockCandidate& left, const HomingLockCandidate& right)
+{
+	return left.screenDistanceSquared < right.screenDistanceSquared;
+}
+
+// 現在の候補一覧を共有データへ反映し、弾が対象の生存を確認できるようにする。
+void PlayerWeaponController::SetHomingTargets(const std::vector<CombatTarget*>& targets)
+{
+	*homingTargets_ = targets;
+	RemoveInvalidHomingLocks();
+}
+
+// 無効追尾ロックを取り除く。
+void PlayerWeaponController::RemoveInvalidHomingLocks()
+{
+	for (auto targetIterator = lockedTargets_.begin(); targetIterator != lockedTargets_.end();) {
+		CombatTarget* target = targetIterator->target;
+		Vector3 position {};
+		if (target == nullptr ||
+			std::find(homingTargets_->begin(), homingTargets_->end(), target) == homingTargets_->end() ||
+			!target->TryGetHomingPosition(targetIterator->partIndex, position)) {
+			targetIterator = lockedTargets_.erase(targetIterator);
+		}
+		else {
+			++targetIterator;
+		}
+	}
+}
+
+// 追尾対象を消去する。
+void PlayerWeaponController::ClearHomingTargets()
+{
+	homingTargets_->clear();
+	ResetHomingLock();
+}
+
+// ロック対象と前回の押下状態を消し、次の射撃入力を新しく受け付ける。
+void PlayerWeaponController::ResetHomingLock()
+{
+	lockedTargets_.clear();
+	wasHomingFireHeld_ = false;
+}
+
+// 押下中のロック更新と、ボタンを離した瞬間の発射要求を判定する。
+bool PlayerWeaponController::UpdateHomingFireInput(bool isFireHeld, bool isEnabled, Camera* camera,
+	const Vector3& position, const Vector3& forward, const Vector2& aimPosition)
+{
+	if (!isEnabled) {
+		ResetHomingLock();
+		return false;
+	}
+	if (isFireHeld && !wasHomingFireHeld_) {
+		lockedTargets_.clear();
+	}
+	UpdateHomingTargets(isFireHeld, camera, position, forward, aimPosition);
+	const bool shouldFire = !isFireHeld && wasHomingFireHeld_ && camera != nullptr && !lockedTargets_.empty();
+	wasHomingFireHeld_ = isFireHeld;
+	return shouldFire;
+}
+
+// 前方距離と画面上の照準との近さを調べ、条件を満たす部位を上限数までロックする。
+void PlayerWeaponController::UpdateHomingTargets(bool isLocking, Camera* camera,
+	const Vector3& position, const Vector3& forward, const Vector2& aimPosition)
+{
+	if (!isLocking ||
+		camera == nullptr || lockedTargets_.size() >= kMaxLockCount) {
+		return;
+	}
+
+	const std::size_t previousLockCount = lockedTargets_.size();
+	constexpr float kLockRadiusPixels = 120.0f;
+	std::vector<HomingLockCandidate> candidates;
+	for (CombatTarget* target : *homingTargets_) {
+		if (target == nullptr || target->IsDead()) {
+			continue;
+		}
+		const int32_t partCount = target->GetHomingPartCount();
+		for (int32_t partIndex = 0; partIndex < partCount; ++partIndex) {
+			Vector3 targetPosition {};
+			if (!target->TryGetHomingPosition(partIndex, targetPosition)) {
+				continue;
+			}
+			const float forwardDistance = Dot(targetPosition - position, forward);
+			if (forwardDistance <= 0.0f || forwardDistance > kMaxForwardDistance) {
+				continue;
+			}
+			const Vector2 screenPosition = camera->WorldToScreen(targetPosition);
+			const float differenceX = screenPosition.x - aimPosition.x;
+			const float differenceY = screenPosition.y - aimPosition.y;
+			const float distanceSquared = differenceX * differenceX + differenceY * differenceY;
+			if (distanceSquared <= kLockRadiusPixels * kLockRadiusPixels) {
+				candidates.push_back({ { target, partIndex }, distanceSquared });
+			}
+		}
+	}
+
+	std::sort(candidates.begin(), candidates.end(), CompareHomingLockCandidates);
+	for (const HomingLockCandidate& candidate : candidates) {
+		if (std::find(
+			lockedTargets_.begin(),
+			lockedTargets_.end(),
+			candidate.target) != lockedTargets_.end()) {
+			continue;
+		}
+		lockedTargets_.push_back(candidate.target);
+		if (lockedTargets_.size() >= kMaxLockCount) {
+			break;
+		}
+	}
+	if (lockedTargets_.size() > previousLockCount) {
+		SoundManager::GetInstance()->Play("HomingLock");
+	}
+}
+
+// 生存中のロック対象の位置を集め、画面のロックマーカー表示に使う。
+void PlayerWeaponController::GetLockedPositions(std::vector<Vector3>& positions) const
+{
+	positions.clear();
+	for (const HomingTarget& target : lockedTargets_) {
+		Vector3 position {};
+		if (target.target != nullptr && target.target->TryGetHomingPosition(target.partIndex, position)) {
+			positions.push_back(position);
+		}
+	}
+}
+

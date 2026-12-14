@@ -1,0 +1,938 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <projectRootPath>$(MSBuildThisFileDirectory)</projectRootPath>
+  </PropertyGroup>
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Development|x64">
+      <Configuration>Development</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{363657a6-518d-4d5c-90b2-3d50b381f493}</ProjectGuid>
+    <RootNamespace>KohakuEngine</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+    <ProjectName>KohakuEngine</ProjectName>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)App\Game\SavePoint\SavePoint.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\SavePoint\SavePoint.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Item\RecoveryItems.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Item\RecoveryItems.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Hazard\ElectricGate.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Hazard\ElectricGateCycleSettings.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Hazard\ElectricGate.cpp" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <Target Name="CompileProjectShaders" BeforeTargets="ClCompile">
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(projectRootPath)tools\CompileShaders.ps1&quot; -ProjectRoot &quot;$(projectRootPath).&quot; -DxcPath &quot;$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxc.exe&quot;" />
+  </Target>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IntDir>$(SolutionDir)..\generated\obj\$(ShortProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)..\generated\outputs\$(Configuration)\</OutDir>
+    <IncludePath>$(projectRootPath)externals;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
+    <IntDir>$(SolutionDir)..\generated\obj\$(ShortProjectName)\$(Platform)\Develop\</IntDir>
+    <OutDir>$(SolutionDir)..\generated\outputs\Develop\</OutDir>
+    <IncludePath>$(projectRootPath)externals;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <IntDir>$(SolutionDir)..\generated\obj\$(ShortProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)..\generated\outputs\$(Configuration)\</OutDir>
+    <IncludePath>$(projectRootPath)externals;$(IncludePath)</IncludePath>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_WINDOWS;USE_IMGUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(projectRootPath);$(projectRootPath)externals;$(projectRootPath)externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>assimp-vc143-mtd.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)..\generated\outputs\$(Configuration)\;$(projectRootPath)externals\assimp\lib\Debug;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <PostBuildEvent>
+      <Command>copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll"
+copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dxil.dll"
+
+</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(projectRootPath);$(projectRootPath)externals;$(projectRootPath)externals\assimp\include;$(projectRootPath);$(projectRootPath)externals;$(projectRootPath)externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <AdditionalDependencies>assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)..\generated\outputs\$(Configuration)\;$(projectRootPath)externals\assimp\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <PostBuildEvent>
+      <Command>copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll"
+copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dxil.dll"
+
+</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_WINDOWS;ENABLE_PERFORMANCE_LOG;ENABLE_DEVELOPMENT_TOOLS;USE_IMGUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <Optimization>MaxSpeed</Optimization>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <AdditionalIncludeDirectories>$(projectRootPath);$(projectRootPath)externals;$(projectRootPath)externals\assimp\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <LinkTimeCodeGeneration>UseLinkTimeCodeGeneration</LinkTimeCodeGeneration>
+      <AdditionalDependencies>assimp-vc143-mt.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)..\generated\outputs\$(Configuration)\;$(projectRootPath)externals\assimp\lib\Release;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <PostBuildEvent>
+      <Command>copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll"
+copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dxil.dll"
+
+</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)Engine\CollisionManager\CollisionLayer.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Collision\GameplayCollisionSystem.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Collision\PlayerBulletMesh.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Loading\LoadingScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\StageCatalog.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Tutorial\TutorialCommPanel.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Tutorial\TutorialController.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Result\ClearScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\BaseEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Debug\EnemyDebugViews.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\Common\EnemyBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\EnemyBulletManager.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\EnemyBulletTrailRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\NormalEnemyBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\TurretEnemyBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\SwarmPulseBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\TrackingEnemyBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Common\Bullet\BaseBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\Collision.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\CollisionManager\CollisionManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Time\TimeManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\EditorManager\EditorManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\EngineStruct.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Effect\EffectManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\Exposure\AutoExposureRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\Bloom\BloomRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\Volumetric\VolumetricLightRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\Volumetric\FogVolumeManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\Fog\FogManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\Fog\FogRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Renderer\Renderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\MotionVector\MotionVectorRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\SuperResolution\DlssSuperResolution.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\SuperResolution\TemporalSuperResolution.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Shadow\ShadowCamera.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Shadow\ShadowMapRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Shadow\LocalShadowRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Screenshot\ScreenshotManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\CopyImageRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\PostEffectManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\PostEffectPreset.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\PostEffectShaderReload.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\Model.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\SkinningObject3d.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\SkyBox\SkyBox.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\SkyBox\SkyBoxManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Animation\AnimationActor.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Animation\AnimationLoder.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Animation\Event\AnimationEventLoader.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Animation\Animation.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Animation\KeyFrame.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\debugcamera\DebugCameraController.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\Light.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Light\LightManager.cpp">
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MaxSpeed</Optimization>
+    </ClCompile>
+    <ClCompile Include="$(projectRootPath)Engine\Debug\DebugRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\Rail.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\StageRail.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\StageFloor.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\StageUnderwaterPresentation.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\FishSchool.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Stage\Seabirds.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\MathStruct.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\Object3DStruct.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Animation\NodeAnimation.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Animation\PlayAnimation.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Particle\ParticleData.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleMeshManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Particle\ParticleRenderManager.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Common\SceneManager.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Common\BaseScene.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\blend\BlendUtil.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Camera\Camera.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\D3DResourceLeakChecker\D3DResourceLeakChecker.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\DirectXCommon\DirectXCommon.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlayScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlaySceneDevelopment.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlaySceneOpening.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlaySceneTraining.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\GamePlaySceneClear.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Camera\GameplayCameraController.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\BasePauseState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenu.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Development\CodexEditorClient.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Application\Game.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\Profiler.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\CPUProfiler.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\GPUProfiler.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\MemoryProfiler.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\PerformanceCounter.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\BootProfiler.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\TimelineProfiler.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\ProfilerScope.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\input\Input.cpp">
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+    </ClCompile>
+    <ClCompile Include="$(projectRootPath)Engine\Logger\Logger.cpp" />
+    <ClCompile Include="$(projectRootPath)App\main.cpp">
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+    </ClCompile>
+    <ClCompile Include="$(projectRootPath)Engine\audio\SoundManager.cpp">
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+    </ClCompile>
+    <ClCompile Include="$(projectRootPath)Engine\2D\Sprite.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\2D\SpriteMaterialManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\2D\SpriteMeshManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\2D\SpriteManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\2D\SpriteRenderManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\2D\Text\FontManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\2D\Text\Text.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\2D\Text\TextRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\2D\Text\Utf8Utility.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\Object3dManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\Object3d.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\OceanSurface.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\OceanSurfaceInteraction.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\WaterPillarRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\ModelCommon.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\ModelManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\SphereObject.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\SpriteStruct.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Skeleton\Joint.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Skeleton\Skeleton.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\SkinCluster.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\3D\SkinningObject3dManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\SrvManager\SrvManager.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\StringUtility\StringUtility.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\TextureManager\TextureManager.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\TitleScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Title\Base\BaseTitleState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\Menu\TitleMenuStates.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsUi.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsTransitionState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\StageSelect\StageSelectStates.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Test\SpriteTestScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Test\TextTestScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Test\TestScene1.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Winapp\Utility.cpp">
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+    </ClCompile>
+    <ClCompile Include="$(projectRootPath)Engine\math\MatrixMath.cpp">
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+    </ClCompile>
+    <ClCompile Include="$(projectRootPath)Engine\Winapp\WinApp.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\Player.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerShield.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerWeaponController.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\NormalBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\HomingMissileBullet.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\Aim\PlayerAim.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerHud.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerMovement.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Hazard\WaterPillars.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\OffscreenRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoardMesh.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoxMesh.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleSphereMesh.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleConeMesh.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleRingMesh.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleCylinderMesh.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\GPUParticleStruct.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\PostEffectType.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\LevelEditor\LevelData.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\LevelEditor\LevelDataLoader.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\Ray.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\math\Sphere.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\SceneObjectManager\SceneObjectManager.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Result\GameOverScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\NormalEnemy\NormalEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\SwarmEnemy\SwarmEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\EnemySpawner.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\MoveEnemy\MoveEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\TutorialTarget\TutorialTarget.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\LoopEnemy\LoopEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\PaceEnemy\PaceEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\TurretEnemy\TurretEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\DashEnemy\DashEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\FpsMonitor.cpp" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\FpsMonitor.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\DashEnemy\DashEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\DashEnemy\DashEnemyMotion.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\StrafeEnemy\StrafeEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\PaintEnemy\PaintShooterEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\FearWormEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Wait\FearWormWaitState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\FearWormEntryState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\FearWormBattleState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Dead\FearWormDeadState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\Encounter\BossEncounterController.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\IceJellyfish.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\PaintBullet.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="$(projectRootPath)resources\Shaders\Object3D\Object3d.PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Development|x64'">Pixel</ShaderType>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="$(projectRootPath)resources\Shaders\Object3D\Object3d.VS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Development|x64'">Vertex</ShaderType>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)App\Game\Collision\GameplayCollisionSystem.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Collision\PlayerBulletMesh.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Hazard\WaterPillars.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Result\ClearScene.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\BaseEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Debug\BaseEnemyDebugView.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\Common\EnemyBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\EnemyBulletManager.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\EnemyBulletTrailRenderer.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\PaintEnemy\PaintShooterEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\PaintBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\NormalEnemyBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\TurretEnemyBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\SwarmPulseBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\Types\TrackingEnemyBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Common\Bullet\BaseBullet.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\Collision.h" />
+    <ClInclude Include="$(projectRootPath)Engine\CollisionManager\CollisionManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\EditorManager\EditorManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\EngineStruct.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Effect\EffectManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\Bloom\BloomRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\Volumetric\VolumetricLightRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\Volumetric\FogVolumeManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\Fog\FogData.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\Fog\FogManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\Fog\FogRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Renderer\Renderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Renderer\SceneRenderResolution.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Shadow\ShadowSettings.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Shadow\ShadowCamera.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Shadow\ShadowMapRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Shadow\LocalShadowRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Screenshot\ScreenshotManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\CopyImageRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\PostEffectManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\Model.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\SkinningObject3d.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\SkyBox\SkyBox.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\SkyBox\SkyBoxManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Animation\AnimationActor.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Animation\AnimationLoder.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Animation\Event\AnimationEvent.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Animation\Event\AnimationEventLoader.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Animation\Animation.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Animation\KeyFrame.h" />
+    <ClInclude Include="$(projectRootPath)Engine\debugcamera\DebugCameraController.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\Light.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Light\LightManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\DebugRenderer.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\Rail.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\StageRail.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\StageFloor.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\StageUnderwaterPresentation.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\FishSchool.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\Seabirds.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\RuinsBranchRoute.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Camera\CameraRail.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Camera\GameplayCameraController.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\MathStruct.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\Easing.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\MathUtility.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\Bezier.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\Object3DStruct.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Animation\NodeAnimation.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Animation\PlayAnimation.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Particle\ParticleData.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleMeshManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Particle\ParticleRenderManager.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Common\SceneManager.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Common\BaseScene.h" />
+    <ClInclude Include="$(projectRootPath)Engine\blend\BlendUtil.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Camera\Camera.h" />
+    <ClInclude Include="$(projectRootPath)Engine\D3DResourceLeakChecker\D3DResourceLeakChecker.h" />
+    <ClInclude Include="$(projectRootPath)Engine\DirectXCommon\DirectXCommon.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\GamePlayScene.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\BasePauseState.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenu.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Common\PageTransition.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\StageCatalog.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\EnemyAppearanceTable.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Tutorial\TutorialCommPanel.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Tutorial\TutorialController.h" />
+    <ClInclude Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Development\CodexEditorClient.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Application\Game.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\Profiler.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\CPUProfiler.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\GPUProfiler.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\MemoryProfiler.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\PerformanceCounter.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\BootProfiler.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\TimelineProfiler.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\ProfilerScope.h" />
+    <ClInclude Include="$(projectRootPath)Engine\input\Input.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Logger\Logger.h" />
+    <ClInclude Include="$(projectRootPath)Engine\audio\SoundManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\Sprite.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\SpriteMaterialManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\SpriteMeshManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\SpriteManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\SpriteRenderManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\Text\FontManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\Text\Text.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\Text\TextRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\Text\TextStruct.h" />
+    <ClInclude Include="$(projectRootPath)Engine\2D\Text\Utf8Utility.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\Object3dManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\Object3d.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\OceanSurface.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\OceanSurfaceMath.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\WaterPillarRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\ModelCommon.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\ModelManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\SphereObject.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\SpriteStruct.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Skeleton\Joint.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Skeleton\Skeleton.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\SkinCluster.h" />
+    <ClInclude Include="$(projectRootPath)Engine\3D\SkinningObject3dManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\SrvManager\SrvManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\StringUtility\StringUtility.h" />
+    <ClInclude Include="$(projectRootPath)Engine\TextureManager\TextureManager.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\TitleScene.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Title\Base\BaseTitleState.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\Menu\TitleMenuStates.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsState.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsUi.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsTransitionState.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\StageSelect\StageSelectStates.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Test\SpriteTestScene.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Test\TextTestScene.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Test\TestScene1.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Loading\LoadingScene.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Winapp\Utility.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\MatrixMath.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Winapp\WinApp.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Time\TimeManager.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\Player.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerShield.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerWeaponController.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\NormalBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\HomingMissileBullet.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\Aim\PlayerAim.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\HudFrame.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\BossHpHud.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\CircuitVisorHud.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\ScoreHud.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\UI\RailBranchHud.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\BossHpHud.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\CircuitVisorHud.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\ScoreHud.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\UI\RailBranchHud.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerHud.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerMovement.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerState.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BaseBoss.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BossPartHitScale.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\OffscreenRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoardMesh.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoxMesh.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleSphereMesh.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleConeMesh.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleRingMesh.h">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</ExcludedFromBuild>
+    </ClInclude>
+    <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleCylinderMesh.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\GPUParticleStruct.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\PostEffectType.h" />
+    <ClInclude Include="$(projectRootPath)Engine\LevelEditor\LevelData.h" />
+    <ClInclude Include="$(projectRootPath)Engine\LevelEditor\LevelDataLoader.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\Ray.h" />
+    <ClInclude Include="$(projectRootPath)Engine\math\Sphere.h" />
+    <ClInclude Include="$(projectRootPath)Engine\SceneObjectManager\SceneObjectManager.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Result\GameOverScene.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\NormalEnemy\NormalEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\SwarmEnemy\SwarmEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\EnemySpawner.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\MoveEnemy\MoveEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\TutorialTarget\TutorialTarget.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\LoopEnemy\LoopEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\PaceEnemy\PaceEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\TurretEnemy\TurretEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\StrafeEnemy\StrafeEnemy.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\StrafeEnemy\StrafeEnemyPath.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\TurretEnemy\TurretEnemyAim.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\TurretEnemy\TurretShotFeedback.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\PaceEnemy\PaceEnemyPath.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\LoopEnemy\LoopEnemyPath.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\FearWormEnemy.h" />
+    <ClInclude Include="$(projectRootPath)Tests\FearWormStateTests.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\State\FearWormState.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Wait\FearWormWaitState.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\FearWormEntryState.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\FearWormBattleState.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Dead\FearWormDeadState.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\Encounter\BossEncounterController.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\IceJellyfish.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(projectRootPath)externals\imgui\imgui.vcxproj">
+      <Project>{dab7df7c-5aa7-4179-9aef-a0f34fc521b5}</Project>
+      <SetConfiguration Condition="'$(Configuration)'=='Development'">Configuration=Release</SetConfiguration>
+    </ProjectReference>
+    <ProjectReference Include="$(projectRootPath)externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj">
+      <Project>{371b9fa9-4c90-4ac6-a123-aced756d6c77}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\BokehShape.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\LensFlare.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Glare.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\LightShafts.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\VolumetricLight.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\AnamorphicFlare.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Halo.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\LightStreak.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\NeonGlow.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\GhostImage.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\CameraShake.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\ChromaticAberration.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\DepthOfField.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\FilmGrain.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Fisheye.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\LensDirt.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\LensDistortion.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\MotionBlur.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\Debug\DebugLine.GS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\Debug\DebugLine.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\Debug\DebugLine.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\Common\Fog.hlsli" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Bloom\Bloom.hlsli">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Bloom\BloomBlur.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Bloom\BloomComposite.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Bloom\BloomExtract.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Fog\DistanceFog.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Fog\Fog.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\BoxFilter.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\GlassCrack.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Shockwave.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\HeatHaze.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\SonicBoom.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\RainDrops.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\CyberScanline.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\ColorAdjust.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\DepthBasedOutline.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Dissolve.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Fullscreen.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Fullscreen.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Fullscreen.hlsli">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\FocusLine.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\GaussianFilter.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\GrayScale.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\LuminanceBasedOutline.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Pixelate.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\RadialBlur.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Random.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\Vignette.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </None>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+  <ItemGroup>
+    <None Include="$(projectRootPath)resources\Shaders\Atmosphere\Scattering.hlsli" />
+    <ClInclude Include="$(projectRootPath)App\Game\VisualPresetLibrary.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Shadow\ShadowMaterialSettings.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\PostEffectSettings.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\Exposure\AutoExposureRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\MotionVector\MotionVectorRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\SuperResolution\DlssSuperResolution.h" />
+    <ClInclude Include="$(projectRootPath)Engine\SuperResolution\TemporalSuperResolution.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\GpuTimestampTimer.h" />
+    <None Include="$(projectRootPath)Engine\SuperResolution\README.md" />
+    <None Include="$(projectRootPath)Engine\MotionVector\README.md" />
+    <None Include="$(projectRootPath)resources\Shaders\MotionVector\Common.hlsli" />
+    <None Include="$(projectRootPath)resources\Shaders\MotionVector\MotionVector.VS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\MotionVector\MotionVector.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\MotionVector\Debug.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\Object3D\IceJellyfish\MotionVector.VS.hlsl" />
+    <None Include="$(projectRootPath)resources\Graphics\visual-presets.json" />
+    <None Include="$(projectRootPath)resources\Shaders\Object3D\EnvironmentLighting.hlsli" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\ScreenLighting.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\PostEffect\BoostSparks.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\GlobalIllumination\Blur.hlsli" />
+    <None Include="$(projectRootPath)resources\Shaders\GlobalIllumination\BlurHorizontal.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\GlobalIllumination\BlurVertical.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\GlobalIllumination\Common.hlsli" />
+    <None Include="$(projectRootPath)resources\Shaders\GlobalIllumination\Composite.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\GlobalIllumination\Temporal.PS.hlsl" />
+    <None Include="$(projectRootPath)resources\Shaders\GlobalIllumination\Trace.PS.hlsl" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DlssNgxLibrary>$(projectRootPath)externals\DLSS\lib\Windows_x86_64\x64\nvsdk_ngx_s.lib</DlssNgxLibrary>
+    <DlssNgxLibrary Condition="'$(Configuration)'=='Debug'">$(projectRootPath)externals\DLSS\lib\Windows_x86_64\x64\nvsdk_ngx_s_dbg.lib</DlssNgxLibrary>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <Link><AdditionalDependencies>$(DlssNgxLibrary);%(AdditionalDependencies)</AdditionalDependencies></Link>
+  </ItemDefinitionGroup>
+  <Target Name="CopyDlssRuntime" AfterTargets="Build">
+    <Copy SourceFiles="$(projectRootPath)externals\DLSS\lib\Windows_x86_64\rel\nvngx_dlss.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyShaderCompilerRuntime" AfterTargets="Build">
+    <Copy SourceFiles="$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll;$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+  <ItemGroup>
+    <ClCompile Include="$(projectRootPath)Engine\Reflection\ScreenSpaceReflection.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Raytracing\DxrRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Raytracing\DxrShadowRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Raytracing\DxrReflectionRenderer.cpp" />
+    <ClInclude Include="$(projectRootPath)Engine\Raytracing\DxrReflectionRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Raytracing\DxrGlobalIlluminationRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Raytracing\DxrLocalShadowParameters.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Raytracing\DxrLocalShadowRenderer.h" />
+    <ClCompile Include="$(projectRootPath)Engine\Raytracing\DxrLocalShadowRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Raytracing\ShadowDenoiser.cpp" />
+    <ClInclude Include="$(projectRootPath)Engine\Raytracing\ShadowDenoiser.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Raytracing\DxrShadowRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Raytracing\DxrRenderer.h" />
+    <ClCompile Include="$(projectRootPath)Engine\Lighting\ScreenSpaceGlobalIllumination.cpp" />
+    <ClInclude Include="$(projectRootPath)Engine\Reflection\ScreenSpaceReflection.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Lighting\ScreenSpaceGlobalIllumination.h" />
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\State\FearWormEntryPhase.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\JumOut\FearWormJumOutState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\JumOut\FearWormJumOutState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\WaitForBody\FearWormWaitForBodyState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\WaitForBody\FearWormWaitForBodyState.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="$(projectRootPath)Engine\Capture\GifWriter.cpp" />
+    <ClInclude Include="$(projectRootPath)Engine\Capture\GifWriter.h" />
+    <ClCompile Include="$(projectRootPath)Engine\Capture\GifRecordingManager.cpp" />
+    <ClInclude Include="$(projectRootPath)Engine\Capture\GifRecordingManager.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)App\Game\Camera\CameraPreferences.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Camera\CameraPreferences.cpp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\OrbitShot\FearWormOrbitShotState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\OrbitShot\FearWormOrbitShotState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\WeaveSpread\FearWormWeaveSpreadState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\WeaveSpread\FearWormWeaveSpreadState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\DriftBurst\FearWormDriftBurstState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\DriftBurst\FearWormDriftBurstState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\CoilBarrage\FearWormCoilBarrageState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\CoilBarrage\FearWormCoilBarrageState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\HeadCharge\FearWormHeadChargeState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\HeadCharge\FearWormHeadChargeState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\LineMissile\FearWormLineMissileState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\LineMissile\FearWormLineMissileState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\SpiralBarrage\FearWormSpiralBarrageState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\SpiralBarrage\FearWormSpiralBarrageState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\Beam\FearWormBeamState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\Beam\FearWormBeamState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\State\FearWormBattleAction.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\Movement\FearWormMovement.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\Movement\FearWormMovement.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\State\FearWormTiming.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Common\GameTiming.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Common\CombatTarget.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Common\EnemyBulletService.h" />
+    <ClInclude Include="$(projectRootPath)Tests\FearWormBattleActionTests.h" />
+    <ClInclude Include="$(projectRootPath)Tests\FearWormTimingTests.h" />
+    <ClInclude Include="$(projectRootPath)Tests\AppTimingTests.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\Beam\FearWormBeam.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Battle\Beam\FearWormBeam.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Wait\IceJellyfishWaitState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Wait\IceJellyfishWaitState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Entry\IceJellyfishEntryState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Entry\IceJellyfishEntryState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\IceJellyfishBattleState.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\PulseBarrage\IceJellyfishPulseBarrageAttack.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\IceSpear\IceJellyfishIceSpearAttack.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\IcePillar\IceJellyfishIcePillarAttack.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\Common\IceJellyfishAttackMotion.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\IceJellyfishBattleState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\PulseBarrage\IceJellyfishPulseBarrageAttack.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\IceSpear\IceJellyfishIceSpearAttack.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Battle\IcePillar\IceJellyfishIcePillarAttack.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Dead\IceJellyfishDeadState.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\Dead\IceJellyfishDeadState.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\State\IceJellyfishState.h" />
+    <ClInclude Include="$(projectRootPath)Tests\IceJellyfishStateTests.h" />
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\IceJellyfishCollision.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\IceJellyfish\PoseController\IceJellyfishPoseController.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\IceJellyfish\PoseController\IceJellyfishPoseController.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\RailBranchRoute.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\RailHeightRange.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\StartupTiming.h" />
+    <ClCompile Include="$(projectRootPath)Engine\Debug\Profiler\StartupTiming.cpp" />
+  </ItemGroup>
+</Project>

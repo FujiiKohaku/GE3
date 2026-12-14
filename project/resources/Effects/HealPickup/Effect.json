@@ -1,0 +1,60 @@
+{
+  "ResourcePoolReserve": 7,
+  "Shaders": {
+    "Emit": "Emit.CS.hlsl",
+    "Update": "Update.CS.hlsl",
+    "Vertex": "Render.VS.hlsl",
+    "Pixel": "Render.PS.hlsl"
+  },
+  "Emitter": {
+    "Shape": "Sphere",
+    "Count": 8,
+    "Radius": 1.4,
+    "Frequency": 0.35
+  },
+  "Particle": {
+    "MaxParticles": 64,
+    "LifeTime": 1.1,
+    "StartScale": 0.708,
+    "EndScale": 1.298,
+    "StartRotation": 0.0,
+    "RotationSpeed": 0.0,
+    "Velocity": [
+      0.0,
+      3.5,
+      0.0
+    ],
+    "StartColor": [
+      0.9,
+      1.0,
+      0.96,
+      1.0
+    ],
+    "EndColor": [
+      0.3,
+      0.92,
+      0.68,
+      0.0
+    ]
+  },
+  "Simulation": {
+    "EnableGravity": false,
+    "Gravity": 0.0,
+    "EnableDrag": true,
+    "Drag": 0.985,
+    "EnableNoise": false,
+    "NoiseStrength": 0.0,
+    "EnableAttraction": false,
+    "AttractionStrength": 0.0
+  },
+  "Render": {
+    "Texture": "resources/Particles/HealingCross.png",
+    "MeshType": "Board",
+    "BlendMode": "Normal",
+    "DepthTest": true,
+    "DepthWrite": false,
+    "CullMode": "None",
+    "Loop": false,
+    "Duration": 1.1
+  }
+}

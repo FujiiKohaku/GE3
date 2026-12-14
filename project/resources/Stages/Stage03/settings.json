@@ -1,0 +1,89 @@
+{
+  "id": "stage03",
+  "shadows": {
+    "enabled": true,
+    "resolution": 2048,
+    "distance": 350.0,
+    "caster_margin": 220.0,
+    "strength": 0.65,
+    "depth_bias": 0.00025,
+    "normal_bias": 0.18,
+    "pcf_radius": 1.0
+  },
+  "name": "FROZEN PASSAGE",
+  "objective": "氷原を突破し、アイスジェリーフィッシュを撃破せよ",
+  "description": "A scenic flight above a freezing glacier field, now guarded by hostile remnants.",
+  "layout": "resources/Stages/Stage03/layout.json",
+  "rail": {
+    "length": 3400.0,
+    "point_interval": 50.0,
+    "speed": 0.45,
+    "control_points": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        250.0
+      ],
+      [
+        0.0,
+        0.0,
+        700.0
+      ],
+      [
+        0.0,
+        0.0,
+        1150.0
+      ],
+      [
+        0.0,
+        0.0,
+        1600.0
+      ],
+      [
+        0.0,
+        0.0,
+        2050.0
+      ],
+      [
+        0.0,
+        0.0,
+        2500.0
+      ],
+      [
+        0.0,
+        0.0,
+        2950.0
+      ],
+      [
+        0.0,
+        0.0,
+        3400.0
+      ]
+    ]
+  },
+  "boss": {
+    "type": "IceJellyfish",
+    "spawn_distance": 2900.0,
+    "position": [
+      0.0,
+      20.0,
+      3000.0
+    ],
+    "rail_auto_extension": true,
+    "rail_extension_buffer": 1200.0
+  },
+  "environment": {
+    "skybox": "resources/Textures/rostock_laage_airport_4k.dds",
+    "bgm": "resources/Sounds/BGM.wav",
+    "floor_texture": "resources/Textures/white.png",
+    "floor_enabled": true,
+    "floor_height": -35.0
+  },
+  "recovery_item_distances": [600.0, 1600.0, 2600.0],
+  "paint_enemy_distances": [300.0, 800.0, 1300.0, 1800.0, 2300.0]
+}

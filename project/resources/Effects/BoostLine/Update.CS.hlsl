@@ -7,7 +7,6 @@ ConstantBuffer<PerFrame> gPerFrame : register(b0);
 ConstantBuffer<EffectSettings> gEffectSettings : register(b1);
 ConstantBuffer<EmitterSphere> gEmitter : register(b2);
 
-static const uint32_t kMaxGPUParticle = 1024;
 
 void ReleaseParticle(uint32_t particleIndex)
 {
@@ -17,7 +16,7 @@ void ReleaseParticle(uint32_t particleIndex)
     int32_t freeListIndex;
     InterlockedAdd(gFreeListIndex[0], 1, freeListIndex);
 
-    if ((freeListIndex + 1) < kMaxGPUParticle)
+    if ((freeListIndex + 1) < gEmitter.maxParticles)
     {
         gFreeList[freeListIndex + 1] = particleIndex;
     }
@@ -32,7 +31,7 @@ void main(uint32_t3 DTid : SV_DispatchThreadID)
 {
     uint32_t particleIndex = DTid.x;
 
-    if (particleIndex >= kMaxGPUParticle ||
+    if (particleIndex >= gEmitter.maxParticles ||
         gParticles[particleIndex].color.a <= 0.0f)
     {
         return;
@@ -48,8 +47,7 @@ void main(uint32_t3 DTid : SV_DispatchThreadID)
         gParticles[particleIndex].velocity * gPerFrame.deltaTime;
     gParticles[particleIndex].currentTime += gPerFrame.deltaTime;
 
-    float lifeRate =
-        saturate(gParticles[particleIndex].currentTime / gParticles[particleIndex].lifeTime);
+    float lifeRate =saturate(gParticles[particleIndex].currentTime / gParticles[particleIndex].lifeTime);
     float pulse = sin(gPerFrame.time * 18.0f + (float) particleIndex * 1.7f) * 0.035f;
     float noise = sin(gPerFrame.time * 9.0f + (float) particleIndex * 2.3f) * 0.025f;
     float width = gEffectSettings.startScale * (1.0f + pulse);

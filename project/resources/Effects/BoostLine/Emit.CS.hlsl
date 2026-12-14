@@ -7,7 +7,6 @@ RWStructuredBuffer<uint32_t> gFreeList : register(u2);
 ConstantBuffer<PerFrame> gPerFrame : register(b1);
 ConstantBuffer<EffectSettings> gEffectSettings : register(b2);
 
-static const int32_t kMaxGPUParticle = 1024;
 float Hash(float value)
 {
     return frac(sin(value) * 43758.5453f);
@@ -24,7 +23,7 @@ void main(uint32_t3 DTid : SV_DispatchThreadID)
     int32_t freeListIndex;
     InterlockedAdd(gFreeListIndex[0], -1, freeListIndex);
 
-    if (freeListIndex < 0 || freeListIndex >= kMaxGPUParticle)
+    if (freeListIndex < 0 || freeListIndex >= int32_t(gEmitter.maxParticles))
     {
         InterlockedAdd(gFreeListIndex[0], 1, freeListIndex);
         return;
@@ -43,7 +42,11 @@ void main(uint32_t3 DTid : SV_DispatchThreadID)
     float32_t t = (float32_t) DTid.x / (float32_t) gEmitter.count;
     float32_t3 velocity = gEffectSettings.velocity;
     float32_t dt = gPerFrame.deltaTime * (1.0f - t);
-    float32_t dragFactor = gEffectSettings.enableDrag != 0 ? pow(max(gEffectSettings.drag, 0.0f), dt * 30.0f) : 1.0f;
+    float32_t dragFactor = 1.0f;
+    if (gEffectSettings.enableDrag != 0)
+    {
+        dragFactor = pow(max(gEffectSettings.drag, 0.0f), dt * 30.0f);
+    }
 
     gParticles[particleIndex].translate =
         lerp(gEmitter.prevTranslate, gEmitter.translate, t) +

@@ -1,0 +1,54 @@
+#pragma once
+#include "Engine/Math/MathStruct.h"
+#include <algorithm>
+#include <cmath>
+
+namespace OceanSurfaceMath {
+#define OCEAN_WAKE_VECTOR Vector3
+#define OCEAN_WAKE_MAKE(x, y, z) Vector3{x, y, z}
+#define OCEAN_WAKE_EXP(x) std::exp(x)
+#define OCEAN_WAKE_SQRT(x) std::sqrt(x)
+#define OCEAN_WAKE_ABS(x) std::abs(x)
+#define OCEAN_WAKE_CLAMP(x, a, b) std::clamp(x, a, b)
+#define OCEAN_WAKE_INLINE inline
+#include "../../resources/Shaders/Ocean/OceanWakeShape.hlsli"
+
+#define OCEAN_WAVE_VECTOR Vector3
+#define OCEAN_WAVE_MAKE(x, y, z) Vector3{x, y, z}
+#define OCEAN_WAVE_FLOOR(value) std::floor(value)
+#define OCEAN_WAVE_SQRT(value) std::sqrt(value)
+#define OCEAN_WAVE_SIN(value) std::sin(value)
+#define OCEAN_WAVE_COS(value) std::cos(value)
+#define OCEAN_WAVE_INLINE inline
+#include "../../resources/Shaders/Ocean/OceanWaveShape.hlsli"
+#undef OCEAN_WAVE_VECTOR
+#undef OCEAN_WAVE_MAKE
+#undef OCEAN_WAVE_FLOOR
+#undef OCEAN_WAVE_SQRT
+#undef OCEAN_WAVE_SIN
+#undef OCEAN_WAVE_COS
+#undef OCEAN_WAVE_INLINE
+
+inline Vector3 Displacement(float x, float z, float time, float amplitude, float frequency) {
+    Vector3 result{};
+#define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase) \
+    { \
+        const auto wave = EvaluateOceanWave(x, z, time, amplitude, frequency, dx, dz, f, a, speed, steepness, phase); \
+        result.x += wave.displacement.x; \
+        result.y += wave.displacement.y; \
+        result.z += wave.displacement.z; \
+    }
+#include "../../resources/Shaders/Ocean/OceanWaveLayers.hlsli"
+#undef OCEAN_WAVE
+    return result;
+}
+inline float Height(float worldX, float worldZ, float time, float baseHeight, float amplitude, float frequency) {
+    // Gerstner waves also move vertices horizontally. Invert that displacement before sampling Y.
+    float x = worldX, z = worldZ;
+    for (int i = 0; i < 6; ++i) {
+        const auto wave = Displacement(x, z, time, amplitude, frequency);
+        x = worldX - wave.x; z = worldZ - wave.z;
+    }
+    return baseHeight + Displacement(x, z, time, amplitude, frequency).y;
+}
+}

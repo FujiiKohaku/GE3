@@ -1,4 +1,5 @@
 #include "ImGuiManager.h"
+#include <filesystem>
 std::unique_ptr<ImGuiManager> ImGuiManager::instance_;
 
 #ifdef USE_IMGUI
@@ -14,8 +15,15 @@ void AllocateImGuiSrvDescriptor(ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIP
     *outGpuHandle = srvManager->GetGPUDescriptorHandle(srvIndex);
 }
 
-void FreeImGuiSrvDescriptor(ImGui_ImplDX12_InitInfo*, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_GPU_DESCRIPTOR_HANDLE)
+void FreeImGuiSrvDescriptor(
+    ImGui_ImplDX12_InitInfo* info,
+    D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle,
+    D3D12_GPU_DESCRIPTOR_HANDLE)
 {
+    SrvManager* srvManager = static_cast<SrvManager*>(info->UserData);
+    assert(srvManager != nullptr);
+    bool wasFreed = srvManager->FreeByCPUHandle(cpuHandle);
+    assert(wasFreed);
 }
 }
 #endif
@@ -51,7 +59,16 @@ void ImGuiManager::Initialize([[maybe_unused]] WinApp* winApp, [[maybe_unused]] 
     // ImGuiコンテキスト生成
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
+    std::filesystem::create_directories("generated/config");
+    io.IniFilename = "generated/config/imgui.ini";
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    io.FontDefault = io.Fonts->AddFontDefault();
+    constexpr const char* japaneseFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
+    if (std::filesystem::exists(japaneseFont)) {
+        developmentJapaneseFont_ = io.Fonts->AddFontFromFileTTF(japaneseFont, 18.0f);
+    }
+#endif
 
     // Win32側の初期化
     ImGui_ImplWin32_Init(winApp_->GetHwnd());

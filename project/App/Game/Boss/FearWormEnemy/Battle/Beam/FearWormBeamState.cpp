@@ -1,0 +1,249 @@
+#include "FearWormBeamState.h"
+#include "../FearWormBattleState.h"
+#include "../../FearWormEnemy.h"
+#include "App/Game/Player/Player.h"
+#include "Engine/Time/TimeManager.h"
+#include "Engine/Effect/EffectManager.h"
+#include <algorithm>
+#include <cmath>
+#include "../State/FearWormTiming.h"
+
+// フィアワームビームの状態を初期化する。
+void FearWormBeamState::Initialize()
+{
+    beam_.Initialize();
+    Reset();
+}
+
+// フィアワームビームの状態を初期状態に戻す。
+void FearWormBeamState::Reset()
+{
+    isFinished_ = false;
+    phase_ = Phase::Wait;
+    elapsedSeconds_ = 0.0f;
+    effectTimerSeconds_ = 0.0f;
+    pendingShotEffectCount_ = 0;
+    hasCompletedIntimidation_ = false;
+    didStartIntimidationThisFrame_ = false;
+    beam_.Reset();
+}
+
+// フィアワームビームの状態に入るときの処理を行う。
+void FearWormBeamState::Enter(FearWormBattleState& battle, FearWormEnemy& boss)
+{
+    Stop();
+    isFinished_ = false;
+    battle.movementPattern_ = FearWormBattleState::MovementPattern::Drift;
+    if (!boss.HasAttackBodyParts() && !hasCompletedIntimidation_) {
+        centeringOffset_ = boss.GetPosition() - CalculateIntimidationCenter(battle, boss);
+        ChangePhase(battle, boss, Phase::Centering);
+    }
+}
+
+// フィアワームビームの状態を更新する。
+void FearWormBeamState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
+{
+    const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
+    elapsedSeconds_ += deltaTimeSeconds;
+    didStartIntimidationThisFrame_ = false;
+    UpdateMovement(battle, boss);
+    pendingShotEffectCount_ = 0;
+    UpdatePhase(battle, boss, deltaTimeSeconds);
+    // 照準と段階の更新後に姿勢を確定し、描画・判定・射撃演出で共有する。
+    beam_.SetPose(battle.HeadMuzzlePosition(boss), battle.headAimDirection_);
+    if (phase_ == Phase::Fire) {
+        boss.CheckAttackBeamCollision(beam_);
+    } else {
+        beam_.ClearHitState();
+    }
+    for (int32_t effectIndex = 0; effectIndex < pendingShotEffectCount_; effectIndex++) {
+        EffectManager::GetInstance()->PlayEffect("WormShotFlash", beam_.GetPosition());
+    }
+    beam_.UpdateVisual(deltaTimeSeconds);
+}
+
+// 威嚇中心を計算する。
+Vector3 FearWormBeamState::CalculateIntimidationCenter(const FearWormBattleState& battle, const FearWormEnemy& boss) const
+{
+    constexpr float kCenterHeightOffset = 8.0f;
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
+    return context.playerPosition + Vector3 { 0.0f, kCenterHeightOffset, context.forwardOffset };
+}
+
+// 移動を更新する。
+void FearWormBeamState::UpdateMovement(FearWormBattleState& battle, FearWormEnemy& boss)
+{
+    if (phase_ == Phase::Centering || phase_ == Phase::Intimidating) {
+        Vector3 target = CalculateIntimidationCenter(battle, boss);
+        if (phase_ == Phase::Centering) {
+            const float progress = std::clamp(elapsedSeconds_ / kCenteringDurationSeconds, 0.0f, 1.0f);
+            const float blend = progress * progress * (3.0f - 2.0f * progress);
+            target = target + centeringOffset_ * (1.0f - blend);
+        }
+        battle.SetHeadPosition(boss, target);
+        return;
+    }
+
+    const FearWormMovementContext context = battle.CreateMovementContext(boss);
+    const Vector3 target = FearWormMovement::CalculateDriftTarget(context);
+    if (!IsAiming()) {
+        battle.UpdateBattleMovement(boss, target);
+        return;
+    }
+
+    // チャージから消失まではX・Yを固定し、Z方向の追従だけを維持する。
+    boss.FollowAttackDepth(target.z, boss.GetAttackMovementSpeedRate());
+}
+
+// フィアワームビームの状態を抜けるときの処理を行う。
+void FearWormBeamState::Exit(FearWormBattleState&, FearWormEnemy&)
+{
+    Stop();
+}
+
+// 照準頭部が必要かを返す。
+bool FearWormBeamState::ShouldAimHead(const FearWormEnemy& boss) const
+{
+    return !boss.HasAttackBodyParts() && IsAiming();
+}
+
+// フィアワームビームの状態を停止する。
+void FearWormBeamState::Stop()
+{
+    phase_ = Phase::Wait;
+    elapsedSeconds_ = 0.0f;
+    effectTimerSeconds_ = 0.0f;
+    pendingShotEffectCount_ = 0;
+    didStartIntimidationThisFrame_ = false;
+    beam_.Stop();
+}
+
+// フィアワームビームの状態を描画する。
+void FearWormBeamState::Draw()
+{
+    if (IsAiming()) {
+        beam_.Draw();
+    }
+}
+
+// レイトレーシングの描画対象に登録する。
+void FearWormBeamState::SubmitRaytracing(DxrRenderer& renderer)
+{
+    if (IsAiming()) {
+        beam_.SubmitRaytracing(renderer);
+    }
+}
+
+// 段階を更新する。
+void FearWormBeamState::UpdatePhase(FearWormBattleState& battle, FearWormEnemy& boss, float deltaTime)
+{
+    switch (phase_) {
+    case Phase::Centering:
+        if (elapsedSeconds_ >= kCenteringDurationSeconds) {
+            ChangePhase(battle, boss, Phase::Intimidating);
+        }
+        break;
+    case Phase::Intimidating:
+        if (elapsedSeconds_ >= kIntimidationDurationSeconds) {
+            hasCompletedIntimidation_ = true;
+            ChangePhase(battle, boss, Phase::Charge);
+        }
+        break;
+    case Phase::Wait: UpdateWait(battle, boss, deltaTime); break;
+    case Phase::Charge: UpdateCharge(battle, boss, deltaTime); break;
+    case Phase::Fire: UpdateFire(battle, boss, deltaTime); break;
+    case Phase::FadeOut: UpdateFadeOut(battle, boss, deltaTime); break;
+    }
+}
+
+// 待機を更新する。
+void FearWormBeamState::UpdateWait(FearWormBattleState& battle, FearWormEnemy& boss, float)
+{
+    beam_.SetDimensions(0.0f, 0.0f);
+    beam_.SetChargeVisual(false, 0.0f, 0.0f);
+    if (elapsedSeconds_ >= 4.0f) ChangePhase(battle, boss, Phase::Charge);
+}
+
+// チャージを更新する。
+void FearWormBeamState::UpdateCharge(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
+{
+    constexpr float kChargeDurationSeconds = 1.5f;
+    constexpr float kChargeLockLeadSeconds = 0.35f;
+    const float chargeProgress = std::clamp(elapsedSeconds_ / kChargeDurationSeconds, 0.0f, 1.0f);
+    beam_.SetDimensions(0.0f, 0.0f);
+    beam_.SetChargeVisual(true, chargeProgress, elapsedSeconds_);
+    if (elapsedSeconds_ < kChargeDurationSeconds - kChargeLockLeadSeconds) {
+        const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
+        battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
+            FearWormTiming::CalculateFollowBlend(0.08f, dt)));
+    }
+    const float flashInterval = 0.22f - 0.13f * chargeProgress;
+    effectTimerSeconds_ += dt;
+    if (effectTimerSeconds_ >= flashInterval) {
+        effectTimerSeconds_ = std::fmod(effectTimerSeconds_, flashInterval);
+        pendingShotEffectCount_++;
+    }
+    if (elapsedSeconds_ >= kChargeDurationSeconds) ChangePhase(battle, boss, Phase::Fire);
+}
+
+// 射撃を更新する。
+void FearWormBeamState::UpdateFire(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
+{
+    beam_.SetChargeVisual(false, 0.0f, 0.0f);
+    beam_.SetDimensions((std::min)(400.0f, beam_.GetLength() + 1000.0f * dt), 3.5f);
+    const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
+    battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
+        FearWormTiming::CalculateFollowBlend(0.015f, dt)));
+    effectTimerSeconds_ += dt;
+    if (effectTimerSeconds_ >= 0.2f) {
+        effectTimerSeconds_ = std::fmod(effectTimerSeconds_, 0.2f);
+        pendingShotEffectCount_++;
+    }
+    if (elapsedSeconds_ >= 3.0f) ChangePhase(battle, boss, Phase::FadeOut);
+}
+
+// フェード外を更新する。
+void FearWormBeamState::UpdateFadeOut(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
+{
+    beam_.SetDimensions(beam_.GetLength(), (std::max)(0.0f, beam_.GetWidth() - 8.0f * dt));
+    const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
+    battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
+        FearWormTiming::CalculateFollowBlend(0.01f, dt)));
+    if (elapsedSeconds_ >= 0.5f) ChangePhase(battle, boss, Phase::Wait);
+}
+
+// 段階を切り替える。
+void FearWormBeamState::ChangePhase(FearWormBattleState& battle, FearWormEnemy& boss, Phase state)
+{
+    if (phase_ == state) return;
+    phase_ = state;
+    elapsedSeconds_ = 0.0f;
+    if (state != Phase::Fire) {
+        beam_.ClearHitState();
+    }
+    if (state != Phase::Charge) {
+        beam_.SetChargeVisual(false, 0.0f, 0.0f);
+    }
+    switch (state) {
+    case Phase::Intimidating:
+        didStartIntimidationThisFrame_ = true;
+        break;
+    case Phase::Charge: {
+        effectTimerSeconds_ = 0.0f;
+        if (boss.HasAttackTarget() && !(boss.GetAttackSegmentCount() == 0)) {
+            battle.headAimDirection_ = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
+            pendingShotEffectCount_++;
+        }
+        break;
+    }
+    case Phase::Fire: {
+        effectTimerSeconds_ = 0.0f;
+        if (boss.HasAttackTarget() && !(boss.GetAttackSegmentCount() == 0)) {
+            pendingShotEffectCount_++;
+        }
+        break;
+    }
+    default: break;
+    }
+}
+

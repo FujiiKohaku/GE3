@@ -14,8 +14,22 @@ struct VertexData {
 // マテリアル外部データ（ファイルパス・テクスチャ番号）
 struct MaterialData {
 	std::string textureFilePath;
-	uint32_t textureIndex = 0;
 };
+
+// Keep these values in sync with the shading mode constants in
+// resources/Shaders/Object3D/Object3d.hlsli. The value is stored in the
+// existing material constant buffer, so adding Toon does not change its GPU
+// layout.
+enum class MaterialShadingMode : int32_t {
+    Unlit = 0,
+    Standard = 1,
+    Ice = 2,
+    ArchivePaper = 3,
+    ArchiveLeather = 4,
+    ArchiveBrass = 5,
+    Toon = 6,
+};
+
 // マテリアルデータ（色情報など）
 struct Material {
     Vector4 color;
@@ -24,6 +38,18 @@ struct Material {
     float shininess;
     float environmentCoefficient;
     Matrix4x4 uvTransform;
+    float roughness;
+    float metallic;
+    float specularStrength;
+    float surfacePadding;
+    int32_t normalMapEnabled;
+    float normalMapStrength;
+    float normalMapFlipY;
+    float normalMapPadding;
+    float alphaCutoff = 0.0f;
+    int32_t raytracingShadingVariant = 0;
+    int32_t metallicRoughnessMapEnabled = 0;
+    float materialPadding = 0.0f;
 };
 
 // 変換行列データ（GPU定数バッファ用）
@@ -49,6 +75,7 @@ struct MeshPrimitive {
 	std::vector<VertexData> vertices;
 	std::vector<uint32_t> indices;
 	PrimitiveMode mode;
+	uint32_t materialIndex = 0;
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
 	D3D12_VERTEX_BUFFER_VIEW vbView;
@@ -71,7 +98,6 @@ struct JointWeightData {
 struct ModelData {
 	std::map<std::string, JointWeightData> skinClusterData;
 	std::vector<MeshPrimitive> primitives;
-	std::vector<uint32_t> indices;
-	MaterialData material;
+	std::vector<MaterialData> materials;
 	Node rootNode;
 };

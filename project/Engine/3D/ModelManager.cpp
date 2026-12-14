@@ -1,8 +1,20 @@
+#include "Engine/Debug/Profiler/StartupTiming.h"
 #include "ModelManager.h"
+#include "Engine/Animation/Event/AnimationEventLoader.h"
+#include "Engine/DirectXCommon/DirectXCommon.h"
+#include "Engine/Logger/Logger.h"
 #include "Engine/math/MatrixMath.h"
+#include <algorithm>
+#include <cmath>
+#include <cassert>
+#include <filesystem>
+#include <format>
+#include <numbers>
 #include <utility>
 
 namespace {
+constexpr std::string_view kDynamicModelPrefix = "Dynamic/";
+
 const char* kPrimitivePlanePrefix = "Primitive/Plane/";
 const char* kDefaultPlaneTexture = "resources/Textures/BaseColor_Cube.png";
 
@@ -48,9 +60,100 @@ ModelData CreatePlaneModelData(const std::string& texturePath, float tilingX, fl
     primitive.indices = { 0, 1, 2, 0, 2, 3 };
 
     modelData.primitives.push_back(primitive);
-    modelData.material.textureFilePath = texturePath;
+    MaterialData material {};
+    material.textureFilePath = texturePath;
+    modelData.materials.push_back(material);
     SetupDefaultRootNode(modelData, "Plane");
 
+    return modelData;
+}
+
+ModelData CreateCubeModelData(const std::string& texturePath)
+{
+    ModelData modelData {};
+    MeshPrimitive primitive {};
+    primitive.mode = PrimitiveMode::Triangles;
+    primitive.vertices = {
+        { { -0.5f,  0.5f, -0.5f, 1.0f }, { 0.0f, 0.0f }, {  0.0f,  0.0f, -1.0f } },
+        { {  0.5f,  0.5f, -0.5f, 1.0f }, { 1.0f, 0.0f }, {  0.0f,  0.0f, -1.0f } },
+        { {  0.5f, -0.5f, -0.5f, 1.0f }, { 1.0f, 1.0f }, {  0.0f,  0.0f, -1.0f } },
+        { { -0.5f, -0.5f, -0.5f, 1.0f }, { 0.0f, 1.0f }, {  0.0f,  0.0f, -1.0f } },
+
+        { {  0.5f,  0.5f,  0.5f, 1.0f }, { 0.0f, 0.0f }, {  0.0f,  0.0f,  1.0f } },
+        { { -0.5f,  0.5f,  0.5f, 1.0f }, { 1.0f, 0.0f }, {  0.0f,  0.0f,  1.0f } },
+        { { -0.5f, -0.5f,  0.5f, 1.0f }, { 1.0f, 1.0f }, {  0.0f,  0.0f,  1.0f } },
+        { {  0.5f, -0.5f,  0.5f, 1.0f }, { 0.0f, 1.0f }, {  0.0f,  0.0f,  1.0f } },
+
+        { { -0.5f,  0.5f,  0.5f, 1.0f }, { 0.0f, 0.0f }, { -1.0f,  0.0f,  0.0f } },
+        { { -0.5f,  0.5f, -0.5f, 1.0f }, { 1.0f, 0.0f }, { -1.0f,  0.0f,  0.0f } },
+        { { -0.5f, -0.5f, -0.5f, 1.0f }, { 1.0f, 1.0f }, { -1.0f,  0.0f,  0.0f } },
+        { { -0.5f, -0.5f,  0.5f, 1.0f }, { 0.0f, 1.0f }, { -1.0f,  0.0f,  0.0f } },
+
+        { {  0.5f,  0.5f, -0.5f, 1.0f }, { 0.0f, 0.0f }, {  1.0f,  0.0f,  0.0f } },
+        { {  0.5f,  0.5f,  0.5f, 1.0f }, { 1.0f, 0.0f }, {  1.0f,  0.0f,  0.0f } },
+        { {  0.5f, -0.5f,  0.5f, 1.0f }, { 1.0f, 1.0f }, {  1.0f,  0.0f,  0.0f } },
+        { {  0.5f, -0.5f, -0.5f, 1.0f }, { 0.0f, 1.0f }, {  1.0f,  0.0f,  0.0f } },
+
+        { { -0.5f,  0.5f,  0.5f, 1.0f }, { 0.0f, 0.0f }, {  0.0f,  1.0f,  0.0f } },
+        { {  0.5f,  0.5f,  0.5f, 1.0f }, { 1.0f, 0.0f }, {  0.0f,  1.0f,  0.0f } },
+        { {  0.5f,  0.5f, -0.5f, 1.0f }, { 1.0f, 1.0f }, {  0.0f,  1.0f,  0.0f } },
+        { { -0.5f,  0.5f, -0.5f, 1.0f }, { 0.0f, 1.0f }, {  0.0f,  1.0f,  0.0f } },
+
+        { { -0.5f, -0.5f, -0.5f, 1.0f }, { 0.0f, 0.0f }, {  0.0f, -1.0f,  0.0f } },
+        { {  0.5f, -0.5f, -0.5f, 1.0f }, { 1.0f, 0.0f }, {  0.0f, -1.0f,  0.0f } },
+        { {  0.5f, -0.5f,  0.5f, 1.0f }, { 1.0f, 1.0f }, {  0.0f, -1.0f,  0.0f } },
+        { { -0.5f, -0.5f,  0.5f, 1.0f }, { 0.0f, 1.0f }, {  0.0f, -1.0f,  0.0f } }
+    };
+    primitive.indices = {
+        0, 1, 2, 0, 2, 3,
+        4, 5, 6, 4, 6, 7,
+        8, 9, 10, 8, 10, 11,
+        12, 13, 14, 12, 14, 15,
+        16, 17, 18, 16, 18, 19,
+        20, 21, 22, 20, 22, 23
+    };
+
+    modelData.primitives.push_back(std::move(primitive));
+    modelData.materials.push_back({ texturePath });
+    SetupDefaultRootNode(modelData, "Cube");
+    return modelData;
+}
+
+ModelData CreateCylinderModelData(const std::string& texturePath, uint32_t divisions)
+{
+    if (divisions < 3u) {
+        divisions = 3u;
+    }
+
+    ModelData modelData {};
+    MeshPrimitive primitive {};
+    primitive.mode = PrimitiveMode::Triangles;
+
+    const float angleStep = 2.0f * std::numbers::pi_v<float> / static_cast<float>(divisions);
+    for (uint32_t index = 0; index <= divisions; ++index) {
+        const float angle = static_cast<float>(index) * angleStep;
+        const float x = std::sin(angle);
+        const float z = std::cos(angle);
+        const float u = static_cast<float>(index) / static_cast<float>(divisions);
+
+        primitive.vertices.push_back({ { x, 1.0f, z, 1.0f }, { u, 0.0f }, { x, 0.0f, z } });
+        primitive.vertices.push_back({ { x, 0.0f, z, 1.0f }, { u, 1.0f }, { x, 0.0f, z } });
+    }
+
+    for (uint32_t index = 0; index < divisions; ++index) {
+        const uint32_t top0 = index * 2;
+        const uint32_t bottom0 = top0 + 1;
+        const uint32_t top1 = top0 + 2;
+        const uint32_t bottom1 = top0 + 3;
+        primitive.indices.insert(primitive.indices.end(), {
+            top0, top1, bottom0,
+            bottom0, top1, bottom1
+        });
+    }
+
+    modelData.primitives.push_back(std::move(primitive));
+    modelData.materials.push_back({ texturePath });
+    SetupDefaultRootNode(modelData, "Cylinder");
     return modelData;
 }
 }
@@ -72,19 +175,76 @@ void ModelManager::Initialize(DirectXCommon* dxCommon)
     modelCommon_->Initialize(dxCommon);
 }
 
+void ModelManager::ReleaseModelWithLog(const std::string& path, std::unique_ptr<Model>& model, bool logBuffers)
+{
+    Logger::Log(std::format("[ModelShutdown] begin path={} primitives={}",
+        path, model->GetModelData().primitives.size()));
+    Logger::Flush();
+    if (logBuffers) {
+        model->ReleaseMeshBuffersForShutdownDiagnostics(path);
+    }
+    model.reset();
+    Logger::Log(std::format("[ModelShutdown] end path={}", path));
+    Logger::Flush();
+}
+
 void ModelManager::Finalize()
 {
+    if (instance_) {
+        const bool logBuffers = DirectXCommon::IsGpuShutdownDiagnosticsEnabled();
+        auto& models = instance_->models_;
+        Logger::Log(std::format("[ModelShutdown] count={}", models.size()));
+        Logger::Flush();
+        for (auto& [path, model] : models) {
+            if (!model) { continue; }
+            ReleaseModelWithLog(path, model, logBuffers || path.starts_with(kDynamicModelPrefix));
+        }
+    }
     instance_.reset();
+}
+
+Model* ModelManager::CreateDynamicModel(const std::string& name, const ModelData& modelData)
+{
+    const auto key = std::format("{}{}#{}", kDynamicModelPrefix, name, nextDynamicModelId_++);
+    auto model = std::make_unique<Model>();
+    model->Initialize(modelCommon_.get(), modelData);
+    return models_.emplace(key, std::move(model)).first->second.get();
+}
+
+void ModelManager::ReleaseDynamicModel(Model* model)
+{
+    if (!instance_ || !model) { return; }
+    auto& models = instance_->models_;
+    const auto entry = std::find_if(models.begin(), models.end(), [model](const auto& entry) {
+        return entry.second.get() == model && entry.first.starts_with(kDynamicModelPrefix);
+    });
+    if (entry == models.end()) { return; }
+
+    Logger::Log(std::format("[ModelShutdown] waiting for GPU path={}", entry->first));
+    Logger::Flush();
+    if (!instance_->modelCommon_->GetDxCommon()->WaitForGPU()) {
+        Logger::Warning(std::format("[ModelShutdown] GPU wait failed, retaining path={}", entry->first));
+        Logger::Flush();
+        return;
+    }
+    ReleaseModelWithLog(entry->first, entry->second, true);
+    models.erase(entry);
 }
 
 Model* ModelManager::Load(const std::string& filepath)
 {
+    StartupTimingScope startupScope("Resource.ModelLoad");
     auto it = models_.find(filepath);
     if (it != models_.end()) {
         return it->second.get();
     }
 
     auto model = std::make_unique<Model>();
+#ifdef _DEBUG
+    const std::filesystem::path modelPath =
+        std::filesystem::path("resources/Models") / filepath;
+    AnimationEventLoader::EnsureEventFilesForModel(modelPath);
+#endif
     model->Initialize(modelCommon_.get(), "resources/Models", filepath);
 
     Model* raw = model.get();
@@ -113,6 +273,225 @@ Model* ModelManager::CreatePlane(const std::string& texturePath, float tilingX, 
     models_.emplace(key, std::move(model));
     return raw;
 }
+
+Model* ModelManager::CreateBookLeaf(
+    const std::string& frontTexturePath,
+    const std::string& backTexturePath,
+    uint32_t stripIndex,
+    uint32_t stripCount)
+{
+    assert(stripCount > 0 && stripIndex < stripCount);
+    const std::string key = "BookLeaf/" + frontTexturePath + "/" + backTexturePath +
+        "/" + std::to_string(stripIndex) + "/" + std::to_string(stripCount);
+    if (auto it = models_.find(key); it != models_.end()) {
+        return it->second.get();
+    }
+
+    ModelData data = CreateCubeModelData(frontTexturePath);
+    const MeshPrimitive source = data.primitives[0];
+
+    MeshPrimitive frontPrimitive = source;
+    frontPrimitive.materialIndex = 0;
+    frontPrimitive.indices = {
+        0, 1, 2, 0, 2, 3,
+        8, 9, 10, 8, 10, 11,
+        12, 13, 14, 12, 14, 15,
+        16, 17, 18, 16, 18, 19,
+        20, 21, 22, 20, 22, 23
+    };
+    for (VertexData& vertex : frontPrimitive.vertices) {
+        vertex.texcoord.x =
+            (static_cast<float>(stripIndex) + vertex.texcoord.x) /
+            static_cast<float>(stripCount);
+    }
+
+    MeshPrimitive backPrimitive = source;
+    backPrimitive.materialIndex = 1;
+    backPrimitive.indices = { 4, 5, 6, 4, 6, 7 };
+    const uint32_t backStripIndex = stripCount - 1 - stripIndex;
+    for (VertexData& vertex : backPrimitive.vertices) {
+        vertex.texcoord.x =
+            (static_cast<float>(backStripIndex) + vertex.texcoord.x) /
+            static_cast<float>(stripCount);
+    }
+
+    data.primitives.clear();
+    data.primitives.push_back(std::move(frontPrimitive));
+    data.primitives.push_back(std::move(backPrimitive));
+    data.materials.clear();
+    data.materials.push_back({ frontTexturePath });
+    data.materials.push_back({ backTexturePath });
+
+    auto model = std::make_unique<Model>();
+    model->Initialize(modelCommon_.get(), data);
+    Model* result = model.get();
+    models_.emplace(key, std::move(model));
+    return result;
+}
+
+Model* ModelManager::CreateCube(const std::string& texturePath)
+{
+    std::string actualTexturePath = texturePath;
+    if (actualTexturePath.empty()) {
+        actualTexturePath = kDefaultPlaneTexture;
+    }
+
+    const std::string key = "Primitive/Cube/" + actualTexturePath;
+    const auto it = models_.find(key);
+    if (it != models_.end()) {
+        return it->second.get();
+    }
+
+    auto model = std::make_unique<Model>();
+    model->Initialize(
+        modelCommon_.get(),
+        CreateCubeModelData(actualTexturePath));
+
+    Model* raw = model.get();
+    models_.emplace(key, std::move(model));
+    return raw;
+}
+
+// ビーム用の円柱。正面から見ても穴にならないよう両端を閉じる。
+Model* ModelManager::CreateBeamCylinder()
+{
+    const std::string key = "Primitive/BeamCylinder";
+    if (auto found = models_.find(key); found != models_.end()) { return found->second.get(); }
+    constexpr uint32_t divisions = 32;
+    ModelData data = CreateCylinderModelData("resources/Textures/white.png", divisions);
+    MeshPrimitive& mesh = data.primitives.front();
+    for (uint32_t cap = 0; cap < 2; ++cap) {
+        const float y = static_cast<float>(cap);
+        const Vector3 normal { 0.0f, cap == 0 ? -1.0f : 1.0f, 0.0f };
+        const uint32_t center = static_cast<uint32_t>(mesh.vertices.size());
+        mesh.vertices.push_back({ { 0.0f, y, 0.0f, 1.0f }, { 0.5f, 1.0f - y }, normal });
+        for (uint32_t index = 0; index <= divisions; ++index) {
+            const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(index) / divisions;
+            mesh.vertices.push_back({ { std::sin(angle), y, std::cos(angle), 1.0f },
+                { static_cast<float>(index) / divisions, 1.0f - y }, normal });
+        }
+        for (uint32_t index = 0; index < divisions; ++index) {
+            const uint32_t current = center + 1 + index;
+            const uint32_t next = current + 1;
+            if (cap == 0) { mesh.indices.insert(mesh.indices.end(), { center, current, next }); }
+            else { mesh.indices.insert(mesh.indices.end(), { center, next, current }); }
+        }
+    }
+    auto model = std::make_unique<Model>();
+    model->Initialize(modelCommon_.get(), data);
+    Model* result = model.get();
+    models_.emplace(key, std::move(model));
+    return result;
+}
+
+Model* ModelManager::CreateCylinder(const std::string& texturePath, uint32_t divisions)
+{
+    const std::string actualTexturePath = texturePath.empty() ? kDefaultPlaneTexture : texturePath;
+    const std::string key = "Primitive/Cylinder/" + actualTexturePath + "_" + std::to_string(divisions);
+    const auto it = models_.find(key);
+    if (it != models_.end()) {
+        return it->second.get();
+    }
+
+    auto model = std::make_unique<Model>();
+    model->Initialize(modelCommon_.get(), CreateCylinderModelData(actualTexturePath, divisions));
+
+    Model* raw = model.get();
+    models_.emplace(key, std::move(model));
+    return raw;
+}
+
+ModelData CreateBeamCrossModelData(const std::string& texturePath)
+{
+    ModelData modelData {};
+    MeshPrimitive primitive {};
+    primitive.mode = PrimitiveMode::Triangles;
+    primitive.vertices.resize(8);
+
+    // 1枚目 (X-Z平面): 横に広がり、Z軸方向に伸びる
+    // 頂点0 (左手前)
+    primitive.vertices[0].position = { -0.5f, 0.0f, 0.0f, 1.0f };
+    primitive.vertices[0].texcoord = { 0.0f, 0.0f };
+    primitive.vertices[0].normal = { 0.0f, 1.0f, 0.0f };
+
+    // 頂点1 (右手前)
+    primitive.vertices[1].position = { 0.5f, 0.0f, 0.0f, 1.0f };
+    primitive.vertices[1].texcoord = { 1.0f, 0.0f };
+    primitive.vertices[1].normal = { 0.0f, 1.0f, 0.0f };
+
+    // 頂点2 (右奥)
+    primitive.vertices[2].position = { 0.5f, 0.0f, 1.0f, 1.0f };
+    primitive.vertices[2].texcoord = { 1.0f, 1.0f };
+    primitive.vertices[2].normal = { 0.0f, 1.0f, 0.0f };
+
+    // 頂点3 (左奥)
+    primitive.vertices[3].position = { -0.5f, 0.0f, 1.0f, 1.0f };
+    primitive.vertices[3].texcoord = { 0.0f, 1.0f };
+    primitive.vertices[3].normal = { 0.0f, 1.0f, 0.0f };
+
+    // 2枚目 (Y-Z平面): 縦に広がり、Z軸方向に伸びる
+    // 頂点4 (下手前)
+    primitive.vertices[4].position = { 0.0f, -0.5f, 0.0f, 1.0f };
+    primitive.vertices[4].texcoord = { 0.0f, 0.0f };
+    primitive.vertices[4].normal = { 1.0f, 0.0f, 0.0f };
+
+    // 頂点5 (上手前)
+    primitive.vertices[5].position = { 0.0f, 0.5f, 0.0f, 1.0f };
+    primitive.vertices[5].texcoord = { 1.0f, 0.0f };
+    primitive.vertices[5].normal = { 1.0f, 0.0f, 0.0f };
+
+    // 頂点6 (上奥)
+    primitive.vertices[6].position = { 0.0f, 0.5f, 1.0f, 1.0f };
+    primitive.vertices[6].texcoord = { 1.0f, 1.0f };
+    primitive.vertices[6].normal = { 1.0f, 0.0f, 0.0f };
+
+    // 頂点7 (下奥)
+    primitive.vertices[7].position = { 0.0f, -0.5f, 1.0f, 1.0f };
+    primitive.vertices[7].texcoord = { 0.0f, 1.0f };
+    primitive.vertices[7].normal = { 1.0f, 0.0f, 0.0f };
+
+    // インデックス設定
+    primitive.indices = {
+        0, 1, 2, 0, 2, 3, // 1枚目
+        4, 5, 6, 4, 6, 7  // 2枚目
+    };
+
+    modelData.primitives.push_back(primitive);
+    MaterialData material {};
+    material.textureFilePath = texturePath;
+    modelData.materials.push_back(material);
+    
+    modelData.rootNode.name = "BeamCross";
+    modelData.rootNode.transform.scale = { 1.0f, 1.0f, 1.0f };
+    modelData.rootNode.transform.rotate = { 0.0f, 0.0f, 0.0f, 1.0f };
+    modelData.rootNode.transform.translate = { 0.0f, 0.0f, 0.0f };
+    modelData.rootNode.localMatrix = MatrixMath::MakeIdentity4x4();
+
+    return modelData;
+}
+
+Model* ModelManager::CreateBeamCross(const std::string& texturePath)
+{
+    std::string actualTexturePath = texturePath;
+    if (actualTexturePath.empty()) {
+        actualTexturePath = kDefaultPlaneTexture;
+    }
+
+    std::string key = "Primitive/BeamCross/" + actualTexturePath;
+    auto it = models_.find(key);
+    if (it != models_.end()) {
+        return it->second.get();
+    }
+
+    ModelData modelData = CreateBeamCrossModelData(actualTexturePath);
+    auto model = std::make_unique<Model>();
+    model->Initialize(modelCommon_.get(), modelData);
+
+    Model* raw = model.get();
+    models_.emplace(key, std::move(model));
+    return raw;
+}
+
 
 Model* ModelManager::FindModel(const std::string& filepath)
 {
