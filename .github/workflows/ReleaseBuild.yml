@@ -28,7 +28,7 @@ jobs:
 
       - name: Build
         run: |
-          msbuild ${{ env.SOLUTION_FILE_PATH }} /p:Platform=x64,Configuration=${{ env.CONFIGURATION }}
+          msbuild ${{ env.SOLUTION_FILE_PATH }} /p:Platform=x64,Configuration=${{ env.CONFIGURATION }} /clp:PerformanceSummary
 
       - name: Stage playable build
         shell: pwsh
