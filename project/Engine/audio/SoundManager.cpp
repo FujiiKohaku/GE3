@@ -9,6 +9,8 @@
 #pragma comment(lib, "bcrypt.lib")
 #pragma comment(lib, "shlwapi.lib")
 namespace {
+constexpr float kPlaybackVolumeScale = 0.5f;
+
 // The packaged audio starts with a 16-byte IV followed by AES-CBC ciphertext.
 // This key deters direct extraction of the assets from the game distribution.
 constexpr char kBgmAssetKey[] = "KohakuBgmAssets2026OpenTracksV1!";
@@ -250,7 +252,7 @@ bool SoundManager::SoundPlayWave(const SoundData& soundData, float volume)
     buffer.Flags = XAUDIO2_END_OF_STREAM;
     result = voice->SubmitSourceBuffer(&buffer);
     if (FAILED(result)) { voice->DestroyVoice(); return false; }
-    result = voice->SetVolume(std::clamp(volume * seVolumeScale_, 0.0f, 1.0f));
+    result = voice->SetVolume(kPlaybackVolumeScale * std::clamp(volume * seVolumeScale_, 0.0f, 1.0f));
     if (FAILED(result)) { voice->DestroyVoice(); return false; }
     result = voice->Start();
     if (FAILED(result)) { voice->DestroyVoice(); return false; }
@@ -357,7 +359,7 @@ bool SoundManager::PlayBgm(const std::string& filename, float volume)
     buffer.AudioBytes = static_cast<UINT32>(bgmData_.buffer.size());
     buffer.LoopCount = XAUDIO2_LOOP_INFINITE;
     if (FAILED(bgmVoice_->SubmitSourceBuffer(&buffer)) ||
-        FAILED(bgmVoice_->SetVolume(std::clamp(bgmBaseVolume_ * bgmVolumeScale_, 0.0f, 1.0f))) ||
+        FAILED(bgmVoice_->SetVolume(kPlaybackVolumeScale * std::clamp(bgmBaseVolume_ * bgmVolumeScale_, 0.0f, 1.0f))) ||
         FAILED(bgmVoice_->Start())) {
         StopBgm();
         return false;
@@ -379,7 +381,7 @@ void SoundManager::SetBgmVolume(float volume)
     if (!std::isfinite(volume)) { return; }
     bgmVolumeScale_ = std::clamp(volume, 0.0f, 1.0f);
     if (bgmVoice_ != nullptr) {
-        bgmVoice_->SetVolume(std::clamp(bgmBaseVolume_ * bgmVolumeScale_, 0.0f, 1.0f));
+        bgmVoice_->SetVolume(kPlaybackVolumeScale * std::clamp(bgmBaseVolume_ * bgmVolumeScale_, 0.0f, 1.0f));
     }
 }
 

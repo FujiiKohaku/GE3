@@ -1,13 +1,14 @@
 name: ReleaseBuild
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - master
 
 env:
   # リポジトリのルートディレクトリを基点としたソリューションファイルのパス
-  SOLUTION_FILE_PATH: project/GE3.sln
+  SOLUTION_FILE_PATH: project/KohakuEngine.sln
   
   # Visual Studio の構成(Debug / Release)
   CONFIGURATION: Release
@@ -28,3 +29,23 @@ jobs:
       - name: Build
         run: |
           msbuild ${{ env.SOLUTION_FILE_PATH }} /p:Platform=x64,Configuration=${{ env.CONFIGURATION }}
+
+      - name: Stage playable build
+        shell: pwsh
+        run: |
+          $buildDir = "generated/outputs/$env:CONFIGURATION"
+          $packageDir = Join-Path $env:RUNNER_TEMP 'KohakuEngine'
+          New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
+
+          $runtimeFiles = 'KohakuEngine.exe', 'dxcompiler.dll', 'dxil.dll', 'nvngx_dlss.dll'
+          foreach ($file in $runtimeFiles) {
+            Copy-Item -LiteralPath (Join-Path $buildDir $file) -Destination $packageDir -ErrorAction Stop
+          }
+          Copy-Item -LiteralPath 'project/resources' -Destination $packageDir -Recurse -ErrorAction Stop
+
+      - name: Upload playable build
+        uses: actions/upload-artifact@v7
+        with:
+          name: KohakuEngine-Windows-x64
+          path: ${{ runner.temp }}/KohakuEngine/
+          if-no-files-found: error
