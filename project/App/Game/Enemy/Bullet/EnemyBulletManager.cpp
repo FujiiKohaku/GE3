@@ -93,6 +93,17 @@ const std::vector<std::unique_ptr<EnemyBullet>>& EnemyBulletManager::GetBullets(
     return bullets_;
 }
 
+std::unique_ptr<EnemyBullet> EnemyBulletManager::TakeBullet(const EnemyBullet& bullet)
+{
+    const auto found = std::ranges::find_if(bullets_, [&bullet](const auto& entry) {
+        return entry.get() == &bullet;
+    });
+    if (found == bullets_.end()) { return {}; }
+    auto taken = std::move(*found);
+    bullets_.erase(found);
+    return taken;
+}
+
 // 管理している敵弾をすべて破棄する。
 void EnemyBulletManager::Clear()
 {

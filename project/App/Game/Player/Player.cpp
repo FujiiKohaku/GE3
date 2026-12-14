@@ -45,8 +45,6 @@ constexpr Vector3 kInitialPosition { 0.0f, -2.0f, 0.0f };
 constexpr Vector3 kExhaustLocalPosition { 0.0f, 0.0f, -1.0f };
 constexpr float kJetSpeed = 4.0f;
 constexpr float kJetSparkSpeed = 10.0f;
-constexpr float kJetBrakeReduction = 0.65f;
-constexpr float kJetSparkBrakeReduction = 0.55f;
 constexpr float kAimRailResponse = 1.5f;
 constexpr float kInvincibilityToleranceSeconds = 0.000001f;
 constexpr float kInvincibilityBlinkStepsPerSecond = 15.0f;
@@ -106,8 +104,6 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
     flightClips_ = {};
     flightClipTimes_.fill(0.0f);
     hitClipTime_ = -1.0f;
-    brakePoseWeight_ = 0.0f;
-    flightBrakeHeld_ = false;
     wingFinSteering_ = 0.0f;
     if (!flightModelPath.empty()) {
         flightVisual_ = std::make_unique<AnimationActor>();
@@ -121,6 +117,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
         if (skeleton.GetJointMap().contains("Wing_Flap_L")) {
             settingsOpenAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", kSettingsOpenAnimationPath);
             for (uint32_t i = 0; i < flightClips_.size(); ++i) {
+                if (i == UnusedFlightClip) { continue; }
                 flightClips_[i] = AnimationLoder::LoadAnimationFile("resources/Models", kWhiteWingActionsPath, i);
             }
         }
@@ -225,12 +222,10 @@ void Player::AdvanceFlightClips(float deltaTime)
     flightClipTimes_[Wingbeat] = std::fmod(
         flightClipTimes_[Wingbeat] + deltaTime, flightClips_[Wingbeat].duration);
     const float bank = flightVisualBank_ / kMaxVisualBankRadians;
-    brakePoseWeight_ = std::lerp(brakePoseWeight_, flightBrakeHeld_ ? 1.0f : 0.0f,
-        1.0f - std::exp(-12.0f * deltaTime));
-    const std::array weights{ -bank, bank, brakePoseWeight_, flightVisualVertical_, -flightVisualVertical_ };
-    constexpr std::array peakTimes{ 14.0f / 24.0f, 14.0f / 24.0f, 15.0f / 24.0f, 14.0f / 24.0f, 12.0f / 24.0f };
+    const std::array weights{ -bank, bank, flightVisualVertical_, -flightVisualVertical_ };
+    constexpr std::array peakTimes{ 14.0f / 24.0f, 14.0f / 24.0f, 14.0f / 24.0f, 12.0f / 24.0f };
     for (size_t i = 0; i < weights.size(); ++i) {
-        auto& time = flightClipTimes_[BankLeft + i];
+        auto& time = flightClipTimes_[kCruisePoseClips[i]];
         const bool hasInput = weights[i] > 0.025f;
         const float target = hasInput ? peakTimes[i] : 0.0f;
         const float response = hasInput ? 11.0f : 8.0f;
@@ -249,9 +244,9 @@ void Player::ApplyCruisePose(Skeleton& skeleton)
     if (flightClips_[Wingbeat].duration > 0.0f) {
         UpdateWingFinPose(skeleton, wingFinSteering_ * 0.30f);
         ApplyFlightClip(skeleton, flightClips_[Wingbeat], flightClipTimes_[Wingbeat], 0.80f, true);
-        const std::array weights{ -steering, steering, brakePoseWeight_, flightVisualVertical_, -flightVisualVertical_ };
+        const std::array weights{ -steering, steering, flightVisualVertical_, -flightVisualVertical_ };
         for (size_t i = 0; i < weights.size(); ++i) {
-            ApplyFlightClip(skeleton, flightClips_[BankLeft + i], flightClipTimes_[BankLeft + i],
+            ApplyFlightClip(skeleton, flightClips_[kCruisePoseClips[i]], flightClipTimes_[kCruisePoseClips[i]],
                 0.75f * EasePoseWeight(weights[i]), true);
         }
     } else {
@@ -476,7 +471,7 @@ void Player::UpdateWingFinPose(Skeleton& skeleton, float steering)
     }
 }
 
-// レールを進める前に減速とシールドの入力を反映する。
+// レールを進める前にシールドの入力を反映する。
 void Player::UpdateFlightActionState()
 {
     if (!IsAlive()) {
@@ -667,7 +662,7 @@ void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDir
     if (flightVisual_) {
         flightVisual_->Update(deltaTimeSeconds, std::bind_front(&Player::ApplyCruisePose, this));
     }
-    UpdateEngineEffects(0.0f);
+    UpdateEngineEffects();
 }
 
 // 敵の照準などに使う前進速度を返す。死亡時は0、レール飛行では通常速度を使う。
@@ -695,9 +690,9 @@ bool Player::ApplyDamage(int damage)
 }
 
 // シールド弾ヒットが起きたときに状態や表示を反映する。
-void Player::OnShieldBulletHit(const Vector3& bulletCenter, const Vector3& bulletMovement)
+void Player::OnShieldBulletHit(const Vector3& bulletCenter, const Vector3& bulletMovement, bool isHeavyDeflect)
 {
-    shield_.OnBulletHit(transform_.translate, bulletCenter, bulletMovement);
+    shield_.OnBulletHit(transform_.translate, bulletCenter, bulletMovement, isHeavyDeflect);
 }
 
 // 現在表示するモデルや追加パーツを描画する。
@@ -806,14 +801,12 @@ void Player::UpdateEngineEffectDirection()
 }
 
 // エンジンエフェクトを更新する。
-void Player::UpdateEngineEffects(float brakeReactionStrength)
+void Player::UpdateEngineEffects()
 {
     UpdateEngineEffectDirection();
     auto* effects = EffectManager::GetInstance();
-    const float jetSpeed = kJetSpeed * (1.0f - kJetBrakeReduction * brakeReactionStrength);
-    const float sparkSpeed = kJetSparkSpeed * (1.0f - kJetSparkBrakeReduction * brakeReactionStrength);
-    effects->SetEffectVelocity(jetHandle_, { 0.0f, 0.0f, -jetSpeed });
-    effects->SetEffectVelocity(jetSparkHandle_, { 0.0f, 0.0f, -sparkSpeed });
+    effects->SetEffectVelocity(jetHandle_, { 0.0f, 0.0f, -kJetSpeed });
+    effects->SetEffectVelocity(jetSparkHandle_, { 0.0f, 0.0f, -kJetSparkSpeed });
 }
 
 // エンジンエフェクトを停止する。
@@ -1170,7 +1163,6 @@ StageRailPose Player::RefreshRailFrame(float distance)
 StageRailPose Player::UpdateRailFlight(float distance)
 {
     const StageRailPose pose = RefreshRailFrame(distance);
-    // 加減速の状態はシーンがこのフレームの進行距離を求める前に確定している。
     Update(true);
     ApplyRailPose(pose.position, pose.right, pose.up, pose.forward);
     return pose;
@@ -1258,19 +1250,15 @@ Player::FlightActionInput Player::ReadFlightActions(const Input& input, bool isE
     if (!isEnabled) {
         return flightInput;
     }
-    flightInput.isBraking = input.IsKeyPressed(DIK_LCONTROL) || input.IsKeyPressed(DIK_RCONTROL) ||
-        input.IsGamepadButtonPressed(XINPUT_GAMEPAD_Y);
     flightInput.shouldActivateShield = input.IsKeyPressed(DIK_LSHIFT) || input.IsMousePressed(MouseButton::Right) ||
         input.IsGamepadButtonPressed(XINPUT_GAMEPAD_X);
     return flightInput;
 }
 
-// 減速とシールドの入力をそれぞれ反映する。
+// シールドの入力を反映する。
 void Player::UpdateFlightActions(Input* input, bool isDebugMode)
 {
     const FlightActionInput flightInput = ReadFlightActions(*input, !isDebugMode);
-    movement_.UpdateBrake(flightInput.isBraking);
-    flightBrakeHeld_ = flightInput.isBraking;
     shield_.Update(flightInput.shouldActivateShield, TimeManager::GetInstance()->GetDeltaTime());
 }
 

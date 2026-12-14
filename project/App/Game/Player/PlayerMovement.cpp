@@ -75,10 +75,7 @@ void PlayerMovement::ApplyRailPosition(EulerTransform& transform)
 // 自動移動の速度を返す。
 Vector3 PlayerMovement::GetAutomaticMovementVelocity() const
 {
-    if (isAllRangeMode_) {
-        return railForward_ * velocity_.z;
-    }
-    return railForward_ * kNormalMaxSpeed;
+    return railForward_ * kCruiseSpeed;
 }
 
 // レールの座標系を設定する。
@@ -98,16 +95,6 @@ void PlayerMovement::ApplyRailAreaForce(const Vector3& force, float deltaTimeSec
     railOffset_.x += force.x * referenceStep;
     railOffset_.y += force.y * referenceStep;
     railOffset_ = ClampRailOffsetToScreen(railOffset_);
-}
-
-// ブレーキを更新する。
-void PlayerMovement::UpdateBrake(bool isBraking)
-{
-    constexpr float kBrakeSpeedMultiplier = 0.5f;
-    velocity_.z = kNormalMaxSpeed;
-    if (isBraking) {
-        velocity_.z = kNormalMaxSpeed * kBrakeSpeedMultiplier;
-    }
 }
 
 // 全方位飛行モードを有効にする。
@@ -200,7 +187,7 @@ void PlayerMovement::UpdateFlightPosition(EulerTransform& transform, float delta
     railRight_ = Normalize(Cross(Vector3 { 0.0f, 1.0f, 0.0f }, railForward_));
     railUp_ = Normalize(Cross(railForward_, railRight_));
     // 60FPS基準の前進量を経過秒数に換算し、フレームレートに応じて移動させる。
-    transform.translate += railForward_ * (velocity_.z * GameTiming::kReferenceFramesPerSecond * deltaTimeSeconds);
+    transform.translate += railForward_ * (kCruiseSpeed * GameTiming::kReferenceFramesPerSecond * deltaTimeSeconds);
     const float distanceAfterMove = std::sqrt(
         transform.translate.x * transform.translate.x +
         transform.translate.z * transform.translate.z);

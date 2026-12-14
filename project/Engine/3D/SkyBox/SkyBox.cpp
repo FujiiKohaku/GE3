@@ -2,6 +2,7 @@
 #include "Engine/Camera/Camera.h"
 #include "Engine/DirectXCommon/DirectXCommon.h"
 #include "Engine/Math/MatrixMath.h"
+#include "Engine/Time/TimeManager.h"
 #include "Engine/TextureManager/TextureManager.h"
 #include"Engine/3D/Object3dManager.h"
 #include"Engine/3D/SkinningObject3dManager.h"
@@ -68,11 +69,11 @@ void SkyBox::Update(Camera* camera)
 
     Matrix4x4 viewProjectionMatrix = camera_->GetViewProjectionMatrix();
 
-    transformData_->World = worldMatrix;
     transformData_->WVP = MatrixMath::Multiply(worldMatrix, viewProjectionMatrix);
-
-    Matrix4x4 inverseWorldMatrix = MatrixMath::Inverse(worldMatrix);
-    transformData_->WorldInverseTranspose = MatrixMath::Transpose(inverseWorldMatrix);
+    const float cloudTime = isOceanSkyEnabled_
+        ? static_cast<float>(TimeManager::GetInstance()->GetTotalTime()) : -1.0f;
+    transformData_->cloudView = { cameraPosition.x, cameraPosition.y, cameraPosition.z, cloudTime };
+    transformData_->skySettings = { isOceanCloudsEnabled_ ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f };
 }
 
 void SkyBox::Draw(ID3D12GraphicsCommandList* commandList)

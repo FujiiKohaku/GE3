@@ -18,6 +18,8 @@ float4 main(VertexShaderOutput input) : SV_TARGET
     float depth = gDepthTexture.Sample(gSampler, input.texcoord);
 
     float3 viewPosition = RestoreFogViewPosition(depth, input.texcoord, gFog);
+    // The far-plane sky already contains its own atmospheric color.
+    if (depth >= 1.0f) { return sceneColor; }
     float viewDistance = length(viewPosition);
 
     float fogFactor = 0.0f;

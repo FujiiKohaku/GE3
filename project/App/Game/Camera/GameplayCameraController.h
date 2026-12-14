@@ -14,11 +14,7 @@ struct GameplayCameraFrame {
     Vector3 playerRailOffset{};
     float railDistance = 0.0f;
     float deltaTimeSeconds = 0.0f;
-    float brakeReactionStrength = 0.0f;
-    float brakeFovStrength = 0.0f;
-    float brakeKickRemainingSeconds = 0.0f;
     bool isDebugMode = false;
-    const StageRail* nextRail = nullptr;
 };
 
 struct GameplayCameraFollowSettings {
@@ -37,7 +33,6 @@ public:
     static constexpr float kRailUpwardOffset = 1.0f;
     static constexpr float kAllRangeUpwardOffset = 2.0f;
     static constexpr float kLookAheadDistance = 30.0f;
-    static constexpr float kBrakeKickDurationSeconds = 0.32f;
 
     // ゲームプレイカメラコントローラーに設定を反映する。
     void Configure(const std::vector<CameraRailPoint>& railPoints, bool isAllRangeMode,
@@ -75,12 +70,12 @@ private:
     };
 
     // 全方位を更新する。
-    void UpdateAllRange(Camera& camera, Camera& aimCamera, const GameplayCameraFrame& frame, float backwardOffset);
+    void UpdateAllRange(Camera& camera, Camera& aimCamera, const GameplayCameraFrame& frame);
     // カメラ地点を更新する。
     void UpdateCameraPoint(Camera& camera, const CameraPoint& point, float deltaTimeSeconds);
     // レールを更新する。
     void UpdateRail(Camera& camera, Camera& aimCamera, const StageRail& stageRail,
-        const GameplayCameraFrame& frame, float backwardOffset);
+        const GameplayCameraFrame& frame);
     // 対象を追従する。
     void FollowTargets(const Vector3& position, const Vector3& target, float blend);
 

@@ -55,7 +55,7 @@ public:
         std::optional<Animation> preparedFlightAnimation = std::nullopt);
     // 使用クラス：GamePlayScene。照準・移動・発射・描画姿勢を順に更新する。
     void Update(bool hasUpdatedFlightActions = false);
-    // 敵とレールの更新前に、減速とシールドの入力を確定する。
+    // 敵とレールの更新前に、シールドの入力を確定する。
     void UpdateFlightActionState();
     // 使用クラス：GamePlayScene。機体・移動・武器で使うカメラを揃える。
     void SetCamera(Camera* camera);
@@ -123,7 +123,7 @@ public:
     // エンジンエフェクトの方向を更新する。
     void UpdateEngineEffectDirection();
     // エンジンエフェクトを更新する。
-    void UpdateEngineEffects(float brakeReactionStrength);
+    void UpdateEngineEffects();
     // エンジンエフェクトを停止する。
     void StopEngineEffects();
     // 武器熱量エフェクトを更新する。
@@ -146,11 +146,12 @@ public:
     // シールド当たり判定球を返す。
     Sphere GetShieldCollisionSphere() const { return shield_.GetCollisionSphere(transform_.translate); }
     // シールド弾ヒットが起きたときに状態や表示を反映する。
-    void OnShieldBulletHit(const Vector3& bulletCenter, const Vector3& bulletMovement);
+    void OnShieldBulletHit(const Vector3& bulletCenter, const Vector3& bulletMovement, bool isHeavyDeflect = false);
     // 前方の速度倍率を返す。
-    float GetForwardSpeedMultiplier() const { return movement_.GetForwardSpeedMultiplier(); }
     // 追尾ロックを初期状態に戻す。
     void ResetHomingLock() { weaponController_.ResetHomingLock(); }
+    // ホーミングミサイルのクールダウンを即時完了させる。
+    void ResetHomingCooldown() { weaponController_.ResetHomingCooldown(); }
     // 射撃までの解除を遮る。
     void BlockFireUntilRelease() { weaponController_.BlockFireUntilRelease(); }
     // 使用クラス：GamePlayScene。キーボード移動とマウス操舵を切り替える。
@@ -271,7 +272,6 @@ private:
         float railResponse;
     };
     struct FlightActionInput {
-        bool isBraking = false;
         bool shouldActivateShield = false;
     };
     // キーボード操舵を読み取る。
@@ -292,7 +292,7 @@ private:
     void SynchronizePosition();
     // 外部から設定された回転角を、全方向飛行の機首方向へ反映する。
     void SynchronizeOrientation();
-    // 減速とシールドの入力をそれぞれ反映する。
+    // シールドの入力を反映する。
     void UpdateFlightActions(Input* input, bool isDebugMode);
     // 操作入力を読み、レール飛行か全方向飛行かに応じて移動処理を選ぶ。
     void UpdateMovement(Input* input);
@@ -374,13 +374,13 @@ private:
     std::optional<EulerTransform> settingsVisualTransform_;
     Animation settingsOpenAnimation_;
     enum FlightClipIndex : size_t {
-        Wingbeat, BankLeft, BankRight, Brake, Climb, Dive, HitReact, DeathFall, RollLeft, RollRight, FlightClipCount
+        Wingbeat, BankLeft, BankRight, UnusedFlightClip, Climb, Dive, HitReact, DeathFall, RollLeft, RollRight, FlightClipCount
     };
+    // モデルに収録されたクリップ番号を維持する。
+    static constexpr std::array kCruisePoseClips{ BankLeft, BankRight, Climb, Dive };
     std::array<Animation, FlightClipCount> flightClips_;
     std::array<float, HitReact> flightClipTimes_ {};
     float hitClipTime_ = -1.0f;
-    float brakePoseWeight_ = 0.0f;
-    bool flightBrakeHeld_ = false;
     float wingFinSteering_ = 0.0f;
     struct WingFinJoint {
         int32_t index;

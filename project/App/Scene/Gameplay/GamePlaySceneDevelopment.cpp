@@ -695,13 +695,14 @@ void GamePlayScene::DrawEnemyPlacementEditor()
         constexpr float guideDrop = 4.0f;
         constexpr float arrowSpacing = 42.0f;
         constexpr ImU32 railColor = IM_COL32(240, 248, 74, 255);
-        const float railLength = rail.GetTotalLength();
+        const float startDistance = rail.GetStartDistance();
+        const float railLength = rail.GetTotalLength() - startDistance;
         const int segments = static_cast<int>(std::clamp(std::ceil(railLength / 5.0f), 1.0f, 1200.0f));
         ImVec2 previous;
         bool previousVisible = false;
         float arrowDistance = 0.0f;
         for (int i = 0; i <= segments; ++i) {
-            Vector3 position = rail.GetPositionByDistance(railLength * i / segments);
+            Vector3 position = rail.GetPositionByDistance(startDistance + railLength * i / segments);
             // Keep straight sections legible when the camera is aligned with the rail.
             position.y -= guideDrop;
             ImVec2 point;
@@ -729,7 +730,6 @@ void GamePlayScene::DrawEnemyPlacementEditor()
     };
     if (!stageSettings_.allRangeMode) {
         drawRailGuide(*stageRail_);
-        if (mainRailAfterOpening_) drawRailGuide(*mainRailAfterOpening_);
     }
 
     strafePreviewVisible_ = false;
@@ -764,12 +764,6 @@ void GamePlayScene::DrawEnemyPlacementEditor()
                 trigger.forward = Normalize(Cross(trigger.right, trigger.up));
             } else {
                 trigger = EstimateStrafeTrigger(*stageRail_, position, settings.activationDistance, anchorError);
-            }
-            if (mainRailAfterOpening_ && !stageSettings_.allRangeMode) {
-                float mainError = 0.0f;
-                const auto mainTrigger = EstimateStrafeTrigger(*mainRailAfterOpening_, position,
-                    settings.activationDistance, mainError);
-                if (mainError < anchorError) trigger = mainTrigger;
             }
             strafeTrigger = trigger;
             const auto worldPoint = [&](float seconds) {
@@ -1126,8 +1120,8 @@ void GamePlayScene::DrawEnemyPlacementEditor()
             ImGui::TextWrapped("一覧かワールド上のアイコンから敵を選んでください。");
         }
         if (!stageSettings_.allRangeMode && DrawSwarmWaveSettings(enemyPlacementLayout_,
-            stageSettings_.swarmWaveDistances, selectedSwarmWave_, mainRailAfterOpening_ ? 0.0f : railDistance_,
-            mainRailAfterOpening_ ? mainRailAfterOpening_->GetTotalLength() : stageRail_->GetTotalLength())) {
+            stageSettings_.swarmWaveDistances, selectedSwarmWave_, (std::max)(0.0f, railDistance_),
+            stageRail_->GetTotalLength())) {
             enemyPlacementDirty_ = true;
             enemyPlacementStatus_.clear();
         }
@@ -1191,8 +1185,7 @@ void GamePlayScene::DrawCodexPlacementChat(PlacementJson* enemy)
         ? (waves.empty() ? nullptr : &waves[selectedSwarmWave_]) : enemy;
     const int index = waveTarget ? selectedSwarmWave_ : selectedEnemyPlacement_;
     const std::string type = waveTarget ? "SwarmEnemy" : target ? target->value("file_name", std::string()) : "";
-    const float railLength = mainRailAfterOpening_ ? mainRailAfterOpening_->GetTotalLength()
-        : stageRail_->GetTotalLength();
+    const float railLength = stageRail_->GetTotalLength();
     const auto commit = [&](const PlacementJson& updated, const char* status) {
         *target = updated;
         if (waveTarget) enemyPlacementLayout_["swarmWaves"] = waves;

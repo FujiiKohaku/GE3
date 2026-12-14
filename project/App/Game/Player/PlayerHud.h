@@ -32,7 +32,7 @@ public:
     // 武器アイコンを更新する。
     void UpdateWeaponIcons(const Player& player, const Camera& camera, bool isBossDefeated);
     // ゲージを更新する。
-    void UpdateGauges(const Player& player, const Camera& camera);
+    void UpdateGauges(const Player& player, const Camera& camera, float shieldHighlight = 0.0f);
     // ゲージを非表示にする。
     void HideGauges() { arePlayerGaugesVisible_ = false; }
 
@@ -80,5 +80,10 @@ private:
     std::unique_ptr<Sprite> playerShieldPipsSprite_;
     float lastShieldRatio_ = 1.0f;
     float shieldPipFlashSeconds_ = 0.0f;
+    float shieldDamageTrailRatio_ = 1.0f;
+    float shieldDamageHoldSeconds_ = 0.0f;
+    float shieldLostFromRatio_ = 1.0f;
+    float shieldLostToRatio_ = 1.0f;
+    bool isShieldQteBurstActive_ = false;
     bool arePlayerGaugesVisible_ = false;
 };

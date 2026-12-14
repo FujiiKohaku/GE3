@@ -138,17 +138,62 @@ void Input::Update()
         }
     }
 
-    XINPUT_STATE nextGamepadState = {};
-    DWORD nextGamepadIndex = XUSER_MAX_COUNT;
-    std::array<DWORD, XUSER_MAX_COUNT> gamepadPollResults;
+    std::array<XINPUT_STATE, XUSER_MAX_COUNT> polledStates {};
+    std::array<DWORD, XUSER_MAX_COUNT> gamepadPollResults {};
     gamepadPollResults.fill(ERROR_NOT_READY);
 
-    for (DWORD index = 0; index < XUSER_MAX_COUNT; ++index) {
-        gamepadPollResults[index] = XInputGetState(index, &nextGamepadState);
-        if (gamepadPollResults[index] == ERROR_SUCCESS) {
-            nextGamepadIndex = index;
-            break;
+    auto hasGamepadActivity = [](const XINPUT_STATE& state) {
+        if (state.Gamepad.wButtons != 0 ||
+            state.Gamepad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD ||
+            state.Gamepad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD) {
+            return true;
         }
+        return std::abs(static_cast<int>(state.Gamepad.sThumbLX)) > XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE ||
+            std::abs(static_cast<int>(state.Gamepad.sThumbLY)) > XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE ||
+            std::abs(static_cast<int>(state.Gamepad.sThumbRX)) > XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE ||
+            std::abs(static_cast<int>(state.Gamepad.sThumbRY)) > XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE;
+    };
+
+    DWORD firstConnectedIndex = XUSER_MAX_COUNT;
+    DWORD activeInputIndex = XUSER_MAX_COUNT;
+    DWORD packetChangedIndex = XUSER_MAX_COUNT;
+    for (DWORD index = 0; index < XUSER_MAX_COUNT; ++index) {
+        gamepadPollResults[index] = XInputGetState(index, &polledStates[index]);
+        const bool isConnected = gamepadPollResults[index] == ERROR_SUCCESS;
+        if (isConnected) {
+            if (firstConnectedIndex == XUSER_MAX_COUNT) {
+                firstConnectedIndex = index;
+            }
+            const bool packetChanged = slotConnected_[index] &&
+                polledStates[index].dwPacketNumber != lastSlotPacketNumbers_[index];
+            if (hasGamepadActivity(polledStates[index])) {
+                if (activeInputIndex == XUSER_MAX_COUNT || index == gamepadIndex_) {
+                    activeInputIndex = index;
+                }
+            } else if (packetChanged && packetChangedIndex == XUSER_MAX_COUNT) {
+                packetChangedIndex = index;
+            }
+            lastSlotPacketNumbers_[index] = polledStates[index].dwPacketNumber;
+        } else {
+            lastSlotPacketNumbers_[index] = 0;
+        }
+        slotConnected_[index] = isConnected;
+    }
+
+    DWORD nextGamepadIndex = XUSER_MAX_COUNT;
+    if (activeInputIndex < XUSER_MAX_COUNT) {
+        nextGamepadIndex = activeInputIndex;
+    } else if (packetChangedIndex < XUSER_MAX_COUNT) {
+        nextGamepadIndex = packetChangedIndex;
+    } else if (gamepadIndex_ < XUSER_MAX_COUNT && slotConnected_[gamepadIndex_]) {
+        nextGamepadIndex = gamepadIndex_;
+    } else {
+        nextGamepadIndex = firstConnectedIndex;
+    }
+
+    XINPUT_STATE nextGamepadState = {};
+    if (nextGamepadIndex < XUSER_MAX_COUNT) {
+        nextGamepadState = polledStates[nextGamepadIndex];
     }
 
     isGamepadConnected_ = nextGamepadIndex < XUSER_MAX_COUNT;
@@ -160,7 +205,8 @@ void Input::Update()
         if (gamepadIndex_ != nextGamepadIndex) {
             StopGamepadVibration();
             preGamepadState_ = nextGamepadState;
-            gamepadButtonsReady_ = false;
+            // 入力検知で別スロットへ切り替えた直後はそのまま操作を受け付ける。
+            gamepadButtonsReady_ = (activeInputIndex == nextGamepadIndex);
         }
         gamepadState_ = nextGamepadState;
         gamepadIndex_ = nextGamepadIndex;
@@ -249,11 +295,7 @@ void Input::LogGamepadDiagnostics(const XINPUT_STATE& polledState, const DWORD* 
         << " disconnectedFrames=" << gamepadDiagnosticsDisconnectedFrames_ << " pollResults=[";
     for (DWORD index = 0; index < XUSER_MAX_COUNT; ++index) {
         if (index != 0) { message << ','; }
-        if (index > gamepadIndex_) {
-            message << "notPolled";
-        } else {
-            message << pollResults[index];
-        }
+        message << pollResults[index];
     }
     message << "] packet=" << polledState.dwPacketNumber
         << " rawLeft=(" << polledState.Gamepad.sThumbLX << ',' << polledState.Gamepad.sThumbLY << ')'

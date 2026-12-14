@@ -19,7 +19,7 @@ public:
     // ステージUnderwater演出に設定を反映する。
     void Configure(bool isEnabled, float surfaceHeight);
     // 霧を更新する。
-    void UpdateFog(float cameraHeight, float deltaTimeSeconds);
+    void UpdateFog(float cameraHeight, float deltaTimeSeconds, bool isFogEnabled);
     // 照明を適用する。
     void ApplyLighting(const StageUnderwaterLightingSettings& lighting) const;
     // ステージUnderwater演出を初期状態に戻す。

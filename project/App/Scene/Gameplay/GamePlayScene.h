@@ -97,12 +97,13 @@ struct LevelData;
 class GamePlayScene : public BaseScene {
 public:
     // ゲームプレイシーンのインスタンスを作る。
-    explicit GamePlayScene(const std::string& stageId = "stage01", bool shouldStartInTraining = false)
-        : stageId_(stageId), shouldStartInTraining_(shouldStartInTraining) {}
+    explicit GamePlayScene(const std::string& stageId = "stage01", bool shouldStartInTraining = false,
+        bool shouldStartInOpening = false)
+        : stageId_(stageId), shouldStartInTraining_(shouldStartInTraining),
+          shouldStartInOpening_(shouldStartInOpening) {}
 
     // ステージ01訓練を作成する。
     static std::unique_ptr<GamePlayScene> CreateStage01Training();
-    static constexpr bool kSkipStage01OpeningForPlaytest = true;
 
     // 分岐案内の文字をロード画面で準備する。シーン初期化前に呼び出せる。
     void PrepareLoadingFont() const;
@@ -264,7 +265,7 @@ private:
     void FinishStageOpening();
     // ステージオープニング戦闘を消去する。
     void ClearStageOpeningCombat();
-    // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
+    // 機体とレールに追従する視点を作り、旋回によるカメラ演出を加える。
     void ConfigureMainGameplayCamera();
     // ボス遭遇に設定を反映する。
     void ConfigureBossEncounter(const std::string& bossType, float spawnDistance,
@@ -275,11 +276,9 @@ private:
     StageRailPose UpdatePlayerTransform(float railDistance);
     // 大遺跡の手前で、既存の進路に沿いながら機体を縦の弧で飛ばす。
     bool UpdateRuinsEntry();
-    // 機体とレールに追従する視点を作り、加減速や旋回によるカメラ演出を加える。
+    // 機体とレールに追従する視点を作り、旋回によるカメラ演出を加える。
     void UpdateCamera(const Vector3& position, const Vector3& forward,
         const Vector3& railRight, const Vector3& railUp, float railDistance);
-    // 減速の開始と継続に合わせて、視点や機体の反応を調整する。
-    void UpdateBrakeReaction(bool isPlayerBraking);
     // 被弾や演出による揺れの強さを更新し、画面効果に反映する。
     void UpdateCameraShakePostEffect();
     // 衝突判定後のHP変化から、赤い周辺効果と短い被弾シェイクを更新する。
@@ -311,7 +310,8 @@ private:
     int test_ = 0;
     std::unique_ptr<EditorManager> editorManager_;
     std::unique_ptr<StageRail> stageRail_;
-    std::unique_ptr<StageRail> mainRailAfterOpening_;
+    bool isStageOpeningActive_ = false;
+    bool shouldStartInOpening_ = false;
     std::vector<std::unique_ptr<BaseEnemy>> mainEnemiesAfterOpening_;
     bool isStageOpeningEnabled_ = true;
     bool isStageOpeningRetreating_ = false;
@@ -387,10 +387,6 @@ private:
     float r = 0.0f;
 
     Vector3 cameraRotate_ = { 0.0f, 0.0f, 0.0f };
-    bool wasPlayerBraking_ = false;
-    float brakeReactionStrength_ = 0.0f;
-    float brakeFovStrength_ = 0.0f;
-    float brakeCameraKickRemainingSeconds_ = 0.0f;
     bool isRuinsEntryActive_ = false;
     Vector3 ruinsEntryStartOffset_ {};
     EnemySpawner enemySpawner_;
@@ -600,6 +596,62 @@ private:
     void BeginConnectedTraining();
     // 接続済み訓練を完了する。
     void FinishConnectedTraining();
+    enum class OpeningQtePhase {
+        Inactive,
+        ShieldPending,
+        ShieldEntry,
+        ShieldIncoming,
+        ShieldRelease,
+        ShieldSuccess,
+        HomingPending,
+        HomingEntry,
+        HomingSwitchWeapon,
+        HomingLock,
+        HomingBarrage,
+        HomingClear,
+        Completed
+    };
+    void ResetOpeningQteState();
+    void UpdateOpeningQte(const Input& input);
+    void DrawOpeningQteSprites() const;
+    void DrawOpeningQteText() const;
+    bool IsOpeningQteRunning() const {
+        return openingQtePhase_ != OpeningQtePhase::Inactive &&
+            openingQtePhase_ != OpeningQtePhase::Completed;
+    }
+    OpeningQtePhase openingQtePhase_ = OpeningQtePhase::Inactive;
+    std::unique_ptr<EnemyBullet> shieldPracticeBullet_;
+    std::unique_ptr<Sprite> openingQteRingSprite_;
+    std::unique_ptr<Sprite> openingQteBadgeSprite_;
+    std::unique_ptr<Sprite> openingQteSwitchPlateSprite_;
+    std::unique_ptr<Sprite> openingQteLeftFeatherSprite_;
+    std::unique_ptr<Sprite> openingQteRightFeatherSprite_;
+    std::unique_ptr<Sprite> openingQteRingFeatherSprite_;
+    std::unique_ptr<Sprite> openingQteAssaultIconSprite_;
+    std::unique_ptr<Sprite> openingQteHomingIconSprite_;
+    std::array<std::unique_ptr<Sprite>, 4> openingQteTargetGuides_{};
+    std::unique_ptr<Text> openingQtePromptText_;
+    std::unique_ptr<Text> openingQteSubText_;
+    bool isOpeningQteRingVisible_ = false;
+    bool isOpeningQteBadgeVisible_ = false;
+    bool isOpeningQteFeathersVisible_ = false;
+    bool isOpeningQteWeaponPreviewVisible_ = false;
+    std::array<bool, 4> openingQteTargetGuideVisible_{};
+    float openingQtePhaseSeconds_ = 0.0f;
+    float openingQteHitstopSeconds_ = 0.0f;
+    float openingQteVignetteStrength_ = 0.0f;
+    float openingQteShieldHighlight_ = 0.0f;
+    float openingQteMissFlashSeconds_ = 0.0f;
+    float openingQteRumbleRemainingSeconds_ = 0.0f;
+    float openingQteRumbleLeft_ = 0.0f;
+    float openingQteRumbleRight_ = 0.0f;
+    float shieldPracticeDistance_ = 0.0f;
+    Vector3 shieldPracticeDirection_{};
+    bool openingQteJustChimePlayed_ = false;
+    bool openingQteFullLockChimePlayed_ = false;
+    size_t openingQtePreviousLockCount_ = 0;
+    uint64_t openingQteShotsBeforeLock_ = 0;
+    std::vector<BaseEnemy*> openingQteFormationEnemies_;
     // 接続済み訓練形状を作成する。
     void CreateConnectedTrainingGeometry(const StageRailPose& gatePose);
     // 接続済み訓練演出を更新する。
@@ -610,8 +662,8 @@ private:
     void DrawConnectedTrainingGeometry();
     bool ShouldDrawLevelObject(const Object3d& object) const;
     // 接続済み訓練が有効かを返す。
-    bool IsConnectedTrainingActive() const { return openingRailAfterTraining_ != nullptr; }
-    std::unique_ptr<StageRail> openingRailAfterTraining_;
+    bool IsConnectedTrainingActive() const { return isConnectedTrainingActive_; }
+    bool isConnectedTrainingActive_ = false;
     StageRailPose trainingGatePose_;
     std::vector<std::unique_ptr<Object3d>> connectedTrainingObjects_;
     Object3d* trainingRift_ = nullptr;

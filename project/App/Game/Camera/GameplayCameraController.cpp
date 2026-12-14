@@ -7,7 +7,6 @@
 #include <cmath>
 
 namespace {
-constexpr float kBrakeFovReduction = 0.07f;
 constexpr float kRailFovFollowRate = 0.1f;
 constexpr float kRailPositionFollowRate = 0.2f;
 constexpr float kRailForwardFollowRate = 0.2f;
@@ -75,27 +74,15 @@ void GameplayCameraController::FollowTargets(const Vector3& position, const Vect
 void GameplayCameraController::Update(
     Camera& camera, Camera& aimCamera, const StageRail& stageRail, const GameplayCameraFrame& frame)
 {
-    // 制動開始時に強く寄り、その後は滑らかに元の距離へ戻す。
-    constexpr float kBrakeDistanceReduction = 0.16f;
-    constexpr float kBrakeKickReduction = 0.18f;
-    const float brakeKickProgress = 1.0f - frame.brakeKickRemainingSeconds / kBrakeKickDurationSeconds;
-    const float brakeKickRemainingRatio = 1.0f - std::clamp(brakeKickProgress, 0.0f, 1.0f);
-    float brakeKickStrength = brakeKickRemainingRatio * brakeKickRemainingRatio * brakeKickRemainingRatio;
-    if (frame.isDebugMode) {
-        brakeKickStrength = 0.0f;
-    }
-    const float backwardOffset = backwardOffset_ *
-        (1.0f - kBrakeDistanceReduction * frame.brakeReactionStrength - kBrakeKickReduction * brakeKickStrength);
-
     if (isAllRangeMode_) {
-        UpdateAllRange(camera, aimCamera, frame, backwardOffset);
+        UpdateAllRange(camera, aimCamera, frame);
         return;
     }
     if (cameraPoint_ && !frame.isDebugMode) {
         UpdateCameraPoint(camera, *cameraPoint_, frame.deltaTimeSeconds);
         return;
     }
-    UpdateRail(camera, aimCamera, stageRail, frame, backwardOffset);
+    UpdateRail(camera, aimCamera, stageRail, frame);
 }
 
 // 撃破追従を更新する。
@@ -119,15 +106,14 @@ void GameplayCameraController::UpdateDeathFollow(
 
 // 全方位を更新する。
 void GameplayCameraController::UpdateAllRange(
-    Camera& camera, Camera& aimCamera, const GameplayCameraFrame& frame, float backwardOffset)
+    Camera& camera, Camera& aimCamera, const GameplayCameraFrame& frame)
 {
     currentFovY_ += (normalFovY_ - currentFovY_) *
         (1.0f - std::exp(-kAllRangeFovFollowRate * frame.deltaTimeSeconds));
-    const float renderFovY = currentFovY_ * (1.0f - kBrakeFovReduction * frame.brakeFovStrength);
-    camera.SetFovY(renderFovY);
+    camera.SetFovY(currentFovY_);
 
     if (!frame.isDebugMode) {
-        const Vector3 targetEye = frame.position - frame.forward * backwardOffset +
+        const Vector3 targetEye = frame.position - frame.forward * backwardOffset_ +
             Vector3{ 0.0f, kAllRangeUpwardOffset, 0.0f };
         const Vector3 targetLook = frame.position + frame.forward * kAllRangeLookAheadDistance;
         FollowTargets(targetEye, targetLook, 1.0f - std::exp(-kAllRangePositionFollowRate * frame.deltaTimeSeconds));
@@ -138,7 +124,7 @@ void GameplayCameraController::UpdateAllRange(
     camera.Update();
 
     aimCamera.LookAt(camera.GetTranslate(), camera.GetTranslate() + frame.forward * kAllRangeLookAheadDistance);
-    aimCamera.SetFovY(renderFovY);
+    aimCamera.SetFovY(currentFovY_);
     aimCamera.SetAspectRatio(camera.GetAspectRatio());
     aimCamera.SetFarClip(camera.GetFarClip());
     aimCamera.Update();
@@ -166,21 +152,16 @@ void GameplayCameraController::UpdateCameraPoint(Camera& camera, const CameraPoi
 
 // レールを更新する。
 void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, const StageRail& stageRail,
-    const GameplayCameraFrame& frame, float backwardOffset)
+    const GameplayCameraFrame& frame)
 {
     currentFovY_ += (normalFovY_ - currentFovY_) *
         GameTiming::CalculateFollowBlend(kRailFovFollowRate, frame.deltaTimeSeconds);
-    const float renderFovY = currentFovY_ * (1.0f - kBrakeFovReduction * frame.brakeFovStrength);
-    camera.SetFovY(renderFovY);
+    camera.SetFovY(currentFovY_);
 
     const Vector3 railCameraPosition = cameraRail_.GetBasePosition(
         frame.railDistance, frame.position, frame.railRight, frame.railUp, frame.forward);
     const float lookAheadDistance = frame.railDistance + kLookAheadDistance;
-    const float distancePastRailEnd = lookAheadDistance - stageRail.GetTotalLength();
-    // 自機が出口を通る前から、先読みだけを次のレールへつなぐ。
-    const Vector3 lookAheadPosition = frame.nextRail && distancePastRailEnd > 0.0f
-        ? frame.nextRail->GetPositionByDistance(distancePastRailEnd)
-        : stageRail.GetPositionByDistance(lookAheadDistance);
+    const Vector3 lookAheadPosition = stageRail.GetPositionByDistance(lookAheadDistance);
 
     if (!frame.isDebugMode) {
         Vector3 cameraForward = frame.forward;
@@ -193,7 +174,7 @@ void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, con
         }
         smoothedForward_ = cameraForward;
 
-        Vector3 targetPosition = railCameraPosition - cameraForward * backwardOffset;
+        Vector3 targetPosition = railCameraPosition - cameraForward * backwardOffset_;
         targetPosition += frame.railUp * (kRailUpwardOffset + frame.playerRailOffset.y * followSettings_.heightFollowFactor);
         targetPosition += frame.railRight * (frame.playerRailOffset.x * kHorizontalFollowFactor);
         Vector3 targetLookAhead = lookAheadPosition;
@@ -217,7 +198,7 @@ void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, con
                 frame.railUp * 23.0f - frame.forward * 38.0f;
             const Vector3 sideTarget = frame.position + frame.railUp * 19.0f + frame.forward * 8.0f;
             constexpr float kRuinsEntryFovYRadians = 0.76f;
-            camera.SetFovY(std::lerp(renderFovY, kRuinsEntryFovYRadians, sideBlend));
+            camera.SetFovY(std::lerp(currentFovY_, kRuinsEntryFovYRadians, sideBlend));
             camera.LookAt(Lerp(smoothedPosition_, sideEye, sideBlend),
                 Lerp(smoothedLookAheadPosition_, sideTarget, sideBlend));
         } else {
@@ -228,10 +209,10 @@ void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, con
     }
     camera.Update();
 
-    Vector3 aimPosition = railCameraPosition - frame.forward * backwardOffset;
+    Vector3 aimPosition = railCameraPosition - frame.forward * backwardOffset_;
     aimPosition.y += kRailUpwardOffset;
     aimCamera.LookAt(aimPosition, lookAheadPosition);
-    aimCamera.SetFovY(renderFovY);
+    aimCamera.SetFovY(currentFovY_);
     aimCamera.SetAspectRatio(camera.GetAspectRatio());
     aimCamera.SetNearClip(camera.GetNearClip());
     aimCamera.SetFarClip(camera.GetFarClip());

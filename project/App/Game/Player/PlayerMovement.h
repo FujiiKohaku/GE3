@@ -24,8 +24,6 @@ public:
     bool IsAllRangeMode() const { return isAllRangeMode_; }
     // 飛行範囲へ戻る処理が進行中かを返す。
     bool IsReturningToFlightArea() const { return isReturningToFlightArea_; }
-    // 前方の速度倍率を返す。
-    float GetForwardSpeedMultiplier() const { return velocity_.z / kNormalMaxSpeed; }
     // マウス感度を返す。
     float GetMouseSensitivity() const { return mouseSensitivity_; }
     // 操舵入力を返す。
@@ -33,7 +31,7 @@ public:
     // 操舵入力を設定する。
     void SetSteeringInput(const Vector2& steering) { steeringInput_ = steering; }
     // ワールド速度を返す。
-    Vector3 GetWorldVelocity() const { return railForward_ * velocity_.z; }
+    Vector3 GetWorldVelocity() const { return GetAutomaticMovementVelocity(); }
     // レール最小高さを設定する。
     void SetRailMinimumHeight(float height) { railMinimumHeight_ = height; hasRailMinimumHeight_ = true; hasRailHeightRange_ = false; }
     // レールの高さ範囲を設定する。
@@ -58,8 +56,6 @@ public:
         const Vector3& railRight, const Vector3& railUp, const Vector3& railForward);
     // レール領域強制を適用する。
     void ApplyRailAreaForce(const Vector3& force, float deltaTimeSeconds);
-    // ブレーキを更新する。
-    void UpdateBrake(bool isBraking);
     // 全方位飛行モードを有効にする。
     void EnableAllRangeMode(const EulerTransform& transform, float areaRadius, float minHeight, float maxHeight);
     // マウス感度を設定する。
@@ -102,8 +98,7 @@ private:
     float flightMaxHeight_ = 180.0f;
     float flightYaw_ = 0.0f;
     float flightPitch_ = 0.0f;
-    static constexpr float kNormalMaxSpeed = 0.5f;
-    Vector3 velocity_ = { 0.0f, 0.0f, kNormalMaxSpeed };
+    static constexpr float kCruiseSpeed = 0.5f;
     Vector3 railBasePosition_ = { 0.0f, 0.0f, 0.0f };
     Vector3 railRight_ = { 1.0f, 0.0f, 0.0f };
     Vector3 railUp_ = { 0.0f, 1.0f, 0.0f };

@@ -19,7 +19,6 @@ struct TutorialTestAccess {
         void Update(const StepInput& input, float deltaTimeSeconds) { controller_.UpdateStep(input, deltaTimeSeconds); }
         void NotifyManualPauseOpened() { controller_.NotifyManualPauseOpened(); }
         bool IsAchieved() const { return controller_.hasAchievedStep_; }
-        std::optional<float> GetHoldProgress() const { return controller_.GetHoldProgress(); }
         const TutorialController::StepData& GetData() const { return *controller_.GetCurrentStep(); }
         std::string GetOperation(const StepInput& input) const { return controller_.GetStepOperation(input); }
         std::vector<std::string> GetButtonHints() const { return controller_.GetStepButtonHints(); }
@@ -34,10 +33,10 @@ struct TutorialTestAccess {
         }
         return steps;
     }
-    static void SelectStep(TutorialController& controller, int stepIndex, const Player& player)
+    static void SelectStep(TutorialController& controller, int stepIndex)
     {
         controller.stepIndex_ = stepIndex;
-        controller.EnterStep(player);
+        controller.EnterStep();
     }
 };
 void VerifyGlyphCoverage(const std::unordered_set<uint32_t>& preparedGlyphs, const std::string& text)
@@ -66,7 +65,6 @@ void VerifyTutorialGlyphCoverage()
             input.isGamepadConnected = deviceIndex == 1;
             input.isUsingGamepad = input.isGamepadConnected;
             input.isPitchInverted = true;
-            input.weapon = data.practiceWeapon;
             step->Enter();
             VerifyGlyphCoverage(preparedGlyphs, step->GetOperation(input));
             for (int sampleIndex = 0; sampleIndex < 3; ++sampleIndex) {
@@ -90,11 +88,11 @@ void VerifyTutorialProgression()
     Player player;
     Input& input = *Input::GetInstance();
     TutorialController tutorial;
-    tutorial.Initialize(player);
+    tutorial.Initialize();
     assert(tutorial.GetCompletedCount() == 0);
     assert(tutorial.LimitRailDistance(1000.0f) == 180.0f);
 
-    TutorialTestAccess::SelectStep(tutorial, 1, player);
+    TutorialTestAccess::SelectStep(tutorial, 1);
     assert(tutorial.GetTargetCount() == 3);
     assert(tutorial.HasMovingTargets());
     assert(tutorial.LimitRailDistance(1000.0f) == 0.0f);
@@ -108,12 +106,12 @@ void VerifyTutorialProgression()
     assert(tutorial.GetCompletedCount() == 2);
     assert(tutorial.GetTargetCount() == 0);
     tutorial.Update(input, player, 2.0f);
-    assert(tutorial.GetTitle().find("FIRE") != std::string::npos);
+    assert(tutorial.GetTitle().find("射撃") != std::string::npos);
     tutorial.Update(input, player, 1.0f);
-    assert(tutorial.GetTitle().find("HEAT") != std::string::npos);
+    assert(tutorial.GetTitle().find("オーバーヒート") != std::string::npos);
     assert(tutorial.LimitRailDistance(1000.0f) == 0.0f);
 
-    TutorialTestAccess::SelectStep(tutorial, TutorialController::kStepCount - 1, player);
+    TutorialTestAccess::SelectStep(tutorial, TutorialController::kStepCount - 1);
     assert(!tutorial.HasMovingTargets());
     tutorial.NotifyManualPauseOpened();
     tutorial.Update(input, player, 6.0f);
@@ -126,7 +124,7 @@ void VerifyTutorialProgression()
     assert(tutorial.LimitRailDistance(1000.0f) == 1000.0f);
     tutorial.Update(input, player, 1.0f);
     assert(tutorial.GetOperation(input, player) == "前方のゲートへ進む");
-    tutorial.Initialize(player);
+    tutorial.Initialize();
     assert(!tutorial.IsComplete());
     assert(tutorial.GetCompletedCount() == 0);
     assert(tutorial.GetTargetCount() == 0);
@@ -183,45 +181,10 @@ int main()
     input.isOverheated = false; steps[2]->Update(input, 0.1f);
     assert(steps[2]->IsAchieved());
 
-    assert(!steps[2]->GetHoldProgress());
-    for (int index : {3, 4}) {
-        auto& practice = *steps[index];
-        assert(practice.GetHoldProgress() == 0.0f);
-        input.isShieldActive = true; input.speedMultiplier = 0.5f;
-        practice.Update(input, 0.75f);
-        assert(practice.GetHoldProgress() == 0.5f);
-        assert(!practice.IsAchieved());
-        input.isShieldActive = false; input.speedMultiplier = 1.0f;
-        practice.Update(input, 0.1f);
-        assert(practice.GetHoldProgress() == 0.0f);
-        input.isShieldActive = true; input.speedMultiplier = 0.5f;
-        practice.Update(input, 1.0f);
-        assert(!practice.IsAchieved());
-        practice.Update(input, 0.5f);
-        assert(practice.IsAchieved());
-        input.isShieldActive = false; input.speedMultiplier = 1.0f;
-        practice.Update(input, 0.1f);
-        assert(practice.GetHoldProgress() == 1.0f);
-        practice.Enter();
-        assert(practice.GetHoldProgress() == 0.0f);
-    }
-    auto& homingPractice = steps[5];
-    assert(homingPractice->GetData().practiceWeapon == "ホーミングミサイル");
-    assert(homingPractice->GetData().keyboardInstruction.find("4秒") != std::string::npos);
-    assert(homingPractice->GetData().gamepadInstruction.find("4秒") != std::string::npos);
-    input.weapon = "WrongWeapon"; input.defeatedTargets = 3;
-    homingPractice->Update(input, 0.1f);
-    assert(!homingPractice->IsAchieved());
-    input.weapon = homingPractice->GetData().practiceWeapon;
-    homingPractice->Update(input, 0.1f);
-    assert(homingPractice->IsAchieved());
-    homingPractice->Enter();
-    assert(!homingPractice->IsAchieved());
-
-    steps[6]->Update(input, 0.1f); assert(!steps[6]->IsAchieved());
-    steps[6]->NotifyManualPauseOpened(); steps[6]->Update(input, 0.1f);
-    assert(steps[6]->IsAchieved());
-    steps[6]->Enter(); steps[6]->Update(input, 0.1f);
-    assert(!steps[6]->IsAchieved());
-    std::cout << "TutorialController tests passed (7 steps)\n";
+    steps[3]->Update(input, 0.1f); assert(!steps[3]->IsAchieved());
+    steps[3]->NotifyManualPauseOpened(); steps[3]->Update(input, 0.1f);
+    assert(steps[3]->IsAchieved());
+    steps[3]->Enter(); steps[3]->Update(input, 0.1f);
+    assert(!steps[3]->IsAchieved());
+    std::cout << "TutorialController tests passed (4 steps)\n";
 }

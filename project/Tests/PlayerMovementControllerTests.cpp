@@ -115,13 +115,19 @@ void TestGamepadAimAndRailControls()
     PlayerTestAccess::UpdateMovement(movement, &input);
     assert(std::abs(PlayerTestAccess::Transform(movement).rotate.z) < 0.0001f);
     PlayerTestAccess::StopMovement(movement);
-    pad.wButtons = XINPUT_GAMEPAD_X | XINPUT_GAMEPAD_Y;
+    movement.EnableAllRangeMode(600.0f, 5.0f, 180.0f);
+    const float cruiseSpeed = Vector3Length(movement.GetAutomaticWorldVelocity());
+    assert(cruiseSpeed > 0.0f);
+    pad.wButtons = XINPUT_GAMEPAD_Y;
     InputTestAccess::Set(input, pad);
     PlayerTestAccess::UpdateFlightActions(movement, &input, false);
-    assert(movement.GetForwardSpeedMultiplier() == 0.5f);
-    PlayerTestAccess::UpdateFlightActions(movement, &input, true);
-    assert(movement.GetForwardSpeedMultiplier() == 1.0f);
+    assert(std::abs(Vector3Length(movement.GetAutomaticWorldVelocity()) - cruiseSpeed) < 0.0001f);
+
     InputTestAccess::Set(input, {});
+    InputTestAccess::SetKeyPressed(input, DIK_LCONTROL, true);
+    PlayerTestAccess::UpdateFlightActions(movement, &input, false);
+    assert(std::abs(Vector3Length(movement.GetAutomaticWorldVelocity()) - cruiseSpeed) < 0.0001f);
+    InputTestAccess::SetKeyPressed(input, DIK_LCONTROL, false);
 }
 
 bool IsNear(float actual, float expected)
@@ -294,12 +300,10 @@ void TestIndependentAllRangeMovement()
         assert(IsNear(transform.translate.z, 30.0f));
         assert(IsNear(transform.translate.y, 50.0f));
 
-        movement.UpdateBrake(false);
         movement.UpdateMovement(transform, {}, 1.0f, 1.0f);
         assert(IsNear(transform.translate.z, 60.0f));
-        movement.UpdateBrake(true);
         movement.UpdateMovement(transform, {}, 1.0f, 1.0f);
-        assert(IsNear(transform.translate.z, 75.0f));
+        assert(IsNear(transform.translate.z, 90.0f));
     }
 }
 
@@ -381,12 +385,14 @@ void TestPlayerInputOperations()
     pad.wButtons = XINPUT_GAMEPAD_LEFT_SHOULDER | XINPUT_GAMEPAD_X | XINPUT_GAMEPAD_Y;
     InputTestAccess::Set(input, pad);
     const auto flightInput = PlayerTestAccess::ReadFlightActions(input, true);
-    assert(flightInput.isBraking && flightInput.shouldActivateShield);
-    PlayerMovement movement;
-    movement.UpdateBrake(flightInput.isBraking);
-    assert(IsNear(movement.GetForwardSpeedMultiplier(), 0.5f));
+    assert(flightInput.shouldActivateShield);
+    pad.wButtons = XINPUT_GAMEPAD_Y;
+    InputTestAccess::Set(input, pad);
+    assert(!PlayerTestAccess::ReadFlightActions(input, true).shouldActivateShield);
+    pad.wButtons = XINPUT_GAMEPAD_X;
+    InputTestAccess::Set(input, pad);
     const auto disabledInput = PlayerTestAccess::ReadFlightActions(input, false);
-    assert(!disabledInput.isBraking && !disabledInput.shouldActivateShield);
+    assert(!disabledInput.shouldActivateShield);
 
     InputTestAccess::Set(input, {}, {}, false);
 }

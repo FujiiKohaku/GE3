@@ -18,7 +18,7 @@ void StageUnderwaterPresentation::Configure(bool isEnabled, float surfaceHeight)
 }
 
 // 霧を更新する。
-void StageUnderwaterPresentation::UpdateFog(float cameraHeight, float deltaTimeSeconds)
+void StageUnderwaterPresentation::UpdateFog(float cameraHeight, float deltaTimeSeconds, bool isFogEnabled)
 {
     if (!isEnabled_) {
         return;
@@ -35,6 +35,7 @@ void StageUnderwaterPresentation::UpdateFog(float cameraHeight, float deltaTimeS
     blend_ = depthRatio * depthRatio * (3.0f - 2.0f * depthRatio);
     elapsedSeconds_ += deltaTimeSeconds;
     volume->SetUnderwaterAppearance(surfaceHeight_, blend_, elapsedSeconds_);
+    if (!isFogEnabled) { return; }
 
     if (blend_ <= 0.0f) {
         if (surfaceFog_) {

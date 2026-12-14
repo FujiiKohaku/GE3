@@ -408,7 +408,8 @@ void PlayerWeaponController::UpdateWeaponSwitch(Input* input)
 	}
 
 	if (input->IsKeyTrigger(DIK_1)) currentWeapon_ = kWeaponAssault;
-	if (input->IsKeyTrigger(DIK_3)) currentWeapon_ = kWeaponHomingMissile;
+	if (input->IsKeyTrigger(DIK_2) || input->IsKeyTrigger(DIK_3)) currentWeapon_ = kWeaponHomingMissile;
+	if (input->IsKeyTrigger(DIK_Q)) currentWeapon_ = (currentWeapon_ + 1) % kWeaponCount;
 	if (currentWeapon_ != previousWeapon) {
 		SoundManager::GetInstance()->Play("WeaponSwitch");
 	}

@@ -27,6 +27,7 @@ public:
     void Draw();
     // 当たり判定用に敵弾一覧を参照させる。弾の所有権は管理側に残す。
     const std::vector<std::unique_ptr<EnemyBullet>>& GetBullets() const;
+    std::unique_ptr<EnemyBullet> TakeBullet(const EnemyBullet& bullet);
     // 管理している敵弾をすべて破棄する。
     void Clear();
 

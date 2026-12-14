@@ -14,6 +14,7 @@
 struct StageOpeningSettings {
     std::vector<Vector3> railControlPoints;
     float bossSpawnDistance = 0.0f;
+    float shieldPracticeDistance = 0.0f;
     Vector3 bossPosition {};
     float retreatDistance = 0.0f;
 };

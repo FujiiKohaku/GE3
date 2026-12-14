@@ -33,6 +33,8 @@ public:
         bool isBossSpawned, EnemyList& enemies);
     // 群れ波後のワープを同期する。
     void SyncSwarmWavesAfterWarp(float railDistance, const std::vector<LevelData::SwarmWaveData>& waves);
+    // ステージごとの外見と描画設定を適用する。
+    void ConfigureEnemyAppearance(BaseEnemy& enemy) const;
 
 private:
     // 群れ波を出現させる。
@@ -51,8 +53,6 @@ private:
     // 横移動敵を出現させる。
     void SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
         const LevelData::StrafeEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const;
-    // ステージごとの外見と描画設定を適用する。
-    void ConfigureEnemyAppearance(BaseEnemy& enemy) const;
 
     NormalEnemyLevelTable normalEnemyLevels_;
     std::string stageId_;

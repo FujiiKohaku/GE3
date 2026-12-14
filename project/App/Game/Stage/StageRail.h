@@ -4,6 +4,8 @@
 #include "App/Game/Stage/RailHeightRange.h"
 #include "App/Game/Stage/RailBranchRoute.h"
 #include "App/Game/Stage/RuinsBranchRoute.h"
+#include <array>
+#include <span>
 
 struct StageSettings;
 
@@ -14,11 +16,20 @@ struct StageRailPose {
     Vector3 up{};
 };
 
+enum class StageRailMarker {
+    TutorialStart, TutorialGate, OpeningStart, OpeningBossSpawn, ShieldPracticeArm, OpeningRetreat, Stage01Start, Count
+};
+
 // 本線と分岐を管理し、選択中のルート上の位置を返す。
 class StageRail {
 public:
     // ステージのレールを初期化する。
     void Initialize(const StageSettings& settings);
+    void SetOpeningRail(Rail rail, float bossSpawn, float shieldPracticeArm, float retreat);
+    void SetTrainingDescent(float rise, float horizontalLength);
+    void SetTrainingRail(std::span<const Vector3> points);
+    float GetMarkerDistance(StageRailMarker marker) const { return markers_[static_cast<size_t>(marker)]; }
+    float GetStartDistance() const { return GetMarkerDistance(StageRailMarker::TutorialStart); }
     // 分岐を初期状態に戻す。
     void ResetBranches(const RailBranchSettings& lowerSettings, const RuinsBranchSettings& ruinsSettings);
     // 分岐を更新する。
@@ -59,11 +70,21 @@ public:
     bool IsRuinsRoutePreviewVisible(float distance) const { return ruinsRoute_.IsPreviewVisible(distance); }
 
     // メインレールデバッグを描画する。
-    void DrawMainRailDebug() { mainRail_.DrawDebug(); }
+    void DrawMainRailDebug() {
+        trainingRail_.DrawDebug();
+        trainingDescentRail_.DrawDebug();
+        openingRail_.DrawDebug();
+        mainRail_.DrawDebug();
+    }
     // ボス戦では本線を延長する。
     Rail& GetMainRail() { return mainRail_; }
 
 private:
+    // 本編開始を0に固定し、前置き区間だけを負の距離でつなぐ。
+    std::array<float, static_cast<size_t>(StageRailMarker::Count)> markers_{};
+    Rail trainingRail_;
+    Rail trainingDescentRail_;
+    Rail openingRail_;
     Rail mainRail_;
     RailBranchRoute lowerRoute_;
     RuinsBranchRoute ruinsRoute_;

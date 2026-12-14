@@ -2,8 +2,10 @@
 
 #include "Engine/3D/OceanSurface.h"
 #include "Engine/Logger/Logger.h"
+#include "Engine/Time/TimeManager.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 constexpr float kOpeningJoinPositionTolerance = 0.1f;
@@ -29,32 +31,30 @@ void GamePlayScene::BeginStageOpening()
         return;
     }
 
-    StageSettings openingRailSettings;
-    openingRailSettings.railControlPoints = opening.railControlPoints;
-    openingRailSettings.railHeightRange = stageSettings_.railHeightRange;
-    openingRailSettings.floorHeight = stageSettings_.floorHeight;
-    auto openingRail = std::make_unique<StageRail>();
-    openingRail->Initialize(openingRailSettings);
-
-    const float openingLength = openingRail->GetTotalLength();
-    const StageRailPose openingEnd = openingRail->GetPose(openingLength);
+    Rail openingRail;
+    openingRail.Initialize();
+    for (const Vector3& point : opening.railControlPoints) { openingRail.AddPoint(point); }
+    const float openingLength = openingRail.GetTotalLength();
+    const Vector3 openingEnd = openingRail.GetPositionByDistance(openingLength);
+    const Vector3 openingForward = Normalize(openingEnd - openingRail.GetPositionByDistance(
+        openingLength - StageRail::kDefaultDirectionSampleDistance));
     const StageRailPose mainStart = stageRail_->GetPose(0.0f);
     if (!std::isfinite(openingLength) || opening.retreatDistance >= openingLength ||
-        Vector3Length(openingEnd.position - mainStart.position) > kOpeningJoinPositionTolerance ||
-        Dot(openingEnd.forward, mainStart.forward) < kOpeningJoinMinimumForwardDot) {
+        Vector3Length(openingEnd - mainStart.position) > kOpeningJoinPositionTolerance ||
+        Dot(openingForward, mainStart.forward) < kOpeningJoinMinimumForwardDot) {
         Logger::Warning("[StageOpening] Opening rail must reach the main rail with an aligned heading");
         return;
     }
 
-    mainRailAfterOpening_ = std::move(stageRail_);
-    stageRail_ = std::move(openingRail);
+    stageRail_->SetOpeningRail(std::move(openingRail), opening.bossSpawnDistance,
+        opening.shieldPracticeDistance, opening.retreatDistance);
+    isStageOpeningActive_ = true;
     mainEnemiesAfterOpening_.swap(enemies_);
     for (const auto& enemy : mainEnemiesAfterOpening_) {
         enemy->PreparePlacementVisual();
     }
     isStageOpeningRetreating_ = false;
-    railDistance_ = 0.0f;
-    player_->SetStageRail(*stageRail_);
+    railDistance_ = stageRail_->GetMarkerDistance(StageRailMarker::TutorialGate);
     const StageRailPose start = player_->WarpToRail(railDistance_);
     player_->SetRotate({ 0.0f, -std::atan2(start.forward.x, start.forward.z), 0.0f });
     gameplayCamera_.Configure({}, false, {});
@@ -66,13 +66,16 @@ void GamePlayScene::BeginStageOpening()
             firstRailZ = (std::min)(firstRailZ, point.z);
         }
         oceanSurface->SetStartZ((std::min)(oceanSurface->GetStartZ(), firstRailZ - camera_->GetFarClip()));
-        const float mainLength = (std::max)(stageSettings_.railLength, mainRailAfterOpening_->GetTotalLength());
+        const float mainLength = (std::max)(stageSettings_.railLength, stageRail_->GetTotalLength());
         stageFloor_.ExtendToRailLength(mainLength, camera_->GetFarClip());
     }
 
-    ConfigureBossEncounter(stageSettings_.bossType, opening.bossSpawnDistance, opening.bossPosition, false);
-    stageObjectiveBanner_.Initialize(stageSettings_.name, "操舵で攻撃をかわし、照準を合わせて応戦せよ");
-    Logger::Log("[StageOpening] Opening encounter started");
+    // 導入QTE区間ではボスを登場させず、シールドQTE→ホーミングQTEで前衛編隊を突破する。
+    ConfigureBossEncounter("None", 0.0f, {}, false);
+    ResetOpeningQteState();
+    openingQtePhase_ = OpeningQtePhase::ShieldPending;
+    stageObjectiveBanner_.Initialize(stageSettings_.name, "シールド防御とホーミングで前衛編隊を突破せよ");
+    Logger::Log("[StageOpening] Opening QTE encounter started (boss disabled)");
 }
 
 // 描画オープニング敵が必要かを返す。
@@ -88,6 +91,7 @@ void GamePlayScene::ClearStageOpeningCombat()
     player_->ClearHomingTargets();
     gameplayCollisionSystem_->SyncRaycastTargets(enemies_, nullptr);
     enemyBulletManager_.Clear();
+    openingQteFormationEnemies_.clear();
 }
 
 // ステージオープニング撤退を開始する。
@@ -96,7 +100,7 @@ void GamePlayScene::BeginStageOpeningRetreat()
     isStageOpeningRetreating_ = true;
     ClearStageOpeningCombat();
     ConfigureBossEncounter("None", 0.0f, {}, false);
-    stageObjectiveBanner_.Initialize(stageSettings_.name, "離脱ルートを通り、本隊と合流せよ");
+    stageObjectiveBanner_.Initialize(stageSettings_.name, "前衛編隊を突破、本海域へ突入せよ");
     Logger::Log("[StageOpening] Breaking off the opening encounter");
 }
 
@@ -106,13 +110,12 @@ void GamePlayScene::FinishStageOpening()
     if (IsConnectedTrainingActive()) { FinishConnectedTraining(); }
     connectedTrainingObjects_.clear();
     ClearStageOpeningCombat();
-    stageRail_.swap(mainRailAfterOpening_);
-    player_->SetStageRail(*stageRail_);
-    railDistance_ = 0.0f;
+    railDistance_ = stageRail_->GetMarkerDistance(StageRailMarker::Stage01Start);
     player_->RefreshRailFrame(railDistance_);
     ConfigureBossEncounter(stageSettings_.bossType, stageSettings_.bossSpawnDistance,
         stageSettings_.bossPosition, stageSettings_.bossRailAutoExtension);
-    mainRailAfterOpening_.reset();
+    isStageOpeningActive_ = false;
+    ResetOpeningQteState();
     mainEnemiesAfterOpening_.swap(enemies_);
     isStageOpeningRetreating_ = false;
     ConfigureMainGameplayCamera();

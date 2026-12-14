@@ -72,11 +72,7 @@ bool RunGameplayLifecycleTests()
     scene.SetPaused(true);
     scene.SetPaused(false);
     if (!manager->GetPostEffects().empty()) { return false; }
-    scene.brakeReactionStrength_ = 1.0f;
-    GamePlayScene nextScene;
-    if (nextScene.brakeReactionStrength_ != 0.0f) { return false; }
-    scene.ResetGameplayPostEffects();
-    return scene.brakeReactionStrength_ == 0.0f;
+    return true;
 }
 
 class StageCatalogFixture {
@@ -145,6 +141,6 @@ int main()
         std::puts("FAILED: App lifecycle regression tests");
         return 1;
     }
-    std::puts("PASS: homing target invalidation, pause effect restoration, per-scene brake state and atomic stage loading");
+    std::puts("PASS: homing target invalidation, pause effect restoration and atomic stage loading");
     return 0;
 }

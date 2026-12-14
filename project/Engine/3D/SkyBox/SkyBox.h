@@ -17,8 +17,8 @@ public:
 
     struct TransformationMatrix {
         Matrix4x4 WVP;
-        Matrix4x4 World;
-        Matrix4x4 WorldInverseTranspose;
+        Vector4 cloudView;
+        Vector4 skySettings;
     };
 
 public:
@@ -28,6 +28,9 @@ public:
 
     void CreateBox();
     void SetTexture(const std::string& textureFilePath);
+    void SetOceanSkyEnabled(bool enabled) { isOceanSkyEnabled_ = enabled; }
+    void SetOceanCloudsEnabled(bool enabled) { isOceanCloudsEnabled_ = enabled; }
+    bool IsOceanCloudsEnabled() const { return isOceanCloudsEnabled_; }
 
 private:
     DirectXCommon* dxCommon_ = nullptr;
@@ -47,4 +50,6 @@ private:
 
     std::string textureFilePath_;
     uint32_t textureHandle_ = 0;
+    bool isOceanSkyEnabled_ = false;
+    bool isOceanCloudsEnabled_ = true;
 };

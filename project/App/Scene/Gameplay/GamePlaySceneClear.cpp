@@ -58,7 +58,7 @@ void GamePlayScene::BeginClearPresentation()
         const float yaw = player_->GetRotate().y;
         clearFlightDirection_ = { -std::sin(yaw), 0.0f, std::cos(yaw) };
     }
-    float flightSpeedPerStep = railSpeed_ * player_->GetForwardSpeedMultiplier();
+    float flightSpeedPerStep = railSpeed_;
     if (stageSettings_.allRangeMode) {
         const Vector3 velocity = player_->GetAutomaticWorldVelocity();
         flightSpeedPerStep = std::hypot(velocity.x, velocity.z);

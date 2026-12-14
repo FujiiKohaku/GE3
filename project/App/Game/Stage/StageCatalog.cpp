@@ -203,10 +203,14 @@ bool StageCatalog::LoadStageSettings(
         const auto& points = opening.at("control_points");
         const auto& bossPosition = opening.at("boss_position");
         settings.opening.bossSpawnDistance = opening.at("boss_spawn_distance").get<float>();
+        settings.opening.shieldPracticeDistance = opening.value("shield_practice_distance", settings.opening.bossSpawnDistance);
         settings.opening.retreatDistance = opening.at("retreat_distance").get<float>();
         if (!points.is_array() || points.size() < 4 || !bossPosition.is_array() || bossPosition.size() != 3 ||
             !std::isfinite(settings.opening.bossSpawnDistance) || !std::isfinite(settings.opening.retreatDistance) ||
             settings.opening.bossSpawnDistance < 0.0f ||
+            !std::isfinite(settings.opening.shieldPracticeDistance) ||
+            settings.opening.shieldPracticeDistance < settings.opening.bossSpawnDistance ||
+            settings.opening.shieldPracticeDistance >= settings.opening.retreatDistance ||
             settings.opening.retreatDistance <= settings.opening.bossSpawnDistance) {
             lastError_ = "Invalid opening settings: " + settings.id;
             return false;

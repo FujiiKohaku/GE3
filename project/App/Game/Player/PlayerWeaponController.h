@@ -53,6 +53,8 @@ public:
     void GetHomingLockPositions(std::vector<Vector3>& positions) const;
     // ロック対象と前回の押下状態を消し、次の射撃入力を新しく受け付ける。
     void ResetHomingLock();
+    // ホーミングミサイルのクールダウンを即時完了させる（QTE・演出用）。
+    void ResetHomingCooldown() { homingCooldownRemainingSeconds_ = 0.0; }
     // 誘導ミサイル選択中の状態かを返す。
     bool IsHomingMissileSelected() const { return currentWeapon_ == kWeaponHomingMissile; }
     // ミサイル再読み込みの比率を返す。

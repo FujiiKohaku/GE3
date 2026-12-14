@@ -2,6 +2,7 @@
 #include "Engine/Winapp/WinApp.h"
 #include <dinput.h>
 #include <xinput.h>
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <wrl.h>
@@ -81,6 +82,8 @@ private:
     DIMOUSESTATE2 mouseState_ = {};
     XINPUT_STATE preGamepadState_ = {};
     XINPUT_STATE gamepadState_ = {};
+    std::array<DWORD, XUSER_MAX_COUNT> lastSlotPacketNumbers_ = {};
+    std::array<bool, XUSER_MAX_COUNT> slotConnected_ = {};
     bool isGamepadConnected_ = false;
     DWORD gamepadIndex_ = XUSER_MAX_COUNT;
     bool isUsingGamepad_ = false;

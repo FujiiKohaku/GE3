@@ -1,9 +1,68 @@
 #include "App/Game/Stage/StageCatalog.h"
+#include "App/Game/Stage/StageRail.h"
 #include <cassert>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace {
+void TestStage01RouteMarkers()
+{
+    auto* catalog = StageCatalog::GetInstance();
+    assert(catalog->Load());
+    const auto* settings = catalog->Find("stage01");
+    assert(settings);
+
+    StageRail route;
+    route.Initialize(*settings);
+    const float originalMainLength = route.GetTotalLength();
+    const Vector3 originalMainSample = route.GetPositionByDistance(6200.0f);
+
+    const auto& opening = settings->opening;
+    Rail openingGeometry;
+    openingGeometry.Initialize();
+    for (const auto& point : opening.railControlPoints) { openingGeometry.AddPoint(point); }
+    route.SetOpeningRail(std::move(openingGeometry), opening.bossSpawnDistance,
+        opening.shieldPracticeDistance, opening.retreatDistance);
+    const float openingStart = route.GetMarkerDistance(StageRailMarker::OpeningStart);
+    const float originalBossMarker = route.GetMarkerDistance(StageRailMarker::OpeningBossSpawn);
+    const float originalShieldMarker = route.GetMarkerDistance(StageRailMarker::ShieldPracticeArm);
+    const auto originalOpeningPose = route.GetPose(openingStart);
+    constexpr float roomRise = 112.0f;
+    constexpr float descentLength = 1050.0f;
+    route.SetTrainingDescent(roomRise, descentLength);
+    const float gate = route.GetMarkerDistance(StageRailMarker::TutorialGate);
+    const auto gatePose = route.GetPose(gate);
+    assert(gate < openingStart);
+    assert(std::abs(gatePose.position.y - originalOpeningPose.position.y - roomRise) < 0.01f);
+    assert(std::abs(gatePose.forward.y) < 0.01f);
+    assert(std::abs(route.GetPose(gate + 150.0f).position.y - gatePose.position.y) < 0.05f);
+    for (float distance = gate; distance < openingStart; distance += 10.0f) {
+        assert(std::abs(route.GetPose(distance).forward.y) < 0.29f);
+    }
+    assert(gatePose.position.y - 48.0f > settings->floorHeight);
+    assert(Vector3Length(route.GetPose(openingStart).position - originalOpeningPose.position) < 0.01f);
+    const std::array trainingPoints{
+        gatePose.position - gatePose.forward * 940.0f, gatePose.position - gatePose.forward * 600.0f,
+        gatePose.position - gatePose.forward * 300.0f, gatePose.position };
+    route.SetTrainingRail(trainingPoints);
+
+    assert(route.GetStartDistance() < gate);
+    assert(std::abs(route.GetMarkerDistance(StageRailMarker::OpeningBossSpawn) - openingStart - opening.bossSpawnDistance) < 0.01f);
+    assert(route.GetMarkerDistance(StageRailMarker::OpeningBossSpawn) == originalBossMarker);
+    assert(route.GetMarkerDistance(StageRailMarker::ShieldPracticeArm) == originalShieldMarker);
+    assert(route.GetMarkerDistance(StageRailMarker::OpeningRetreat) < route.GetMarkerDistance(StageRailMarker::Stage01Start));
+    assert(route.GetMarkerDistance(StageRailMarker::Stage01Start) == 0.0f);
+    for (float join : { gate, openingStart, 0.0f }) {
+        const auto before = route.GetPose(join - 0.05f);
+        const auto after = route.GetPose(join + 0.05f);
+        assert(Vector3Length(before.position - after.position) < 0.2f);
+        assert(Dot(before.forward, after.forward) > 0.995f);
+    }
+    assert(route.GetTotalLength() == originalMainLength);
+    assert(Vector3Length(route.GetPositionByDistance(6200.0f) - originalMainSample) < 0.01f);
+}
+
 RailBranchSettings MakeSettings()
 {
     RailBranchSettings settings;
@@ -149,6 +208,7 @@ void TestHeightRangeClampAndValidation()
 
 int main()
 {
+    TestStage01RouteMarkers();
     TestDefaultAndUpperRoute();
     TestLowerRouteAndMerge();
     TestFrameRatesAndSkippedBranch();

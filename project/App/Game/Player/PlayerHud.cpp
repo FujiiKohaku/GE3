@@ -14,6 +14,8 @@
 namespace {
 constexpr Vector2 kCenteredAnchor { 0.5f, 0.5f };
 constexpr Vector2 kPlayerGaugeSizeUi { 144.0f, 144.0f };
+// ショックリング用の外周余白を含めたキャンバスサイズ（ピップ自体の見た目は元の144x144と同じ寸法）。
+constexpr Vector2 kPlayerShieldGaugeCanvasSizeUi { 192.0f, 192.0f };
 constexpr Vector2 kOverheatGaugeSizeUi { 112.0f, 112.0f };
 constexpr Vector2 kLockMarkerSizeUi { 84.0f, 84.0f };
 constexpr float kAssaultReticleMode = 0.0f;
@@ -230,6 +232,8 @@ void PlayerHud::InitializeGauges()
         "resources/Shaders/Sprite/PlayerHpArc/PlayerHpArc.PS.hlsl");
     playerShieldPipsSprite_ = CreatePlayerGauge(0.0f, HudFrame::kPlayerActionCyan,
         "resources/Shaders/Sprite/PlayerShieldPips/PlayerShieldPips.PS.hlsl");
+    playerShieldPipsSprite_->SetSize(kPlayerShieldGaugeCanvasSizeUi);
+    playerShieldPipsSprite_->Update();
     arePlayerGaugesVisible_ = false;
 }
 
@@ -238,6 +242,11 @@ void PlayerHud::InitializePlayerState(const Player& player, const char* weaponFo
 {
     lastShieldRatio_ = player.GetShieldRatio();
     shieldPipFlashSeconds_ = 0.0f;
+    shieldDamageTrailRatio_ = lastShieldRatio_;
+    shieldDamageHoldSeconds_ = 0.0f;
+    shieldLostFromRatio_ = lastShieldRatio_;
+    shieldLostToRatio_ = lastShieldRatio_;
+    isShieldQteBurstActive_ = false;
     previousWeaponIconIndex_ = kAssaultWeaponIconIndex;
     weaponSwitchRemainingSeconds_ = 0.0f;
     weaponSwitchHorizontalOffsetPixels_ = 0.0f;
@@ -338,7 +347,7 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
 }
 
 // ゲージを更新する。
-void PlayerHud::UpdateGauges(const Player& player, const Camera& camera)
+void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float shieldHighlight)
 {
     arePlayerGaugesVisible_ = false;
     if (!playerHpArcSprite_ || !playerShieldPipsSprite_ || player.IsDead()) { return; }
@@ -362,20 +371,96 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera)
     playerHpArcSprite_->SetColor(hpColor);
     playerHpArcSprite_->SetEffectThreshold(hpRatio);
     playerHpArcSprite_->Update();
-    constexpr float kShieldPipFlashDuration = 0.16f;
+    // QTE時のみ強化演出（非スケール時間の長め強調・ポップ・シェイク・赤い残像＆ショックリング）を発動する。
+    constexpr float kNormalShieldFlashDuration = 0.16f;
+    constexpr float kQteShieldFlashDuration = 1.15f;
+    constexpr float kQteShieldDamageHoldDuration = 0.34f;
+    constexpr float kQteShieldDamageTrailDropSpeed = 1.05f;
+    const float clampedHighlight = std::clamp(shieldHighlight, 0.0f, 1.0f);
+    const float unscaledDt = (std::max)(0.0f, TimeManager::GetInstance()->GetUnscaledDeltaTime());
+    const float scaledDt = (std::max)(0.0f, TimeManager::GetInstance()->GetDeltaTime());
+    const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
+
     shieldPipFlashSeconds_ = (std::max)(0.0f,
-        shieldPipFlashSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
+        shieldPipFlashSeconds_ - (isShieldQteBurstActive_ ? unscaledDt : scaledDt));
+    shieldDamageHoldSeconds_ = (std::max)(0.0f, shieldDamageHoldSeconds_ - unscaledDt);
+
     const float shieldRatio = player.GetShieldRatio();
     if (shieldRatio < lastShieldRatio_) {
-        shieldPipFlashSeconds_ = kShieldPipFlashDuration;
-        playerShieldPipsSprite_->SetEffectDirection({ shieldRatio, lastShieldRatio_ });
+        const bool triggerQteBurst = clampedHighlight > 0.0f;
+        isShieldQteBurstActive_ = triggerQteBurst;
+        if (triggerQteBurst) {
+            if (shieldPipFlashSeconds_ <= 0.0f) {
+                shieldLostFromRatio_ = lastShieldRatio_;
+            } else {
+                shieldLostFromRatio_ = (std::max)(shieldLostFromRatio_, lastShieldRatio_);
+            }
+            shieldLostToRatio_ = shieldRatio;
+            shieldDamageTrailRatio_ = (std::max)(shieldDamageTrailRatio_, lastShieldRatio_);
+            shieldDamageHoldSeconds_ = kQteShieldDamageHoldDuration;
+            shieldPipFlashSeconds_ = kQteShieldFlashDuration;
+        } else {
+            shieldLostFromRatio_ = lastShieldRatio_;
+            shieldLostToRatio_ = shieldRatio;
+            shieldDamageTrailRatio_ = shieldRatio;
+            shieldDamageHoldSeconds_ = 0.0f;
+            shieldPipFlashSeconds_ = kNormalShieldFlashDuration;
+        }
+    } else if (shieldPipFlashSeconds_ <= 0.0f) {
+        isShieldQteBurstActive_ = false;
+        shieldLostFromRatio_ = shieldRatio;
+        shieldLostToRatio_ = shieldRatio;
     }
     lastShieldRatio_ = shieldRatio;
-    playerShieldPipsSprite_->SetPosition(uiPosition);
-    constexpr Vector4 kActiveShieldPipColor{1.0f, 0.72f, 0.27f, 1.0f};
-    playerShieldPipsSprite_->SetColor(player.IsShieldActive() ? kActiveShieldPipColor : HudFrame::kPlayerActionCyan);
-    playerShieldPipsSprite_->SetEffectThreshold(player.GetShieldDisplayRatio());
-    playerShieldPipsSprite_->SetEffectStrength(shieldPipFlashSeconds_ / kShieldPipFlashDuration);
+
+    const float displayRatio = player.GetShieldDisplayRatio();
+    if (!isShieldQteBurstActive_ || shieldDamageTrailRatio_ < displayRatio) {
+        shieldDamageTrailRatio_ = displayRatio;
+    } else if (shieldDamageHoldSeconds_ <= 0.0f && shieldDamageTrailRatio_ > displayRatio) {
+        shieldDamageTrailRatio_ = (std::max)(displayRatio,
+            shieldDamageTrailRatio_ - kQteShieldDamageTrailDropSpeed * unscaledDt);
+    }
+
+    const bool isQteEmphasis = isShieldQteBurstActive_ || clampedHighlight > 0.0f;
+    const float flashDuration = isShieldQteBurstActive_ ? kQteShieldFlashDuration : kNormalShieldFlashDuration;
+    const float burstT = std::clamp(shieldPipFlashSeconds_ / flashDuration, 0.0f, 1.0f);
+
+    float shieldGaugeScale = 1.0f;
+    Vector2 shakeOffset { 0.0f, 0.0f };
+    if (isQteEmphasis) {
+        const float hitPopScale = isShieldQteBurstActive_
+            ? (1.0f + 0.42f * std::pow(burstT, 2.0f))
+            : 1.0f;
+        const float highlightPopScale = 1.0f + 0.18f * clampedHighlight;
+        shieldGaugeScale = (std::max)(hitPopScale, highlightPopScale);
+
+        if (isShieldQteBurstActive_) {
+            const float shakeAmp = std::clamp((burstT - 0.62f) / 0.38f, 0.0f, 1.0f);
+            shakeOffset = {
+                std::sin(animTime * 68.0f) * 8.0f * shakeAmp,
+                std::cos(animTime * 54.0f) * 4.0f * shakeAmp
+            };
+        }
+    }
+
+    playerShieldPipsSprite_->SetSize({
+        kPlayerShieldGaugeCanvasSizeUi.x * shieldGaugeScale,
+        kPlayerShieldGaugeCanvasSizeUi.y * shieldGaugeScale
+    });
+    playerShieldPipsSprite_->SetPosition({ uiPosition.x + shakeOffset.x, uiPosition.y + shakeOffset.y });
+    constexpr Vector4 kActiveShieldPipColor{ 1.0f, 0.72f, 0.27f, 1.0f };
+    constexpr Vector4 kShieldHighlightColor{ 0.94f, 1.0f, 1.0f, 1.0f };
+    const Vector4 shieldColor = player.IsShieldActive() ? kActiveShieldPipColor : HudFrame::kPlayerActionCyan;
+    playerShieldPipsSprite_->SetColor({
+        std::lerp(shieldColor.x, kShieldHighlightColor.x, clampedHighlight * 0.45f),
+        std::lerp(shieldColor.y, kShieldHighlightColor.y, clampedHighlight * 0.45f),
+        std::lerp(shieldColor.z, kShieldHighlightColor.z, clampedHighlight * 0.45f), shieldColor.w });
+    playerShieldPipsSprite_->SetEffectDirection({ shieldLostToRatio_, shieldLostFromRatio_ });
+    playerShieldPipsSprite_->SetEffectThreshold(displayRatio);
+    playerShieldPipsSprite_->SetEffectStrength(burstT);
+    playerShieldPipsSprite_->SetEffectAmplitude(shieldDamageTrailRatio_);
+    playerShieldPipsSprite_->SetEffectPhase(clampedHighlight);
+    playerShieldPipsSprite_->SetEffectSpeed(isQteEmphasis ? 1.0f : 0.0f);
     playerShieldPipsSprite_->Update();
     arePlayerGaugesVisible_ = true;
 }

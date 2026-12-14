@@ -3,6 +3,7 @@
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Audio/SoundManager.h"
+#include "Engine/Effect/EffectManager.h"
 #include "Engine/Math/MatrixMath.h"
 #include <algorithm>
 #include <cmath>
@@ -148,11 +149,13 @@ float PlayerShield::GetDisplayRatio() const
 }
 
 // 弾が当たったときの処理を行う。
-void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bulletCenter, const Vector3& bulletMovement)
+void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bulletCenter,
+    const Vector3& bulletMovement, bool isHeavyDeflect)
 {
     if (!isActive_) { return; }
 
-    Vector3 outward = bulletCenter - GetCollisionSphere(playerPosition).center;
+    const Vector3 shieldCenter = GetCollisionSphere(playerPosition).center;
+    Vector3 outward = bulletCenter - shieldCenter;
     if (Vector3LengthSquared(outward) <= kMinDirectionLengthSquared) {
         outward = bulletMovement * -1.0f;
     }
@@ -161,8 +164,41 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
     }
     outward = Normalize(outward);
     // Mirror the impact direction to match the inward-wound sphere mesh.
-    impacts_[nextImpact_] = { { -outward.x, outward.y, outward.z }, kImpactDurationSeconds };
+    const float impactDuration = isHeavyDeflect ? (kImpactDurationSeconds * 1.45f) : kImpactDurationSeconds;
+    impacts_[nextImpact_] = { { -outward.x, outward.y, outward.z }, impactDuration };
     nextImpact_ = (nextImpact_ + 1) % impacts_.size();
+    if (isHeavyDeflect) {
+        // 強弾き時は隣接方向にも衝撃波を重ねてシールド球面の波紋を激しく見せる。
+        Vector3 secondary = Normalize(outward + Vector3{ 0.14f, 0.12f, 0.0f });
+        impacts_[nextImpact_] = { { -secondary.x, secondary.y, secondary.z }, impactDuration };
+        nextImpact_ = (nextImpact_ + 1) % impacts_.size();
+    }
+
+    // QTE時の強弾きのみ、接触表面から激しい火花・閃光・衝撃波バーストを発生させる。
+    if (isHeavyDeflect) {
+        if (EffectManager* effects = EffectManager::GetInstance(); effects && effects->IsInitialized()) {
+            const Vector3 surfacePos = shieldCenter + outward * kRadius;
+            Vector3 upAxis = (std::abs(outward.y) > 0.9f) ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 1.0f, 0.0f };
+            const Vector3 tangent = Normalize(Cross(upAxis, outward));
+            const Vector3 bitangent = Normalize(Cross(outward, tangent));
+
+            effects->PlayEffect("WormHeadGuard", surfacePos);
+            effects->PlayEffect("ExplosionFlash", surfacePos);
+            effects->PlayEffect("DashStartShockwave", surfacePos);
+            effects->PlayEffect("BlueFireworkSparks", surfacePos);
+            effects->PlayEffect("DashStartSpark", surfacePos);
+            effects->PlayEffect("DashStartSpark", surfacePos + tangent * 1.2f);
+            effects->PlayEffect("DashStartSpark", surfacePos - tangent * 1.2f);
+            effects->PlayEffect("ExplosionSparks", surfacePos);
+            effects->PlayEffect("ExplosionSparks", surfacePos + tangent * 0.7f + bitangent * 0.4f);
+            effects->PlayEffect("ExplosionSparks", surfacePos - tangent * 0.7f - bitangent * 0.4f);
+            effects->PlayEffect("ExplosionSparks", surfacePos + bitangent * 1.1f);
+            effects->PlayEffect("ExplosionSparks", surfacePos - bitangent * 1.1f);
+            effects->PlayEffect("ExplosionSparks", surfacePos + tangent * 1.4f - bitangent * 0.6f);
+            effects->PlayEffect("ExplosionSparks", surfacePos - tangent * 1.4f + bitangent * 0.6f);
+        }
+    }
+
     ConsumeHit(playerPosition);
     if (shell_) { SoundManager::GetInstance()->Play("ShieldDeflect"); }
 }
@@ -242,7 +278,8 @@ void PlayerShield::Draw(const Vector3& playerPosition)
         impactParameters.m[index][0] = impact.direction_.x;
         impactParameters.m[index][1] = impact.direction_.y;
         impactParameters.m[index][2] = impact.direction_.z;
-        impactParameters.m[index][kImpactTimeShaderColumn] = impact.remainingSeconds_ / kImpactDurationSeconds;
+        impactParameters.m[index][kImpactTimeShaderColumn] =
+            std::clamp(impact.remainingSeconds_ / kImpactDurationSeconds, 0.0f, 1.0f);
         hasVisibleImpact = hasVisibleImpact || impact.remainingSeconds_ > 0.0f;
     }
     if (fadeSeconds_ <= 0.0f && !hasVisibleImpact) { return; }

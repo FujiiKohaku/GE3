@@ -12,9 +12,9 @@
       "file_name": "Environment/Ocean/sea_stack.obj",
       "transform": {
         "translation": [
-          -122,
+          -77,
           -1120,
-          -10
+          -22
         ],
         "rotation": [
           0,
@@ -34,9 +34,9 @@
       "file_name": "Environment/Ocean/sea_stack.obj",
       "transform": {
         "translation": [
-          38,
+          83,
           -960,
-          -11
+          -24
         ],
         "rotation": [
           0,
@@ -56,9 +56,9 @@
       "file_name": "Environment/Ocean/shipwreck.obj",
       "transform": {
         "translation": [
-          -125,
+          -80,
           -800,
-          -4
+          -29.5
         ],
         "rotation": [
           0,
@@ -78,9 +78,9 @@
       "file_name": "Environment/Ocean/sea_stack.obj",
       "transform": {
         "translation": [
-          56,
+          101,
           -680,
-          -10
+          -23
         ],
         "rotation": [
           0,
@@ -100,9 +100,9 @@
       "file_name": "Environment/Ocean/sea_stack.obj",
       "transform": {
         "translation": [
-          -114,
+          -69,
           -465,
-          -10
+          -24
         ],
         "rotation": [
           0,
@@ -122,7 +122,7 @@
       "file_name": "Environment/Ocean/TurretPedestal/TurretPedestal.obj",
       "transform": {
         "translation": [
-          136,
+          68,
           -235,
           8
         ],
@@ -134,7 +134,7 @@
         "scale": [
           1.5,
           1.5,
-          1.5
+          2.0
         ]
       }
     },
@@ -144,7 +144,7 @@
       "file_name": "Environment/Ocean/TurretPedestal/TurretPedestal.obj",
       "transform": {
         "translation": [
-          -49,
+          -68,
           -105,
           2
         ],

@@ -25,7 +25,8 @@ public:
     // 当たり判定球を返す。
     Sphere GetCollisionSphere(const Vector3& playerPosition) const;
     // 弾が当たったときの処理を行う。
-    void OnBulletHit(const Vector3& playerPosition, const Vector3& bulletCenter, const Vector3& bulletMovement);
+    void OnBulletHit(const Vector3& playerPosition, const Vector3& bulletCenter, const Vector3& bulletMovement,
+        bool isHeavyDeflect = false);
     // 接触ヒットが起きたときに状態や表示を反映する。
     void OnContactHit(const Vector3& playerPosition);
     // プレイヤーシールドを描画する。

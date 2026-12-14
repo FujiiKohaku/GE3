@@ -5,17 +5,16 @@
 #include "Engine/audio/SoundManager.h"
 #include <algorithm>
 #include <cmath>
-#include <format>
 
 namespace {
 constexpr float kRequiredHoldSeconds = 1.5f;
 }
 
 // 先頭の項目へ戻し、プレイヤーの現在状態を使って訓練を開始する。
-void TutorialController::Initialize(const Player& player)
+void TutorialController::Initialize()
 {
     stepIndex_ = 0;
-    EnterStep(player);
+    EnterStep();
 }
 
 // 現在手順を返す。
@@ -26,12 +25,11 @@ const TutorialController::StepData* TutorialController::GetCurrentStep() const
 }
 
 // 撃破数や経過時間をリセットし、新しい項目の開始時点の状態を記録する。
-void TutorialController::EnterStep(const Player& player)
+void TutorialController::EnterStep()
 {
     defeatedTargets_ = 0;
     stepTimeSeconds_ = 0.0f;
     successTimeSeconds_ = 0.0f;
-    currentWeapon_ = player.GetCurrentWeaponDisplayName();
     ResetStep();
 }
 
@@ -41,7 +39,6 @@ void TutorialController::ResetStep()
     hasAchievedStep_ = false;
     directionTimeSeconds_.fill(0.0f);
     completedDirections_ = 0;
-    holdTimeSeconds_ = 0.0f;
     hasHeatRaised_ = false;
     hasPauseOpened_ = false;
 }
@@ -60,11 +57,8 @@ TutorialController::StepInput TutorialController::ReadStepInput(const Input& inp
         state.moveX = static_cast<float>(input.GetMouseDeltaX());
         state.moveY = -static_cast<float>(input.GetMouseDeltaY());
     }
-    state.isShieldActive = player.IsShieldActive();
-    state.speedMultiplier = player.GetForwardSpeedMultiplier();
     state.heat = player.GetHeatRatio();
     state.isOverheated = player.IsOverheated();
-    state.weapon = player.GetCurrentWeaponDisplayName();
     state.defeatedTargets = defeatedTargets_;
     return state;
 }
@@ -74,7 +68,6 @@ int TutorialController::GetTargetCount() const
 {
     const StepData* step = GetCurrentStep();
     if (step == nullptr || successTimeSeconds_ > 0.0f) { return 0; }
-    if (!step->practiceWeapon.empty() && currentWeapon_ != step->practiceWeapon) { return 0; }
     return step->requiredKills;
 }
 
@@ -89,7 +82,6 @@ bool TutorialController::HasMovingTargets() const
 void TutorialController::Update(const Input& input, const Player& player, float deltaTimeSeconds)
 {
     if (IsComplete() || player.IsDead()) { return; }
-    currentWeapon_ = player.GetCurrentWeaponDisplayName();
     if (!std::isfinite(deltaTimeSeconds) || deltaTimeSeconds <= 0.0f) { return; }
     stepTimeSeconds_ += deltaTimeSeconds;
     // 成功の表示中は次の項目の判定を始めず、表示時間を確保する。
@@ -97,7 +89,7 @@ void TutorialController::Update(const Input& input, const Player& player, float 
         successTimeSeconds_ -= deltaTimeSeconds;
         if (successTimeSeconds_ <= 0.0f) {
             ++stepIndex_;
-            EnterStep(player);
+            EnterStep();
         }
         return;
     }
@@ -126,20 +118,9 @@ void TutorialController::UpdateStep(const StepInput& input, float deltaTimeSecon
     case StepType::DefeatTargets:
         hasAchievedStep_ = hasAchievedStep_ || input.defeatedTargets >= step->requiredKills;
         break;
-    case StepType::WeaponPractice:
-        if (input.weapon == step->practiceWeapon) {
-            hasAchievedStep_ = hasAchievedStep_ || input.defeatedTargets >= step->requiredKills;
-        }
-        break;
     case StepType::Heat:
         hasHeatRaised_ = hasHeatRaised_ || input.heat >= 0.3f;
         hasAchievedStep_ = hasAchievedStep_ || (hasHeatRaised_ && input.heat <= 0.05f && !input.isOverheated);
-        break;
-    case StepType::Shield:
-        UpdateHoldStep(input.isShieldActive, deltaTimeSeconds);
-        break;
-    case StepType::Brake:
-        UpdateHoldStep(input.speedMultiplier < 0.99f, deltaTimeSeconds);
         break;
     case StepType::Pause:
         hasAchievedStep_ = hasAchievedStep_ || hasPauseOpened_;
@@ -164,28 +145,6 @@ void TutorialController::UpdateMoveStep(const StepInput& input, float deltaTimeS
         }
     }
     hasAchievedStep_ = hasAchievedStep_ || completedDirections_ == 15;
-}
-
-// 押し続けた時間を数える。途中で離した場合は連続時間を数え直す。
-void TutorialController::UpdateHoldStep(bool isHeld, float deltaTimeSeconds)
-{
-    if (isHeld) { holdTimeSeconds_ += deltaTimeSeconds; }
-    else { holdTimeSeconds_ = 0.0f; }
-    hasAchievedStep_ = hasAchievedStep_ || holdTimeSeconds_ >= kRequiredHoldSeconds;
-}
-
-// 長押しの進行度を返す。
-std::optional<float> TutorialController::GetHoldProgress() const
-{
-    const StepData* step = GetCurrentStep();
-    if (step == nullptr || successTimeSeconds_ > 0.0f ||
-        (step->type != StepType::Shield && step->type != StepType::Brake)) {
-        return std::nullopt;
-    }
-    if (hasAchievedStep_) {
-        return 1.0f;
-    }
-    return holdTimeSeconds_ / kRequiredHoldSeconds;
 }
 
 // ポーズの練習中だけ、手動でポーズを開いた事実を記録する。
@@ -262,11 +221,6 @@ std::string TutorialController::GetStepOperation(const StepInput& input) const
         if (input.isGamepadConnected) { operation = "どちらかで射撃・撃破 "; }
         return operation + std::to_string(input.defeatedTargets) + "/" + std::to_string(step->requiredKills);
     }
-    case StepType::WeaponPractice: {
-        std::string operation = "ホイール / 3：";
-        if (input.isGamepadConnected) { operation = "で切替 → "; }
-        return operation + step->practiceWeapon + "  撃破 " + std::to_string(input.defeatedTargets) + "/" + std::to_string(step->requiredKills);
-    }
     case StepType::Heat:
         if (hasHeatRaised_) { return "射撃を離して冷ます"; }
         if (input.isGamepadConnected) { return "LB / RBでアサルト → 射撃長押し"; }
@@ -300,20 +254,20 @@ std::string TutorialController::GetGlyphText()
         "トレーニング準備中 トレーニング開始 トレーニング完了 // ゲート開放 "
         "ステージ1へ出撃 TRAINING AI ONLINE "
         "SKIP → STAGE 1 [BACK / VIEW] [ENTER] 0123456789 /　"
-        "完了 練習中 練習クリア 前方のゲートへ進もう。 前方のゲートへ進む";
+        "完了 練習中 練習クリア 前方のゲートへ進もう。 前方のゲートへ進む "
+        "X 長押しで防御 左SHIFT / 右クリック 防御成功 離すとシールドが回復";
     TutorialController tutorial;
     for (int stepIndex = 0; stepIndex < kStepCount; ++stepIndex) {
         tutorial.stepIndex_ = stepIndex;
         const StepData& data = GetSteps()[stepIndex];
         glyphText += data.title + data.keyboardInstruction + data.gamepadInstruction +
-            data.keyboardOperation + data.gamepadOperation + data.practiceWeapon;
+            data.keyboardOperation + data.gamepadOperation;
         for (const std::string& button : data.buttonHints) { glyphText += button; }
         for (int deviceIndex = 0; deviceIndex < 2; ++deviceIndex) {
             StepInput input;
             input.isGamepadConnected = deviceIndex == 1;
             input.isUsingGamepad = input.isGamepadConnected;
             input.isPitchInverted = true;
-            input.weapon = data.practiceWeapon;
             tutorial.ResetStep();
             glyphText += tutorial.GetStepOperation(input);
             input.heat = 0.5f;
@@ -328,17 +282,11 @@ std::string TutorialController::GetGlyphText()
 // 全項目の設定を一か所にまとめる。説明文や標的数を変更するときはこの表を編集する。
 const std::array<TutorialController::StepData, TutorialController::kStepCount>& TutorialController::GetSteps()
 {
-    static const std::string kHomingInstruction = std::format(
-        "射撃長押しでロック。離して発射。\n発射間隔は{:g}秒。敵を3体倒そう。",
-        PlayerWeaponController::kHomingFireIntervalSeconds);
     static const std::array<StepData, kStepCount> steps = {{
-        StepData { StepType::Move, "移動", "マウスを上下左右に動かそう。", "左スティックを上下左右に倒そう。", "", "", { "LS" }, 0, false, "", 180.0f, false },
-        StepData { StepType::DefeatTargets, "射撃", "左クリック長押しで敵を3体倒そう。", "AかRTを長押しして敵を3体倒そう。", "", "", { "A", "RT" }, 3, true, "", 450.0f, false },
-        StepData { StepType::Heat, "オーバーヒート", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "", "", { "A", "RT" }, 0, false, "", 450.0f, true },
-        StepData { StepType::Shield, "シールド", "SHIFTか右クリックを1.5秒押し続けよう。", "Xでシールドを張り、1.5秒押し続けよう。", "SHIFT / 右クリックでシールド", "長押しでシールド", { "X" }, 0, false, "", 750.0f, false },
-        StepData { StepType::Brake, "ブレーキ", "CTRLで減速し、1.5秒押し続けよう。", "Yで減速し、1.5秒押し続けよう。", "CTRL 長押し", "長押しで減速", { "Y" }, 0, false, "", 1050.0f, false },
-        StepData { StepType::WeaponPractice, "ホーミングミサイル", kHomingInstruction, kHomingInstruction, "", "", { "LB", "RB" }, 3, false, "ホーミングミサイル", 2070.0f, true },
-        StepData { StepType::Pause, "ポーズ", "TABでポーズし、もう一度TABで戻ろう。", "メニューボタンでポーズし、Bで戻ろう。", "TABでポーズ", "ポーズ", { "MENU" }, 0, false, "", 2400.0f, false },
+        StepData { StepType::Move, "移動", "マウスを上下左右に動かそう。", "左スティックを上下左右に倒そう。", "", "", { "LS" }, 0, false, 180.0f, false },
+        StepData { StepType::DefeatTargets, "射撃", "左クリック長押しで敵を3体倒そう。", "AかRTを長押しして敵を3体倒そう。", "", "", { "A", "RT" }, 3, true, 450.0f, false },
+        StepData { StepType::Heat, "オーバーヒート", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "", "", { "A", "RT" }, 0, false, 450.0f, true },
+        StepData { StepType::Pause, "ポーズ", "TABでポーズし、もう一度TABで戻ろう。", "メニューボタンでポーズし、Bで戻ろう。", "TABでポーズ", "ポーズ", { "MENU" }, 0, false, 2400.0f, false },
     }};
     return steps;
 }

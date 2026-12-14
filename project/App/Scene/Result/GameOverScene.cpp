@@ -160,7 +160,8 @@ void GameOverScene::Update()
     const bool directTitle = input->IsKeyTrigger(DIK_T) || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_B);
 
     if (directRetry || (confirmed && selection_ == 0)) {
-        SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>(stageId_);
+        SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>(
+            stageId_, false, shouldRetryOpening_);
         return;
     }
     if (directTitle || (confirmed && selection_ == 1)) {

@@ -132,7 +132,7 @@ void SwarmEnemy::Move()
     // 通常の進行分だけ追従し、ブーストで縮めた距離は解除後も維持する。
     const float playerPositionZ = player_->GetTranslate().z;
     const float playerMovementZ = playerPositionZ - previousPlayerPositionZ_;
-    forwardPositionZ_ += playerMovementZ / player_->GetForwardSpeedMultiplier();
+    forwardPositionZ_ += playerMovementZ;
     previousPlayerPositionZ_ = playerPositionZ;
     transform_.translate.x = centerX + formationOffset.x;
     transform_.translate.y = baseHeight_ + formationOffset.y;

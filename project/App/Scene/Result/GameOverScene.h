@@ -15,8 +15,9 @@ class GameOverScene : public BaseScene {
 
 public:
     // ゲームオーバーシーンのインスタンスを作る。
-    explicit GameOverScene(const std::string& stageId = "stage01", int score = 0, float progressPercent = 0.0f)
-        : stageId_(stageId), score_(score), progressPercent_(progressPercent) {}
+    explicit GameOverScene(const std::string& stageId = "stage01", int score = 0, float progressPercent = 0.0f,
+        bool shouldRetryOpening = false)
+        : stageId_(stageId), score_(score), progressPercent_(progressPercent), shouldRetryOpening_(shouldRetryOpening) {}
     // ゲームオーバー表示と再挑戦・タイトルへ戻る操作案内を準備する。
     void Initialize()override;
 
@@ -39,6 +40,7 @@ private:
     std::string stageId_;
     int score_ = 0;
     float progressPercent_ = 0.0f;
+    bool shouldRetryOpening_ = false;
     int selection_ = 0;
     float elapsedSeconds_ = 0.0f;
     std::unique_ptr<Camera> camera_;

@@ -14,7 +14,7 @@
 #include <random>
 
 namespace {
-constexpr float kOceanWidth = 1000.0f;
+constexpr float kStage01OceanSideMargin = 250.0f;
 constexpr float kOceanForwardMargin = 1000.0f;
 constexpr float kOpenOceanRadiusMultiplier = 2.0f;
 constexpr float kOpenOceanWidthPadding = 2000.0f;
@@ -131,18 +131,21 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
 
     if (stageId == "stage01" || settings.allRangeMode) {
         oceanSurface_ = std::make_unique<OceanSurface>();
-        float width = kOceanWidth;
+        const float farClip = camera.GetFarClip();
+        float width = 2.0f * (farClip + kStage01OceanSideMargin);
         // 描画距離より先まで海を用意し、レール終端を見せない。
-        float length = (std::max)(settings.railLength, rail.GetTotalLength()) + camera.GetFarClip() + kOceanForwardMargin;
+        float startZ = -farClip;
+        float length = (std::max)(settings.railLength, rail.GetTotalLength()) + farClip + kOceanForwardMargin - startZ;
         if (settings.allRangeMode) {
             width = settings.flightAreaRadius * kOpenOceanRadiusMultiplier + kOpenOceanWidthPadding;
             length = width;
+            startZ = -length * 0.5f;
         }
         oceanSurface_->Initialize(&camera, width, length, floorHeight_);
+        oceanSurface_->SetStartZ(startZ);
         oceanSurface_->SetFrustumCullingEnabled(stageId == "stage01" && isOceanFrustumCullingEnabled);
         oceanSurface_->SetFineWaveLodEnabled(stageId == "stage01" && isOceanFineWaveLodEnabled);
         if (settings.allRangeMode) {
-            oceanSurface_->SetStartZ(-length * 0.5f);
             oceanSurface_->SetWaveAmplitude(kOpenOceanWaveAmplitude);
         }
         if (stageId == "stage01" && !settings.allRangeMode && settings.bossType == "FearWorm") {
@@ -279,9 +282,10 @@ void StageFloor::DrawPlane()
 // ボス背景を描画する。
 void StageFloor::DrawBossScenery(const Camera& camera, float railDistance)
 {
+    const float maxDrawDistanceAhead = (std::max)(kBossSceneryDrawDistanceAhead, camera.GetFarClip() + 120.0f);
     for (const BossSceneryCluster& cluster : bossScenery_) {
         const float distanceAhead = cluster.railDistance - railDistance;
-        if (distanceAhead > kBossSceneryDrawDistanceAhead) { break; }
+        if (distanceAhead > maxDrawDistanceAhead) { break; }
         if (distanceAhead < -kBossSceneryDrawDistanceBehind) { continue; }
         for (const auto& object : cluster.objects) {
             if (object && object->IsVisible(camera)) {
