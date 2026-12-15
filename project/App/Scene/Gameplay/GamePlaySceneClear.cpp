@@ -3,6 +3,7 @@
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/UI/HudFrame.h"
 #include "App/Scene/Common/PageTransition.h"
+#include "App/Scene/Common/SceneManager.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/3D/OceanSurface.h"
 #include "Engine/Input/Input.h"
@@ -73,6 +74,10 @@ void GamePlayScene::BeginClearPresentation()
     clearCameraStartFov_ = camera_->GetFovY();
 
     ResetGameplayPostEffects();
+    SceneManager::GetInstance()->SetCameraShakeStrength(0.0f);
+    if (Input* input = Input::GetInstance()) {
+        input->StopGamepadVibration();
+    }
     player_->BeginClearFlight();
     enemyBulletManager_.Clear();
     SoundManager::GetInstance()->Play("StageClear");

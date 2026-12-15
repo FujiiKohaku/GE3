@@ -93,17 +93,58 @@ float GetFineWaveWeight(float2 pixelPosition, float cameraDistance)
     const float2 inverseViewportSize = gOcean.waveParameters.zw;
     if (inverseViewportSize.x == 0.0f) { return 1.0f; }
 
-    static const float kDistanceFadeStart = 120.0f;
-    static const float kDistanceFadeEnd = 220.0f;
-    static const float kEdgeFadeStart = 0.70f;
-    static const float kEdgeFadeEnd = 0.93f;
-    static const float kEdgeDistanceStart = 80.0f;
-    static const float kEdgeDistanceEnd = 140.0f;
+    static const float kDistanceFadeStart = 145.0f;
+    static const float kDistanceFadeEnd = 280.0f;
+    static const float kEdgeFadeStart = 0.78f;
+    static const float kEdgeFadeEnd = 0.98f;
+    static const float kEdgeDistanceStart = 115.0f;
+    static const float kEdgeDistanceEnd = 190.0f;
     float2 centeredScreen = abs(pixelPosition * inverseViewportSize * 2.0f - 1.0f);
     float edgeWeight = smoothstep(kEdgeFadeStart, kEdgeFadeEnd, max(centeredScreen.x, centeredScreen.y));
     float edgeDistanceWeight = smoothstep(kEdgeDistanceStart, kEdgeDistanceEnd, cameraDistance);
     float distanceWeight = 1.0f - smoothstep(kDistanceFadeStart, kDistanceFadeEnd, cameraDistance);
     return distanceWeight * (1.0f - edgeWeight * edgeDistanceWeight);
+}
+
+float WaterFresnel(float cosine)
+{
+    // Reflectance at normal incidence for an air/water interface.
+    static const float kWaterReflectance = 0.0204f;
+    float grazing = 1.0f - saturate(cosine);
+    float grazingSquared = grazing * grazing;
+    return lerp(kWaterReflectance, 1.0f, grazingSquared * grazingSquared * grazing);
+}
+
+float3 ReflectedSky(float3 direction, float3 lightDirection, float3 sunColor, float sunIntensity)
+{
+    // Match the broad palette of the ocean sky without drawing its clouds a second time.
+    static const float3 kHorizonColor = float3(0.42f, 0.68f, 0.88f);
+    static const float3 kMidSkyColor = float3(0.085f, 0.34f, 0.78f);
+    static const float3 kZenithColor = float3(0.022f, 0.135f, 0.52f);
+    float3 sky = lerp(kHorizonColor, kMidSkyColor, smoothstep(0.0f, 0.45f, direction.y));
+    sky = lerp(sky, kZenithColor, smoothstep(0.35f, 1.0f, direction.y));
+    float sunward = saturate(dot(direction, lightDirection));
+    float haze = sunward * sunward * (1.0f - smoothstep(0.0f, 0.38f, direction.y));
+    float3 sunHaze = sunColor * (0.14f * haze * sunIntensity);
+    return sky * lerp(0.25f, 1.0f, saturate(sunIntensity)) + sunHaze;
+}
+
+float SunSpecular(float3 normal, float3 viewDirection, float3 lightDirection, float roughnessSquared)
+{
+    float normalView = saturate(dot(normal, viewDirection));
+    float normalLight = saturate(dot(normal, lightDirection));
+    float3 halfVector = viewDirection + lightDirection;
+    float3 halfDirection = halfVector * rsqrt(max(dot(halfVector, halfVector), 0.0001f));
+    float normalHalf = saturate(dot(normal, halfDirection));
+
+    // GGX distribution with correlated Smith visibility. The light cosine is included here.
+    static const float kInversePi = 0.3183099f;
+    float distributionBase = 1.0f - normalHalf * normalHalf * (1.0f - roughnessSquared);
+    float distribution = kInversePi * roughnessSquared / (distributionBase * distributionBase);
+    float viewMask = normalLight * sqrt(lerp(roughnessSquared, 1.0f, normalView * normalView));
+    float lightMask = normalView * sqrt(lerp(roughnessSquared, 1.0f, normalLight * normalLight));
+    float visibility = 0.5f / max(viewMask + lightMask, 0.0001f);
+    return distribution * visibility * WaterFresnel(dot(viewDirection, halfDirection)) * normalLight;
 }
 
 float4 main(OceanVertexOutput input) : SV_TARGET
@@ -121,14 +162,14 @@ float4 main(OceanVertexOutput input) : SV_TARGET
     [branch]
     if (fineWaveWeight > 0.0f)
     {
-        float2 finePosition = input.worldPosition.xz * 0.16f + float2(time * 0.09f, -time * 0.065f);
+        float2 finePosition = input.worldPosition.xz * 0.16f + time * float2(0.025f, 0.052f);
         float2 fineWarp = float2(Fbm(finePosition * 0.41f + 8.3f), Fbm(finePosition * 0.37f - 12.6f)) - 0.5f;
         finePosition += fineWarp * 1.7f;
         static const float kFineStep = 0.18f;
         float fineCenter = Fbm(finePosition);
         float2 fineGradient = float2(
             Fbm(finePosition + float2(kFineStep, 0.0f)) - fineCenter,
-            Fbm(finePosition + float2(0.0f, kFineStep)) - fineCenter) * (0.72f * fineWaveWeight);
+            Fbm(finePosition + float2(0.0f, kFineStep)) - fineCenter) * (0.48f * fineWaveWeight);
         N = normalize(N + float3(-fineGradient.x, 0.0f, -fineGradient.y));
     }
 
@@ -144,35 +185,37 @@ float4 main(OceanVertexOutput input) : SV_TARGET
         input.worldPosition.xz * 0.012f + float2(time * 0.011f, -time * 0.008f), fineColorWeight);
     float heightTint = smoothstep(0.05f, 0.95f, height01);
     float colorBlend = saturate(heightTint * 0.48f + colorNoise * 0.52f);
-    float3 water = lerp(gOcean.deepColor.rgb, gOcean.crestColor.rgb, colorBlend);
-    float fresnel = pow(1.0f - saturate(dot(N, V)), 5.0f);
-    water = lerp(water, float3(0.24f, 0.67f, 0.88f), fresnel * 0.76f);
-
     float3 lightDirection = gOcean.sunDirectionAndIntensity.xyz;
+    float sunIntensity = max(gOcean.sunDirectionAndIntensity.w, 0.0f);
+    float3 sunColor = gOcean.sunColor.rgb;
     float visibility = ShadowDirectFactor(SampleShadowVisibility(input.worldPosition, input.normal));
-    water *= lerp(0.55f, 1.0f, visibility);
-    float3 halfVector = lightDirection + V;
-    float specularAlignment = saturate(dot(N, halfVector) * rsqrt(max(dot(halfVector, halfVector), 0.0001f)));
-    // A broad reflection carries the light between crests, with stronger glints on aligned waves.
-    float broadReflection = pow(specularAlignment, 8.0f) * 0.34f;
-    float sunGlint = pow(specularAlignment, 60.0f) * 0.74f;
-    float lightAboveWater = smoothstep(0.0f, 0.15f, lightDirection.y);
-    water += gOcean.sunColor.rgb * (broadReflection + sunGlint)
-        * lightAboveWater * visibility * saturate(gOcean.sunDirectionAndIntensity.w);
+    float3 waterBody = lerp(gOcean.deepColor.rgb, gOcean.crestColor.rgb, colorBlend);
+    waterBody *= lerp(0.55f, 1.0f, visibility);
+    float3 reflectedSky = ReflectedSky(reflect(-V, N), lightDirection, sunColor, sunIntensity);
+    float3 water = lerp(waterBody, reflectedSky, WaterFresnel(dot(N, V)));
+
+    // Widen the highlight when wave normals change rapidly across a pixel.
+    float3 normalDx = ddx(N);
+    float3 normalDy = ddy(N);
+    float normalVariance = max(dot(normalDx, normalDx), dot(normalDy, normalDy));
+    float roughnessSquared = clamp(0.0081f + normalVariance * 0.45f, 0.0081f, 0.065f);
+    float sunGlint = SunSpecular(N, V, lightDirection, roughnessSquared);
+    sunGlint *= 2.4f * smoothstep(0.0f, 0.10f, lightDirection.y) * sunIntensity * visibility;
+    water += sunColor * (sunGlint / (1.0f + sunGlint * 0.4f));
 
     // Advected, domain-warped FBM breaks crest lines into unrelated patches.
     // Large noise controls groups of foam while smaller noise cuts holes and
     // ragged edges into those groups.
-    float2 flow = float2(time * 0.018f, -time * 0.013f);
-    float2 largePosition = input.worldPosition.xz * 0.018f + flow;
+    float2 foamPosition = input.worldPosition.xz + time * float2(2.3f, 5.3f);
+    float2 largePosition = foamPosition * 0.018f;
     float2 domainWarp = float2(
         Fbm(largePosition * 0.73f + 31.4f),
         Fbm(largePosition * 0.81f - 19.7f)) - 0.5f;
     float largePatch = Fbm(largePosition + domainWarp * 2.8f);
 
-    float2 detailPosition = input.worldPosition.xz * 0.072f - flow * 1.7f + domainWarp * 1.3f;
+    float2 detailPosition = foamPosition * 0.072f + domainWarp * 1.3f;
     float detailPatch = Fbm(detailPosition);
-    float holes = Fbm(detailPosition * 1.91f + float2(-time * 0.021f, time * 0.016f));
+    float holes = Fbm(detailPosition * 1.91f + time * float2(-0.012f, 0.008f));
 
     float brokenCoverage = smoothstep(0.43f, 0.70f, largePatch * 0.64f + detailPatch * 0.36f);
     brokenCoverage *= 1.0f - smoothstep(0.70f, 0.88f, holes);

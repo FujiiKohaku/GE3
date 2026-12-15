@@ -42,6 +42,7 @@ public:
     void SetPauseMenuOpen(bool open) { isPauseMenuOpen_ = open; }
     // ポーズメニューが開いているかを返す。
     bool IsPauseMenuOpen() const { return isPauseMenuOpen_; }
+    bool WantsMouseCursor() const { return scene_ && scene_->WantsMouseCursor(); }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発カーソルが必要かを返す。
     bool WantsDevelopmentCursor() const { return scene_ && scene_->WantsDevelopmentCursor(); }

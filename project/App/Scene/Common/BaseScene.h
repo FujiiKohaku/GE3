@@ -31,6 +31,7 @@ public:
     virtual void DrawParticle() = 0;
     // ImGuiの編集・確認用UIを描画する。
     virtual void DrawImGui() = 0;
+    virtual bool WantsMouseCursor() const { return false; }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発カーソルが必要かを返す。
     virtual bool WantsDevelopmentCursor() const { return false; }

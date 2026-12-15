@@ -95,15 +95,35 @@ OCEAN_WAKE_INLINE OCEAN_WAKE_VECTOR LimitOceanWake(OCEAN_WAKE_VECTOR wave)
     return OCEAN_WAKE_MAKE(wave.x * factor * factor, wave.y * factor, wave.z * factor * factor);
 }
 
+OCEAN_WAKE_INLINE float OceanFocusedTailDistance(float t, float tailLength, float nearStep)
+{
+    // Integrate a linear increase in spacing before settling at the far spacing.
+    static const float kTransitionFraction = 0.25f;
+    float transition = OCEAN_WAKE_CLAMP(t, 0.0f, kTransitionFraction);
+    float ramp = transition * transition / (2.0f * kTransitionFraction) + t - transition;
+    return nearStep * t + (tailLength - nearStep) * ramp / (1.0f - kTransitionFraction * 0.5f);
+}
+
 // Keep the whole ocean covered, concentrating existing vertices around the aircraft.
 OCEAN_WAKE_INLINE float OceanFocusedCoordinate(float t, float minimum, float maximum, float focus)
 {
     float extent = maximum - minimum;
-    float radius = extent < 128.0f ? extent * 0.25f : 32.0f;
+    static const float kMaxFocusRadius = 24.0f;
+    float radius = OCEAN_WAKE_CLAMP(extent * 0.25f, 0.0f, kMaxFocusRadius);
     focus = OCEAN_WAKE_CLAMP(focus, minimum + radius, maximum - radius);
-    if (t < 0.25f) return minimum + (focus - radius - minimum) * (t * 4.0f);
-    if (t <= 0.75f) return focus - radius + (t - 0.25f) * (radius * 4.0f);
-    return focus + radius + (maximum - focus - radius) * ((t - 0.75f) * 4.0f);
+    float nearEdge = focus - radius;
+    float farEdge = focus + radius;
+    if (t < 0.25f) {
+        float tailLength = nearEdge - minimum;
+        float nearStep = OCEAN_WAKE_CLAMP(tailLength, 0.0f, radius);
+        return nearEdge - OceanFocusedTailDistance(1.0f - t * 4.0f, tailLength, nearStep);
+    }
+    if (t > 0.75f) {
+        float tailLength = maximum - farEdge;
+        float nearStep = OCEAN_WAKE_CLAMP(tailLength, 0.0f, radius);
+        return farEdge + OceanFocusedTailDistance((t - 0.75f) * 4.0f, tailLength, nearStep);
+    }
+    return focus + (t - 0.5f) * (radius * 4.0f);
 }
 
 #undef OCEAN_WAKE_VECTOR

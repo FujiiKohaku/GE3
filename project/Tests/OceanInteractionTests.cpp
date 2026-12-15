@@ -76,7 +76,7 @@ int main() {
             for (float positionX : {-140.0f, 0.0f, 35.0f, 900.0f}) {
                 for (float positionZ : {-80.0f, 4.0f, 7200.0f}) {
                     const float kDerivativeStep = 0.02f;
-#define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase) \
+#define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase, isDetail) \
                     { \
                         const auto wave = OceanSurfaceMath::EvaluateOceanWave(positionX, positionZ, timeSeconds, 1.55f, 0.075f, dx, dz, f, a, speed, steepness, phase); \
                         const auto beforeX = OceanSurfaceMath::EvaluateOceanWave(positionX - kDerivativeStep, positionZ, timeSeconds, 1.55f, 0.075f, dx, dz, f, a, speed, steepness, phase); \
@@ -176,6 +176,29 @@ int main() {
         }
         const auto saturated = OceanSurfaceMath::LimitOceanWake({10, 100, 10});
         if (saturated.y >= 1.90f || !std::isfinite(saturated.x)) throw std::runtime_error("Overlapping wakes must stay bounded");
+        const Vector3 waveFocus{};
+        const auto nearDetail = OceanSurfaceMath::OceanWaveDetail(0.0f, 145.0f);
+        const auto farDetail = OceanSurfaceMath::OceanWaveDetail(0.0f, 280.0f);
+        const auto transitionDetail = OceanSurfaceMath::OceanWaveDetail(0.0f, 170.0f);
+        if (nearDetail.x != 1.0f || farDetail.x != 0.0f || nearDetail.z != 0.0f || farDetail.z != 0.0f
+            || transitionDetail.x <= 0.0f || transitionDetail.x >= 1.0f || transitionDetail.z >= 0.0f) {
+            throw std::runtime_error("Secondary waves must fade smoothly over distance");
+        }
+        const Vector4 waveView{0.0f, 0.0f, 0.0f, 1.0f};
+        const auto sideMotion = OceanSurfaceMath::OceanWaveMotion(140.0f, 0.0f, waveView.z, waveView.w);
+        const auto rearMotion = OceanSurfaceMath::OceanWaveMotion(0.0f, -56.0f, waveView.z, waveView.w);
+        const auto rearTransition = OceanSurfaceMath::OceanWaveMotion(0.0f, -32.0f, waveView.z, waveView.w);
+        if (sideMotion.x != 1.0f || rearMotion.x != 0.0f || rearTransition.x != 0.5f || rearTransition.z <= 0.0f) {
+            throw std::runtime_error("Ocean motion must fade only behind the camera");
+        }
+        for (float z : {-60.0f, -32.0f, 110.0f, 170.0f, 290.0f}) {
+            const auto displacement = OceanSurfaceMath::Displacement(3.0f, z, 6.0f, 1.55f, 0.075f, &waveFocus, &waveView);
+            const float height = OceanSurfaceMath::Height(3.0f + displacement.x, z + displacement.z,
+                6.0f, 0.0f, 1.55f, 0.075f, &waveFocus, &waveView);
+            if (std::abs(height - displacement.y) > 0.001f) {
+                throw std::runtime_error("Height sampling must follow the distance fade");
+            }
+        }
         // The focused mesh retains the original bounds and never folds, including near ocean edges.
         for (float focus : {-1000.0f, 0.0f, 3600.0f, 8000.0f}) {
             float last = -1;
@@ -185,6 +208,18 @@ int main() {
                 last = coordinate;
             }
             if (last != 7200) throw std::runtime_error("Focused ocean must retain far boundary");
+        }
+        const float focusX = 3600.0f;
+        const float denseStart = OceanSurfaceMath::OceanFocusedCoordinate(0.25f, 0.0f, 7200.0f, focusX);
+        const float denseEnd = OceanSurfaceMath::OceanFocusedCoordinate(0.75f, 0.0f, 7200.0f, focusX);
+        if (denseEnd - denseStart != 48.0f) {
+            throw std::runtime_error("Focused ocean must concentrate half the mesh within 48 units");
+        }
+        const float adjacentStep = 1.0f / 512.0f;
+        const float beforeDense = OceanSurfaceMath::OceanFocusedCoordinate(0.25f - adjacentStep, 0.0f, 7200.0f, focusX);
+        const float afterDense = OceanSurfaceMath::OceanFocusedCoordinate(0.75f + adjacentStep, 0.0f, 7200.0f, focusX);
+        if (denseStart - beforeDense > 1.0f || afterDense - denseEnd > 1.0f) {
+            throw std::runtime_error("Focused ocean spacing must increase gradually outside the dense region");
         }
         std::cout << "PASS: " << samples << " displaced wave queries; max Y error=" << worstError
                   << "; proximity, smooth movement heading, forward source, directional crests/troughs, balanced cross-section, height/normal, bounded overlap and focused mesh\n";

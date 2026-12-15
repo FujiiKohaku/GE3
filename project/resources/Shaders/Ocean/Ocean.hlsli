@@ -16,6 +16,7 @@ struct OceanConstants
     float4 sunDirectionAndIntensity;
     float4 sunColor;
     OceanWakePoint wakes[48];
+    float4 waveView; // camera XZ, horizontal camera direction XZ
 };
 
 struct OceanVertexOutput

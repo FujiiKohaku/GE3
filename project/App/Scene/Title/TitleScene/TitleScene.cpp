@@ -1155,6 +1155,12 @@ void TitleScene::ConfirmStage()
     ChangeState(ViewState::ConfirmingStage);
 }
 
+bool TitleScene::WantsMouseCursor() const
+{
+    return viewState_ == ViewState::EnteringSettings || viewState_ == ViewState::Settings ||
+        viewState_ == ViewState::LeavingSettings;
+}
+
 // 設定画面を開く・閉じる方向を記録し、画面遷移を開始する。
 void TitleScene::StartSettingsTransition(bool opening)
 {

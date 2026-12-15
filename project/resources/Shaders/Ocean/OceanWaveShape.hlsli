@@ -1,4 +1,38 @@
 // Shared scalar math keeps CPU water queries and GPU displacement in agreement.
+OCEAN_WAVE_INLINE float OceanMeshFocus(float playerCoordinate, float cameraForward)
+{
+    static const float kForwardFocusOffset = 10.0f;
+    return playerCoordinate + cameraForward * kForwardFocusOffset;
+}
+
+// Fade out displacement and its slopes behind the camera without changing wave phase.
+OCEAN_WAVE_INLINE OCEAN_WAVE_VECTOR OceanWaveMotion(float offsetX, float offsetZ, float forwardX, float forwardZ)
+{
+    static const float kFullMotionDepth = -8.0f;
+    static const float kStillDepth = -56.0f;
+    float depth = offsetX * forwardX + offsetZ * forwardZ;
+    if (depth >= kFullMotionDepth) { return OCEAN_WAVE_MAKE(1.0f, 0.0f, 0.0f); }
+    if (depth <= kStillDepth) { return OCEAN_WAVE_MAKE(0.0f, 0.0f, 0.0f); }
+    float t = (depth - kStillDepth) / (kFullMotionDepth - kStillDepth);
+    float slope = 6.0f * t * (1.0f - t) / (kFullMotionDepth - kStillDepth);
+    return OCEAN_WAVE_MAKE(t * t * (3.0f - 2.0f * t), slope * forwardX, slope * forwardZ);
+}
+
+// Returns the secondary-wave weight and its X/Z derivatives.
+OCEAN_WAVE_INLINE OCEAN_WAVE_VECTOR OceanWaveDetail(float offsetX, float offsetZ)
+{
+    static const float kFadeStart = 145.0f * 145.0f;
+    static const float kFadeEnd = 280.0f * 280.0f;
+    static const float kInverseFadeRange = 1.0f / (kFadeEnd - kFadeStart);
+    float distanceSquared = offsetX * offsetX + offsetZ * offsetZ;
+    if (distanceSquared <= kFadeStart) { return OCEAN_WAVE_MAKE(1.0f, 0.0f, 0.0f); }
+    if (distanceSquared >= kFadeEnd) { return OCEAN_WAVE_MAKE(0.0f, 0.0f, 0.0f); }
+    float t = (distanceSquared - kFadeStart) * kInverseFadeRange;
+    float weight = 1.0f - t * t * (3.0f - 2.0f * t);
+    float slope = -12.0f * t * (1.0f - t) * kInverseFadeRange;
+    return OCEAN_WAVE_MAKE(weight, slope * offsetX, slope * offsetZ);
+}
+
 // Noise returns value, X derivative and Z derivative.
 OCEAN_WAVE_INLINE float OceanWaveHash(float x, float z)
 {

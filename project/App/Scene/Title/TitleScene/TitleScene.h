@@ -42,6 +42,7 @@ public:
     void DrawParticle() override;
     // ImGuiの編集・確認用UIを描画する。
     void DrawImGui() override;
+    bool WantsMouseCursor() const override;
 
 private:
     friend class BaseTitleState;

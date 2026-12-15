@@ -65,13 +65,13 @@ float OceanSurface::GetHeightAt(float worldX, float worldZ) const
             stamp.directionSize.w);
         wake.x += wave.x; wake.y += wave.y; wake.z += wave.z;
     }
-    return OceanSurfaceMath::Height(worldX, worldZ, time_, height_, waveAmplitude_, waveFrequency_)
-        + OceanSurfaceMath::LimitOceanWake(wake).y;
+    return GetNaturalHeightAt(worldX, worldZ) + OceanSurfaceMath::LimitOceanWake(wake).y;
 }
 
 float OceanSurface::GetNaturalHeightAt(float worldX, float worldZ) const
 {
-    return OceanSurfaceMath::Height(worldX, worldZ, time_, height_, waveAmplitude_, waveFrequency_);
+    return OceanSurfaceMath::Height(worldX, worldZ, time_, height_, waveAmplitude_, waveFrequency_,
+        &interactionFocus_, &waveView_);
 }
 
 bool OceanSurface::Contains(float worldX, float worldZ) const

@@ -29,11 +29,21 @@ namespace OceanSurfaceMath {
 #undef OCEAN_WAVE_COS
 #undef OCEAN_WAVE_INLINE
 
-inline Vector3 Displacement(float x, float z, float time, float amplitude, float frequency) {
+inline Vector3 Displacement(float x, float z, float time, float amplitude, float frequency,
+    const Vector3* focus = nullptr, const Vector4* waveView = nullptr) {
     Vector3 result{};
-#define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase) \
-    { \
-        const auto wave = EvaluateOceanWave(x, z, time, amplitude, frequency, dx, dz, f, a, speed, steepness, phase); \
+    if (waveView) {
+        const float motion = OceanWaveMotion(x - waveView->x, z - waveView->y, waveView->z, waveView->w).x;
+        if (motion <= 0.0f) { return result; }
+        amplitude *= motion;
+    }
+    float detailWeight = 1.0f;
+    if (focus) { detailWeight = OceanWaveDetail(x - focus->x, z - focus->z).x; }
+#define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase, isDetail) \
+    if (!isDetail || detailWeight > 0.0f) { \
+        float layerAmplitude = amplitude; \
+        if (isDetail) { layerAmplitude *= detailWeight; } \
+        const auto wave = EvaluateOceanWave(x, z, time, layerAmplitude, frequency, dx, dz, f, a, speed, steepness, phase); \
         result.x += wave.displacement.x; \
         result.y += wave.displacement.y; \
         result.z += wave.displacement.z; \
@@ -42,13 +52,14 @@ inline Vector3 Displacement(float x, float z, float time, float amplitude, float
 #undef OCEAN_WAVE
     return result;
 }
-inline float Height(float worldX, float worldZ, float time, float baseHeight, float amplitude, float frequency) {
+inline float Height(float worldX, float worldZ, float time, float baseHeight, float amplitude, float frequency,
+    const Vector3* focus = nullptr, const Vector4* waveView = nullptr) {
     // Gerstner waves also move vertices horizontally. Invert that displacement before sampling Y.
     float x = worldX, z = worldZ;
     for (int i = 0; i < 6; ++i) {
-        const auto wave = Displacement(x, z, time, amplitude, frequency);
+        const auto wave = Displacement(x, z, time, amplitude, frequency, focus, waveView);
         x = worldX - wave.x; z = worldZ - wave.z;
     }
-    return baseHeight + Displacement(x, z, time, amplitude, frequency).y;
+    return baseHeight + Displacement(x, z, time, amplitude, frequency, focus, waveView).y;
 }
 }

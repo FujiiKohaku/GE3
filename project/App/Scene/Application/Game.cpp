@@ -342,7 +342,8 @@ void Game::Update()
 #endif
 
     const auto* sceneManager = SceneManager::GetInstance();
-    bool shouldShowCursor = isMouseCursorVisible_ || sceneManager->IsPauseMenuOpen();
+    bool shouldShowCursor = isMouseCursorVisible_ || sceneManager->IsPauseMenuOpen() ||
+        sceneManager->WantsMouseCursor();
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     shouldShowCursor = shouldShowCursor || sceneManager->WantsDevelopmentCursor();
 #endif

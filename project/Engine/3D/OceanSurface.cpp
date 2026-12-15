@@ -10,12 +10,13 @@
 #include "Engine/Light/LightManager.h"
 #include "Engine/Renderer/SceneRenderResolution.h"
 #include <cassert>
+#include <cmath>
 #include <cstring>
 #include <vector>
 
 namespace {
 constexpr float kWaveAmplitudeSum = 0.0f
-#define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase) + a
+#define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase, isDetail) + a
 #include "../../resources/Shaders/Ocean/OceanWaveLayers.hlsli"
 #undef OCEAN_WAVE
     ;
@@ -56,7 +57,7 @@ bool IsOceanTileVisible(const std::array<Vector4, 6>& planes, const Vector3& cen
 
 void OceanSurface::Initialize(Camera* camera, float width, float length, float height)
 {
-    static_assert(sizeof(OceanConstants) == 240 + 32 * kMaxWakePoints, "Ocean CPU/HLSL constant layout mismatch");
+    static_assert(sizeof(OceanConstants) == 256 + 32 * kMaxWakePoints, "Ocean CPU/HLSL constant layout mismatch");
     assert(camera != nullptr);
     camera_ = camera;
     dxCommon_ = DirectXCommon::GetInstance();
@@ -99,6 +100,16 @@ void OceanSurface::Update(float deltaTime)
     constants_->world = MatrixMath::MakeAffineMatrix(scale, rotation, translation);
     const Vector3 cameraPosition = camera_->GetTranslate();
     constants_->cameraPositionAndTime = { cameraPosition.x, cameraPosition.y, cameraPosition.z, time_ };
+    const Matrix4x4& cameraWorld = camera_->GetWorldMatrix();
+    const float forwardX = cameraWorld.m[2][0];
+    const float forwardZ = cameraWorld.m[2][2];
+    const float forwardLength = std::sqrt(forwardX * forwardX + forwardZ * forwardZ);
+    waveView_ = { cameraPosition.x, cameraPosition.z, 0.0f, 0.0f };
+    if (forwardLength > 0.0001f) {
+        waveView_.z = forwardX / forwardLength;
+        waveView_.w = forwardZ / forwardLength;
+    }
+    constants_->waveView = waveView_;
     constants_->waveParameters = { waveAmplitude_, waveFrequency_, 0.0f, 0.0f };
     if (isFineWaveLodEnabled_) {
         // Pixel shader uses the scene viewport, which can differ from the display size.
@@ -149,16 +160,18 @@ void OceanSurface::DrawVisibleTiles(ID3D12GraphicsCommandList* commandList)
     const float centerZ = constants_->world.m[3][2];
     std::array<float, kTileColumns + 1> columnEdges;
     std::array<float, kTileRows + 1> rowEdges;
+    const float focusX = OceanSurfaceMath::OceanMeshFocus(interactionFocus_.x, waveView_.z);
+    const float focusZ = OceanSurfaceMath::OceanMeshFocus(interactionFocus_.z, waveView_.w);
     // The vertex shader applies this same monotonic mapping before displacing the waves.
     for (uint32_t column = 0; column <= kTileColumns; ++column) {
         const float fraction = static_cast<float>(column) / kTileColumns;
         columnEdges[column] = OceanSurfaceMath::OceanFocusedCoordinate(
-            fraction, -halfWidth, halfWidth, interactionFocus_.x);
+            fraction, -halfWidth, halfWidth, focusX);
     }
     for (uint32_t row = 0; row <= kTileRows; ++row) {
         const float fraction = static_cast<float>(row) / kTileRows;
         rowEdges[row] = OceanSurfaceMath::OceanFocusedCoordinate(
-            fraction, centerZ - halfLength, centerZ + halfLength, interactionFocus_.z);
+            fraction, centerZ - halfLength, centerZ + halfLength, focusZ);
     }
 
     const float horizontalMargin = std::abs(waveAmplitude_) * kMaxDisplacementPerAmplitude + kBoundsPadding;

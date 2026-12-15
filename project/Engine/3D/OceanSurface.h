@@ -72,6 +72,7 @@ private:
         Vector4 sunDirectionAndIntensity;
         Vector4 sunColor;
         std::array<WakePoint, kMaxWakePoints> wakes;
+        Vector4 waveView;
     };
 
     static Vector3 HorizontalDirection(const Vector3& direction);
@@ -110,6 +111,7 @@ private:
     uint32_t wakeCount_ = 0;
     Vector3 lastWakePosition_{};
     Vector3 interactionFocus_{};
+    Vector4 waveView_{};
     bool hasWakePosition_ = false;
     float lastPlayerWakeTime_ = 0.0f;
     float interactionStrength_ = 0.0f;
