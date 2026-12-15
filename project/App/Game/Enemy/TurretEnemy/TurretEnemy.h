@@ -33,8 +33,10 @@ private:
         Vector3 center {};
         Vector3 size {};
     };
-    // プレイヤーを追うように砲台の旋回角と仰角を更新する。
+    // 有効な現在のターゲットの座標を取得する。
     void Move() override;
+    // 指定された座標に向けて砲台の旋回角と仰角を更新する。
+    void Move(const Vector3& targetPosition);
     // 攻撃の発動条件を確認し、この敵の攻撃処理を進める。
     void Attack() override;
     // アニメーションを更新する。

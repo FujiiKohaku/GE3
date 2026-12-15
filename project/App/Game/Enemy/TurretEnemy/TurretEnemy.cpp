@@ -150,13 +150,19 @@ void TurretEnemy::Update()
     BaseEnemy::Update();
 }
 
-// プレイヤーを追うように砲台の旋回角と仰角を更新する。
+// 生存しているプレイヤーの現在位置を照準に渡す。
 void TurretEnemy::Move()
 {
     if (player_ == nullptr || player_->IsDead()) { return; }
+    Move(player_->GetTranslate());
+}
+
+// 指定された座標に向けて砲台の旋回角と仰角を更新する。
+void TurretEnemy::Move(const Vector3& targetPosition)
+{
     float targetYawRadians = yawRadians_;
     float targetPitchRadians = pitchRadians_;
-    if (TurretEnemyAim::CalculateTargetAngles(pose_.baseWorld, player_->GetTranslate(), targetYawRadians, targetPitchRadians)) {
+    if (TurretEnemyAim::CalculateTargetAngles(pose_.baseWorld, targetPosition, targetYawRadians, targetPitchRadians)) {
         const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
         yawRadians_ = TurretEnemyAim::ApproachAngle(yawRadians_, targetYawRadians, deltaSeconds);
         pitchRadians_ = TurretEnemyAim::ApproachAngle(pitchRadians_, targetPitchRadians, deltaSeconds);
