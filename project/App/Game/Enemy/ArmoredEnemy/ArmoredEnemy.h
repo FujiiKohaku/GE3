@@ -14,5 +14,5 @@ public:
     void Initialize(
         Model* model,
         Model* bulletModel,
-        Player* player);
+        const Player* player);
 };

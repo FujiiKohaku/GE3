@@ -32,7 +32,7 @@ public:
     void Initialize(
         Model* model,
         Model* bulletModel,
-        Player* player);
+        const Player* player);
 
     // 基底クラスの移動・攻撃・外見更新を使って、通常敵を一フレーム進める。
     void Update() override;
@@ -58,7 +58,6 @@ private:
     void SpawnBullet(const Vector3& direction, bool shouldPlayShotSound);
 
 private:
-    Player* player_ = nullptr;
 
     Model* bulletModel_ = nullptr;
 

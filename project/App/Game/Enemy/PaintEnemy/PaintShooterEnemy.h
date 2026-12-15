@@ -19,7 +19,7 @@ public:
     void Initialize(
         Model* model,
         Model* bulletModel,
-        Player* player);
+        const Player* player);
 
     // 共通の更新経路から移動とペイント射撃を進める。
     void Update() override;
@@ -33,7 +33,6 @@ private:
     void FirePaintBullet();
 
 private:
-    Player* player_ = nullptr;
     Model* bulletModel_ = nullptr;
 
     float fireElapsedSeconds_ = 0.0f;

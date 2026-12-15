@@ -5,7 +5,7 @@
 void ArmoredEnemy::Initialize(
     Model* model,
     Model* bulletModel,
-    Player* player)
+    const Player* player)
 {
     NormalEnemy::Initialize(
         model,

@@ -12,7 +12,7 @@ public:
     std::string_view GetAppearanceId() const override { return "TurretEnemy"; }
     // 砲台敵を初期化する。
     void Initialize(Model* baseModel, Model* yawModel, Model* barrelModel, Model* bulletModel,
-        Player* player, const NormalEnemySettings& settings);
+        const Player* player, const NormalEnemySettings& settings);
     // 位置を設定する。
     void SetPosition(const Vector3& position) override;
     // 回転を設定する。
@@ -33,10 +33,8 @@ private:
         Vector3 center {};
         Vector3 size {};
     };
-    // 有効な現在のターゲットの座標を取得する。
+    // プレイヤーを追うように砲台の旋回角と仰角を更新する。
     void Move() override;
-    // 指定された座標に向けて砲台の旋回角と仰角を更新する。
-    void Move(const Vector3& targetPosition);
     // 攻撃の発動条件を確認し、この敵の攻撃処理を進める。
     void Attack() override;
     // アニメーションを更新する。
@@ -54,7 +52,6 @@ private:
     std::unique_ptr<Object3d> muzzleFlashObject_;
     std::array<LocalBounds, 3> localBounds_ {};
     TurretEnemyPose pose_;
-    Player* player_ = nullptr;
     Model* bulletModel_ = nullptr;
     float yawRadians_ = std::numbers::pi_v<float>;
     float pitchRadians_ = 0.0f;

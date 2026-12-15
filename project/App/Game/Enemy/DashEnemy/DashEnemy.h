@@ -11,7 +11,7 @@ public:
     // 出現データでこの敵の種類を識別するIDを返す。
     std::string_view GetAppearanceId() const override { return "DASHENEMY"; }
     // 耐久値と突進の設定を読み込み、本体・警告線・軌跡の描画を準備する。
-    void Initialize(Model* bodyModel, Model* warningModel, Player* player, const LevelData::DashEnemySpawnData& settings);
+    void Initialize(Model* bodyModel, Model* warningModel, const Player* player, const LevelData::DashEnemySpawnData& settings);
     // 配置位置を設定し、突進の進行状態とプレイヤーへの接触記録を初期化する。
     void SetPosition(const Vector3& position) override;
     // 突進の移動状態が保持する現在位置を返す。
@@ -46,7 +46,6 @@ private:
     // 突進の段階に合わせて本体の位置・色・向きを更新し、警告線と軌跡を表示する。
     void UpdateVisuals();
     DashEnemyMotion motion_;
-    Player* player_ = nullptr;
     std::array<std::unique_ptr<Object3d>, 3> warningObjects_;
     std::unique_ptr<Object3d> trail_;
     float warningLength_ = 160.0f;

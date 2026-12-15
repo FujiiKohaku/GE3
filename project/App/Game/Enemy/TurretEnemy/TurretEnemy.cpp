@@ -67,7 +67,7 @@ TurretEnemy::LocalBounds TurretEnemy::CalculateLocalBounds(const Model& model)
 
 // 砲台敵を初期化する。
 void TurretEnemy::Initialize(Model* baseModel, Model* yawModel, Model* barrelModel, Model* bulletModel,
-    Player* player, const NormalEnemySettings& settings)
+    const Player* player, const NormalEnemySettings& settings)
 {
     transform_ = {};
     BaseEnemy::Initialize(baseModel);
@@ -76,7 +76,7 @@ void TurretEnemy::Initialize(Model* baseModel, Model* yawModel, Model* barrelMod
     InitializeHealth(appliedSettings.hp);
     fireIntervalSeconds_ = static_cast<float>(appliedSettings.fireIntervalFrames) / 60.0f;
     bulletSpeedPerFrame_ = appliedSettings.bulletSpeedPerFrame;
-    player_ = player;
+    SetPlayer(player);
     bulletModel_ = bulletModel;
     const float scale = TurretEnemyAim::kDisplayScale;
     transform_.scale = { scale, scale, scale };
@@ -142,27 +142,23 @@ void TurretEnemy::UpdateRenderTransform(float hitScale, float /*deltaSeconds*/)
 // 砲台敵を更新する。
 void TurretEnemy::Update()
 {
+    const Player* player = GetPlayer();
     if (IsDead()) { return; }
-    if (player_ != nullptr) {
-        const float forwardDistance = Dot(transform_.translate - player_->GetTranslate(), player_->GetFlightForward());
+    if (player != nullptr) {
+        const float forwardDistance = Dot(transform_.translate - player->GetTranslate(), player->GetFlightForward());
         if (forwardDistance < -kPassedDistance) { SetDead(true); return; }
     }
     BaseEnemy::Update();
 }
 
-// 生存しているプレイヤーの現在位置を照準に渡す。
+// プレイヤーを追うように砲台の旋回角と仰角を更新する。
 void TurretEnemy::Move()
 {
-    if (player_ == nullptr || player_->IsDead()) { return; }
-    Move(player_->GetTranslate());
-}
-
-// 指定された座標に向けて砲台の旋回角と仰角を更新する。
-void TurretEnemy::Move(const Vector3& targetPosition)
-{
+    const Player* player = GetPlayer();
+    if (player == nullptr || player->IsDead()) { return; }
     float targetYawRadians = yawRadians_;
     float targetPitchRadians = pitchRadians_;
-    if (TurretEnemyAim::CalculateTargetAngles(pose_.baseWorld, targetPosition, targetYawRadians, targetPitchRadians)) {
+    if (TurretEnemyAim::CalculateTargetAngles(pose_.baseWorld, player->GetTranslate(), targetYawRadians, targetPitchRadians)) {
         const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
         yawRadians_ = TurretEnemyAim::ApproachAngle(yawRadians_, targetYawRadians, deltaSeconds);
         pitchRadians_ = TurretEnemyAim::ApproachAngle(pitchRadians_, targetPitchRadians, deltaSeconds);
@@ -173,11 +169,12 @@ void TurretEnemy::Move(const Vector3& targetPosition)
 // 攻撃の発動条件を確認し、この敵の攻撃処理を進める。
 void TurretEnemy::Attack()
 {
-    if (player_ == nullptr || player_->IsDead() || bulletModel_ == nullptr) { return; }
-    const Vector3 toPlayer = player_->GetTranslate() - pose_.muzzlePosition;
+    const Player* player = GetPlayer();
+    if (player == nullptr || player->IsDead() || bulletModel_ == nullptr) { return; }
+    const Vector3 toPlayer = player->GetTranslate() - pose_.muzzlePosition;
     const float distance = Vector3Length(toPlayer);
-    const Vector3 toEnemy = transform_.translate - player_->GetTranslate();
-    const bool isInRange = IsEnemyAhead(toEnemy, player_->GetFlightForward()) &&
+    const Vector3 toEnemy = transform_.translate - player->GetTranslate();
+    const bool isInRange = IsEnemyAhead(toEnemy, player->GetFlightForward()) &&
         distance >= 0.001f && distance <= kEnemyShootingRange;
     bool isAligned = false;
     if (isInRange) { isAligned = Dot(toPlayer * (1.0f / distance), pose_.forward) >= kAimToleranceCosine; }

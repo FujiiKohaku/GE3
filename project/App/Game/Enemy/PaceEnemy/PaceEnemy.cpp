@@ -9,7 +9,7 @@ constexpr float kTeleportDistance = 240.0f;
 }
 
 // 往復敵を初期化する。
-void PaceEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
+void PaceEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
 {
     transform_ = {};
     NormalEnemy::Initialize(model, bulletModel, player);
@@ -17,7 +17,6 @@ void PaceEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
     transform_.scale = { kDisplayScale, kDisplayScale, kDisplayScale };
     object_->SetScale(transform_.scale);
     SetRadialShotEnabled(false);
-    player_ = player;
     settings_ = {};
     elapsedSeconds_ = 0.0f;
     hasStartedFlight_ = false;
@@ -47,21 +46,23 @@ void PaceEnemy::ConfigureFlight(const LevelData::PaceEnemySpawnData& settings)
 // レールの座標系を更新する。
 void PaceEnemy::UpdateRailFrame()
 {
-    railForward_ = Normalize(player_->GetFlightForward());
+    const Player* player = GetPlayer();
+    railForward_ = Normalize(player->GetFlightForward());
     if (IsNearlyZero(railForward_)) { railForward_ = { 0.0f, 0.0f, 1.0f }; }
     railRight_ = Normalize(Cross({ 0.0f, 1.0f, 0.0f }, railForward_));
     if (IsNearlyZero(railRight_)) { railRight_ = { 1.0f, 0.0f, 0.0f }; }
     railUp_ = Normalize(Cross(railForward_, railRight_));
-    const Vector3& railOffset = player_->GetRailOffset();
+    const Vector3& railOffset = player->GetRailOffset();
     // 自機の手動移動を除き、レールの前進と曲がりに追従する。
-    railOrigin_ = player_->GetTranslate() - railRight_ * railOffset.x -
+    railOrigin_ = player->GetTranslate() - railRight_ * railOffset.x -
         railUp_ * railOffset.y - railForward_ * railOffset.z;
 }
 
 // 往復敵を更新する。
 void PaceEnemy::Update()
 {
-    if (IsDead() || player_ == nullptr || player_->IsDead()) { return; }
+    const Player* player = GetPlayer();
+    if (IsDead() || player == nullptr || player->IsDead()) { return; }
     const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
     if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) { return; }
     const Vector3 previousRailOrigin = railOrigin_;

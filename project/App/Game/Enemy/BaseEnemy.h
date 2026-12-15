@@ -18,6 +18,7 @@
 #endif
 class Camera;
 class Model;
+class Player;
 class EnemyBulletManager;
 class NormalEnemyBullet;
 
@@ -109,6 +110,10 @@ public:
     virtual void OnCollisionPartGuarded(int32_t partIndex, const Vector3& position);
 
 protected:
+    // 自機は外部が所有し、この敵が参照している間は生存する。
+    void SetPlayer(const Player* player) { player_ = player; }
+    const Player* GetPlayer() const { return player_; }
+
     // 生成した弾の所有権を敵弾管理へ渡し、必要なら発射音も鳴らす。
     void AddEnemyBullet(std::unique_ptr<EnemyBullet> bullet, bool shouldPlayShotSound = true);
     // 標準の追加アニメーション処理は空にし、必要な敵だけが上書きする。
@@ -134,6 +139,8 @@ protected:
     void InitializeHealth(float hp);
 
 private:
+    const Player* player_ = nullptr;
+
     struct AppearancePart {
         std::unique_ptr<Object3d> object_;
         EnemyAppearancePart motion_;

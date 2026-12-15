@@ -22,7 +22,7 @@ constexpr Vector3 kNormalEnemyRenderScale { 3.0f, 3.0f, 3.0f };
 void NormalEnemy::Initialize(
     Model* model,
     Model* bulletModel,
-    Player* player)
+    const Player* player)
 {
     BaseEnemy::Initialize(model);
     if (typeid(*this) == typeid(NormalEnemy)) {
@@ -33,7 +33,7 @@ void NormalEnemy::Initialize(
 
     bulletModel_ = bulletModel;
 
-    player_ = player;
+    SetPlayer(player);
     fireIntervalSeconds_ = 2.0f;
     fireElapsedSeconds_ = 0.0f;
     bulletSpeed_ = 0.48f;
@@ -82,13 +82,14 @@ void NormalEnemy::SetFireInterval(int32_t fireIntervalFrames)
 // 攻撃の発動条件を確認し、この敵の攻撃処理を進める。
 void NormalEnemy::Attack()
 {
-    if (player_ == nullptr) {
+    const Player* player = GetPlayer();
+    if (player == nullptr) {
         return;
     }
 
-    const Vector3 toEnemy = transform_.translate - player_->GetTranslate();
+    const Vector3 toEnemy = transform_.translate - player->GetTranslate();
 
-    if (!IsEnemyAhead(toEnemy, player_->GetFlightForward())) {
+    if (!IsEnemyAhead(toEnemy, player->GetFlightForward())) {
         return;
     }
 
@@ -106,7 +107,8 @@ void NormalEnemy::Attack()
 // プレイヤーへ向かう弾と、設定に応じた放射状の追加弾を発射する。
 void NormalEnemy::FireBullet()
 {
-    if (player_ == nullptr) {
+    const Player* player = GetPlayer();
+    if (player == nullptr) {
         return;
     }
 
@@ -114,7 +116,7 @@ void NormalEnemy::FireBullet()
         return;
     }
 
-    const Vector3 directAim = player_->GetTranslate() - transform_.translate;
+    const Vector3 directAim = player->GetTranslate() - transform_.translate;
     constexpr float kMinimumAimDistance = 0.0001f;
     const float distance = Vector3Length(directAim);
     if (!std::isfinite(distance) || distance <= kMinimumAimDistance) {
@@ -128,7 +130,7 @@ void NormalEnemy::FireBullet()
     Vector3 aimDirection = directAim * (1.0f / distance);
     if (bulletSpeed_ > 0.0f) {
         const float flightFrames = distance / bulletSpeed_;
-        const Vector3 lead = player_->GetAutomaticWorldVelocity() *
+        const Vector3 lead = player->GetAutomaticWorldVelocity() *
             (flightFrames * kPredictionRatio);
         const float leadDistance = Vector3Length(lead);
         if (std::isfinite(leadDistance) && leadDistance > kMinimumAimDistance) {

@@ -28,11 +28,11 @@ Matrix4x4 LineWorld(const Vector3& start, const Vector3& direction, float length
 }
 
 // 耐久値と突進の設定を読み込み、本体・警告線・軌跡の描画を準備する。
-void DashEnemy::Initialize(Model* bodyModel, Model* warningModel, Player* player, const LevelData::DashEnemySpawnData& settings)
+void DashEnemy::Initialize(Model* bodyModel, Model* warningModel, const Player* player, const LevelData::DashEnemySpawnData& settings)
 {
     BaseEnemy::Initialize(bodyModel);
     InitializeHealth(settings.hp);
-    player_ = player;
+    SetPlayer(player);
     motion_.Reset({}, settings);
     transform_.scale = { kBodyModelScale, kBodyModelScale, kBodyModelScale };
     object_->SetScale(transform_.scale);
@@ -67,21 +67,22 @@ void DashEnemy::SetPosition(const Vector3& position)
 // プレイヤーの位置と速度から突進の各段階を進め、本体と警告表示を更新する。
 void DashEnemy::Update()
 {
-    if (IsDead() || !player_) { return; }
-    if (player_->IsDead()) { motion_.segmentCount = 0; return; }
+    const Player* player = GetPlayer();
+    if (IsDead() || !player) { return; }
+    if (player->IsDead()) { motion_.segmentCount = 0; return; }
     const float seconds = TimeManager::GetInstance()->GetDeltaTime();
     DashTarget target;
-    target.position = player_->GetTranslate();
-    target.velocity = player_->GetAutomaticWorldVelocity() * 60.0f;
-    target.forward = player_->GetFlightForward();
+    target.position = player->GetTranslate();
+    target.velocity = player->GetAutomaticWorldVelocity() * 60.0f;
+    target.forward = player->GetFlightForward();
     if (Vector3Length(target.forward) < 0.001f) { target.forward = { 0, 0, 1 }; }
     target.forward = Normalize(target.forward);
     const Vector3 axis = std::abs(target.forward.y) > 0.99f ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };
     target.right = Normalize(Cross(axis, target.forward));
     target.up = Normalize(Cross(target.forward, target.right));
-    const Vector3 offset = player_->GetRailOffset();
+    const Vector3 offset = player->GetRailOffset();
     target.origin = target.position - target.right * offset.x - target.up * offset.y - target.forward * offset.z;
-    if (player_->IsAllRangeMode()) { target.origin = target.position; }
+    if (player->IsAllRangeMode()) { target.origin = target.position; }
     if (hasPreviousOrigin_ && Vector3Length(target.origin - previousOrigin_) > 300.0f) { SetDead(true); return; }
     previousOrigin_ = target.origin;
     hasPreviousOrigin_ = true;
@@ -149,7 +150,8 @@ void DashEnemy::SetWarningLength(float length)
 // 見えている場合に本体と、突進の段階に応じた警告線や軌跡を描画する。
 void DashEnemy::Draw()
 {
-    if (IsDead() || !motion_.IsVisible() || (player_ && player_->IsDead())) { return; }
+    const Player* player = GetPlayer();
+    if (IsDead() || !motion_.IsVisible() || (player && player->IsDead())) { return; }
     BaseEnemy::Draw();
     if (motion_.IsWarning() && warningLength_ > 0.001f) {
         for (const auto& line : warningObjects_) { line->Draw(); }

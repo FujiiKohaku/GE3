@@ -17,7 +17,7 @@ public:
     void Initialize(
         Model* model,
         Model* bulletModel,
-        Player* player);
+        const Player* player);
 
     // 基底クラスを通じて、この敵の移動・射撃・見た目を更新する。
     void Update() override;
@@ -69,7 +69,6 @@ private:
     void FireBullet();
 
 private:
-    Player* player_ = nullptr;
     Model* bulletModel_ = nullptr;
 
     float fireElapsedSeconds_ = 0.0f;

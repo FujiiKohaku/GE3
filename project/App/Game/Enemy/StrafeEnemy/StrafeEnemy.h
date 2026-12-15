@@ -8,7 +8,7 @@ public:
     // 出現データでこの敵の種類を識別するIDを返す。
     std::string_view GetAppearanceId() const override { return "StrafeEnemy"; }
     // 横移動敵を初期化する。
-    void Initialize(Model* model, Model* bulletModel, Player* player, const NormalEnemySettings& settings);
+    void Initialize(Model* model, Model* bulletModel, const Player* player, const NormalEnemySettings& settings);
     // 飛行に設定を反映する。
     void ConfigureFlight(const LevelData::StrafeEnemySpawnData& settings);
     // 位置を設定する。
@@ -32,7 +32,6 @@ private:
     void Move() override;
     // 横移動中の射撃スケジュールに従って弾を撃つ。
     void Attack() override;
-    Player* player_ = nullptr;
     Model* bulletModel_ = nullptr;
     LevelData::StrafeEnemySpawnData settings_;
     Vector3 anchorPosition_ {};

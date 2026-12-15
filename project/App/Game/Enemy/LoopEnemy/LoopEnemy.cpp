@@ -11,12 +11,11 @@ constexpr float kTeleportDistance = 240.0f;
 }
 
 // 周回敵を初期化する。
-void LoopEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
+void LoopEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
 {
     transform_ = {};
     NormalEnemy::Initialize(model, bulletModel, player);
     SetRadialShotEnabled(false);
-    player_ = player;
     elapsedSeconds_ = 0.0f;
     spawnDelaySeconds_ = 0.0f;
     activationDistance_ = 120.0f;
@@ -55,19 +54,21 @@ void LoopEnemy::ConfigureFlight(bool isEnteringFromLeft, float spawnDelaySeconds
 // レールの座標系を更新する。
 void LoopEnemy::UpdateRailFrame()
 {
-    railForward_ = Normalize(player_->GetFlightForward());
+    const Player* player = GetPlayer();
+    railForward_ = Normalize(player->GetFlightForward());
     if (IsNearlyZero(railForward_)) { railForward_ = { 0.0f, 0.0f, 1.0f }; }
     railRight_ = Normalize(Cross({ 0.0f, 1.0f, 0.0f }, railForward_));
     if (IsNearlyZero(railRight_)) { railRight_ = { 1.0f, 0.0f, 0.0f }; }
     railUp_ = Normalize(Cross(railForward_, railRight_));
-    const Vector3& railOffset = player_->GetRailOffset();
-    railOrigin_ = player_->GetTranslate() - railRight_ * railOffset.x - railUp_ * railOffset.y - railForward_ * railOffset.z;
+    const Vector3& railOffset = player->GetRailOffset();
+    railOrigin_ = player->GetTranslate() - railRight_ * railOffset.x - railUp_ * railOffset.y - railForward_ * railOffset.z;
 }
 
 // 周回敵を更新する。
 void LoopEnemy::Update()
 {
-    if (IsDead() || player_ == nullptr || player_->IsDead()) { return; }
+    const Player* player = GetPlayer();
+    if (IsDead() || player == nullptr || player->IsDead()) { return; }
     const Vector3 previousRailOrigin = railOrigin_;
     UpdateRailFrame();
     if (!hasTriggeredFlight_) {

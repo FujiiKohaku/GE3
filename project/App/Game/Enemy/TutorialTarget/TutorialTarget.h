@@ -9,7 +9,7 @@ class Player;
 class TutorialTarget final : public BaseEnemy {
 public:
     // チュートリアルの対象のインスタンスを作る。
-    TutorialTarget(Player* player, std::shared_ptr<int> defeatedCount, int slotIndex,
+    TutorialTarget(const Player* player, std::shared_ptr<int> defeatedCount, int slotIndex,
         int targetCount, bool isMoving);
 
     // チュートリアルの対象を初期化する。
@@ -24,7 +24,6 @@ protected:
     void OnDeath() override;
 
 private:
-    Player* player_;
     std::shared_ptr<int> defeatedCount_;
     int slotIndex_;
     int targetCount_;

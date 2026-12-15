@@ -9,7 +9,7 @@ public:
     // 出現データでこの敵の種類を識別するIDを返す。
     std::string_view GetAppearanceId() const override { return "LoopEnemy"; }
     // 周回敵を初期化する。
-    void Initialize(Model* model, Model* bulletModel, Player* player);
+    void Initialize(Model* model, Model* bulletModel, const Player* player);
     // 位置を設定する。
     void SetPosition(const Vector3& position) override;
     // 飛行に設定を反映する。
@@ -32,7 +32,6 @@ private:
     // 移動処理を進めて位置を更新する。
     void Move() override;
 
-    Player* player_ = nullptr;
     Vector3 anchorPosition_ {};
     Vector3 railOrigin_ {};
     Vector3 railRight_ { 1.0f, 0.0f, 0.0f };

@@ -36,16 +36,16 @@ inline bool RunAppTimingTests()
         testClock.SetDelta(1.0f / static_cast<float>(framesPerSecond));
         Player player;
         NormalEnemy normal;
-        normal.player_ = &player;
+        normal.SetPlayer(&player);
         normal.transform_.translate = { 0.0f, 0.0f, 50.0f };
         NormalEnemySettings settings;
         settings.fireIntervalFrames = 90;
         normal.ApplySettings(settings);
         PaintShooterEnemy paint;
-        paint.player_ = &player;
+        paint.SetPlayer(&player);
         paint.transform_.translate = { 0.0f, 0.0f, 50.0f };
         MoveEnemy moving;
-        moving.player_ = &player;
+        moving.SetPlayer(&player);
         moving.transform_.translate = { 0.0f, 0.0f, 50.0f };
         for (int32_t stepIndex = 0; stepIndex < framesPerSecond * 2; stepIndex++) {
             // 描画資源がないため弾生成は行わず、実際の射程判定・周期更新を通す。

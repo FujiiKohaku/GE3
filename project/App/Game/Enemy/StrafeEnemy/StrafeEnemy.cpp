@@ -11,7 +11,7 @@ constexpr float kTeleportDistance = 240.0f;
 }
 
 // 横移動敵を初期化する。
-void StrafeEnemy::Initialize(Model* model, Model* bulletModel, Player* player, const NormalEnemySettings& settings)
+void StrafeEnemy::Initialize(Model* model, Model* bulletModel, const Player* player, const NormalEnemySettings& settings)
 {
     transform_ = {};
     BaseEnemy::Initialize(model);
@@ -19,7 +19,7 @@ void StrafeEnemy::Initialize(Model* model, Model* bulletModel, Player* player, c
     if (!IsValidNormalEnemySettings(appliedSettings)) { appliedSettings = {}; }
     InitializeHealth(appliedSettings.hp);
     bulletSpeedPerFrame_ = appliedSettings.bulletSpeedPerFrame;
-    player_ = player;
+    SetPlayer(player);
     bulletModel_ = bulletModel;
     settings_ = {};
     transform_.scale = { 4.0f, 2.5f, 4.0f };
@@ -54,19 +54,21 @@ void StrafeEnemy::SetPosition(const Vector3& position)
 // レールの座標系を更新する。
 void StrafeEnemy::UpdateRailFrame()
 {
-    railForward_ = Normalize(player_->GetFlightForward());
+    const Player* player = GetPlayer();
+    railForward_ = Normalize(player->GetFlightForward());
     if (IsNearlyZero(railForward_)) { railForward_ = { 0.0f, 0.0f, 1.0f }; }
     railRight_ = Normalize(Cross(Vector3 { 0.0f, 1.0f, 0.0f }, railForward_));
     if (IsNearlyZero(railRight_)) { railRight_ = { 1.0f, 0.0f, 0.0f }; }
     railUp_ = Normalize(Cross(railForward_, railRight_));
-    const Vector3& railOffset = player_->GetRailOffset();
-    railOrigin_ = player_->GetTranslate() - railRight_ * railOffset.x - railUp_ * railOffset.y - railForward_ * railOffset.z;
+    const Vector3& railOffset = player->GetRailOffset();
+    railOrigin_ = player->GetTranslate() - railRight_ * railOffset.x - railUp_ * railOffset.y - railForward_ * railOffset.z;
 }
 
 // 横移動敵を更新する。
 void StrafeEnemy::Update()
 {
-    if (IsDead() || player_ == nullptr || player_->IsDead()) { return; }
+    const Player* player = GetPlayer();
+    if (IsDead() || player == nullptr || player->IsDead()) { return; }
     const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
     if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) { return; }
     const Vector3 previousRailOrigin = railOrigin_;
@@ -104,15 +106,16 @@ void StrafeEnemy::Move()
 // 横移動中の射撃スケジュールに従って弾を撃つ。
 void StrafeEnemy::Attack()
 {
+    const Player* player = GetPlayer();
     const int expectedShotCount = StrafeEnemyPath::GetScheduledShotCount(elapsedSeconds_, settings_);
     if (expectedShotCount <= scheduledShotsConsumed_) { return; }
     // 長いフレームや射程外で過ぎた射撃を、後からまとめて発射しない。
     scheduledShotsConsumed_ = expectedShotCount;
-    if (bulletModel_ == nullptr || player_ == nullptr || player_->IsDead()) { return; }
-    const Vector3 toPlayer = player_->GetTranslate() - transform_.translate;
+    if (bulletModel_ == nullptr || player == nullptr || player->IsDead()) { return; }
+    const Vector3 toPlayer = player->GetTranslate() - transform_.translate;
     const float distance = Vector3Length(toPlayer);
     if (distance <= 0.001f || distance > kEnemyShootingRange ||
-        !IsEnemyAhead(transform_.translate - player_->GetTranslate(), player_->GetFlightForward())) { return; }
+        !IsEnemyAhead(transform_.translate - player->GetTranslate(), player->GetFlightForward())) { return; }
     auto bullet = AcquireNormalBullet(bulletModel_);
     bullet->SetTranslate(transform_.translate);
     bullet->SetVelocity(toPlayer * (bulletSpeedPerFrame_ / distance));

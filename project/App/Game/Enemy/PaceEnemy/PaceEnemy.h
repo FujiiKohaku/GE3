@@ -8,7 +8,7 @@ public:
     // 出現データでこの敵の種類を識別するIDを返す。
     std::string_view GetAppearanceId() const override { return "PaceEnemy"; }
     // 往復敵を初期化する。
-    void Initialize(Model* model, Model* bulletModel, Player* player);
+    void Initialize(Model* model, Model* bulletModel, const Player* player);
     // 位置を設定する。
     void SetPosition(const Vector3& position) override;
     // 飛行に設定を反映する。
@@ -32,7 +32,6 @@ private:
     void Move() override;
     // 往復移動中に通常敵の射撃処理を行う。
     void Attack() override;
-    Player* player_ = nullptr;
     LevelData::PaceEnemySpawnData settings_;
     Vector3 anchorPosition_ {};
     Vector3 flightOffset_ {};

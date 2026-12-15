@@ -15,14 +15,14 @@ constexpr float kSwayAmplitude = 4.0f;
 }
 
 // チュートリアルの対象のインスタンスを作る。
-TutorialTarget::TutorialTarget(Player* player, std::shared_ptr<int> defeatedCount,
+TutorialTarget::TutorialTarget(const Player* player, std::shared_ptr<int> defeatedCount,
     int slotIndex, int targetCount, bool isMoving)
-    : player_(player),
-      defeatedCount_(std::move(defeatedCount)),
+    : defeatedCount_(std::move(defeatedCount)),
       slotIndex_(slotIndex),
       targetCount_(targetCount),
       isMoving_(isMoving)
 {
+    SetPlayer(player);
 }
 
 // チュートリアルの対象を初期化する。
@@ -44,9 +44,10 @@ void TutorialTarget::Initialize(Model* model)
 // 移動処理を進めて位置を更新する。
 void TutorialTarget::Move()
 {
+    const Player* player = GetPlayer();
     elapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
-    Vector3 position = player_->GetRailBasePosition();
-    position.z = player_->GetTranslate().z + kForwardOffset;
+    Vector3 position = player->GetRailBasePosition();
+    position.z = player->GetTranslate().z + kForwardOffset;
     position.x += (slotIndex_ - (targetCount_ - 1) * kSlotCenterFraction) * kTargetSpacing;
     if (isMoving_) {
         position.x += std::sin(elapsedSeconds_ * kSwayFrequency + slotIndex_) * kSwayAmplitude;

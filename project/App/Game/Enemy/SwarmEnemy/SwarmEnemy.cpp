@@ -22,7 +22,7 @@ constexpr int32_t kMaximumShots = 2;
 void SwarmEnemy::Initialize(
     Model* model,
     Model* bulletModel,
-    Player* player,
+    const Player* player,
     const std::shared_ptr<SwarmGroupState>& groupState,
     SwarmFormationType formationType,
     int32_t slotIndex,
@@ -34,7 +34,7 @@ void SwarmEnemy::Initialize(
     BaseEnemy::Initialize(model);
 
     bulletModel_ = bulletModel;
-    player_ = player;
+    SetPlayer(player);
     groupState_ = groupState;
     formationType_ = formationType;
     slotIndex_ = slotIndex;
@@ -42,8 +42,8 @@ void SwarmEnemy::Initialize(
     baseHeight_ = baseHeight;
     forwardDistance_ = forwardDistance;
     crossingSpeed_ = crossingSpeed;
-    if (player_ != nullptr) {
-        previousPlayerPositionZ_ = player_->GetTranslate().z;
+    if (player != nullptr) {
+        previousPlayerPositionZ_ = player->GetTranslate().z;
         forwardPositionZ_ = previousPlayerPositionZ_ + forwardDistance_;
     }
     SetHealth(1.0f);
@@ -98,7 +98,8 @@ void SwarmEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 // 移動処理を進めて位置を更新する。
 void SwarmEnemy::Move()
 {
-    if (player_ == nullptr) {
+    const Player* player = GetPlayer();
+    if (player == nullptr) {
         return;
     }
 
@@ -130,7 +131,7 @@ void SwarmEnemy::Move()
     Vector3 formationOffset = CalculateFormationOffset();
     // 敵はプレイヤー更新前に動くため、直前の移動に使った倍率を参照する。
     // 通常の進行分だけ追従し、ブーストで縮めた距離は解除後も維持する。
-    const float playerPositionZ = player_->GetTranslate().z;
+    const float playerPositionZ = player->GetTranslate().z;
     const float playerMovementZ = playerPositionZ - previousPlayerPositionZ_;
     forwardPositionZ_ += playerMovementZ;
     previousPlayerPositionZ_ = playerPositionZ;
@@ -166,17 +167,18 @@ void SwarmEnemy::SetAppearance(Model* model)
 // 攻撃の発動条件を確認し、この敵の攻撃処理を進める。
 void SwarmEnemy::Attack()
 {
+    const Player* player = GetPlayer();
     if (IsDead()) {
         return;
     }
     if (isFading_) {
         return;
     }
-    if (player_ == nullptr || bulletModel_ == nullptr) {
+    if (player == nullptr || bulletModel_ == nullptr) {
         return;
     }
-    const Vector3 toEnemy = transform_.translate - player_->GetTranslate();
-    if (!IsEnemyAhead(toEnemy, player_->GetFlightForward()) || !(Vector3Length(toEnemy) <= kEnemyShootingRange)) {
+    const Vector3 toEnemy = transform_.translate - player->GetTranslate();
+    if (!IsEnemyAhead(toEnemy, player->GetFlightForward()) || !(Vector3Length(toEnemy) <= kEnemyShootingRange)) {
         return;
     }
     if (shotsFired_ >= kMaximumShots) {
@@ -217,14 +219,15 @@ void SwarmEnemy::OnDeath()
 // 群れの進行方向などをもとに、揺れながら飛ぶ弾を発射する。
 void SwarmEnemy::FireMovingBullet()
 {
-    if (player_ == nullptr) {
+    const Player* player = GetPlayer();
+    if (player == nullptr) {
         return;
     }
     if (bulletModel_ == nullptr) {
         return;
     }
 
-    Vector3 targetPosition = player_->GetTranslate();
+    Vector3 targetPosition = player->GetTranslate();
 
     // 群れ全体が正確になりすぎないよう、通常弾より控えめに45%先読みする。
     constexpr float kPredictionRatio = 0.45f;
@@ -232,7 +235,7 @@ void SwarmEnemy::FireMovingBullet()
         targetPosition - transform_.translate);
     if (kSwarmBulletSpeed > 0.0f) {
         const float flightFrames = distance / kSwarmBulletSpeed;
-        targetPosition += player_->GetAutomaticWorldVelocity() *
+        targetPosition += player->GetAutomaticWorldVelocity() *
             (flightFrames * kPredictionRatio);
     }
 

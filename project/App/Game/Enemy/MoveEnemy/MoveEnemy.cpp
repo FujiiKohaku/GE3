@@ -10,13 +10,13 @@
 #include <cmath>
 
 // 移動の開始位置とパターン、射撃用のモデルやプレイヤー参照を準備する。
-void MoveEnemy::Initialize(Model* model, Model* bulletModel, Player* player)
+void MoveEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
 {
     BaseEnemy::Initialize(model);
     SetHealth(4.0f);
 
     bulletModel_ = bulletModel;
-    player_ = player;
+    SetPlayer(player);
     fireElapsedSeconds_ = 0.0f;
 
     // デフォルトパラメータの設定 (三項演算子、auto、ラムダ式は使用禁止)
@@ -77,14 +77,15 @@ void MoveEnemy::Move()
 // 攻撃の発動条件を確認し、この敵の攻撃処理を進める。
 void MoveEnemy::Attack()
 {
-    if (player_ == nullptr) {
+    const Player* player = GetPlayer();
+    if (player == nullptr) {
         return;
     }
 
-    Vector3 playerPosition = player_->GetTranslate();
+    Vector3 playerPosition = player->GetTranslate();
     Vector3 toEnemy = transform_.translate - playerPosition;
 
-    if (!IsEnemyAhead(toEnemy, player_->GetFlightForward())) {
+    if (!IsEnemyAhead(toEnemy, player->GetFlightForward())) {
         return;
     }
 
@@ -102,7 +103,8 @@ void MoveEnemy::Attack()
 // 現在位置からプレイヤーを狙う弾を生成する。
 void MoveEnemy::FireBullet()
 {
-    if (player_ == nullptr) {
+    const Player* player = GetPlayer();
+    if (player == nullptr) {
         return;
     }
 
@@ -112,7 +114,7 @@ void MoveEnemy::FireBullet()
 
     auto bullet = AcquireNormalBullet(bulletModel_);
 
-    Vector3 playerPosition = player_->GetTranslate();
+    Vector3 playerPosition = player->GetTranslate();
     Vector3 direction = Normalize(playerPosition - transform_.translate);
     Vector3 velocity;
 

@@ -46,7 +46,7 @@ public:
     void Initialize(
         Model* model,
         Model* bulletModel,
-        Player* player,
+        const Player* player,
         const std::shared_ptr<SwarmGroupState>& groupState,
         SwarmFormationType formationType,
         int32_t slotIndex,
@@ -99,7 +99,6 @@ private:
     Vector3 CalculateFormationOffset() const;
 
 private:
-    Player* player_ = nullptr;
     Model* bulletModel_ = nullptr;
     std::shared_ptr<SwarmGroupState> groupState_;
     SwarmFormationType formationType_ = SwarmFormationType::Spiral;
