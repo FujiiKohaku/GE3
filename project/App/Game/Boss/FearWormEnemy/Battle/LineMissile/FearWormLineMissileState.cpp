@@ -1,4 +1,5 @@
 #include "FearWormLineMissileState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -37,16 +38,17 @@ void FearWormLineMissileState::Update(FearWormBattleState& battle, FearWormEnemy
     const FearWormMovementContext context = battle.CreateMovementContext(boss);
     battle.UpdateBattleMovement(boss, CalculateTarget(context));
     phaseTimerSeconds_ += deltaTimeSeconds;
+    const auto& lm = GetBossSettingsConfig().fearWorm.attacks.lineMissile;
     switch (phase_) {
     case Phase::Formation:
-        if (phaseTimerSeconds_ >= kMissileAimWaitDurationSeconds) {
+        if (phaseTimerSeconds_ >= lm.aimWaitDurationSeconds) {
             for (size_t index = 0; index < boss.GetAttackSegmentCount(); index++) {
                 if (boss.IsAttackSegmentAlive(index)) {
                     targetIndices_.push_back(index);
                 }
             }
             phase_ = Phase::Fire;
-            phaseTimerSeconds_ = kMissileFireIntervalSeconds;
+            phaseTimerSeconds_ = lm.fireIntervalSeconds;
         }
         break;
     case Phase::Fire:
@@ -55,8 +57,8 @@ void FearWormLineMissileState::Update(FearWormBattleState& battle, FearWormEnemy
             phaseTimerSeconds_ = 0.0f;
             break;
         }
-        if (deltaTimeSeconds > 0.0f && phaseTimerSeconds_ >= kMissileFireIntervalSeconds) {
-            phaseTimerSeconds_ = std::fmod(phaseTimerSeconds_, kMissileFireIntervalSeconds);
+        if (deltaTimeSeconds > 0.0f && phaseTimerSeconds_ >= lm.fireIntervalSeconds) {
+            phaseTimerSeconds_ = std::fmod(phaseTimerSeconds_, lm.fireIntervalSeconds);
             const size_t segmentIndex = targetIndices_[shotCount_];
             if (battle.CanFire(boss) && segmentIndex < boss.GetAttackSegmentCount()
                 && boss.IsAttackSegmentAlive(segmentIndex)) {
@@ -66,7 +68,7 @@ void FearWormLineMissileState::Update(FearWormBattleState& battle, FearWormEnemy
         }
         break;
     case Phase::Recovery:
-        isFinished_ = phaseTimerSeconds_ >= kMissilePostFireCooldownSeconds;
+        isFinished_ = phaseTimerSeconds_ >= lm.postFireCooldownSeconds;
         break;
     }
 }
@@ -104,17 +106,18 @@ void FearWormLineMissileState::FireSingleMissile(FearWormBattleState& battle, Fe
 // 対象を計算する。
 Vector3 FearWormLineMissileState::CalculateTarget(const FearWormMovementContext& context)
 {
+    const auto& lm = GetBossSettingsConfig().fearWorm.attacks.lineMissile;
     Vector3 result = context.playerPosition;
-    result.x += kTargetOffsetX;
-    result.y += kMissileAttackHeight;
-    result.z += context.forwardOffset + kTargetForwardOffset;
+    result.x += lm.targetOffsetX;
+    result.y += lm.attackHeight;
+    result.z += context.forwardOffset + lm.targetForwardOffset;
     return result;
 }
 
 // 隊形ブレンドを計算する。
 float FearWormLineMissileState::CalculateFormationBlend(float transitionSeconds)
 {
-    return (std::min)(transitionSeconds / kFormationDurationSeconds, 1.0f);
+    return (std::min)(transitionSeconds / GetBossSettingsConfig().fearWorm.attacks.lineMissile.formationDurationSeconds, 1.0f);
 }
 
 // 隊形の位置を計算する。

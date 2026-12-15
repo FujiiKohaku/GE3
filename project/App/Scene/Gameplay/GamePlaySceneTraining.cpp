@@ -617,8 +617,8 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         const bool isCheckIcon = actionMode >= 3.5f;
         const bool isMouseShape = inputShape >= 1.5f && inputShape < 3.5f;
         const bool isCompactShape = (inputShape >= 0.5f && inputShape < 3.5f) || inputShape >= 4.5f;
-        const float baseHeight = isCheckIcon ? 116.0f : (isMouseShape ? 128.0f : 122.0f);
-        float baseWidth = isCheckIcon ? 116.0f : 120.0f;
+        const float baseHeight = isCheckIcon ? 140.0f : (isMouseShape ? 128.0f : 122.0f);
+        float baseWidth = isCheckIcon ? 140.0f : 120.0f;
         if (!isCheckIcon) {
             if (!keyLabel.empty()) {
                 openingQtePromptText_->SetFontSize(inputShape >= 0.5f && inputShape < 1.5f ? 32.0f : 29.0f);
@@ -643,19 +643,18 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         openingQteBadgeSprite_->SetColor(accentColor);
         openingQteBadgeSprite_->SetEffectAmplitude(actionMode);
         openingQteBadgeSprite_->SetEffectSpeed(inputShape);
-        openingQteBadgeSprite_->SetEffectPhase(1.0f);
+        openingQteBadgeSprite_->SetEffectPhase(
+            isCheckIcon ? std::clamp(openingQtePhaseSeconds_ / 0.48f, 0.0f, 1.0f) : 1.0f);
         openingQteBadgeSprite_->Update();
         isOpeningQteBadgeVisible_ = true;
 
-        if (attachWings) {
+        if (attachWings && !isCheckIcon) {
             const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
-            const float keyAttachX = isCheckIcon ? (36.0f * popScale)
-                : (isCompactShape ? (32.0f * popScale) : (spriteWidth * 0.39f));
-            const float keyAttachY = isCheckIcon ? 4.0f
-                : ((inputShape >= 1.5f && inputShape < 2.5f) ? 4.0f
-                    : ((actionMode >= 0.5f && actionMode < 1.5f) ? 20.0f : 14.0f));
+            const float keyAttachX = isCompactShape ? (32.0f * popScale) : (spriteWidth * 0.39f);
+            const float keyAttachY = (inputShape >= 1.5f && inputShape < 2.5f) ? 4.0f
+                : ((actionMode >= 0.5f && actionMode < 1.5f) ? 20.0f : 14.0f);
             float wingAngle = 0.24f;
-            float wingScale = (isCheckIcon ? 1.18f : 1.04f) * popScale;
+            float wingScale = 1.04f * popScale;
             if (actionMode < 0.5f) {
                 wingAngle = 0.14f - 0.18f * (0.5f + 0.5f * std::sin(animTime * 7.5f));
             } else if (actionMode < 1.5f) {
@@ -664,14 +663,15 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             } else if (actionMode < 2.5f) {
                 wingAngle = 0.22f + 0.30f * std::sin(animTime * 6.5f);
                 wingScale *= 1.12f;
-            } else if (actionMode < 3.5f) {
-                wingAngle = 0.20f + 0.14f * std::sin(animTime * 7.0f);
             } else {
-                wingAngle = 0.44f;
+                wingAngle = 0.20f + 0.14f * std::sin(animTime * 7.0f);
             }
-            const Vector4 featherTint = isCheckIcon
-                ? Vector4{ 1.0f, 0.96f, 0.78f, 1.0f }
-                : Vector4{ 0.92f + 0.08f * accentColor.x, 0.96f + 0.04f * accentColor.y, 1.0f, 0.98f };
+            const Vector4 featherTint {
+                0.92f + 0.08f * accentColor.x,
+                0.96f + 0.04f * accentColor.y,
+                1.0f,
+                0.98f
+            };
             const Vector2 wingSize { 84.0f * wingScale, 42.0f * wingScale };
             openingQteLeftFeatherSprite_->SetSize(wingSize);
             openingQteLeftFeatherSprite_->SetPosition({ clampedCenter.x - keyAttachX, clampedCenter.y + keyAttachY });

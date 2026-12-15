@@ -227,6 +227,12 @@
     <ClCompile Include="App\Scene\Gameplay\Pause\PauseMenu.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\Pause\PauseMenuSettings.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Scene\Gameplay\Pause\PauseMenuTransition.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="App\Game\Stage\StageCatalog.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
@@ -698,6 +704,12 @@
     <ClInclude Include="App\Scene\Gameplay\Pause\PauseMenu.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
+    <ClInclude Include="App\Scene\Gameplay\Pause\PauseMenuSettings.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Scene\Gameplay\Pause\PauseMenuTransition.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
     <ClInclude Include="App\Scene\Common\PageTransition.h" />
     <ClInclude Include="App\Game\Stage\StageCatalog.h">
       <Filter>ヘッダー ファイル</Filter>
@@ -885,9 +897,21 @@
     <ClCompile Include="App\Game\Player\PlayerShield.cpp">
       <Filter>Player</Filter>
     </ClCompile>
+    <ClInclude Include="App\Game\Player\PlayerSettingsConfig.h">
+      <Filter>Player</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Player\PlayerSettingsConfig.cpp">
+      <Filter>Player</Filter>
+    </ClCompile>
     <ClInclude Include="App\Game\Boss\Common\BaseBoss.h">
       <Filter>App\Game\Boss\Common</Filter>
     </ClInclude>
+    <ClInclude Include="App\Game\Boss\Common\BossSettingsConfig.h">
+      <Filter>App\Game\Boss\Common</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Boss\Common\BossSettingsConfig.cpp">
+      <Filter>App\Game\Boss\Common</Filter>
+    </ClCompile>
     <ClInclude Include="App\Game\Boss\Common\BossPartHitScale.h">
       <Filter>App\Game\Boss\Common</Filter>
     </ClInclude>

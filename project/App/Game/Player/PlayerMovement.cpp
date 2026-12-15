@@ -1,5 +1,6 @@
 #include "App/Game/Player/PlayerMovement.h"
 #include "App/Game/Common/GameTiming.h"
+#include "App/Game/Player/PlayerSettingsConfig.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/WinApp/WinApp.h"
 #include <algorithm>
@@ -7,16 +8,6 @@
 #include <numbers>
 
 namespace {
-constexpr float kYawSpeedRadiansPerSecond = 1.35f;
-constexpr float kReturnStartInset = 90.0f;
-constexpr float kReturnEndInset = 150.0f;
-constexpr float kReturnYawRadiansPerSecond = 2.0f;
-constexpr float kHeightCorrectionBand = 12.0f;
-constexpr float kHeightCorrectionPitchRadians = 0.25f;
-constexpr float kHeightCorrectionResponsePerSecond = 4.0f;
-constexpr float kMinMouseSensitivity = 0.5f;
-constexpr float kMaxMouseSensitivity = 2.0f;
-constexpr float kMouseFlightResponsePerSecond = 13.4f;
 constexpr float kScreenCorrectionTolerancePixels = 0.01f;
 constexpr float kProjectionDeterminantTolerance = 0.0001f;
 constexpr float kProjectedAxisLengthSquaredTolerance = 0.0001f;
@@ -25,13 +16,13 @@ constexpr float kRailUpVerticalTolerance = 0.0001f;
 // 中央付近の小さな入力を無視し、意図しない操舵を防ぐ。
 float ApplySteeringDeadZone(float value)
 {
-    constexpr float kDeadZone = 0.05f;
+    const float deadZone = GetPlayerSettingsConfig().movement.deadZone;
     const float magnitude = std::abs(value);
-    if (magnitude <= kDeadZone) {
+    if (magnitude <= deadZone) {
         return 0.0f;
     }
     // デッドゾーンの外側を0～1へ引き伸ばし、元の左右・上下の符号を戻す。
-    return std::copysign((magnitude - kDeadZone) / (1.0f - kDeadZone), value);
+    return std::copysign((magnitude - deadZone) / (1.0f - deadZone), value);
 }
 }
 
@@ -75,7 +66,7 @@ void PlayerMovement::ApplyRailPosition(EulerTransform& transform)
 // 自動移動の速度を返す。
 Vector3 PlayerMovement::GetAutomaticMovementVelocity() const
 {
-    return railForward_ * kCruiseSpeed;
+    return railForward_ * GetPlayerSettingsConfig().movement.cruiseSpeed;
 }
 
 // レールの座標系を設定する。
@@ -131,34 +122,34 @@ void PlayerMovement::UpdateAllRangeMove(EulerTransform& transform, Vector2 steer
 // 飛行向きを更新する。
 void PlayerMovement::UpdateFlightOrientation(const Vector2& steering, float deltaTimeSeconds)
 {
-    constexpr float kPitchSpeed = 0.85f;
-    constexpr float kMaxPitch = 0.95f;
-    flightYaw_ += steering.x * kYawSpeedRadiansPerSecond * deltaTimeSeconds;
+    const auto& movement = GetPlayerSettingsConfig().movement;
+    flightYaw_ += steering.x * movement.yawSpeedRadiansPerSecond * deltaTimeSeconds;
     flightPitch_ = std::clamp(
-        flightPitch_ + steering.y * kPitchSpeed * deltaTimeSeconds, -kMaxPitch, kMaxPitch);
+        flightPitch_ + steering.y * movement.pitchSpeed * deltaTimeSeconds, -movement.maxPitch, movement.maxPitch);
 }
 
 // 飛行範囲復帰を更新する。
 void PlayerMovement::UpdateFlightAreaReturn(const EulerTransform& transform, Vector2& steering, float deltaTimeSeconds)
 {
+    const auto& movement = GetPlayerSettingsConfig().movement;
     // 追従カメラも範囲内に収まるよう、機体が端に達する前に内側への旋回を始める。
     const float horizontalDistance = std::sqrt(
         transform.translate.x * transform.translate.x +
         transform.translate.z * transform.translate.z);
     // 復帰開始と終了の距離に差を設け、境界付近で状態が頻繁に切り替わるのを防ぐ。
-    if (horizontalDistance > flightAreaRadius_ - kReturnStartInset) {
+    if (horizontalDistance > flightAreaRadius_ - movement.returnStartInset) {
         isReturningToFlightArea_ = true;
-    } else if (horizontalDistance < flightAreaRadius_ - kReturnEndInset) {
+    } else if (horizontalDistance < flightAreaRadius_ - movement.returnEndInset) {
         isReturningToFlightArea_ = false;
     }
     if (isReturningToFlightArea_) {
         // 先に加えた手動の左右旋回を取り消し、原点方向へ自動旋回させる。
-        flightYaw_ -= steering.x * kYawSpeedRadiansPerSecond * deltaTimeSeconds;
+        flightYaw_ -= steering.x * movement.yawSpeedRadiansPerSecond * deltaTimeSeconds;
         const float inwardYaw = std::atan2(-transform.translate.x, -transform.translate.z);
         const float yawDifference = std::remainder(
             inwardYaw - flightYaw_, 2.0f * std::numbers::pi_v<float>);
-        flightYaw_ += std::clamp(yawDifference, -kReturnYawRadiansPerSecond * deltaTimeSeconds,
-            kReturnYawRadiansPerSecond * deltaTimeSeconds);
+        flightYaw_ += std::clamp(yawDifference, -movement.returnYawRadiansPerSecond * deltaTimeSeconds,
+            movement.returnYawRadiansPerSecond * deltaTimeSeconds);
         steering.x = std::clamp(yawDifference, -1.0f, 1.0f);
     }
     flightYaw_ = std::remainder(flightYaw_, 2.0f * std::numbers::pi_v<float>);
@@ -167,18 +158,20 @@ void PlayerMovement::UpdateFlightAreaReturn(const EulerTransform& transform, Vec
 // 飛行の高さを更新する。
 void PlayerMovement::UpdateFlightHeight(const EulerTransform& transform, float deltaTimeSeconds)
 {
+    const auto& movement = GetPlayerSettingsConfig().movement;
     // 高度の端へ向かう場合だけ、反対向きの緩やかなピッチへ近づける。
-    if (transform.translate.y < flightMinHeight_ + kHeightCorrectionBand && flightPitch_ < 0.0f) {
-        flightPitch_ += (kHeightCorrectionPitchRadians - flightPitch_) * (1.0f - std::exp(-kHeightCorrectionResponsePerSecond * deltaTimeSeconds));
+    if (transform.translate.y < flightMinHeight_ + movement.heightCorrectionBand && flightPitch_ < 0.0f) {
+        flightPitch_ += (movement.heightCorrectionPitchRadians - flightPitch_) * (1.0f - std::exp(-movement.heightCorrectionResponsePerSecond * deltaTimeSeconds));
     }
-    if (transform.translate.y > flightMaxHeight_ - kHeightCorrectionBand && flightPitch_ > 0.0f) {
-        flightPitch_ += (-kHeightCorrectionPitchRadians - flightPitch_) * (1.0f - std::exp(-kHeightCorrectionResponsePerSecond * deltaTimeSeconds));
+    if (transform.translate.y > flightMaxHeight_ - movement.heightCorrectionBand && flightPitch_ > 0.0f) {
+        flightPitch_ += (-movement.heightCorrectionPitchRadians - flightPitch_) * (1.0f - std::exp(-movement.heightCorrectionResponsePerSecond * deltaTimeSeconds));
     }
 }
 
 // 飛行の位置を更新する。
 void PlayerMovement::UpdateFlightPosition(EulerTransform& transform, float deltaTimeSeconds)
 {
+    const auto& movement = GetPlayerSettingsConfig().movement;
     railForward_ = {
         std::sin(flightYaw_) * std::cos(flightPitch_),
         std::sin(flightPitch_),
@@ -187,7 +180,7 @@ void PlayerMovement::UpdateFlightPosition(EulerTransform& transform, float delta
     railRight_ = Normalize(Cross(Vector3 { 0.0f, 1.0f, 0.0f }, railForward_));
     railUp_ = Normalize(Cross(railForward_, railRight_));
     // 60FPS基準の前進量を経過秒数に換算し、フレームレートに応じて移動させる。
-    transform.translate += railForward_ * (kCruiseSpeed * GameTiming::kReferenceFramesPerSecond * deltaTimeSeconds);
+    transform.translate += railForward_ * (movement.cruiseSpeed * GameTiming::kReferenceFramesPerSecond * deltaTimeSeconds);
     const float distanceAfterMove = std::sqrt(
         transform.translate.x * transform.translate.x +
         transform.translate.z * transform.translate.z);
@@ -207,8 +200,9 @@ void PlayerMovement::UpdateFlightPosition(EulerTransform& transform, float delta
 // マウス感度を設定する。
 void PlayerMovement::SetMouseSensitivity(float sensitivity)
 {
+    const auto& movement = GetPlayerSettingsConfig().movement;
     // 極端に小さい・大きい感度にならないよう、設定値を制限する。
-    mouseSensitivity_ = std::clamp(sensitivity, kMinMouseSensitivity, kMaxMouseSensitivity);
+    mouseSensitivity_ = std::clamp(sensitivity, movement.minMouseSensitivity, movement.maxMouseSensitivity);
 }
 
 // 操舵を更新する。
@@ -248,7 +242,7 @@ void PlayerMovement::UpdateSteering(const Vector2& aimPosition, const Vector2& s
     // 全方向飛行の追従率は、フレームレートによる旋回感の差を抑えるため時間ベースにする。
     float steeringLerpRate = 1.0f;
     if (isAllRangeMode) {
-        steeringLerpRate = 1.0f - std::exp(-kMouseFlightResponsePerSecond * deltaTimeSeconds);
+        steeringLerpRate = 1.0f - std::exp(-GetPlayerSettingsConfig().movement.mouseFlightResponsePerSecond * deltaTimeSeconds);
     }
     // 全方向飛行のマウス操舵には補間を適用する。
     steeringInput_.x += (inputX - steeringInput_.x) * steeringLerpRate;
@@ -405,10 +399,11 @@ void PlayerMovement::UpdateMovement(EulerTransform& transform, const Vector2& st
     if (isAllRangeMode_) {
         UpdateAllRangeMove(transform, steering, deltaTimeSeconds);
     } else {
+        const float railSteeringSpeed = GetPlayerSettingsConfig().movement.railSteeringSpeed;
         Vector3 nextRailOffset = railOffset_;
-        nextRailOffset.x += steering.x * kRailSteeringSpeed * railResponse
+        nextRailOffset.x += steering.x * railSteeringSpeed * railResponse
             * GameTiming::CalculateReferenceStep(deltaTimeSeconds);
-        nextRailOffset.y += steering.y * kRailSteeringSpeed * railResponse
+        nextRailOffset.y += steering.y * railSteeringSpeed * railResponse
             * GameTiming::CalculateReferenceStep(deltaTimeSeconds);
         railOffset_ = ClampRailOffsetToScreen(nextRailOffset);
     }

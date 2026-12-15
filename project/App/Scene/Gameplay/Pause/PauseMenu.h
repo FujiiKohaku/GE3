@@ -1,12 +1,13 @@
 #pragma once
 
 #include "App/Scene/Gameplay/Pause/BasePauseState.h"
+#include "App/Scene/Gameplay/Pause/PauseMenuSettings.h"
+#include "App/Scene/Gameplay/Pause/PauseMenuTransition.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
 #include <array>
 #include <functional>
 #include <memory>
-#include <optional>
 #include <vector>
 
 class CameraPreferences;
@@ -42,10 +43,10 @@ public:
     // ポーズメニューを初期状態に戻す。
     void Reset(bool animateOpening = false);
     void UpdateSettingsTransition(float deltaTimeSeconds, float verticalFov);
-    float GetSettingsTransitionProgress() const { return settingsTransitionProgress_; }
+    float GetSettingsTransitionProgress() const { return transition_.GetProgress(); }
     float GetSettingsAnimationProgress() const;
     bool IsSettingsAnimationActive() const;
-    void SetSettingsWingScreenMatch(const std::array<Vector2, 2>& points) { settingsWingScreenMatch_ = points; }
+    void SetSettingsWingScreenMatch(const std::array<Vector2, 2>& points) { transition_.SetWingScreenMatch(points); }
     // 入力を処理する。
     PauseMenuAction HandleInput(const Input& input);
     // 表示を更新する。
@@ -64,8 +65,6 @@ private:
     void ChooseAction(PauseMenuAction action);
     // 実際のカーソル位置を描画と同じ論理座標へ変換する。
     bool HandleMouseInput(const Input& input);
-    void UpdateSettingsWing(float deltaTimeSeconds, float verticalFov);
-    void UpdateScatterFeathers(float deltaTimeSeconds);
     void TriggerSelectionReaction(const PauseButtonRect& rowRect, bool strong);
     void UpdateSelectionBurst();
 
@@ -73,23 +72,19 @@ private:
     const BasePauseState* state_ = &GetPauseState(PauseViewState::Menu);
     PauseStateContext context_ { selection_ };
     PauseMenuAction pendingAction_ = PauseMenuAction::None;
-    float settingsTransitionProgress_ = 1.0f;
-    float settingsWingTime_ = 0.0f;
-    float featherScatterTime_ = 10.0f;
-    float selectionReactTime_ = 10.0f;
+    PauseMenuSettings settings_;
+    PauseMenuTransition transition_;
+    static constexpr float kMinimumSelectionIdleTimeSeconds = 10.0f;
+    float selectionIdleTimeSeconds_ = kMinimumSelectionIdleTimeSeconds;
+    float selectionReactTimeSeconds_ = kMinimumSelectionIdleTimeSeconds;
     bool selectionReactStrong_ = false;
     bool controlsRevealed_ = false;
     Vector2 selectionReactOrigin_ {};
-    std::optional<std::array<Vector2, 2>> settingsWingScreenMatch_;
-    std::unique_ptr<Sprite> settingsFadeSprite_;
     std::unique_ptr<Sprite> settingsBackdropSprite_;
-    std::unique_ptr<Sprite> settingsWingHandoffSprite_;
     std::array<std::unique_ptr<Sprite>, 3> settingsAccentSprites_;
-    std::array<std::unique_ptr<Sprite>, 4> settingsWingSprites_;
-    std::array<std::unique_ptr<Sprite>, 16> scatterFeatherSprites_;
     std::unique_ptr<Sprite> selectedRowFlashSprite_;
     std::unique_ptr<Sprite> selectedRowFeatherSprite_;
-    std::array<std::unique_ptr<Sprite>, 6> selectionBurstSprites_;
+    std::array<std::unique_ptr<Sprite>, PauseMenuSelectionSettings::kBurstFeatherCount> selectionBurstSprites_;
     std::unique_ptr<Sprite> dividerSprite_;
     std::unique_ptr<Text> headingText_;
     std::unique_ptr<Text> hintText_;
@@ -97,7 +92,7 @@ private:
     std::array<std::unique_ptr<Text>, 5> rowTexts_;
     std::array<std::unique_ptr<Sprite>, 5> detailSprites_;
     std::array<std::unique_ptr<Text>, 5> detailTexts_;
-    std::array<std::array<std::unique_ptr<Sprite>, 10>, 5> sensitivityGaugeSprites_;
+    std::array<std::vector<std::unique_ptr<Sprite>>, 5> sensitivityGaugeSprites_;
     std::array<bool, 5> rowHasGauge_ {};
     std::array<std::unique_ptr<Sprite>, 10> adjustmentSprites_;
     std::array<std::unique_ptr<Text>, 10> adjustmentTexts_;

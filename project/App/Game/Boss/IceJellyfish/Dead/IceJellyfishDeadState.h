@@ -11,7 +11,7 @@ public:
     // アイスジェリーフィッシュ撃破状態を更新する。
     void Update(IceJellyfish& boss) override;
     // 撃破演出が終わったかを返す。
-    bool IsDeathSequenceFinished() const { return elapsedSeconds_ >= kDurationSeconds; }
+    bool IsDeathSequenceFinished() const;
 
 private:
     // アイスジェリーフィッシュの状態テストを実行する。

@@ -1,4 +1,5 @@
 #include "FearWormDeadState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormEnemy.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Effect/EffectManager.h"
@@ -49,15 +50,18 @@ void FearWormDeadState::Burst(FearWormEnemy& boss)
 // カメラ揺れの強度を返す。
 float FearWormDeadState::GetCameraShakeStrength() const
 {
-    if (isDeathSequenceFinished_ || elapsedSeconds_ < kFreezeDurationSeconds) {
+    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const float freezeSeconds = fwCore.deathFreezeDurationSeconds;
+    const float burstSeconds = (std::max)(freezeSeconds + 0.01f, fwCore.deathBurstStartSeconds);
+    if (isDeathSequenceFinished_ || elapsedSeconds_ < freezeSeconds) {
         return 0.0f;
     }
-    if (elapsedSeconds_ < kBurstStartSeconds) {
-        const float charge = (elapsedSeconds_ - kFreezeDurationSeconds)
-            / (kBurstStartSeconds - kFreezeDurationSeconds);
+    if (elapsedSeconds_ < burstSeconds) {
+        const float charge = (elapsedSeconds_ - freezeSeconds)
+            / (burstSeconds - freezeSeconds);
         return 0.0015f + charge * charge * 0.0045f;
     }
-    const float burstElapsedSeconds = elapsedSeconds_ - kBurstStartSeconds;
+    const float burstElapsedSeconds = elapsedSeconds_ - burstSeconds;
     if (burstElapsedSeconds < kImpactShakeDurationSeconds) {
         const float impactProgress = burstElapsedSeconds / kImpactShakeDurationSeconds;
         return kImpactShakeStrength * (1.0f - impactProgress * 0.25f);
@@ -89,15 +93,18 @@ void FearWormDeadState::Update(FearWormEnemy& boss)
         hasPreviousMovementOrigin_ = true;
     }
 
-    if (!hasPlayedPrelude_ && elapsedSeconds_ >= kFreezeDurationSeconds) {
+    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const float freezeSeconds = fwCore.deathFreezeDurationSeconds;
+    const float burstSeconds = (std::max)(freezeSeconds + 0.01f, fwCore.deathBurstStartSeconds);
+    if (!hasPlayedPrelude_ && elapsedSeconds_ >= freezeSeconds) {
         hasPlayedPrelude_ = true;
         EffectManager::GetInstance()->PlayEffect("FearWormDeathPrelude", origin_);
     }
-    if (!hasBurst_ && elapsedSeconds_ >= kBurstStartSeconds) {
+    if (!hasBurst_ && elapsedSeconds_ >= burstSeconds) {
         Burst(boss);
     }
     if (hasBurst_) {
-        isDeathSequenceFinished_ = elapsedSeconds_ >= kDeathDurationSeconds;
+        isDeathSequenceFinished_ = elapsedSeconds_ >= fwCore.deathDurationSeconds;
         return;
     }
 
@@ -105,8 +112,8 @@ void FearWormDeadState::Update(FearWormEnemy& boss)
     if (!head.object) {
         return;
     }
-    const float charge = std::clamp((elapsedSeconds_ - kFreezeDurationSeconds)
-        / (kBurstStartSeconds - kFreezeDurationSeconds), 0.0f, 1.0f);
+    const float charge = std::clamp((elapsedSeconds_ - freezeSeconds)
+        / (burstSeconds - freezeSeconds), 0.0f, 1.0f);
     const float tremble = charge * charge;
     head.position = origin_ + Vector3{
         std::sin(elapsedSeconds_ * 91.0f) * tremble * 0.22f,

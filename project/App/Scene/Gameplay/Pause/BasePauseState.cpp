@@ -1,12 +1,10 @@
 // ポーズ画面の状態ごとに、選択操作と決定・キャンセル時の動作を分ける。
 #include "BasePauseState.h"
+#include <algorithm>
 
 namespace {
 // Named tuning values; keep literals and their types unchanged.
 constexpr float kGetDisplayDisplayRowsOffset = 0.5f;
-constexpr float kRowDetailHeight = 28.0f;
-constexpr float kRowDetailRightInset = 12.0f;
-constexpr float kAdjustmentWidth = 25.0f;
 constexpr bool kShowGraphicsSettings = false;
 }
 
@@ -302,41 +300,47 @@ const BasePauseState& GetPauseState(PauseViewState state)
     return menu;
 }
 
-// ポーズ行矩形を返す。中央の斜めライン（中心574,302・傾き0.28rad）に連動させる。
-PauseButtonRect GetPauseRowRect(PauseViewState, int row) {
-    constexpr float kSettingsRowCenters[] = { 258.0f, 320.0f, 382.0f, 444.0f, 506.0f };
-    constexpr float kCenterSlashX = 574.0f;
-    constexpr float kCenterSlashY = 302.0f;
+float CalculatePauseAlignedX(float yPixels, const PauseMenuRowLayout& layout)
+{
     constexpr float kCenterSlashSlope = 0.287554f;
-    constexpr float kRowOffsetFromSlash = 162.0f;
-    const int clampedRow = (row < 0) ? 0 : (row > 4 ? 4 : row);
-    const float centerY = kSettingsRowCenters[clampedRow];
-    const float rowX = kCenterSlashX + (centerY - kCenterSlashY) * kCenterSlashSlope + kRowOffsetFromSlash;
-    return { rowX, centerY - 24.0f, 464.0f, 48.0f };
+    return kPauseSlashCenterPixels.x + (yPixels - kPauseSlashCenterPixels.y) * kCenterSlashSlope +
+        layout.rowOffsetFromSlashPixels;
+}
+
+// ポーズ行矩形を返す。中央の斜めライン（傾き0.28rad）に連動させる。
+PauseButtonRect GetPauseRowRect(PauseViewState, int row, const PauseMenuRowLayout& layout)
+{
+    const int lastRowIndex = static_cast<int>(layout.rowCentersYPixels.size()) - 1;
+    const int clampedRow = std::clamp(row, 0, lastRowIndex);
+    const float centerY = layout.rowCentersYPixels[clampedRow];
+    return { CalculatePauseAlignedX(centerY, layout), centerY - layout.rowHeightPixels * 0.5f,
+        layout.rowWidthPixels, layout.rowHeightPixels };
 }
 // ポーズ詳細矩形を返す。
-PauseButtonRect GetPauseDetailRect(PauseViewState page, int row) {
-    const auto rect = GetPauseRowRect(page, row);
-    constexpr float kDetailWidth = 228.0f;
-    return { rect.x + rect.width - kRowDetailRightInset - kDetailWidth,
-        rect.y + (rect.height - kRowDetailHeight) * 0.5f, kDetailWidth, kRowDetailHeight };
+PauseButtonRect GetPauseDetailRect(PauseViewState page, int row, const PauseMenuRowLayout& layout)
+{
+    const auto rect = GetPauseRowRect(page, row, layout);
+    return { rect.x + rect.width - layout.detailRightInsetPixels - layout.detailWidthPixels,
+        rect.y + (rect.height - layout.detailHeightPixels) * 0.5f, layout.detailWidthPixels, layout.detailHeightPixels };
 }
 // ポーズ調整矩形を返す。
-PauseButtonRect GetPauseAdjustmentRect(int row, int direction) {
-    const auto detail = GetPauseDetailRect(PauseViewState::Settings, row);
+PauseButtonRect GetPauseAdjustmentRect(int row, int direction, const PauseMenuRowLayout& layout)
+{
+    const auto detail = GetPauseDetailRect(PauseViewState::Settings, row, layout);
     float x = detail.x;
-    if (direction > 0) { x += detail.width - kAdjustmentWidth; }
-    return { x, detail.y, kAdjustmentWidth, detail.height };
+    if (direction > 0) { x += detail.width - layout.adjustmentButtonWidthPixels; }
+    return { x, detail.y, layout.adjustmentButtonWidthPixels, detail.height };
 }
 // カーソル位置にあるポーズメニューの行や調整ボタンを探す。
-PauseMouseHit HitTestPauseButtons(const BasePauseState& page, float x, float y) {
+PauseMouseHit HitTestPauseButtons(const BasePauseState& page, float x, float y, const PauseMenuRowLayout& layout)
+{
     for (int row = 0; row < page.GetRowCount(); ++row) {
         if (page.HasSensitivityControls(row)) {
             for (int direction : {-1, 1}) {
-                if (GetPauseAdjustmentRect(row, direction).Contains(x, y)) return {row, direction};
+                if (GetPauseAdjustmentRect(row, direction, layout).Contains(x, y)) return {row, direction};
             }
         }
-        if (GetPauseRowRect(page.GetType(), row).Contains(x, y)) return {row, 0};
+        if (GetPauseRowRect(page.GetType(), row, layout).Contains(x, y)) return {row, 0};
     }
     return {};
 }

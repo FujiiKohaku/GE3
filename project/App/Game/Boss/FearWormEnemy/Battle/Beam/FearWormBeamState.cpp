@@ -1,4 +1,5 @@
 #include "FearWormBeamState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -65,9 +66,8 @@ void FearWormBeamState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 // 威嚇中心を計算する。
 Vector3 FearWormBeamState::CalculateIntimidationCenter(const FearWormBattleState& battle, const FearWormEnemy& boss) const
 {
-    constexpr float kCenterHeightOffset = 8.0f;
     const FearWormMovementContext context = battle.CreateMovementContext(boss);
-    return context.playerPosition + Vector3 { 0.0f, kCenterHeightOffset, context.forwardOffset };
+    return context.playerPosition + Vector3 { 0.0f, GetBossSettingsConfig().fearWorm.attacks.beam.centerHeightOffset, context.forwardOffset };
 }
 
 // 移動を更新する。
@@ -76,7 +76,7 @@ void FearWormBeamState::UpdateMovement(FearWormBattleState& battle, FearWormEnem
     if (phase_ == Phase::Centering || phase_ == Phase::Intimidating) {
         Vector3 target = CalculateIntimidationCenter(battle, boss);
         if (phase_ == Phase::Centering) {
-            const float progress = std::clamp(elapsedSeconds_ / kCenteringDurationSeconds, 0.0f, 1.0f);
+            const float progress = std::clamp(elapsedSeconds_ / GetBossSettingsConfig().fearWorm.attacks.beam.centeringDurationSeconds, 0.0f, 1.0f);
             const float blend = progress * progress * (3.0f - 2.0f * progress);
             target = target + centeringOffset_ * (1.0f - blend);
         }
@@ -137,14 +137,15 @@ void FearWormBeamState::SubmitRaytracing(DxrRenderer& renderer)
 // 段階を更新する。
 void FearWormBeamState::UpdatePhase(FearWormBattleState& battle, FearWormEnemy& boss, float deltaTime)
 {
+    const auto& beam = GetBossSettingsConfig().fearWorm.attacks.beam;
     switch (phase_) {
     case Phase::Centering:
-        if (elapsedSeconds_ >= kCenteringDurationSeconds) {
+        if (elapsedSeconds_ >= beam.centeringDurationSeconds) {
             ChangePhase(battle, boss, Phase::Intimidating);
         }
         break;
     case Phase::Intimidating:
-        if (elapsedSeconds_ >= kIntimidationDurationSeconds) {
+        if (elapsedSeconds_ >= beam.intimidationDurationSeconds) {
             hasCompletedIntimidation_ = true;
             ChangePhase(battle, boss, Phase::Charge);
         }
@@ -167,12 +168,13 @@ void FearWormBeamState::UpdateWait(FearWormBattleState& battle, FearWormEnemy& b
 // チャージを更新する。
 void FearWormBeamState::UpdateCharge(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
 {
-    constexpr float kChargeDurationSeconds = 1.5f;
-    constexpr float kChargeLockLeadSeconds = 0.35f;
-    const float chargeProgress = std::clamp(elapsedSeconds_ / kChargeDurationSeconds, 0.0f, 1.0f);
+    const auto& beam = GetBossSettingsConfig().fearWorm.attacks.beam;
+    const float chargeDurationSeconds = beam.chargeDurationSeconds;
+    const float chargeLockLeadSeconds = beam.chargeLockLeadSeconds;
+    const float chargeProgress = std::clamp(elapsedSeconds_ / chargeDurationSeconds, 0.0f, 1.0f);
     beam_.SetDimensions(0.0f, 0.0f);
     beam_.SetChargeVisual(true, chargeProgress, elapsedSeconds_);
-    if (elapsedSeconds_ < kChargeDurationSeconds - kChargeLockLeadSeconds) {
+    if (elapsedSeconds_ < chargeDurationSeconds - chargeLockLeadSeconds) {
         const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
         battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
             FearWormTiming::CalculateFollowBlend(0.08f, dt)));
@@ -183,7 +185,7 @@ void FearWormBeamState::UpdateCharge(FearWormBattleState& battle, FearWormEnemy&
         effectTimerSeconds_ = std::fmod(effectTimerSeconds_, flashInterval);
         pendingShotEffectCount_++;
     }
-    if (elapsedSeconds_ >= kChargeDurationSeconds) ChangePhase(battle, boss, Phase::Fire);
+    if (elapsedSeconds_ >= chargeDurationSeconds) ChangePhase(battle, boss, Phase::Fire);
 }
 
 // 射撃を更新する。

@@ -1,9 +1,12 @@
 #include "NormalBullet.h"
+#include "App/Game/Player/PlayerSettingsConfig.h"
 #include "Engine/Effect/EffectManager.h"
 #include <cmath>
 
-namespace {
-constexpr Vector4 kAssaultTracerColor { 0.12f, 0.48f, 1.0f, 1.0f };
+// 両翼から交互に撃つアサルトの威力を設定倍率で調整する。
+float NormalBullet::GetHitDamage() const
+{
+	return PlayerBullet::GetHitDamage() * GetPlayerSettingsConfig().weapons.assault.hitDamageMultiplier;
 }
 
 // NormalBullet
@@ -11,17 +14,17 @@ constexpr Vector4 kAssaultTracerColor { 0.12f, 0.48f, 1.0f, 1.0f };
 // 通常弾の色・シェーダー・霧や影の設定を適用し、機体から見やすい弾にする。
 void NormalBullet::Initialize(Model* model)
 {
+	const auto& assault = GetPlayerSettingsConfig().weapons.assault;
 	// ここでは、BaseBulletのInitialize関数を呼び出して、モデルの設定やオブジェクトの初期化を行います。
 	BaseBullet::Initialize(model);
 	SetEnableLighting(false);
-	SetColor(kAssaultTracerColor);
+	SetColor(assault.tracerColor);
 	SetPixelShaderPath("resources/Shaders/Object3D/AssaultBullet/Render.PS.hlsl");
 	SetFogEnabled(false);
 	SetTransparent(true);
 	SetTransparentDepthWrite(false);
 	SetCastShadow(false);
-	constexpr Vector3 kAssaultTracerScale { 0.36f, 0.36f, 0.50f };
-	transform_.scale = kAssaultTracerScale;
+	transform_.scale = assault.tracerScale;
 	transform_.rotate = { 0.0f, 0.0f, 0.0f };
 	transform_.translate = { 0.0f, 0.0f, 0.0f };
 }

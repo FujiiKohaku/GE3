@@ -1,4 +1,5 @@
 #include "FearWormCoilBarrageState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -43,8 +44,9 @@ void FearWormCoilBarrageState::Update(FearWormBattleState& battle, FearWormEnemy
     const FearWormMovementContext context = battle.CreateMovementContext(boss);
     battle.UpdateBattleMovement(boss, CalculateTarget(context, elapsedSeconds_));
     FireBarrage(battle, boss);
-    isFinished_ = elapsedSeconds_ >= kCoilFormationDurationSeconds
-        + kCoilAttackDurationSeconds + kCoilReleaseDurationSeconds;
+    const auto& coil = GetBossSettingsConfig().fearWorm.attacks.coilBarrage;
+    isFinished_ = elapsedSeconds_ >= coil.formationDurationSeconds
+        + coil.attackDurationSeconds + coil.releaseDurationSeconds;
 }
 
 // フィアワームとぐろ弾幕の状態を抜けるときの処理を行う。
@@ -66,21 +68,22 @@ void FearWormCoilBarrageState::FireBarrage(FearWormBattleState& battle, FearWorm
         return;
     }
 
+    const auto& coil = GetBossSettingsConfig().fearWorm.attacks.coilBarrage;
     // 攻撃開始からの経過時間で、次の発射時刻を判定する。
-    const float attackElapsedSeconds = elapsedSeconds_ - kCoilFormationDurationSeconds;
+    const float attackElapsedSeconds = elapsedSeconds_ - coil.formationDurationSeconds;
     if (attackElapsedSeconds < nextFireSeconds_) {
         return;
     }
 
     // 処理落ちからの復帰時も、同じフレームに大量の弾を生成しない。
-    const float elapsedIntervals = std::floor((attackElapsedSeconds - nextFireSeconds_) / kCoilBarrageFireIntervalSeconds);
-    nextFireSeconds_ += (elapsedIntervals + 1.0f) * kCoilBarrageFireIntervalSeconds;
+    const float elapsedIntervals = std::floor((attackElapsedSeconds - nextFireSeconds_) / coil.fireIntervalSeconds);
+    nextFireSeconds_ += (elapsedIntervals + 1.0f) * coil.fireIntervalSeconds;
 
     // 360度を弾数で均等に分割
-    float angleStep = (2.0f * battle.kPi) / static_cast<float>(kCoilBarrageBulletCount);
+    float angleStep = (2.0f * battle.kPi) / static_cast<float>(coil.bulletCount);
     // 全弾の速さを維持し、広がる速さと後方へ進む速さの比率を決める。
-    const float backwardSpeedRatio = 1.0f / std::sqrt(1.0f + kCoilBarrageSpreadRatio * kCoilBarrageSpreadRatio);
-    const float radialSpeedRatio = kCoilBarrageSpreadRatio * backwardSpeedRatio;
+    const float backwardSpeedRatio = 1.0f / std::sqrt(1.0f + coil.spreadRatio * coil.spreadRatio);
+    const float radialSpeedRatio = coil.spreadRatio * backwardSpeedRatio;
 
     // 発射単位で集計し、普段のフレームへのログ出力を避ける。
     using Clock = std::chrono::steady_clock;
@@ -100,7 +103,7 @@ void FearWormCoilBarrageState::FireBarrage(FearWormBattleState& battle, FearWorm
         const float angleOffset = static_cast<float>(segmentIndex) * kCoilBarrageSegmentAngleRadians
             + elapsedSeconds_ * kCoilBarrageAngularSpeedRadiansPerSecond;
 
-        for (int32_t bulletIndex = 0; bulletIndex < kCoilBarrageBulletCount; bulletIndex++) {
+        for (int32_t bulletIndex = 0; bulletIndex < coil.bulletCount; bulletIndex++) {
 
             float angle = angleStep * static_cast<float>(bulletIndex) + angleOffset;
 
@@ -127,33 +130,35 @@ void FearWormCoilBarrageState::FireBarrage(FearWormBattleState& battle, FearWorm
     }
     const auto ms = [](Clock::duration duration) { return std::chrono::duration<double, std::milli>(duration).count(); };
     Logger::Log(std::format("[CoilPerformance] volley elapsed={:.3f}s segments={} bullets={} total={:.3f}ms bulletCreate={:.3f}ms shotEffect={:.3f}ms",
-        elapsedSeconds_, aliveSegments, aliveSegments * kCoilBarrageBulletCount,
+        elapsedSeconds_, aliveSegments, aliveSegments * coil.bulletCount,
         ms(Clock::now() - volleyStart), ms(bulletTime), ms(effectTime)));
 }
 
 // 対象を計算する。
 Vector3 FearWormCoilBarrageState::CalculateTarget(const FearWormMovementContext& context, float elapsedSeconds)
 {
+    const auto& coil = GetBossSettingsConfig().fearWorm.attacks.coilBarrage;
     // 解除中は次の移動先へ頭を向け、胴体も通常の追従へ戻す。
-    if (elapsedSeconds >= kCoilFormationDurationSeconds + kCoilAttackDurationSeconds) {
+    if (elapsedSeconds >= coil.formationDurationSeconds + coil.attackDurationSeconds) {
         return FearWormMovement::CalculateDriftTarget(context);
     }
     Vector3 result = context.playerPosition;
     float coilAngle = context.orbitAngle * kCoilAngleRate;
-    result.x += std::cos(coilAngle) * kCoilBaseRadius;
-    result.y += kCoilHeight;
-    result.z += context.forwardOffset + std::sin(coilAngle) * kCoilBaseRadius;
+    result.x += std::cos(coilAngle) * coil.baseRadius;
+    result.y += coil.height;
+    result.z += context.forwardOffset + std::sin(coilAngle) * coil.baseRadius;
     return result;
 }
 
 // 隊形ブレンドを計算する。
 float FearWormCoilBarrageState::CalculateFormationBlend(float elapsedSeconds)
 {
-    float blend = std::clamp(elapsedSeconds / kCoilFormationDurationSeconds, 0.0f, 1.0f);
-    const float releaseStartSeconds = kCoilFormationDurationSeconds + kCoilAttackDurationSeconds;
+    const auto& coil = GetBossSettingsConfig().fearWorm.attacks.coilBarrage;
+    float blend = std::clamp(elapsedSeconds / coil.formationDurationSeconds, 0.0f, 1.0f);
+    const float releaseStartSeconds = coil.formationDurationSeconds + coil.attackDurationSeconds;
     if (elapsedSeconds >= releaseStartSeconds) {
         blend = 1.0f - std::clamp(
-            (elapsedSeconds - releaseStartSeconds) / kCoilReleaseDurationSeconds, 0.0f, 1.0f);
+            (elapsedSeconds - releaseStartSeconds) / coil.releaseDurationSeconds, 0.0f, 1.0f);
     }
     return blend * blend * (3.0f - 2.0f * blend);
 }
@@ -161,20 +166,22 @@ float FearWormCoilBarrageState::CalculateFormationBlend(float elapsedSeconds)
 // 発射の状態かを返す。
 bool FearWormCoilBarrageState::IsFiring(float elapsedSeconds)
 {
-    return elapsedSeconds >= kCoilFormationDurationSeconds
-        && elapsedSeconds < kCoilFormationDurationSeconds + kCoilAttackDurationSeconds;
+    const auto& coil = GetBossSettingsConfig().fearWorm.attacks.coilBarrage;
+    return elapsedSeconds >= coil.formationDurationSeconds
+        && elapsedSeconds < coil.formationDurationSeconds + coil.attackDurationSeconds;
 }
 
 // 区間の位置を計算する。
 Vector3 FearWormCoilBarrageState::CalculateSegmentPosition(const Vector3& headPosition, float orbitAngle,
     int32_t segmentOrder, float segmentSpacing)
 {
+    const float baseRadius = GetBossSettingsConfig().fearWorm.attacks.coilBarrage.baseRadius;
     const float headAngle = orbitAngle * kCoilAngleRate;
     const float segmentAngle = headAngle - static_cast<float>(segmentOrder) * kCoilSegmentAngleRadians;
     Vector3 position = headPosition;
-    position.x += (std::cos(segmentAngle) - std::cos(headAngle)) * kCoilBaseRadius;
+    position.x += (std::cos(segmentAngle) - std::cos(headAngle)) * baseRadius;
     position.y -= static_cast<float>(segmentOrder) * segmentSpacing * kCoilSegmentHeightRate;
-    position.z += (std::sin(segmentAngle) - std::sin(headAngle)) * kCoilBaseRadius;
+    position.z += (std::sin(segmentAngle) - std::sin(headAngle)) * baseRadius;
     return position;
 }
 

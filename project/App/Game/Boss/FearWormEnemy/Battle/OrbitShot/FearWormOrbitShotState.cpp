@@ -1,4 +1,5 @@
 #include "FearWormOrbitShotState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -33,7 +34,7 @@ void FearWormOrbitShotState::Update(FearWormBattleState& battle, FearWormEnemy& 
     battle.UpdateBattleMovement(boss, FearWormMovement::CalculateOrbitTarget(context));
     if (battle.CanFire(boss)) {
         const int32_t shotCount = FearWormTiming::AdvanceInterval(fireElapsedSeconds_,
-            battle.kFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
+            GetBossSettingsConfig().fearWorm.core.normalFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
         for (int32_t shotIndex = 0; shotIndex < shotCount; shotIndex++) {
             const int32_t segmentIndex = battle.SelectFiringSegment(boss);
             if (segmentIndex >= 0) {

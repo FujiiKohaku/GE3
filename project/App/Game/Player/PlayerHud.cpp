@@ -1,5 +1,6 @@
 #include "PlayerHud.h"
 #include "App/Game/Player/Player.h"
+#include "App/Game/Player/PlayerSettingsConfig.h"
 #include "App/Game/UI/HudFrame.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/Camera/Camera.h"
@@ -13,76 +14,28 @@
 
 namespace {
 constexpr Vector2 kCenteredAnchor { 0.5f, 0.5f };
-constexpr Vector2 kPlayerGaugeSizeUi { 144.0f, 144.0f };
-// ショックリング用の外周余白を含めたキャンバスサイズ（ピップ自体の見た目は元の144x144と同じ寸法）。
-constexpr Vector2 kPlayerShieldGaugeCanvasSizeUi { 192.0f, 192.0f };
-constexpr Vector2 kOverheatGaugeSizeUi { 112.0f, 112.0f };
-constexpr Vector2 kLockMarkerSizeUi { 84.0f, 84.0f };
 constexpr float kAssaultReticleMode = 0.0f;
 constexpr float kHomingReticleMode = 1.0f;
 constexpr float kLockMarkerReticleMode = 2.0f;
-constexpr Vector2 kWeaponHudFramePositionUi { 8.0f, 8.0f };
-constexpr Vector2 kWeaponHudBackgroundSizeUi { 304.0f, 108.0f };
-constexpr float kWeaponLabelFontSize = 13.5f;
-constexpr float kWeaponNameFontSize = 21.0f;
-constexpr float kWeaponNameMinFontSize = 12.5f;
-constexpr float kWeaponNameSingleLineMaxWidth = 144.0f;
-constexpr float kWeaponNameOutlineWidth = 0.8f;
-constexpr Vector2 kPersistentWeaponIconSizeUi { 42.0f, 42.0f };
-constexpr Vector2 kPersistentWeaponIconInsetUi { 85.5f, 49.6f };
-constexpr Vector4 kWeaponLabelDarkColor { 0.008f, 0.015f, 0.030f, 1.0f };
 constexpr int kAssaultWeaponIconIndex = 0;
 constexpr int kHomingWeaponIconIndex = 2;
-constexpr float kWeaponSwitchIconSizeUi = 64.0f;
-constexpr float kWeaponSwitchIconHeightAbovePlayer = 126.0f;
-constexpr float kWeaponSwitchHorizontalMargin = 100.0f;
-constexpr float kWeaponSwitchTopMargin = 48.0f;
-constexpr float kWeaponSwitchBottomMargin = 70.0f;
-constexpr float kWeaponSwitchAimClearanceX = 100.0f;
-constexpr float kWeaponSwitchAimClearanceY = 90.0f;
-constexpr float kWeaponSwitchAimOffset = 108.0f;
-constexpr float kWeaponSwitchPopScale = 0.14f;
-constexpr float kWeaponSwitchDisplaySeconds = 0.8f;
-constexpr float kWeaponSwitchReticlePulseSeconds = 0.40f;
-constexpr float kWeaponSwitchCrosshairTurnSeconds = 0.16f;
-constexpr Vector3 kAssaultWeaponColor { 1.0f, 0.62f, 0.24f };
-constexpr Vector3 kHomingWeaponColor { 0.63f, 0.68f, 1.0f };
-constexpr float kWeaponSwitchNameOffsetY = 40.0f;
-constexpr float kWeaponSwitchNameFontSize = 18.0f;
-constexpr float kWeaponSwitchNameOutlineWidth = 2.0f;
-constexpr Vector3 kWeaponSwitchNameColor { 0.95f, 0.97f, 1.0f };
-constexpr float kWeaponSwitchShadowOpacity = 0.6f;
-
-constexpr Vector4 kInitializeMarkerColor = { 1.0f, 0.15f, 0.05f, 0.95f };
 constexpr float kInitializeAimSpritePositionX = 2.0f;
 constexpr float kInitializeAimSpritePositionY = 2.0f;
-constexpr float kHudFrameLeftInset = 20.0f;
-constexpr float kHudFrameBottomInset = 20.0f;
-constexpr float kOverheatFrameWidth = 288.0f;
-constexpr float kOverheatFrameHeight = 84.0f;
-constexpr float kInitializeWeaponHudLabelTextPositionX = 126.0f;
-constexpr float kInitializeWeaponHudLabelTextPositionY = 76.5f;
-constexpr float kInitializeWeaponHudNameTextPositionX = 126.0f;
-constexpr float kInitializeWeaponHudNameTextPositionY = 50.0f;
 
 void FitWeaponNameSingleLine(Text& text)
 {
+    const auto& hud = GetPlayerSettingsConfig().hud;
     text.SetMaxWidth(0.0f);
-    text.SetFontSize(kWeaponNameFontSize);
+    text.SetFontSize(hud.weaponNameFontSize);
     text.Update();
     const float measuredWidth = text.Measure().x;
-    if (measuredWidth > kWeaponNameSingleLineMaxWidth && measuredWidth > 1.0f) {
-        const float fittedSize = (std::max)(kWeaponNameMinFontSize,
-            kWeaponNameFontSize * (kWeaponNameSingleLineMaxWidth / measuredWidth));
+    if (measuredWidth > hud.weaponNameSingleLineMaxWidth && measuredWidth > 1.0f) {
+        const float fittedSize = (std::max)(hud.weaponNameMinFontSize,
+            hud.weaponNameFontSize * (hud.weaponNameSingleLineMaxWidth / measuredWidth));
         text.SetFontSize(fittedSize);
         text.Update();
     }
 }
-constexpr float kUpdateHpRatioThreshold = 0.45f;
-constexpr Vector4 kPlayerHpGreen { 0.240f, 0.840f, 0.350f, 1.0f };
-constexpr Vector4 kHudBrass { 0.714f, 0.541f, 0.290f, 1.0f };
-constexpr int kLowHpWarningThreshold = 3;
-constexpr Vector4 kDangerVermilion { 1.000f, 0.353f, 0.239f, 1.0f };
 
 // プレイヤーへのUIを投影する。
 std::optional<Vector2> ProjectPlayerToUi(const Player& player, const Camera& camera)
@@ -103,7 +56,7 @@ std::unique_ptr<Sprite> CreatePlayerGauge(float rotation, const Vector4& color, 
     gauge->SetShaderPaths(
         "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
         pixelShader);
-    gauge->SetSize(kPlayerGaugeSizeUi);
+    gauge->SetSize(GetPlayerSettingsConfig().hud.playerGaugeSizeUi);
     gauge->SetAnchorPoint(kCenteredAnchor);
     gauge->SetRotation(rotation);
     gauge->SetColor(color);
@@ -124,7 +77,7 @@ void PlayerHud::InitializeReticles()
     aimSprite_->SetShaderPaths(
         "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
         "resources/Shaders/Sprite/WeaponReticle/Sprite.PS.hlsl");
-    aimSprite_->SetSize(PlayerAim::kReticleSizeUi);
+    aimSprite_->SetSize(GetPlayerSettingsConfig().aim.reticleSizeUi);
     aimSprite_->SetAnchorPoint(kCenteredAnchor);
     aimSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kInitializeAimSpritePositionX, WinApp::GetInstance()->kClientHeight / kInitializeAimSpritePositionY });
     aimSprite_->Update();
@@ -134,8 +87,8 @@ void PlayerHud::InitializeReticles()
     nearAimSprite_->SetShaderPaths(
         "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
         "resources/Shaders/Sprite/NearReticle/Sprite.PS.hlsl");
-    constexpr Vector2 kNearReticleSizeUi { 144.0f, 144.0f };
-    nearAimSprite_->SetSize(kNearReticleSizeUi);
+    const auto& hud = GetPlayerSettingsConfig().hud;
+    nearAimSprite_->SetSize(hud.nearReticleSizeUi);
     nearAimSprite_->SetAnchorPoint(kCenteredAnchor);
     nearAimSprite_->Update();
     isNearAimVisible_ = false;
@@ -146,25 +99,26 @@ void PlayerHud::InitializeReticles()
     overheatGaugeSprite_->SetShaderPaths(
         "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
         "resources/Shaders/Sprite/Overheat/Sprite.PS.hlsl");
-    overheatGaugeSprite_->SetSize(kOverheatGaugeSizeUi);
+    overheatGaugeSprite_->SetSize(hud.overheatGaugeSizeUi);
     overheatGaugeSprite_->SetAnchorPoint(kCenteredAnchor);
     overheatGaugeSprite_->SetEffectThreshold(0.0f);
     overheatGaugeSprite_->SetEffectStrength(0.0f);
     overheatGaugeSprite_->SetPosition(aimSprite_->GetPosition());
     overheatGaugeSprite_->Update();
 
+    const size_t maxLockCount = GetPlayerSettingsConfig().weapons.homing.maxLockCount;
     homingLockSprites_.clear();
-    homingLockSprites_.reserve(PlayerWeaponController::kMaxLockCount);
-    for (size_t index = 0; index < PlayerWeaponController::kMaxLockCount; ++index) {
+    homingLockSprites_.reserve(maxLockCount);
+    for (size_t index = 0; index < maxLockCount; ++index) {
         auto marker = std::make_unique<Sprite>();
         marker->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
         marker->SetShaderPaths(
             "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
             "resources/Shaders/Sprite/WeaponReticle/Sprite.PS.hlsl");
         marker->SetEffectStrength(kLockMarkerReticleMode);
-        marker->SetSize(kLockMarkerSizeUi);
+        marker->SetSize(hud.lockMarkerSizeUi);
         marker->SetAnchorPoint(kCenteredAnchor);
-        marker->SetColor(kInitializeMarkerColor);
+        marker->SetColor(hud.lockMarkerColor);
         marker->Update();
         homingLockSprites_.push_back(std::move(marker));
     }
@@ -190,14 +144,15 @@ void PlayerHud::InitializeReticles()
 // 武器パネルを初期化する。
 void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weaponFont)
 {
+    const auto& hud = GetPlayerSettingsConfig().hud;
     // 画面左下に表示する現在武器HUD（羽＋六角エンブレム＋斜めシアンタブ）
     weaponHudFrameSprites_.clear();
     weaponHudBgSprite_ = std::make_unique<Sprite>();
     weaponHudBgSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/HudWeaponFrame.png");
-    weaponHudBgSprite_->SetSize(kWeaponHudBackgroundSizeUi);
+    weaponHudBgSprite_->SetSize(hud.weaponHudBackgroundSizeUi);
     weaponHudBgSprite_->SetAnchorPoint({ 0.0f, 1.0f });
-    weaponHudBgSprite_->SetPosition({ kWeaponHudFramePositionUi.x,
-        WinApp::GetInstance()->kClientHeight - kWeaponHudFramePositionUi.y });
+    weaponHudBgSprite_->SetPosition({ hud.weaponHudFramePositionUi.x,
+        WinApp::GetInstance()->kClientHeight - hud.weaponHudFramePositionUi.y });
     weaponHudBgSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     weaponHudBgSprite_->Update();
 
@@ -205,11 +160,11 @@ void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weapo
     weaponHudLabelText_->Initialize(defaultFont);
     weaponHudLabelText_->SetAnchorPoint({ 0.0f, 0.5f });
     weaponHudLabelText_->SetText("WEAPON");
-    weaponHudLabelText_->SetPosition({ kInitializeWeaponHudLabelTextPositionX,
-        WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudLabelTextPositionY });
-    weaponHudLabelText_->SetFontSize(kWeaponLabelFontSize);
+    weaponHudLabelText_->SetPosition({ hud.weaponHudLabelTextOffset.x,
+        WinApp::GetInstance()->kClientHeight - hud.weaponHudLabelTextOffset.y });
+    weaponHudLabelText_->SetFontSize(hud.weaponLabelFontSize);
     weaponHudLabelText_->SetLetterSpacing(1.2f);
-    weaponHudLabelText_->SetColor(kWeaponLabelDarkColor);
+    weaponHudLabelText_->SetColor(hud.weaponLabelDarkColor);
     weaponHudLabelText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.0f });
     weaponHudLabelText_->Update();
 
@@ -217,22 +172,23 @@ void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weapo
     weaponHudNameText_->Initialize(weaponFont);
     weaponHudNameText_->SetAnchorPoint({ 0.0f, 0.5f });
     weaponHudNameText_->SetText("アサルト");
-    weaponHudNameText_->SetPosition({ kInitializeWeaponHudNameTextPositionX,
-        WinApp::GetInstance()->kClientHeight - kInitializeWeaponHudNameTextPositionY });
+    weaponHudNameText_->SetPosition({ hud.weaponHudNameTextOffset.x,
+        WinApp::GetInstance()->kClientHeight - hud.weaponHudNameTextOffset.y });
     weaponHudNameText_->SetColor({ 0.97f, 0.99f, 1.0f, 1.0f });
-    weaponHudNameText_->SetOutlineWidth(kWeaponNameOutlineWidth);
+    weaponHudNameText_->SetOutlineWidth(hud.weaponNameOutlineWidth);
     FitWeaponNameSingleLine(*weaponHudNameText_);
 }
 
 // ゲージを初期化する。
 void PlayerHud::InitializeGauges()
 {
+    const auto& hud = GetPlayerSettingsConfig().hud;
     constexpr float kGaugeRotation = std::numbers::pi_v<float> / 2.0f;
-    playerHpArcSprite_ = CreatePlayerGauge(kGaugeRotation, kPlayerHpGreen,
+    playerHpArcSprite_ = CreatePlayerGauge(kGaugeRotation, hud.hpGreenColor,
         "resources/Shaders/Sprite/PlayerHpArc/PlayerHpArc.PS.hlsl");
     playerShieldPipsSprite_ = CreatePlayerGauge(0.0f, HudFrame::kPlayerActionCyan,
         "resources/Shaders/Sprite/PlayerShieldPips/PlayerShieldPips.PS.hlsl");
-    playerShieldPipsSprite_->SetSize(kPlayerShieldGaugeCanvasSizeUi);
+    playerShieldPipsSprite_->SetSize(hud.playerShieldGaugeCanvasSizeUi);
     playerShieldPipsSprite_->Update();
     arePlayerGaugesVisible_ = false;
 }
@@ -240,6 +196,7 @@ void PlayerHud::InitializeGauges()
 // プレイヤーの状態を初期化する。
 void PlayerHud::InitializePlayerState(const Player& player, const char* weaponFont)
 {
+    const auto& hud = GetPlayerSettingsConfig().hud;
     lastShieldRatio_ = player.GetShieldRatio();
     shieldPipFlashSeconds_ = 0.0f;
     shieldDamageTrailRatio_ = lastShieldRatio_;
@@ -261,20 +218,21 @@ void PlayerHud::InitializePlayerState(const Player& player, const char* weaponFo
             "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
             "resources/Shaders/Sprite/WeaponIcon/Sprite.PS.hlsl");
         iconSprite->SetAnchorPoint(kCenteredAnchor);
-        iconSprite->SetSize({ kWeaponSwitchIconSizeUi, kWeaponSwitchIconSizeUi });
+        iconSprite->SetSize({ hud.weaponSwitchIconSizeUi, hud.weaponSwitchIconSizeUi });
         iconSprite->SetEffectThreshold(static_cast<float>(kAssaultWeaponIconIndex));
-        iconSprite->SetColor({ kAssaultWeaponColor.x, kAssaultWeaponColor.y, kAssaultWeaponColor.z, 1.0f });
+        iconSprite->SetColor({ hud.assaultWeaponColor.x, hud.assaultWeaponColor.y, hud.assaultWeaponColor.z, 1.0f });
         iconSprite->Update();
     }
-    weaponHudIconSprite_->SetSize(kPersistentWeaponIconSizeUi);
-    weaponHudIconSprite_->SetPosition({ kPersistentWeaponIconInsetUi.x, WinApp::GetInstance()->kClientHeight - kPersistentWeaponIconInsetUi.y });
+    weaponHudIconSprite_->SetSize(hud.persistentWeaponIconSizeUi);
+    weaponHudIconSprite_->SetPosition({ hud.persistentWeaponIconInsetUi.x,
+        WinApp::GetInstance()->kClientHeight - hud.persistentWeaponIconInsetUi.y });
     weaponHudIconSprite_->Update();
     weaponSwitchNameText_ = std::make_unique<Text>();
     weaponSwitchNameText_->Initialize(weaponFont);
     weaponSwitchNameText_->SetText(player.GetCurrentWeaponDisplayName());
-    weaponSwitchNameText_->SetFontSize(kWeaponSwitchNameFontSize);
+    weaponSwitchNameText_->SetFontSize(hud.weaponSwitchNameFontSize);
     weaponSwitchNameText_->SetAnchorPoint({ 0.5f, 0.0f });
-    weaponSwitchNameText_->SetOutlineWidth(kWeaponSwitchNameOutlineWidth);
+    weaponSwitchNameText_->SetOutlineWidth(hud.weaponSwitchNameOutlineWidth);
     weaponSwitchNameText_->Update();
 }
 
@@ -285,10 +243,11 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
     if (!weaponHudIconSprite_ || !weaponSwitchIconSprite_ ||
         !weaponSwitchNameText_) { return; }
 
+    const auto& hud = GetPlayerSettingsConfig().hud;
     constexpr float kFadeDurationSeconds = 0.2f;
     constexpr float kPopDurationSeconds = 0.12f;
     const int weaponIconIndex = player.IsHomingMissileSelected() ? kHomingWeaponIconIndex : kAssaultWeaponIconIndex;
-    const Vector3& weaponColor = player.IsHomingMissileSelected() ? kHomingWeaponColor : kAssaultWeaponColor;
+    const Vector3& weaponColor = player.IsHomingMissileSelected() ? hud.homingWeaponColor : hud.assaultWeaponColor;
     weaponHudIconSprite_->SetEffectThreshold(static_cast<float>(weaponIconIndex));
     weaponHudIconSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, 1.0f });
     weaponHudIconSprite_->Update();
@@ -296,7 +255,7 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
         weaponSwitchRemainingSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
     if (weaponIconIndex != previousWeaponIconIndex_) {
         previousWeaponIconIndex_ = weaponIconIndex;
-        weaponSwitchRemainingSeconds_ = kWeaponSwitchDisplaySeconds;
+        weaponSwitchRemainingSeconds_ = hud.weaponSwitchDisplaySeconds;
         weaponSwitchHorizontalOffsetPixels_ = 0.0f;
         isWeaponSwitchPlacementPending_ = true;
         weaponSwitchNameText_->SetText(player.GetCurrentWeaponDisplayName());
@@ -312,36 +271,37 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
     const Vector2& playerUiPosition = *projectedPosition;
     const float uiWidth = static_cast<float>(WinApp::kClientWidth);
     const float uiHeight = static_cast<float>(WinApp::kClientHeight);
-    Vector2 iconPosition{ playerUiPosition.x + weaponSwitchHorizontalOffsetPixels_, playerUiPosition.y - kWeaponSwitchIconHeightAbovePlayer };
-    iconPosition.x = std::clamp(iconPosition.x, kWeaponSwitchHorizontalMargin, uiWidth - kWeaponSwitchHorizontalMargin);
-    iconPosition.y = std::clamp(iconPosition.y, kWeaponSwitchTopMargin, uiHeight - kWeaponSwitchBottomMargin);
+    Vector2 iconPosition{ playerUiPosition.x + weaponSwitchHorizontalOffsetPixels_,
+        playerUiPosition.y - hud.weaponSwitchIconHeightAbovePlayer };
+    iconPosition.x = std::clamp(iconPosition.x, hud.weaponSwitchHorizontalMargin, uiWidth - hud.weaponSwitchHorizontalMargin);
+    iconPosition.y = std::clamp(iconPosition.y, hud.weaponSwitchTopMargin, uiHeight - hud.weaponSwitchBottomMargin);
     if (isWeaponSwitchPlacementPending_) {
         const Vector2 aimPosition = WinApp::GetInstance()->ClientToUi(player.GetAimScreenPosition());
-        if (std::abs(iconPosition.x - aimPosition.x) < kWeaponSwitchAimClearanceX &&
-            std::abs(iconPosition.y - aimPosition.y) < kWeaponSwitchAimClearanceY) {
+        if (std::abs(iconPosition.x - aimPosition.x) < hud.weaponSwitchAimClearanceX &&
+            std::abs(iconPosition.y - aimPosition.y) < hud.weaponSwitchAimClearanceY) {
             if (aimPosition.x < uiWidth * 0.5f) {
-                iconPosition.x = aimPosition.x + kWeaponSwitchAimOffset;
+                iconPosition.x = aimPosition.x + hud.weaponSwitchAimOffset;
             } else {
-                iconPosition.x = aimPosition.x - kWeaponSwitchAimOffset;
+                iconPosition.x = aimPosition.x - hud.weaponSwitchAimOffset;
             }
-            iconPosition.x = std::clamp(iconPosition.x, kWeaponSwitchHorizontalMargin, uiWidth - kWeaponSwitchHorizontalMargin);
+            iconPosition.x = std::clamp(iconPosition.x, hud.weaponSwitchHorizontalMargin, uiWidth - hud.weaponSwitchHorizontalMargin);
         }
         weaponSwitchHorizontalOffsetPixels_ = iconPosition.x - playerUiPosition.x;
         isWeaponSwitchPlacementPending_ = false;
     }
     const float alpha = std::clamp(weaponSwitchRemainingSeconds_ / kFadeDurationSeconds, 0.0f, 1.0f);
     const float popRatio = std::clamp(
-        (kWeaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_) / kPopDurationSeconds, 0.0f, 1.0f);
-    const float iconSizePixels = kWeaponSwitchIconSizeUi * (1.0f + kWeaponSwitchPopScale * (1.0f - popRatio));
+        (hud.weaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_) / kPopDurationSeconds, 0.0f, 1.0f);
+    const float iconSizePixels = hud.weaponSwitchIconSizeUi * (1.0f + hud.weaponSwitchPopScale * (1.0f - popRatio));
     weaponSwitchIconSprite_->SetEffectThreshold(static_cast<float>(weaponIconIndex));
     weaponSwitchIconSprite_->SetPosition(iconPosition);
     weaponSwitchIconSprite_->SetSize({ iconSizePixels, iconSizePixels });
     weaponSwitchIconSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, alpha });
     weaponSwitchIconSprite_->Update();
-    weaponSwitchNameText_->SetPosition({ iconPosition.x, iconPosition.y + kWeaponSwitchNameOffsetY });
-    weaponSwitchNameText_->SetColor({ kWeaponSwitchNameColor.x, kWeaponSwitchNameColor.y, kWeaponSwitchNameColor.z, alpha });
+    weaponSwitchNameText_->SetPosition({ iconPosition.x, iconPosition.y + hud.weaponSwitchNameOffsetY });
+    weaponSwitchNameText_->SetColor({ hud.weaponSwitchNameColor.x, hud.weaponSwitchNameColor.y, hud.weaponSwitchNameColor.z, alpha });
     weaponSwitchNameText_->SetOutlineColor({ 0.0f, 0.0f, 0.0f, alpha });
-    weaponSwitchNameText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, kWeaponSwitchShadowOpacity * alpha });
+    weaponSwitchNameText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, hud.weaponSwitchShadowOpacity * alpha });
     weaponSwitchNameText_->Update();
     isWeaponSwitchVisible_ = true;
 }
@@ -352,6 +312,7 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float s
     arePlayerGaugesVisible_ = false;
     if (!playerHpArcSprite_ || !playerShieldPipsSprite_ || player.IsDead()) { return; }
 
+    const auto& hud = GetPlayerSettingsConfig().hud;
     const auto projectedPosition = ProjectPlayerToUi(player, camera);
     if (!projectedPosition) { return; }
     const Vector2& uiPosition = *projectedPosition;
@@ -361,11 +322,11 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float s
         hpRatio = std::clamp(static_cast<float>(player.GetCurrentHp()) / static_cast<float>(maxHp), 0.0f, 1.0f);
     }
 
-    Vector4 hpColor = kPlayerHpGreen;
-    if (player.GetCurrentHp() <= kLowHpWarningThreshold) {
-        hpColor = kDangerVermilion;
-    } else if (hpRatio < kUpdateHpRatioThreshold) {
-        hpColor = kHudBrass;
+    Vector4 hpColor = hud.hpGreenColor;
+    if (player.GetCurrentHp() <= hud.lowHpWarningThreshold) {
+        hpColor = hud.hpDangerColor;
+    } else if (hpRatio < hud.hpCautionRatioThreshold) {
+        hpColor = hud.hpCautionColor;
     }
     playerHpArcSprite_->SetPosition(uiPosition);
     playerHpArcSprite_->SetColor(hpColor);
@@ -444,8 +405,8 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float s
     }
 
     playerShieldPipsSprite_->SetSize({
-        kPlayerShieldGaugeCanvasSizeUi.x * shieldGaugeScale,
-        kPlayerShieldGaugeCanvasSizeUi.y * shieldGaugeScale
+        hud.playerShieldGaugeCanvasSizeUi.x * shieldGaugeScale,
+        hud.playerShieldGaugeCanvasSizeUi.y * shieldGaugeScale
     });
     playerShieldPipsSprite_->SetPosition({ uiPosition.x + shakeOffset.x, uiPosition.y + shakeOffset.y });
     constexpr Vector4 kActiveShieldPipColor{ 1.0f, 0.72f, 0.27f, 1.0f };
@@ -502,16 +463,17 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
     wasHomingReloadSelected_ = isHomingReloadSelected;
     aimSprite_->SetEffectThreshold(missileReloadRatio);
     aimSprite_->SetEffectPhase(missileReadyFlashRemainingSeconds_ / kMissileReadyFlashDurationSeconds);
-    const float elapsedSinceSwitch = kWeaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_;
-    const float switchPulse = std::clamp(1.0f - elapsedSinceSwitch / kWeaponSwitchReticlePulseSeconds,
+    const auto& hud = GetPlayerSettingsConfig().hud;
+    const float elapsedSinceSwitch = hud.weaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_;
+    const float switchPulse = std::clamp(1.0f - elapsedSinceSwitch / hud.weaponSwitchReticlePulseSeconds,
         0.0f, 1.0f);
-    const float turnRemaining = std::clamp(1.0f - elapsedSinceSwitch / kWeaponSwitchCrosshairTurnSeconds,
+    const float turnRemaining = std::clamp(1.0f - elapsedSinceSwitch / hud.weaponSwitchCrosshairTurnSeconds,
         0.0f, 1.0f);
     float turnAngle = 0.0f;
     if (turnRemaining > 0.0f) {
         turnAngle = 1.5707963f * (1.0f - turnRemaining * turnRemaining * turnRemaining);
     }
-    const Vector3& weaponColor = isHomingReloadSelected ? kHomingWeaponColor : kAssaultWeaponColor;
+    const Vector3& weaponColor = isHomingReloadSelected ? hud.homingWeaponColor : hud.assaultWeaponColor;
     aimSprite_->SetEffectAmplitude(switchPulse);
     aimSprite_->SetEffectSpeed(turnAngle);
     aimSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, 1.0f });

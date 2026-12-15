@@ -187,29 +187,80 @@ float4 RenderKeycapPrompt(float2 position, float2 spriteSize)
     float t = gFrame.elapsedTime;
     float3 accent = gMaterial.color.rgb;
 
-    // Mode 4: 洗練されたクリアチェックマークエンブレム
+    // Mode 4: 高視認性クリアチェックマークエンブレム（羽根を廃し、不透明ネイビー＋ゴールド二重枠＋拡散リングで構成）
     if (actionMode >= 3.5f) {
+        float phase = saturate(gEffect.phase);
+        float halfExtent = min(spriteSize.x, spriteSize.y) * 0.5f;
         float radius = length(position);
-        float ringR = min(spriteSize.x, spriteSize.y) * 0.34f;
-        float halo = (1.0f - smoothstep(ringR, ringR + 18.0f, radius)) * 0.35f;
-        float bgMask = 1.0f - smoothstep(ringR - 1.0f, ringR + 1.0f, radius);
-        float outerHair = ReticleStrokeMask(abs(radius - (ringR + 6.5f)) - 0.4f) * 0.65f;
-        float ringDist = abs(radius - ringR) - 2.4f;
-        float checkDist = CheckmarkDistance(position, ringR * 0.70f) - 3.2f;
+        float badgeR = halfExtent * 0.54f;
 
-        float ringStroke = ReticleStrokeMask(ringDist);
+        // 出現直後に外へ広がるゴールドのショックウェーブリング
+        float waveEase = 1.0f - pow(1.0f - phase, 3.0f);
+        float waveR = lerp(badgeR + 2.0f, halfExtent * 0.94f, waveEase);
+        float waveFade = (1.0f - smoothstep(0.15f, 1.0f, phase)) * smoothstep(0.0f, 0.06f, phase);
+        float waveMask = ReticleStrokeMask(abs(radius - waveR) - 1.4f) * waveFade * 0.90f;
+
+        // 明るい海・空の上でも輪郭が立つソフトなダークドロップシャドウ＋ゴールドグロー
+        float dropShadow = (1.0f - smoothstep(badgeR - 2.0f, badgeR + 13.0f, length(position - float2(0.0f, 2.5f)))) * 0.42f;
+        float rimGlow = (1.0f - smoothstep(badgeR, badgeR + 15.0f, radius)) * (0.28f + 0.18f * (1.0f - phase));
+
+        // ほぼ完全不透明の深いネイビー円盤（中央に向かう放射グラデーション＋斜めガラス光沢）
+        float discMask = 1.0f - smoothstep(badgeR - 0.8f, badgeR + 0.8f, radius);
+        float radialGrad = 1.0f - saturate(radius / max(badgeR, 1.0f));
+        float diagSheen = smoothstep(-badgeR * 0.8f, badgeR * 0.8f, -position.y + position.x * 0.45f) * 0.10f;
+        float3 discCol = lerp(float3(0.028f, 0.062f, 0.125f), float3(0.068f, 0.135f, 0.235f), radialGrad * 0.72f)
+            + diagSheen * float3(0.55f, 0.80f, 1.0f);
+
+        // 内側の繊細なインナーヘアライン＆外周メインゴールドリング＆四方ノッチ
+        float innerHair = ReticleStrokeMask(abs(radius - (badgeR - 6.2f)) - 0.25f) * 0.45f;
+        float mainRingDist = abs(radius - badgeR) - 2.6f;
+        float mainRingMask = ReticleStrokeMask(mainRingDist);
+        float mainRingOutline = ReticleOutlineMask(mainRingDist);
+
+        float2 absPos = abs(position);
+        float notchOffset = badgeR + 7.5f;
+        float tickX = FeatherTickDistance(float2(absPos.x - notchOffset, position.y), 5.5f, 2.0f);
+        float tickY = FeatherTickDistance(float2(position.x, absPos.y - notchOffset), 2.0f, 5.5f);
+        float notchDist = min(tickX, tickY);
+        float notchMask = ReticleStrokeMask(notchDist) * 0.92f;
+        float notchOutline = ReticleOutlineMask(notchDist) * 0.85f;
+
+        // くっきり太めの純白チェックマーク（下にわずかなドロップシャドウ＋シャープな暗色縁取り）
+        float2 checkPos = position - float2(0.0f, 1.0f);
+        float checkScale = badgeR * 0.74f;
+        float checkDist = CheckmarkDistance(checkPos, checkScale) - 3.6f;
+        float checkShadow = (1.0f - smoothstep(-0.5f, 4.5f, CheckmarkDistance(checkPos - float2(0.0f, 2.6f), checkScale) - 3.4f)) * 0.52f;
         float checkStroke = ReticleStrokeMask(checkDist);
-        float outline = ReticleOutlineMask(min(ringDist, checkDist));
+        float checkOutline = ReticleOutlineMask(checkDist);
 
-        float3 bgCol = float3(0.024f, 0.062f, 0.115f);
-        float3 fgCol = lerp(accent, float3(1.0f, 1.0f, 1.0f), checkStroke * 0.68f);
-        float fgAlpha = saturate(max(max(ringStroke, checkStroke), outerHair));
-        float4 lineRes = ComposeReticleColor(fgCol, fgAlpha, outline);
+        // ベース（ドロップシャドウ＋グロー＋不透明ネイビー円盤）
+        float outerAlpha = saturate(max(dropShadow, rimGlow));
+        float3 outerCol = lerp(float3(0.015f, 0.035f, 0.075f), accent, rimGlow / max(outerAlpha + 0.0001f, 0.0001f) * 0.78f);
 
-        float baseAlpha = saturate(max(bgMask * 0.88f, halo));
-        float3 baseCol = lerp(accent, bgCol, bgMask / max(baseAlpha, 0.0001f));
-        float finalAlpha = saturate(lineRes.a + baseAlpha * (1.0f - lineRes.a)) * gMaterial.color.a;
-        float3 finalCol = lerp(baseCol, lineRes.rgb, lineRes.a / max(finalAlpha, 0.0001f));
+        float baseAlpha = saturate(discMask * 0.97f + outerAlpha * (1.0f - discMask * 0.97f));
+        float3 baseCol = lerp(outerCol, discCol, (discMask * 0.97f) / max(baseAlpha, 0.0001f));
+
+        // 円盤上のチェックマーク影とインナーラインを合成
+        baseCol = lerp(baseCol, lerp(accent, float3(1.0f, 1.0f, 1.0f), 0.35f), innerHair * discMask);
+        baseCol *= (1.0f - checkShadow * discMask);
+
+        // リング＋ノッチ＋ショックウェーブの合成
+        float3 goldBright = lerp(accent, float3(1.0f, 0.98f, 0.88f), 0.32f);
+        float frameAlpha = saturate(max(mainRingMask, max(notchMask, waveMask)));
+        float frameOutline = saturate(max(mainRingOutline, notchOutline));
+        float4 frameRes = ComposeReticleColor(goldBright, frameAlpha, frameOutline);
+
+        // チェックマーク本体（出現直後の閃きフラッシュ付き）
+        float flash = (1.0f - smoothstep(0.0f, 0.30f, phase)) * 0.25f;
+        float3 checkCol = lerp(float3(0.98f, 0.99f, 1.0f), float3(1.0f, 0.96f, 0.82f), flash);
+        float4 checkRes = ComposeReticleColor(checkCol, checkStroke, checkOutline);
+
+        // レイヤー合成：ベース → ゴールド枠 → 純白チェックマーク
+        float midAlpha = saturate(frameRes.a + baseAlpha * (1.0f - frameRes.a));
+        float3 midCol = lerp(baseCol, frameRes.rgb, frameRes.a / max(midAlpha, 0.0001f));
+
+        float finalAlpha = saturate(checkRes.a + midAlpha * (1.0f - checkRes.a)) * gMaterial.color.a;
+        float3 finalCol = lerp(midCol, checkRes.rgb, checkRes.a / max(finalAlpha / max(gMaterial.color.a, 0.0001f), 0.0001f));
         return float4(finalCol, finalAlpha);
     }
 

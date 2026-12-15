@@ -1,5 +1,6 @@
 #include "IceJellyfishDeadState.h"
 #include "../IceJellyfish.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "Engine/Time/TimeManager.h"
 
 // アイスジェリーフィッシュ撃破状態を初期状態に戻す。
@@ -17,8 +18,15 @@ void IceJellyfishDeadState::Enter(IceJellyfish&)
 // アイスジェリーフィッシュ撃破状態を更新する。
 void IceJellyfishDeadState::Update(IceJellyfish& boss)
 {
+    const auto& ijCore = GetBossSettingsConfig().iceJellyfish.core;
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
     elapsedSeconds_ += deltaTimeSeconds;
-    boss.bodyPosition_.y -= kFallSpeedUnitsPerSecond * deltaTimeSeconds;
-    boss.bodyPosition_.z += kForwardSpeedUnitsPerSecond * deltaTimeSeconds;
+    boss.bodyPosition_.y -= ijCore.deadFallSpeedUnitsPerSecond * deltaTimeSeconds;
+    boss.bodyPosition_.z += ijCore.deadForwardSpeedUnitsPerSecond * deltaTimeSeconds;
+}
+
+// 撃破演出が終わったかを返す。
+bool IceJellyfishDeadState::IsDeathSequenceFinished() const
+{
+    return elapsedSeconds_ >= GetBossSettingsConfig().iceJellyfish.core.deadDurationSeconds;
 }

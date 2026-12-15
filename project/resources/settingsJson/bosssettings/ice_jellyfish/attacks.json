@@ -1,0 +1,65 @@
+{
+  "_comment": "アイスジェリーフィッシュ（IceJellyfish）の3種の攻撃（パルス弾幕・氷槍・氷柱）の弾数・弾速・間隔・ダメージを調整できます。保存後、ステージに入り直すと反映されます。_comment は説明用です。",
+  "pulse_barrage": {
+    "_comment": {
+      "bullet_damage": "パルス弾1発あたりのダメージ（整数）。",
+      "wave_interval_seconds": "3連続ウェーブの波と波の間隔（秒）。",
+      "first_wave_spread": "第1波のリング弾の広がり角。",
+      "first_wave_speed": "第1波の弾速。",
+      "second_wave_spread": "第2波のリング弾の広がり角。",
+      "second_wave_speed": "第2波の弾速。",
+      "final_wave_spread": "最終波のリング弾の広がり角。",
+      "final_wave_speed": "最終波の弾速。"
+    },
+    "bullet_damage": 1,
+    "wave_interval_seconds": 0.18,
+    "first_wave_spread": 0.12,
+    "first_wave_speed": 0.65,
+    "second_wave_spread": 0.22,
+    "second_wave_speed": 0.62,
+    "final_wave_spread": 0.08,
+    "final_wave_speed": 0.82
+  },
+  "ice_spear": {
+    "_comment": {
+      "spear_count": "1齊射で撃つ氷槍の本数（整数）。",
+      "bullet_base_speed": "第1齊射の基本弾速。",
+      "bullet_speed_per_volley": "齊射を重ねるごとに増える弾速加算量。",
+      "bullet_spread": "氷槍の広がり幅。",
+      "bullet_damage": "周囲の氷槍1発あたりのダメージ（整数）。",
+      "center_bullet_damage": "中央の大氷槍1発あたりのダメージ（整数）。",
+      "first_volley_delay_seconds": "構えから第1齊射までの予兆時間（秒）。",
+      "volley_interval_seconds": "齊射と齊射の間隔（秒）。"
+    },
+    "spear_count": 5,
+    "bullet_base_speed": 0.78,
+    "bullet_speed_per_volley": 0.06,
+    "bullet_spread": 0.055,
+    "bullet_damage": 1,
+    "center_bullet_damage": 2,
+    "first_volley_delay_seconds": 1.0,
+    "volley_interval_seconds": 0.20
+  },
+  "ice_pillar": {
+    "_comment": {
+      "damage": "氷柱に接触したときのダメージ（整数）。",
+      "ahead_distance": "プレイヤーの何単位前方に氷柱を出現させるか。",
+      "reveal_seconds": "氷柱の予兆から出現・判定有効化までの時間（秒）。大きくすると避けやすくなります。",
+      "wave_timeout_seconds": "氷柱ウェーブが強制終了するタイムアウト時間（秒）。",
+      "model_growth_seconds": "氷柱モデルが地面から伸び切るまでの時間（秒）。",
+      "collision_half_width": "氷柱1本の当たり判定の横半幅。",
+      "collision_half_depth": "氷柱1本の当たり判定の奥行半幅。",
+      "collision_bottom_offset": "床からの当たり判定下端オフセット。",
+      "collision_top_offset": "床からの当たり判定上端高さ。"
+    },
+    "damage": 2,
+    "ahead_distance": 190.0,
+    "reveal_seconds": 2.0,
+    "wave_timeout_seconds": 9.0,
+    "model_growth_seconds": 0.18,
+    "collision_half_width": 6.5,
+    "collision_half_depth": 4.0,
+    "collision_bottom_offset": 2.0,
+    "collision_top_offset": 40.0
+  }
+}

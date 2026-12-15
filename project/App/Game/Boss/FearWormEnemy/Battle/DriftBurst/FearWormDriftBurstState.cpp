@@ -1,4 +1,5 @@
 #include "FearWormDriftBurstState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -43,8 +44,9 @@ void FearWormDriftBurstState::Update(FearWormBattleState& battle, FearWormEnemy&
             || !boss.IsAttackSegmentAlive(segmentIndex_)) {
             shotsRemaining_ = 0;
         } else {
+            const float shotInterval = GetBossSettingsConfig().fearWorm.attacks.driftBurst.shotIntervalSeconds;
             const int32_t shotCount = FearWormTiming::AdvanceInterval(shotTimerSeconds_,
-                kNormalBurstShotIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), shotsRemaining_);
+                shotInterval, TimeManager::GetInstance()->GetDeltaTime(), shotsRemaining_);
             for (int32_t shotIndex = 0; shotIndex < shotCount; shotIndex++) {
                 battle.FireDirectionalBullet(boss, boss.GetAttackSegmentPosition(segmentIndex_), direction_);
                 shotsRemaining_--;
@@ -55,8 +57,9 @@ void FearWormDriftBurstState::Update(FearWormBattleState& battle, FearWormEnemy&
             }
         }
     } else if (elapsedSeconds_ < battle.movementPatternDuration_) {
+        const auto& fw = GetBossSettingsConfig().fearWorm;
         const int32_t shotCount = FearWormTiming::AdvanceInterval(fireElapsedSeconds_,
-            battle.kFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 1);
+            fw.core.normalFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 1);
         if (shotCount == 0) {
             return;
         }
@@ -65,7 +68,7 @@ void FearWormDriftBurstState::Update(FearWormBattleState& battle, FearWormEnemy&
             segmentIndex_ = segmentIndex;
             const Vector3 position = boss.GetAttackSegmentPosition(segmentIndex_);
             direction_ = NormalizeSafe(boss.GetAttackTargetPosition() - position);
-            shotsRemaining_ = kNormalBurstShotCount - 1;
+            shotsRemaining_ = fw.attacks.driftBurst.shotCount - 1;
             shotTimerSeconds_ = fireElapsedSeconds_;
             fireElapsedSeconds_ = 0.0f;
             battle.FireDirectionalBullet(boss, position, direction_);

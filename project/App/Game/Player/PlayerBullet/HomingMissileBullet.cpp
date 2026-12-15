@@ -1,15 +1,13 @@
 #include "HomingMissileBullet.h"
 #include "App/Game/Common/CombatTarget.h"
 #include "App/Game/Common/GameTiming.h"
+#include "App/Game/Player/PlayerSettingsConfig.h"
 #include "Engine/Time/TimeManager.h"
 #include <algorithm>
 #include <cmath>
 
 namespace {
-constexpr Vector4 kHomingTracerColor { 0.12f, 0.48f, 1.0f, 1.0f };
-constexpr int kHomingDamage = 10;
 constexpr float kMinTrailVelocityLength = 0.001f;
-constexpr float kTrailOffset = 2.0f;
 constexpr float kMinTargetDistanceSquared = 0.0001f;
 constexpr float kMinStepDistanceSquared = 0.0001f;
 }
@@ -17,21 +15,22 @@ constexpr float kMinStepDistanceSquared = 0.0001f;
 // ミサイルの見た目と威力を設定し、追従する航跡エフェクトを開始する。
 void HomingMissileBullet::Initialize(Model* model)
 {
+	const auto& homing = GetPlayerSettingsConfig().weapons.homing;
 	PlayerBullet::Initialize(model);
 	SetEnableLighting(false);
-	SetColor(kHomingTracerColor);
+	SetColor(homing.tracerColor);
 	SetPixelShaderPath("resources/Shaders/Object3D/PlayerBullet/Render.PS.hlsl");
 	SetFogEnabled(false);
 	SetTransparent(true);
 	SetTransparentDepthWrite(false);
 	SetCastShadow(false);
 
-	SetDamage(kHomingDamage);
+	SetDamage(homing.damage);
 
 	transform_.scale = {
-		kScale,
-		kScale,
-		kScale
+		homing.scale,
+		homing.scale,
+		homing.scale
 	};
 
 	CreateTrailEffect();
@@ -93,9 +92,10 @@ void HomingMissileBullet::UpdateTrailPosition()
 		velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
 
 	if (velocityLength > kMinTrailVelocityLength) {
-		trailPosition.x -= velocity_.x / velocityLength * kTrailOffset;
-		trailPosition.y -= velocity_.y / velocityLength * kTrailOffset;
-		trailPosition.z -= velocity_.z / velocityLength * kTrailOffset;
+		const float trailOffset = GetPlayerSettingsConfig().weapons.homing.trailOffset;
+		trailPosition.x -= velocity_.x / velocityLength * trailOffset;
+		trailPosition.y -= velocity_.y / velocityLength * trailOffset;
+		trailPosition.z -= velocity_.z / velocityLength * trailOffset;
 	}
 
 	*trailPosition_ = trailPosition;
@@ -142,17 +142,17 @@ void HomingMissileBullet::Move()
 		const Vector3 toTarget = targetPosition - transform_.translate;
 		const float distanceSquared = Dot(toTarget, toTarget);
 		if (distanceSquared > kMinTargetDistanceSquared) {
+			const auto& homing = GetPlayerSettingsConfig().weapons.homing;
 			const float speed = std::sqrt(Dot(velocity_, velocity_));
 			const Vector3 desiredVelocity = Normalize(toTarget) * speed;
 			const float frameScale = TimeManager::GetInstance()->GetDeltaTime() * GameTiming::kReferenceFramesPerSecond;
 			const float distance = std::sqrt(distanceSquared);
-			const float closeRatio = std::clamp(
-				1.0f - distance / kCloseHomingDistance,
-				0.0f,
-				1.0f);
+			const float closeRatio = homing.closeHomingDistance > 0.0f
+				? std::clamp(1.0f - distance / homing.closeHomingDistance, 0.0f, 1.0f)
+				: 0.0f;
 			const float steeringStrength =
-				kHomingStrength +
-				(kCloseHomingStrength - kHomingStrength) * closeRatio;
+				homing.homingStrength +
+				(homing.closeHomingStrength - homing.homingStrength) * closeRatio;
 			const float blend = GameTiming::CalculateFollowBlend(steeringStrength, TimeManager::GetInstance()->GetDeltaTime());
 			velocity_ = Normalize(velocity_ * (1.0f - blend) + desiredVelocity * blend) * speed;
 
@@ -175,13 +175,13 @@ void HomingMissileBullet::Move()
 				}
 
 				if (closestDistanceSquared <=
-					kTargetSnapDistance * kTargetSnapDistance) {
+					homing.targetSnapDistance * homing.targetSnapDistance) {
 					transform_.translate = targetPosition;
 					return;
 				}
 
 				++targetPassCount_;
-				if (targetPassCount_ >= kMaxTargetPassCount) {
+				if (targetPassCount_ >= homing.maxTargetPassCount) {
 					SetDead();
 					return;
 				}

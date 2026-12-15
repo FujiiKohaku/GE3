@@ -1,5 +1,6 @@
 // 頭・触手・氷柱で構成するボス。攻撃パターン、部位ごとのHPと当たり判定を扱う。
 #include "IceJellyfish.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 
 #include "App/Game/Player/Player.h"
@@ -22,9 +23,6 @@ constexpr float kEnvironmentMapStrength = 0.10f;
 constexpr float kBodyShininess = 96.0f;
 constexpr float kSurfaceRoughness = 0.28f;
 constexpr float kSurfaceSpecularStrength = 0.70f;
-constexpr float kHitFlashSeconds = 0.12f;
-constexpr float kCoreDamageMultiplier = 1.5f;
-constexpr float kCoreCollisionRadius = 3.6f;
 constexpr Vector4 kBellColor = { 0.65f, 0.86f, 1.0f, kBodyAlpha };
 constexpr Vector4 kCoreColor = { 2.8f, 1.25f, 0.25f, 1.0f };
 constexpr Vector4 kTentacleColor = { 0.55f, 0.80f, 1.0f, kBodyAlpha };
@@ -166,7 +164,9 @@ void IceJellyfish::Initialize(Camera* camera, Model* bulletModel, Player* player
     camera_ = camera;
     bulletModel_ = bulletModel;
     player_ = player;
-    InitializeHealth(kMaxHp);
+    ReloadBossSettingsConfig();
+    const auto& ijCore = GetBossSettingsConfig().iceJellyfish.core;
+    InitializeHealth(ijCore.maxHp);
     ResetStates();
     animationTime_ = 0.0f;
     poseController_.Reset();
@@ -181,7 +181,7 @@ void IceJellyfish::Initialize(Camera* camera, Model* bulletModel, Player* player
         kCoreColor, false);
 
     for (size_t tentacle = 0; tentacle < kTentacleCount; ++tentacle) {
-        tentacleHp_[tentacle] = kTentacleMaxHp;
+        tentacleHp_[tentacle] = GetBossSettingsConfig().iceJellyfish.core.segmentHp * static_cast<float>(kSegmentsPerTentacle);
         for (size_t segment = 0; segment < kSegmentsPerTentacle; ++segment) {
             tentacles_[tentacle][segment] = CreatePart(camera,
                 "Boss/IceJellyfish/IceJellyfishSoftSegment.obj",
@@ -253,7 +253,7 @@ void IceJellyfish::Update()
 // 指定した触手の節が破壊されずに残っているかを調べる。
 bool IceJellyfish::IsSegmentAlive(size_t tentacle, size_t segment) const
 {
-    const float segmentThreshold = kSegmentHp * static_cast<float>(segment);
+    const float segmentThreshold = GetBossSettingsConfig().iceJellyfish.core.segmentHp * static_cast<float>(segment);
     return tentacleHp_[tentacle] > segmentThreshold;
 }
 
@@ -280,7 +280,7 @@ void IceJellyfish::UpdatePartTransforms(float deltaTimeSeconds)
     poseController_.Update(*this, deltaTimeSeconds, collisionTransforms);
     const Matrix4x4& coreWorld = collisionTransforms.core;
     const float coreScale = Vector3Length({ coreWorld.m[0][0], coreWorld.m[0][1], coreWorld.m[0][2] });
-    coreCollider_ = { MatrixMath::Transform({}, coreWorld), kCoreCollisionRadius * coreScale };
+    coreCollider_ = { MatrixMath::Transform({}, coreWorld), GetBossSettingsConfig().iceJellyfish.core.coreCollisionRadius * coreScale };
     BuildBellColliders(bell_->GetWorldMatrix(), 0.0f, bellColliders_,
         poseController_.GetBellAnimationParameters(animationTime_));
     tentacleColliders_.clear();
@@ -412,8 +412,9 @@ void IceJellyfish::ApplyDamageToPart(int32_t partIndex, float damage)
     if (IsDead() || !std::isfinite(damage) || damage <= 0.0f) return;
     if (partIndex == kCorePart) {
         if (!coreExposed_) return;
-        hitFlashTime_ = kHitFlashSeconds;
-        SetHealth((std::max)(0.0f, GetHealth() - damage * kCoreDamageMultiplier));
+        const auto& ijCore = GetBossSettingsConfig().iceJellyfish.core;
+        hitFlashTime_ = ijCore.hitFlashSeconds;
+        SetHealth((std::max)(0.0f, GetHealth() - damage * ijCore.coreDamageMultiplier));
         hitScales_[partIndex].Start();
     } else if (partIndex >= kFirstSegmentPart &&
         partIndex < kFirstSegmentPart + static_cast<int32_t>(kTentacleCount * kSegmentsPerTentacle)) {
@@ -426,7 +427,7 @@ void IceJellyfish::ApplyDamageToPart(int32_t partIndex, float damage)
         hitScales_[partIndex].Start();
         for (size_t remaining = kSegmentsPerTentacle; remaining > 0; --remaining) {
             const size_t segment = remaining - 1;
-            const bool wasAlive = before > kSegmentHp * static_cast<float>(segment);
+            const bool wasAlive = before > GetBossSettingsConfig().iceJellyfish.core.segmentHp * static_cast<float>(segment);
             if (wasAlive && !IsSegmentAlive(tentacle, segment)) {
                 const Vector3 burstPosition = MatrixMath::Transform(
                     {}, tentacles_[tentacle][segment]->GetWorldMatrix());
@@ -515,10 +516,17 @@ void IceJellyfish::DrawCollisionDebug() const
         kCoreDebugColor, kCoreDebugLineWidth);
 }
 
+// 怒り状態が続いているかを返す。
+bool IceJellyfish::IsMadModeActive() const
+{
+    const auto& cfg = GetBossSettingsConfig().iceJellyfish.core;
+    return GetHealth() <= cfg.maxHp * cfg.madModeHealthThreshold;
+}
+
 // 頭部HPの残量を割合で返す。
 float IceJellyfish::GetHeadHpFraction() const
 {
-    return std::clamp(GetHealth() / kMaxHp, 0.0f, 1.0f);
+    return std::clamp(GetHealth() / GetBossSettingsConfig().iceJellyfish.core.maxHp, 0.0f, 1.0f);
 }
 
 // 胴体HPの残量を割合で返す。
@@ -526,7 +534,8 @@ float IceJellyfish::GetBodyHpFraction() const
 {
     float remaining = 0.0f;
     for (float tentacle : tentacleHp_) remaining += tentacle;
-    return remaining / (kTentacleMaxHp * static_cast<float>(kTentacleCount));
+    const float tentacleMaxHp = GetBossSettingsConfig().iceJellyfish.core.segmentHp * static_cast<float>(kSegmentsPerTentacle);
+    return remaining / (tentacleMaxHp * static_cast<float>(kTentacleCount));
 }
 
 // 今回の命中が現在の候補より手前なら、命中結果と部位番号を置き換える。

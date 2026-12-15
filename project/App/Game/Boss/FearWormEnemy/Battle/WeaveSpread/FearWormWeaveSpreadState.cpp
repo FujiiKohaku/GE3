@@ -1,4 +1,5 @@
 #include "FearWormWeaveSpreadState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -33,7 +34,7 @@ void FearWormWeaveSpreadState::Update(FearWormBattleState& battle, FearWormEnemy
     battle.UpdateBattleMovement(boss, CalculateTarget(context));
     if (battle.CanFire(boss)) {
         const int32_t shotCount = FearWormTiming::AdvanceInterval(fireElapsedSeconds_,
-            battle.kFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
+            GetBossSettingsConfig().fearWorm.core.normalFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
         for (int32_t shotIndex = 0; shotIndex < shotCount; shotIndex++) {
             const int32_t segmentIndex = battle.SelectFiringSegment(boss);
             if (segmentIndex >= 0) {
@@ -61,8 +62,9 @@ void FearWormWeaveSpreadState::FireSpreadBullets(FearWormBattleState& battle, Fe
         referenceUp = { 0.0f, 0.0f, 1.0f };
     }
     const Vector3 right = NormalizeSafe(Cross(referenceUp, direction));
+    const float spreadAngle = GetBossSettingsConfig().fearWorm.attacks.weaveSpread.spreadAngleRadians;
     for (int32_t shotIndex = -1; shotIndex <= 1; shotIndex++) {
-        const float angle = static_cast<float>(shotIndex) * kNormalSpreadAngleRadians;
+        const float angle = static_cast<float>(shotIndex) * spreadAngle;
         const Vector3 shotDirection = NormalizeSafe(direction * std::cos(angle) + right * std::sin(angle));
         battle.FireDirectionalBullet(boss, position, shotDirection, false);
     }
@@ -72,13 +74,14 @@ void FearWormWeaveSpreadState::FireSpreadBullets(FearWormBattleState& battle, Fe
 // 対象を計算する。
 Vector3 FearWormWeaveSpreadState::CalculateTarget(const FearWormMovementContext& context)
 {
+    const auto& ws = GetBossSettingsConfig().fearWorm.attacks.weaveSpread;
     Vector3 result = context.playerPosition;
 
     // 横方向と縦方向で異なる周期を使い、波打つ軌道を作る。
-    float waveAngle = context.orbitAngle * kWeaveAngleRate;
+    float waveAngle = context.orbitAngle * ws.angleRate;
 
-    result.x += std::sin(waveAngle) * kWeaveWidth;
-    result.y += kWeaveHeight + std::sin(waveAngle * kWeaveVerticalFrequency) * kWeaveVerticalAmplitude;
+    result.x += std::sin(waveAngle) * ws.width;
+    result.y += ws.height + std::sin(waveAngle * kWeaveVerticalFrequency) * ws.verticalAmplitude;
     result.z += context.forwardOffset + std::cos(waveAngle) * kWeaveDepthAmplitude;
 
     return result;

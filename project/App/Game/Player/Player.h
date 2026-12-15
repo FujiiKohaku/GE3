@@ -206,7 +206,7 @@ public:
     // 使用クラス：GamePlayScene。HPのHUD表示と被弾検出に使う現在値を返す。
     int GetCurrentHp() const { return currentHp_; }
     // 使用クラス：GamePlayScene。HP表示の上限を返す。
-    int GetMaxHp() const { return kMaxHp; }
+    int GetMaxHp() const;
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発用の無敵モードを設定する。
     void SetInvincibleMode(bool isEnabled) { isInvincibleMode_ = isEnabled; }

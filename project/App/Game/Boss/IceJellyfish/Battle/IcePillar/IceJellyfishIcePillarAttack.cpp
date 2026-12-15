@@ -1,5 +1,6 @@
 #include "IceJellyfishIcePillarAttack.h"
 #include "../../IceJellyfish.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "Engine/Effect/EffectManager.h"
@@ -18,18 +19,8 @@ constexpr Vector3 kChargeColorGain = { 0.65f, 1.35f, 1.70f };
 constexpr float kFloorOffsetBelowHover = 55.0f;
 constexpr float kOuterSpikeDepthOffset = -1.2f;
 constexpr float kCenterSpikeDepthOffset = 1.2f;
-constexpr float kCollisionHalfWidth = 6.5f;
-constexpr float kCollisionHalfDepth = 4.0f;
-constexpr float kCollisionBottomOffset = 2.0f;
-constexpr float kCollisionTopOffset = 40.0f;
-constexpr int kDamage = 2;
 constexpr float kPassedPillarDistance = 10.0f;
 constexpr float kMinimumModelScale = 0.12f;
-constexpr float kModelGrowthSeconds = 0.18f;
-
-constexpr float kIcePillarAheadDistance = 190.0f;
-constexpr float kIcePillarRevealSeconds = 2.0f;
-constexpr float kIcePillarWaveTimeoutSeconds = 9.0f;
 }
 
 // 触手の方向を適用する。
@@ -90,7 +81,7 @@ void IceJellyfishIcePillarAttack::PrepareWarning(IceJellyfish& boss)
         Vector3 position = {
             boss.GetAttackHoverCenter().x + kLaneOffsets[static_cast<size_t>(lane)],
             floorY,
-            playerPosition.z + kIcePillarAheadDistance
+            playerPosition.z + GetBossSettingsConfig().iceJellyfish.attacks.icePillar.aheadDistance
         };
         icePillarPositions_[hazardIndex++] = position;
         EffectManager::GetInstance()->PlayEffect("IceGroundPattern", position);
@@ -118,8 +109,9 @@ void IceJellyfishIcePillarAttack::Update(IceJellyfish& boss, float deltaTimeSeco
     if (icePillarModelSpawnedForWave_) {
         icePillarModelTimer_ += deltaTimeSeconds;
     }
+    const auto& ip = GetBossSettingsConfig().iceJellyfish.attacks.icePillar;
     if (!icePillarModelSpawnedForWave_ &&
-    icePillarTimer_ >= kIcePillarRevealSeconds) {
+    icePillarTimer_ >= ip.revealSeconds) {
         constexpr std::array<float, 3> kSpikeOffsets = { -4.0f, 0.0f, 4.0f };
         size_t modelIndex = 0;
         for (const Vector3& laneCenter : icePillarPositions_) {
@@ -141,20 +133,20 @@ void IceJellyfishIcePillarAttack::Update(IceJellyfish& boss, float deltaTimeSeco
         const Vector3 playerPosition = boss.GetAttackTargetPosition();
         if (icePillarModelSpawnedForWave_) {
             for (const Vector3& position : icePillarPositions_) {
-                const bool withinWidth = std::abs(playerPosition.x - position.x) <= kCollisionHalfWidth;
-                const bool withinDepth = std::abs(playerPosition.z - position.z) <= kCollisionHalfDepth;
-                const bool withinHeight = playerPosition.y >= position.y - kCollisionBottomOffset &&
-                playerPosition.y <= position.y + kCollisionTopOffset;
+                const bool withinWidth = std::abs(playerPosition.x - position.x) <= ip.collisionHalfWidth;
+                const bool withinDepth = std::abs(playerPosition.z - position.z) <= ip.collisionHalfDepth;
+                const bool withinHeight = playerPosition.y >= position.y - ip.collisionBottomOffset &&
+                playerPosition.y <= position.y + ip.collisionTopOffset;
                 if (withinWidth && withinDepth && withinHeight) {
-                    DamagePlayerOnce(boss, icePillarWave_, kDamage);
+                    DamagePlayerOnce(boss, icePillarWave_, ip.damage);
                     break;
                 }
             }
         }
 
         const bool passedPillars = playerPosition.z > icePillarPositions_[0].z + kPassedPillarDistance;
-        if (!passedPillars && icePillarTimer_ < kIcePillarWaveTimeoutSeconds) return;
-    } else if (icePillarTimer_ < kIcePillarWaveTimeoutSeconds) {
+        if (!passedPillars && icePillarTimer_ < ip.waveTimeoutSeconds) return;
+    } else if (icePillarTimer_ < ip.waveTimeoutSeconds) {
         return;
     }
 
@@ -179,13 +171,14 @@ bool IceJellyfishIcePillarAttack::IsTentacleSelected(size_t tentacle) const
 // チャージを返す。
 float IceJellyfishIcePillarAttack::GetCharge() const
 {
-    return std::clamp(icePillarTimer_ / kIcePillarRevealSeconds, 0.0f, 1.0f);
+    return std::clamp(icePillarTimer_ / GetBossSettingsConfig().iceJellyfish.attacks.icePillar.revealSeconds, 0.0f, 1.0f);
 }
 
 // モデルの倍率の重みを返す。
 float IceJellyfishIcePillarAttack::GetModelScaleWeight() const
 {
-    return (std::max)(kMinimumModelScale, std::clamp(icePillarModelTimer_ / kModelGrowthSeconds, 0.0f, 1.0f));
+    return (std::max)(kMinimumModelScale,
+        std::clamp(icePillarModelTimer_ / GetBossSettingsConfig().iceJellyfish.attacks.icePillar.modelGrowthSeconds, 0.0f, 1.0f));
 }
 
 // プレイヤー一度だけにダメージを与える。

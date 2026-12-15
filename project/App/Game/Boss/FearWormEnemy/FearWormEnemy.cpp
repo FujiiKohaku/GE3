@@ -1,4 +1,5 @@
 #include "Battle/State/FearWormTiming.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Enemy/Bullet/Types/TrackingEnemyBullet.h"
 #include "App/Game/Player/Player.h"
@@ -206,8 +207,10 @@ void FearWormEnemy::ResetForInitialize()
 {
     // 古い状態の終了処理は、部位や攻撃リソースを作り直す前に実行する。
     ChangeState(BossState::Wait);
-    InitializeHealth(kHeadHp);
-    moveSpeed_ = kBaseMoveSpeed;
+    ReloadBossSettingsConfig();
+    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    InitializeHealth(fwCore.headHp);
+    moveSpeed_ = fwCore.baseMoveSpeed;
     moveTime_ = 0.0f;
     deadState_ = FearWormDeadState{};
 }
@@ -408,7 +411,7 @@ float FearWormEnemy::MovementSpeedRate() const
 
     float damageRate = 1.0f - healthRate;
 
-    return 1.0f + damageRate * kMaximumMovementSpeedAdd;
+    return 1.0f + damageRate * GetBossSettingsConfig().fearWorm.core.maxMoveSpeedAdd;
 }
 
 
@@ -433,9 +436,11 @@ void FearWormEnemy::DrawBeam()
 // 頭・胴体・尾の部位データと描画オブジェクトを生成する。
 void FearWormEnemy::InitializeSegments()
 {
+    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const int32_t segmentCount = fwCore.segmentCount;
     // 体のセグメントを初期化
     segments_.clear();
-    segments_.reserve(kWormSegmentCount);
+    segments_.reserve(segmentCount);
     Model* bodyModel = ModelManager::GetInstance()->Load("Boss/FearWorm/Body/FearWormBody.obj");
     for (size_t index = 0; index < headPoseModels_.size(); ++index) {
         headPoseModels_[index] = ModelManager::GetInstance()->Load(
@@ -451,7 +456,7 @@ void FearWormEnemy::InitializeSegments()
     headEye_->SetCastShadow(false);
 
     // 体作成
-    for (int32_t index = 0; index < kWormSegmentCount; index = index + 1) {
+    for (int32_t index = 0; index < segmentCount; index = index + 1) {
         Segment segment { };
         segment.object = std::make_unique<Object3d>();
         segment.object->Initialize(Object3dManager::GetInstance());
@@ -462,21 +467,21 @@ void FearWormEnemy::InitializeSegments()
         segment.object->SetEnableLighting(true);
         segment.isHead = false;
         segment.isAlive = true;
-        segment.hp = kBodyHp;
+        segment.hp = fwCore.bodyHp;
 
-        float scale = kBodyScale;
+        float scale = fwCore.bodyScale;
         if (index == 0) { // 頭のセグメント
             segment.isHead = true;
-            segment.hp = kHeadHp;
-            scale = kHeadScale;
+            segment.hp = fwCore.headHp;
+            scale = fwCore.headScale;
         }
 
-        if (index == kWormSegmentCount - 1) { // 尾のセグメント
-            scale = kTailScale;
+        if (index == segmentCount - 1) { // 尾のセグメント
+            scale = fwCore.tailScale;
         }
 
         segment.scale = { scale, scale, scale };
-        segment.radius = scale * kCollisionRadiusScale;
+        segment.radius = scale * fwCore.collisionRadiusScale;
 
         segments_.push_back(std::move(segment));
     }
@@ -676,7 +681,7 @@ Matrix4x4 FearWormEnemy::CalculateHeadHpGearWorld(float recoil) const
 {
     // モデルの表を頭の正面(+Z)へ向け、頭の拡大率を基準サイズに換算する。
     constexpr float kHpGearScale = 1.4f;
-    const float scale = kHpGearScale / (kHeadScale * headHitScale_);
+    const float scale = kHpGearScale / (GetBossSettingsConfig().fearWorm.core.headScale * headHitScale_);
     const Matrix4x4 local = MatrixMath::MakeAffineMatrix(
         Vector3 { scale, scale, scale }, Vector3 { 0.0f, std::numbers::pi_v<float>, 0.0f },
         Vector3 { 0.0f, 0.0f, -recoil * scale });
@@ -898,12 +903,13 @@ float FearWormEnemy::HealthRate() const
     float currentHealth = 0.0f;
     float maxHealth = 0.0f;
 
+    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
     // 全部位の最大HPと、生存部位の残りHPを合計する。
     for (const Segment& segment : segments_) {
         if (segment.isHead) {
-            maxHealth += kHeadHp;
+            maxHealth += fwCore.headHp;
         } else {
-            maxHealth += kBodyHp;
+            maxHealth += fwCore.bodyHp;
         }
 
         if (!segment.isAlive) {
@@ -973,7 +979,7 @@ float FearWormEnemy::GetHeadHpFraction() const
     if (segments_.empty()) {
         return 0.0f;
     }
-    return (std::max)(0.0f, segments_[0].hp) / kHeadHp;
+    return (std::max)(0.0f, segments_[0].hp) / GetBossSettingsConfig().fearWorm.core.headHp;
 }
 
 // 胴体HPの残量を割合で返す。
@@ -983,7 +989,7 @@ float FearWormEnemy::GetBodyHpFraction() const
         return 0.0f;
     }
 
-    float totalMaxHp = (segments_.size() - 1) * kBodyHp;
+    float totalMaxHp = (segments_.size() - 1) * GetBossSettingsConfig().fearWorm.core.bodyHp;
     float currentTotalHp = 0.0f;
 
     for (size_t index = 1; index < segments_.size(); ++index) {
@@ -1035,9 +1041,8 @@ Vector3 FearWormEnemy::GetAttackTargetPosition() const
 // 戦闘中の移動と登場終点に使うレール基準の位置。
 Vector3 FearWormEnemy::GetBattleMovementOrigin() const
 {
-    constexpr float kBattleHeightOffset = -5.0f;
     Vector3 origin = player_ != nullptr ? player_->GetRailBasePosition() : Vector3 {};
-    origin.y += kBattleHeightOffset;
+    origin.y += GetBossSettingsConfig().fearWorm.core.battleHeightOffset;
     return origin;
 }
 

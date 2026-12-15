@@ -1,19 +1,14 @@
 #include "IceJellyfishBattleState.h"
 #include "../IceJellyfish.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Time/TimeManager.h"
 #include <algorithm>
 #include <cmath>
 
 namespace {
-// 調整用の設定値。意味が異なる値は、数値が同じでも個別に保持する。
-constexpr float kHoverHorizontalFrequency = 0.32f;
-constexpr float kHoverHorizontalAmplitude = 8.0f;
-constexpr float kHoverVerticalFrequency = 0.72f;
-constexpr float kHoverVerticalAmplitude = 5.0f;
 constexpr float kAttackArmThreshold = -0.72f;
 constexpr float kAttackStartThreshold = -0.05f;
-constexpr float kAttackIntervalSeconds = 2.0f; // 攻撃と攻撃の間のインターバル（秒）
 }
 
 
@@ -37,19 +32,20 @@ void IceJellyfishBattleState::Exit(IceJellyfish&)
 // アイスジェリーフィッシュ戦闘の状態を更新する。
 void IceJellyfishBattleState::Update(IceJellyfish& boss)
 {
+    const auto& ijCore = GetBossSettingsConfig().iceJellyfish.core;
     if (boss.player_ != nullptr) {
         const Vector3 playerPosition = boss.player_->GetTranslate();
         boss.bodyPosition_ = {
-            boss.hoverCenterX_ + std::sin(boss.animationTime_ * kHoverHorizontalFrequency) * kHoverHorizontalAmplitude,
-            boss.hoverCenterY_ + std::sin(boss.animationTime_ * kHoverVerticalFrequency) * kHoverVerticalAmplitude,
-            playerPosition.z + boss.kHoverDistance
+            boss.hoverCenterX_ + std::sin(boss.animationTime_ * ijCore.hoverHorizontalFrequency) * ijCore.hoverHorizontalAmplitude,
+            boss.hoverCenterY_ + std::sin(boss.animationTime_ * ijCore.hoverVerticalFrequency) * ijCore.hoverVerticalAmplitude,
+            playerPosition.z + ijCore.hoverDistance
         };
     } else {
         boss.bodyPosition_ = boss.basePosition_;
     }
 
     boss.coreExposed_ = boss.AreAllTentaclesDestroyed();
-    UpdateAttackSequence(boss, boss.animationTime_ * kHoverVerticalFrequency, TimeManager::GetInstance()->GetDeltaTime());
+    UpdateAttackSequence(boss, boss.animationTime_ * ijCore.hoverVerticalFrequency, TimeManager::GetInstance()->GetDeltaTime());
     boss.coreExposed_ = boss.AreAllTentaclesDestroyed();
 }
 
@@ -79,7 +75,7 @@ void IceJellyfishBattleState::UpdateAttackSequence(IceJellyfish& boss, float flo
     }
     nextAttackIndex_ = (nextAttackIndex_ + 1) % 3;
     isPulseAttackArmed_ = false;
-    attackIntervalRemainingSeconds_ = kAttackIntervalSeconds;
+    attackIntervalRemainingSeconds_ = GetBossSettingsConfig().iceJellyfish.core.attackIntervalSeconds;
 }
 
 // 氷の槍エミッターの状態かを返す。

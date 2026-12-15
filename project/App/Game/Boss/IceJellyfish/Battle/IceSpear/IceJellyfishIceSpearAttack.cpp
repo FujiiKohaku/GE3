@@ -2,6 +2,7 @@
 #include "Engine/Math/Easing.h"
 #include "IceJellyfishIceSpearAttack.h"
 #include "../../IceJellyfish.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "Engine/Effect/EffectManager.h"
@@ -14,18 +15,11 @@ namespace {
 // 調整用の設定値。意味が異なる値は、数値が同じでも個別に保持する。
 constexpr float kAimBaseWeight = 0.15f;
 constexpr float kAimTipWeight = 0.67f;
-constexpr float kBulletBaseSpeed = 0.78f;
-constexpr float kBulletSpeedPerVolley = 0.06f;
-constexpr float kBulletSpread = 0.055f;
 constexpr Vector4 kBulletColor = { 1.0f, 0.0f, 0.0f, 1.0f };
 constexpr Vector3 kBulletScale = { 0.30f, 0.30f, 1.25f };
 constexpr Vector3 kCenterBulletScale = { 0.44f, 0.44f, 1.70f };
-constexpr int kBulletDamage = 1;
-constexpr int kCenterBulletDamage = 2;
 constexpr float kPoseChargeRate = 2.8f;
 constexpr float kPoseReleaseRate = 1.8f;
-constexpr float kFirstVolleyDelaySeconds = 1.0f;
-constexpr float kVolleyIntervalSeconds = 0.20f;
 
 constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 
@@ -90,16 +84,17 @@ void IceJellyfishIceSpearAttack::FireVolley(IceJellyfish& boss, const PendingVol
         const Vector3 muzzle = boss.GetAttackSegmentPosition(tentacle, segment);
         EffectManager::GetInstance()->PlayEffect("JellyfishSpearFlash", muzzle);
         const Vector3 targetDirection = Normalize(target - muzzle);
-        const float speed = kBulletBaseSpeed + static_cast<float>(shot.volley) * kBulletSpeedPerVolley;
-        constexpr int32_t kSpearCount = 5;
-        for (int32_t spear = 0; spear < kSpearCount; ++spear) {
+        const auto& is = GetBossSettingsConfig().iceJellyfish.attacks.iceSpear;
+        const float speed = is.bulletBaseSpeed + static_cast<float>(shot.volley) * is.bulletSpeedPerVolley;
+        const int32_t spearCount = is.spearCount;
+        for (int32_t spear = 0; spear < spearCount; ++spear) {
             Vector3 direction = targetDirection;
-            if (spear > 0) {
+            if (spear > 0 && spearCount > 1) {
                 const float angle = kTwoPi * static_cast<float>(spear - 1) /
-                    static_cast<float>(kSpearCount - 1);
+                    static_cast<float>(spearCount - 1);
                 direction = Normalize(targetDirection + Vector3 {
-                    std::cos(angle) * kBulletSpread,
-                    std::sin(angle) * kBulletSpread,
+                    std::cos(angle) * is.bulletSpread,
+                    std::sin(angle) * is.bulletSpread,
                     0.0f });
             }
 
@@ -108,10 +103,10 @@ void IceJellyfishIceSpearAttack::FireVolley(IceJellyfish& boss, const PendingVol
             bullet->SetVelocity(direction * speed);
             bullet->SetColor(kBulletColor);
             Vector3 bulletScale = kBulletScale;
-            int bulletDamage = kBulletDamage;
+            int bulletDamage = is.bulletDamage;
             if (spear == 0) {
                 bulletScale = kCenterBulletScale;
-                bulletDamage = kCenterBulletDamage;
+                bulletDamage = is.centerBulletDamage;
             }
             bullet->SetScale(bulletScale);
             bullet->SetDamage(bulletDamage);
@@ -191,8 +186,9 @@ void IceJellyfishIceSpearAttack::Update(IceJellyfish& boss, float deltaTimeSecon
         iceSpearTimer_ += deltaTimeSeconds;
         if (iceSpearVolley_ < 3) {
             iceSpearPoseWeight_ = (std::min)(1.0f, iceSpearPoseWeight_ + deltaTimeSeconds * kPoseChargeRate);
+            const auto& is = GetBossSettingsConfig().iceJellyfish.attacks.iceSpear;
             while (iceSpearVolley_ < 3 &&
-            iceSpearTimer_ >= kFirstVolleyDelaySeconds + static_cast<float>(iceSpearVolley_) * kVolleyIntervalSeconds) {
+            iceSpearTimer_ >= is.firstVolleyDelaySeconds + static_cast<float>(iceSpearVolley_) * is.volleyIntervalSeconds) {
                 const int32_t tentacle = iceSpearTentacles_[iceSpearVolley_];
                 if (tentacle >= 0 && pendingVolleyCount_ < pendingVolleys_.size()) {
                     Vector3 target = GetAimTarget(static_cast<size_t>(tentacle));

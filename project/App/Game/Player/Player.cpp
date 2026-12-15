@@ -1,4 +1,5 @@
 #include "App/Game/Player/Player.h"
+#include "App/Game/Player/PlayerSettingsConfig.h"
 #include "Engine/Effect/EffectManager.h"
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Stage/StageRail.h"
@@ -22,11 +23,6 @@
 #include <functional>
 
 namespace {
-constexpr float kNormalMapStrength = 0.25f;
-constexpr float kBodyRoughness = 0.30f;
-constexpr float kBodyMetallic = 0.72f;
-constexpr float kBodySpecularStrength = 0.90f;
-constexpr float kFlightModelAlphaCutoff = 0.35f;
 constexpr const char* kSettingsOpenAnimationPath = "Characters/AI_Android/AI_Android_Settings_Open.gltf";
 constexpr const char* kSettingsCameraNode = "SettingsTransitionCamera";
 // 受け渡し用画像と待機画像に共通する右外翼の頂点。演出最終姿勢のモデル座標。
@@ -41,16 +37,8 @@ float EasePoseWeight(float amount)
     const float t = std::clamp(amount, 0.0f, 1.0f);
     return t * t * (3.0f - 2.0f * t);
 }
-constexpr Vector3 kInitialPosition { 0.0f, -2.0f, 0.0f };
-constexpr Vector3 kExhaustLocalPosition { 0.0f, 0.0f, -1.0f };
-constexpr float kJetSpeed = 4.0f;
-constexpr float kJetSparkSpeed = 10.0f;
-constexpr float kAimRailResponse = 1.5f;
 constexpr float kInvincibilityToleranceSeconds = 0.000001f;
-constexpr float kInvincibilityBlinkStepsPerSecond = 15.0f;
 constexpr float kBlinkStepTolerance = 0.00001f;
-
-constexpr float kMaxVisualBankRadians = 0.38f;
 
 // 関節ヒンジ回転を適用する。
 void ApplyJointHingeRotation(Skeleton& skeleton, int32_t jointIndex, const Quaternion& baseRotation,
@@ -65,11 +53,16 @@ void ApplyJointHingeRotation(Skeleton& skeleton, int32_t jointIndex, const Quate
 // 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。
 float Player::CalculateFlightVisualPitch(float pitchRadians)
 {
-    constexpr float kForwardLean = 8.0f * std::numbers::pi_v<float> / 180.0f;
-    constexpr float kVerticalVisualPitchRatio = 0.18f;
-    constexpr float kMaxVerticalVisualPitch = 5.0f * std::numbers::pi_v<float> / 180.0f;
-    return std::clamp(pitchRadians * kVerticalVisualPitchRatio,-kMaxVerticalVisualPitch, kMaxVerticalVisualPitch) + kForwardLean;
+    const auto& core = GetPlayerSettingsConfig().core;
+    return std::clamp(pitchRadians * core.verticalVisualPitchRatio,
+        -core.maxVerticalVisualPitchRadians, core.maxVerticalVisualPitchRadians) + core.forwardLeanRadians;
 }
+
+int Player::GetMaxHp() const
+{
+    return GetPlayerSettingsConfig().core.maxHp;
+}
+
 // Player
 // Playerの姿勢と公開APIを保持し、登場・戦闘・死亡の更新を各Stateへ委譲する。
 
@@ -78,16 +71,19 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
     std::optional<Animation> preparedFlightAnimation)
 {
     assert(model != nullptr);
+    ReloadPlayerSettingsConfig();
+    currentHp_ = GetPlayerSettingsConfig().core.maxHp;
 
+    const auto& visual = GetPlayerSettingsConfig().visual;
     object_ = std::make_unique<Object3d>();
     object_->Initialize(Object3dManager::GetInstance());
     object_->SetMaterial("resources/Shaders/Object3D/ShadowStandard");
-    object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", kNormalMapStrength);
+    object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", visual.normalMapStrength);
     object_->SetCastShadow(true);
     object_->SetReceiveShadow(true);
     object_->SetEnableLighting(true);
     object_->SetModel(model);
-    object_->SetSurfaceProperties(kBodyRoughness, kBodyMetallic, kBodySpecularStrength);
+    object_->SetSurfaceProperties(visual.bodyRoughness, visual.bodyMetallic, visual.bodySpecularStrength);
 
     if (camera_ != nullptr) {
         object_->SetCamera(camera_);
@@ -111,7 +107,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
         flightVisual_->SetSkeletonDebugVisible(false);
         flightVisual_->GetObject()->SetCamera(camera_);
         flightVisual_->GetObject()->SetFrustumCullingEnabled(false);
-        flightVisual_->GetObject()->SetAlphaCutoff(kFlightModelAlphaCutoff);
+        flightVisual_->GetObject()->SetAlphaCutoff(visual.flightModelAlphaCutoff);
 
         const Skeleton& skeleton = *flightVisual_->GetSkeleton();
         if (skeleton.GetJointMap().contains("Wing_Flap_L")) {
@@ -127,7 +123,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
             float lateralDegrees;
             float verticalDegrees;
         };
-        constexpr LimbResponse kLimbResponses[] = {
+        constexpr LimbResponse limbResponses[] = {
             { "J_Bip_L_LowerArm", { 0, 0, 1 }, 5.0f, -3.0f },
             { "J_Bip_R_LowerArm", { 0, 0, 1 }, 5.0f, 3.0f },
             { "J_Bip_L_Hand",     { 0, 0, 1 }, 3.0f, -2.0f },
@@ -137,19 +133,19 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
             { "J_Bip_L_Foot",     { 1, 0, 0 }, 5.0f, 5.0f },
             { "J_Bip_R_Foot",     { 1, 0, 0 }, -5.0f, 5.0f },
         };
-        for (const auto& response : kLimbResponses) {
+        for (const auto& response : limbResponses) {
             const auto joint = skeleton.GetJointMap().find(response.name);
             if (joint == skeleton.GetJointMap().end()) { continue; }
             cruiseLimbJoints_.push_back({ joint->second, response.axis,
                 response.lateralDegrees, response.verticalDegrees });
         }
 
-        constexpr std::array<std::pair<const char*, float>, 2> kWingResponses{{
+        constexpr std::array<std::pair<const char*, float>, 2> wingResponses{{
             { "Wing_Flap_", 6.0f },
             { "Wing_Tip_", 11.0f },
         }};
         for (const char side : { 'L', 'R' }) {
-            for (const auto& [prefix, degrees] : kWingResponses) {
+            for (const auto& [prefix, degrees] : wingResponses) {
                 const auto name = std::string(prefix) + side;
                 const auto joint = skeleton.GetJointMap().find(name);
                 if (joint == skeleton.GetJointMap().end()) { continue; }
@@ -166,7 +162,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
 
     transform_.scale = { 1.0f, 1.0f, 1.0f };
     transform_.rotate = { 0.0f, 0.0f, 0.0f };
-    transform_.translate = kInitialPosition;
+    transform_.translate = GetPlayerSettingsConfig().core.initialPosition;
     InitializeMovement();
 
     // 初回描画前に飛行ポーズを適用
@@ -221,13 +217,14 @@ void Player::AdvanceFlightClips(float deltaTime)
     if (flightClips_[Wingbeat].duration <= 0.0f) { return; }
     flightClipTimes_[Wingbeat] = std::fmod(
         flightClipTimes_[Wingbeat] + deltaTime, flightClips_[Wingbeat].duration);
-    const float bank = flightVisualBank_ / kMaxVisualBankRadians;
+    const float maxVisualBank = (std::max)(0.001f, GetPlayerSettingsConfig().core.maxVisualBankRadians);
+    const float bank = flightVisualBank_ / maxVisualBank;
     const std::array weights{ -bank, bank, flightVisualVertical_, -flightVisualVertical_ };
-    constexpr std::array kPeakTimesSeconds{ 14.0f / 24.0f, 14.0f / 24.0f, 14.0f / 24.0f, 12.0f / 24.0f };
+    constexpr std::array peakTimes{ 14.0f / 24.0f, 14.0f / 24.0f, 14.0f / 24.0f, 12.0f / 24.0f };
     for (size_t i = 0; i < weights.size(); ++i) {
         auto& time = flightClipTimes_[kCruisePoseClips[i]];
         const bool hasInput = weights[i] > 0.025f;
-        const float target = hasInput ? kPeakTimesSeconds[i] : 0.0f;
+        const float target = hasInput ? peakTimes[i] : 0.0f;
         const float response = hasInput ? 11.0f : 8.0f;
         time = std::lerp(time, target, 1.0f - std::exp(-response * deltaTime));
     }
@@ -240,7 +237,8 @@ void Player::AdvanceFlightClips(float deltaTime)
 // 巡航姿勢を適用する。
 void Player::ApplyCruisePose(Skeleton& skeleton)
 {
-    const float steering = flightVisualBank_ / kMaxVisualBankRadians;
+    const float maxVisualBank = (std::max)(0.001f, GetPlayerSettingsConfig().core.maxVisualBankRadians);
+    const float steering = flightVisualBank_ / maxVisualBank;
     if (flightClips_[Wingbeat].duration > 0.0f) {
         UpdateWingFinPose(skeleton, wingFinSteering_ * 0.30f);
         ApplyFlightClip(skeleton, flightClips_[Wingbeat], flightClipTimes_[Wingbeat], 0.80f, true);
@@ -362,13 +360,12 @@ void PlayerDeadState::Enter(Player& player)
     }
     initialPitchRadians_ = transform.rotate.x;
 
+    const auto& core = GetPlayerSettingsConfig().core;
     const Vector3 flightVelocityPerFrame = player.GetAutomaticMovementVelocity();
-    constexpr float kForwardSpeedRetention = 0.65f;
-    constexpr float kMinimumForwardSpeedPerSecond = 8.0f;
     const float flightSpeedPerSecond = GameTiming::CalculateReferenceStep(1.0f) *
         std::hypot(flightVelocityPerFrame.x, flightVelocityPerFrame.z);
     const float forwardSpeedPerSecond = (std::max)(
-        kMinimumForwardSpeedPerSecond, flightSpeedPerSecond * kForwardSpeedRetention);
+        core.deathMinimumForwardSpeedPerSecond, flightSpeedPerSecond * core.deathForwardSpeedRetention);
     const float yawRadians = transform.rotate.y;
     forwardVelocityPerSecond_ = {
         -std::sin(yawRadians) * forwardSpeedPerSecond,
@@ -400,25 +397,22 @@ void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTime
         return;
     }
 
-    constexpr float kInitialFallSpeedPerSecond = 0.65f;
-    constexpr float kFallAccelerationPerSecondSquared = 2.0f;
-    constexpr float kFinalForwardSpeedRatio = 0.70f;
-    constexpr float kPitchBlendSeconds = 0.70f;
-    constexpr float kDivePitchRadians = 25.0f * std::numbers::pi_v<float> / 180.0f;
+    const auto& core = GetPlayerSettingsConfig().core;
+    const float deathDuration = core.deathFallDurationSeconds;
     const float previousTimeSeconds = deathTimerSeconds_;
-    deathTimerSeconds_ = (std::min)(previousTimeSeconds + deltaTimeSeconds, kDeathFallDurationSeconds);
+    deathTimerSeconds_ = (std::min)(previousTimeSeconds + deltaTimeSeconds, deathDuration);
     const float stepSeconds = deathTimerSeconds_ - previousTimeSeconds;
     const float midpointSeconds = (previousTimeSeconds + deathTimerSeconds_) * 0.5f;
-    const float forwardSpeedRatio = std::lerp(1.0f, kFinalForwardSpeedRatio,midpointSeconds / kDeathFallDurationSeconds);
+    const float forwardSpeedRatio = std::lerp(1.0f, core.deathFinalForwardSpeedRatio, midpointSeconds / deathDuration);
     transform.translate += forwardVelocityPerSecond_ * (forwardSpeedRatio * stepSeconds);
-    const float fallSpeedPerSecond = kInitialFallSpeedPerSecond +kFallAccelerationPerSecondSquared * midpointSeconds;
+    const float fallSpeedPerSecond = core.deathInitialFallSpeedPerSecond + core.deathFallAccelerationPerSecondSquared * midpointSeconds;
     transform.translate.y -= fallSpeedPerSecond * stepSeconds;
 
-    const float pitchProgress = (std::min)(deathTimerSeconds_ / kPitchBlendSeconds, 1.0f);
+    const float pitchProgress = (std::min)(deathTimerSeconds_ / core.deathPitchBlendSeconds, 1.0f);
     const float pitchBlend = pitchProgress * pitchProgress * (3.0f - 2.0f * pitchProgress);
-    transform.rotate.x = std::lerp(initialPitchRadians_, (std::max)(initialPitchRadians_, kDivePitchRadians), pitchBlend);
+    transform.rotate.x = std::lerp(initialPitchRadians_, (std::max)(initialPitchRadians_, core.deathDivePitchRadians), pitchBlend);
 
-    if (deathTimerSeconds_ >= kDeathFallDurationSeconds) {
+    if (deathTimerSeconds_ >= deathDuration) {
         isExplosionReady_ = true;
     }
 }
@@ -457,7 +451,7 @@ void Player::UpdateCruiseLimbPose(Skeleton& skeleton, float steering)
 // 翼ひれ姿勢を更新する。
 void Player::UpdateWingFinPose(Skeleton& skeleton, float steering)
 {
-    constexpr float kClosingSweepRatio = 0.55f;
+    const float closingSweepRatio = GetPlayerSettingsConfig().core.closingSweepRatio;
     constexpr Vector3 kFinHingeAxis { 0.0f, 1.0f, 0.0f };
     for (const auto& fin : wingFinJoints_) {
         // 巡航クリップに翼の位置キーがないので、ポーズ演出の移動をここで戻す。
@@ -465,7 +459,7 @@ void Player::UpdateWingFinPose(Skeleton& skeleton, float steering)
         transform.translate = fin.restTranslation;
         skeleton.SetJointTransform(fin.index, transform);
         const bool opening = (steering > 0.0f) == fin.opensOnRightSteering;
-        const float sweep = opening ? 1.0f : kClosingSweepRatio;
+        const float sweep = opening ? 1.0f : closingSweepRatio;
         const float halfAngle = 0.5f * steering * fin.maxAngleRadians * sweep;
         ApplyJointHingeRotation(skeleton, fin.index, fin.restRotation, kFinHingeAxis, halfAngle);
     }
@@ -646,9 +640,8 @@ void Player::BeginClearFlight()
 // クリア飛行を更新する。
 void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDirection, float deltaTimeSeconds)
 {
-    constexpr float kLevelingBlend = 0.08f;
     constexpr float kFullTurnRadians = 2.0f * std::numbers::pi_v<float>;
-    const float blend = GameTiming::CalculateFollowBlend(kLevelingBlend, deltaTimeSeconds);
+    const float blend = GameTiming::CalculateFollowBlend(GetPlayerSettingsConfig().core.levelingBlend, deltaTimeSeconds);
     const float targetYaw = -std::atan2(flightDirection.x, flightDirection.z);
     const Vector3 rotation {
         transform_.rotate.x + std::remainder(-transform_.rotate.x, kFullTurnRadians) * blend,
@@ -743,9 +736,8 @@ void Player::ApplyTransform(bool useFlightVisualAssist)
     object_->SetRotate(transform_.rotate);
     object_->SetTranslate(transform_.translate);
     if (flightVisual_) {
-        constexpr float kFlightVisualScale = 2.5f;
-        constexpr float kCruiseHipHeight = 1.02f;
-        const Vector3 visualScale = transform_.scale * kFlightVisualScale;
+        const auto& core = GetPlayerSettingsConfig().core;
+        const Vector3 visualScale = transform_.scale * core.flightVisualScale;
         Vector3 visualRotation = transform_.rotate;
         if (useFlightVisualAssist) {
             if (IsAlive()) { visualRotation.x = CalculateFlightVisualPitch(visualRotation.x); }
@@ -756,7 +748,7 @@ void Player::ApplyTransform(bool useFlightVisualAssist)
         flightVisual_->SetScale(visualScale);
         flightVisual_->SetRotate(visualRotation);
         flightVisual_->SetTranslate(MatrixMath::Transform(
-            {0.0f, -kCruiseHipHeight, 0.0f}, visualTransform));
+            {0.0f, -core.cruiseHipHeight, 0.0f}, visualTransform));
         flightVisual_->GetObject()->Update();
     }
 }
@@ -804,9 +796,10 @@ void Player::UpdateEngineEffectDirection()
 void Player::UpdateEngineEffects()
 {
     UpdateEngineEffectDirection();
+    const auto& core = GetPlayerSettingsConfig().core;
     auto* effects = EffectManager::GetInstance();
-    effects->SetEffectVelocity(jetHandle_, { 0.0f, 0.0f, -kJetSpeed });
-    effects->SetEffectVelocity(jetSparkHandle_, { 0.0f, 0.0f, -kJetSparkSpeed });
+    effects->SetEffectVelocity(jetHandle_, { 0.0f, 0.0f, -core.jetSpeed });
+    effects->SetEffectVelocity(jetSparkHandle_, { 0.0f, 0.0f, -core.jetSparkSpeed });
 }
 
 // エンジンエフェクトを停止する。
@@ -825,11 +818,13 @@ void Player::StopEngineEffects()
 // 武器熱量エフェクトを更新する。
 Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
 {
-    constexpr float kOverheatFlashDurationSeconds = 0.28f;
-    constexpr float kRecoveryFlashDurationSeconds = 0.45f;
-    constexpr float kHeatWarningStartRatio = 0.50f;
-    constexpr float kHeatEdgeRiseRate = 4.0f;
-    constexpr float kHeatEdgeFadeRate = 3.0f;
+    const auto& config = GetPlayerSettingsConfig();
+    const float overheatFlashDurationSeconds = config.core.overheatFlashDurationSeconds;
+    const auto& visual = config.visual;
+    const float recoveryFlashDurationSeconds = visual.recoveryFlashDurationSeconds;
+    const float heatWarningStartRatio = visual.heatWarningStartRatio;
+    const float heatEdgeRiseRate = visual.heatEdgeRiseRate;
+    const float heatEdgeFadeRate = visual.heatEdgeFadeRate;
     constexpr float kHeatEdgeStopThreshold = 0.001f;
 
     deltaTimeSeconds = (std::max)(deltaTimeSeconds, 0.0f);
@@ -844,10 +839,10 @@ Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
         weaponOverheatFlashRemainingSeconds_ = 0.0f;
         weaponRecoveryFlashRemainingSeconds_ = 0.0f;
     } else if (isOverheated && !wasWeaponOverheated_) {
-        weaponOverheatFlashRemainingSeconds_ = kOverheatFlashDurationSeconds;
+        weaponOverheatFlashRemainingSeconds_ = overheatFlashDurationSeconds;
         weaponRecoveryFlashRemainingSeconds_ = 0.0f;
     } else if (!isOverheated && wasWeaponOverheated_) {
-        weaponRecoveryFlashRemainingSeconds_ = kRecoveryFlashDurationSeconds;
+        weaponRecoveryFlashRemainingSeconds_ = recoveryFlashDurationSeconds;
     }
     wasWeaponOverheated_ = isOverheated;
     if (!isOverheated) {
@@ -858,15 +853,15 @@ Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
     if (isPlayerActive) {
         const float heatRatio = std::clamp(GetHeatRatio(), 0.0f, 1.0f);
         const float warningRatio = std::clamp(
-            (heatRatio - kHeatWarningStartRatio) / (1.0f - kHeatWarningStartRatio), 0.0f, 1.0f);
+            (heatRatio - heatWarningStartRatio) / (1.0f - heatWarningStartRatio), 0.0f, 1.0f);
         targetHeatIntensity = warningRatio * warningRatio * (3.0f - 2.0f * warningRatio);
         if (isOverheated) {
             targetHeatIntensity = 0.25f + 0.75f * targetHeatIntensity;
         }
     }
-    float heatEaseRate = kHeatEdgeRiseRate;
+    float heatEaseRate = heatEdgeRiseRate;
     if (targetHeatIntensity < weaponHeatEdgeIntensity_) {
-        heatEaseRate = kHeatEdgeFadeRate;
+        heatEaseRate = heatEdgeFadeRate;
     }
     weaponHeatEdgeIntensity_ += (targetHeatIntensity - weaponHeatEdgeIntensity_) *
         (1.0f - std::exp(-heatEaseRate * deltaTimeSeconds));
@@ -874,13 +869,13 @@ Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
         weaponHeatEdgeIntensity_ = 0.0f;
     }
 
-    float recoverySignal = weaponRecoveryFlashRemainingSeconds_ / kRecoveryFlashDurationSeconds;
+    float recoverySignal = weaponRecoveryFlashRemainingSeconds_ / recoveryFlashDurationSeconds;
     if (isOverheated) {
         recoverySignal = -1.0f;
     }
     // 熱の強度、過熱開始の点滅、冷却中（-1）または冷却完了の点滅（0〜1）。
     return { weaponHeatEdgeIntensity_,
-        weaponOverheatFlashRemainingSeconds_ / kOverheatFlashDurationSeconds, recoverySignal };
+        weaponOverheatFlashRemainingSeconds_ / overheatFlashDurationSeconds, recoverySignal };
 }
 
 // 武器熱量エフェクトを初期状態に戻す。
@@ -907,7 +902,7 @@ Vector3 Player::GetEngineExhaustPosition() const
 {
     const Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(
         transform_.scale, transform_.rotate, transform_.translate);
-    return MatrixMath::Transform(kExhaustLocalPosition, worldMatrix);
+    return MatrixMath::Transform(GetPlayerSettingsConfig().core.exhaustLocalPosition, worldMatrix);
 }
 
 // エンジン排気の方向を返す。
@@ -943,7 +938,7 @@ Player::ControlInput Player::UpdateAimSteering(const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds)
 {
     UpdateSteering(GetAimScreenPosition(), screenSizePixels, isAllRangeMode, deltaTimeSeconds, false);
-    return { movement_.GetSteeringInput(), kAimRailResponse };
+    return { movement_.GetSteeringInput(), GetPlayerSettingsConfig().core.aimRailResponse };
 }
 
 // キーボード・マウス・パッドの違いを、移動処理が共通に扱える入力へまとめる。
@@ -978,8 +973,7 @@ Player::ControlInput Player::GetDirectGamepadControl(const Input& input, float d
 {
     const Vector2 steering = aim_.UpdateDirectGamepadControl(input, deltaTimeSeconds);
     movement_.SetSteeringInput(steering);
-    constexpr float kDirectMovementResponse = 1.5f;
-    return { steering, kDirectMovementResponse };
+    return { steering, GetPlayerSettingsConfig().visual.directMovementResponse };
 }
 
 // 銃口から遠方の照準へ向かう射線上に、近距離表示用の点を置く。
@@ -1022,8 +1016,9 @@ bool Player::ShouldDraw() const
     if (state_ == State::Dead) {
         return deadState_.ShouldDraw();
     }
+    const float blinkSteps = GetPlayerSettingsConfig().core.invincibilityBlinkStepsPerSecond;
     return invincibleRemainingSeconds_ <= kInvincibilityToleranceSeconds ||
-        static_cast<int>(invincibleRemainingSeconds_ * kInvincibilityBlinkStepsPerSecond + kBlinkStepTolerance) % 2 == 0;
+        static_cast<int>(invincibleRemainingSeconds_ * blinkSteps + kBlinkStepTolerance) % 2 == 0;
 }
 
 // 無敵時間を確認し、HPを減らす。死亡状態への遷移は呼び出し元で行う。
@@ -1044,20 +1039,21 @@ bool Player::ApplyHealthDamage(int damage)
     if (currentHp_ < 0) {
         currentHp_ = 0;
     }
-    invincibleRemainingSeconds_ = kInvincibleDurationSeconds;
+    invincibleRemainingSeconds_ = GetPlayerSettingsConfig().core.invincibleDurationSeconds;
     return true;
 }
 // 生存中のHPを上限まで回復する。回復量が0以下、死亡中、またはHPが上限に達している場合は回復しない。
 bool Player::Heal(int amount)
 {
-    if (amount <= 0 || currentHp_ <= 0 || currentHp_ >= kMaxHp) {
+    const int maxHp = GetPlayerSettingsConfig().core.maxHp;
+    if (amount <= 0 || currentHp_ <= 0 || currentHp_ >= maxHp) {
         return false;
     }
 
     currentHp_ += amount;
     SoundManager::GetInstance()->Play("HealPickup");
-    if (currentHp_ > kMaxHp) {
-        currentHp_ = kMaxHp;
+    if (currentHp_ > maxHp) {
+        currentHp_ = maxHp;
     }
 
     return true;
@@ -1091,19 +1087,18 @@ void Player::UpdateMovement(Input* input)
     movement_.UpdateMovement(transform_, control.steering, control.railResponse, deltaTimeSeconds);
 
 
-    constexpr float kVisualBankResponse = 11.0f;
+    const auto& config = GetPlayerSettingsConfig();
+    const auto& visual = config.visual;
     const float horizontalInput = std::clamp(control.steering.x, -1.0f, 1.0f);
-    const float targetBank = kMaxVisualBankRadians * horizontalInput;
-    const float bankBlend = 1.0f - std::exp(-kVisualBankResponse * deltaTimeSeconds);
+    const float targetBank = config.core.maxVisualBankRadians * horizontalInput;
+    const float bankBlend = 1.0f - std::exp(-visual.visualBankResponse * deltaTimeSeconds);
     flightVisualBank_ += (targetBank - flightVisualBank_) * bankBlend;
 
-    constexpr float kWingFinResponse = 36.0f;
-    const float wingFinBlend = 1.0f - std::exp(-kWingFinResponse * deltaTimeSeconds);
+    const float wingFinBlend = 1.0f - std::exp(-visual.wingFinResponse * deltaTimeSeconds);
     wingFinSteering_ += (horizontalInput - wingFinSteering_) * wingFinBlend;
 
     const float verticalInput = std::clamp(control.steering.y, -1.0f, 1.0f);
-    constexpr float kLimbResponse = 7.0f;
-    const float limbBlend = 1.0f - std::exp(-kLimbResponse * deltaTimeSeconds);
+    const float limbBlend = 1.0f - std::exp(-visual.limbResponse * deltaTimeSeconds);
     flightVisualVertical_ += (verticalInput - flightVisualVertical_) * limbBlend;
 }
 
@@ -1204,16 +1199,15 @@ void Player::ApplyRailPose(const Vector3& railBasePosition, const Vector3& railR
                 WinApp::GetInstance()->GetClientHeight());
             if (screenWidth > 0.0f && screenHeight > 0.0f) {
                 // 照準へ機首を向け、左右移動によるバンクは加えない。
-                constexpr float kMaxAimYaw = 0.42f;
-                constexpr float kMaxAimPitch = 0.34f;
+                const auto& config = GetPlayerSettingsConfig();
                 if (IsUsingDirectGamepadControl()) {
                     const Vector2& directAim = GetDirectGamepadAimInput();
-                    playerRotate.y -= directAim.x * kDirectAimYawRadians;
-                    playerRotate.x += directAim.y * kDirectAimPitchRadians;
+                    playerRotate.y -= directAim.x * config.aim.directAimYawRadians;
+                    playerRotate.x += directAim.y * config.aim.directAimPitchRadians;
                 } else {
                     const Vector2& steering = GetSteeringInput();
-                    playerRotate.y -= steering.x * kMaxAimYaw;
-                    playerRotate.x += steering.y * kMaxAimPitch;
+                    playerRotate.y -= steering.x * config.visual.maxAimYaw;
+                    playerRotate.x += steering.y * config.visual.maxAimPitch;
                 }
             }
         }

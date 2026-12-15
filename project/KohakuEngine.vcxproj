@@ -260,6 +260,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Game\Camera\GameplayCameraController.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\BasePauseState.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenu.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenuSettings.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenuTransition.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Development\CodexEditorClient.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.cpp" />
@@ -331,6 +333,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\Winapp\WinApp.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\Player.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerShield.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerWeaponController.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\NormalBullet.cpp" />
@@ -372,6 +375,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\DashEnemy\DashEnemyMotion.h" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\StrafeEnemy\StrafeEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\PaintEnemy\PaintShooterEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Boss\Common\BossSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\FearWormEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Wait\FearWormWaitState.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\FearWormEntryState.cpp" />
@@ -478,6 +482,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\GamePlayScene.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\BasePauseState.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenu.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenuSettings.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenuTransition.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Common\PageTransition.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\StageCatalog.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\EnemyAppearanceTable.h" />
@@ -541,6 +547,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\Time\TimeManager.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\Player.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerShield.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerWeaponController.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\NormalBullet.h" />
@@ -562,6 +569,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerState.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BaseBoss.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BossPartHitScale.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BossSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\OffscreenRenderer.h" />
     <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoardMesh.h" />
     <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoxMesh.h" />
@@ -805,6 +813,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <None Include="$(projectRootPath)resources\Shaders\MotionVector\Debug.PS.hlsl" />
     <None Include="$(projectRootPath)resources\Shaders\Object3D\IceJellyfish\MotionVector.VS.hlsl" />
     <None Include="$(projectRootPath)resources\Graphics\visual-presets.json" />
+    <None Include="$(projectRootPath)resources\settingsJson\PauseMenu.json" />
     <None Include="$(projectRootPath)resources\Shaders\Object3D\EnvironmentLighting.hlsli" />
     <None Include="$(projectRootPath)resources\Shaders\PostEffect\ScreenLighting.PS.hlsl" />
     <None Include="$(projectRootPath)resources\Shaders\PostEffect\BoostSparks.PS.hlsl" />

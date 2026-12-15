@@ -1,4 +1,5 @@
 #include "FearWormHeadChargeState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -48,25 +49,26 @@ void FearWormHeadChargeState::Update(FearWormBattleState& battle, FearWormEnemy&
     }
     UpdateHeadAimDirection(battle, boss);
     elapsedSeconds_ += deltaTimeSeconds;
+    const auto& hc = GetBossSettingsConfig().fearWorm.attacks.headCharge;
     if (!isFiring_) {
         effectTimerSeconds_ += deltaTimeSeconds;
         if (effectTimerSeconds_ >= kHeadChargeEffectIntervalSeconds) {
             effectTimerSeconds_ = std::fmod(effectTimerSeconds_, kHeadChargeEffectIntervalSeconds);
             EffectManager::GetInstance()->PlayEffect("WormShotFlash", battle.HeadMuzzlePosition(boss));
         }
-        if (elapsedSeconds_ >= kHeadChargeDurationSeconds) {
+        if (elapsedSeconds_ >= hc.chargeDurationSeconds) {
             isFiring_ = true;
-            shotTimerSeconds_ = kHeadChargeShotIntervalSeconds;
+            shotTimerSeconds_ = hc.shotIntervalSeconds;
         }
         return;
     }
     shotTimerSeconds_ += deltaTimeSeconds;
-    if (deltaTimeSeconds > 0.0f && shotTimerSeconds_ >= kHeadChargeShotIntervalSeconds) {
-        shotTimerSeconds_ = std::fmod(shotTimerSeconds_, kHeadChargeShotIntervalSeconds);
+    if (deltaTimeSeconds > 0.0f && shotTimerSeconds_ >= hc.shotIntervalSeconds) {
+        shotTimerSeconds_ = std::fmod(shotTimerSeconds_, hc.shotIntervalSeconds);
         FireChargedBullet(battle, boss);
         shotCount_++;
     }
-    isFinished_ = shotCount_ >= kHeadChargeShotMax;
+    isFinished_ = shotCount_ >= hc.shotMax;
 }
 
 // フィアワーム頭部チャージの状態を抜けるときの処理を行う。
@@ -97,7 +99,9 @@ void FearWormHeadChargeState::UpdateHeadAimDirection(FearWormBattleState& battle
         Lerp(
             battle.headAimDirection_,
             targetDirection,
-            FearWormTiming::CalculateFollowBlend(kHeadAimFollowRate, TimeManager::GetInstance()->GetDeltaTime())));
+            FearWormTiming::CalculateFollowBlend(
+                GetBossSettingsConfig().fearWorm.attacks.headCharge.headAimFollowRate,
+                TimeManager::GetInstance()->GetDeltaTime())));
 }
 
 // チャージ済み弾を発射する。
@@ -119,19 +123,20 @@ void FearWormHeadChargeState::FireChargedBullet(FearWormBattleState& battle, Fea
 
     Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - position);
 
+    const auto& hc = GetBossSettingsConfig().fearWorm.attacks.headCharge;
     Vector3 velocity { };
-    velocity.x = direction.x * kChargedBulletSpeed;
-    velocity.y = direction.y * kChargedBulletSpeed;
-    velocity.z = direction.z * kChargedBulletSpeed;
+    velocity.x = direction.x * hc.bulletSpeed;
+    velocity.y = direction.y * hc.bulletSpeed;
+    velocity.z = direction.z * hc.bulletSpeed;
 
     // 通常弾より強い見た目、威力、当たり判定、寿命を設定する。
-    bullet->SetScale({ kChargedBulletScale,
-        kChargedBulletScale,
-        kChargedBulletScale });
+    bullet->SetScale({ hc.bulletScale,
+        hc.bulletScale,
+        hc.bulletScale });
     bullet->SetColor(kChargedBulletColor);
-    bullet->SetDamage(kChargedBulletDamage);
-    bullet->SetCollisionRadius(kChargedBulletCollisionRadius);
-    bullet->SetMaxLifeTime(kChargedBulletLifeTimeSeconds);
+    bullet->SetDamage(hc.bulletDamage);
+    bullet->SetCollisionRadius(hc.bulletCollisionRadius);
+    bullet->SetMaxLifeTime(hc.bulletLifetimeSeconds);
     bullet->SetTranslate(position);
     bullet->SetVelocity(velocity);
 

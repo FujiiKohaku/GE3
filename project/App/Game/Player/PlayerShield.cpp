@@ -1,4 +1,5 @@
 #include "App/Game/Player/PlayerShield.h"
+#include "App/Game/Player/PlayerSettingsConfig.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
@@ -11,34 +12,11 @@
 #include <random>
 
 namespace {
-constexpr float kMinShardSpeed = 9.0f;
-constexpr float kMaxShardSpeed = 26.0f;
-constexpr float kMaxShardSpin = 16.0f;
-constexpr float kMinShardLifetimeSeconds = 0.32f;
-constexpr Vector3 kShardColor { 0.46f, 1.35f, 1.95f };
-constexpr float kActivationBrightnessBoost = 0.6f;
-constexpr int kLowDurabilityHits = 1;
-constexpr float kLowDurabilityBrightness = 0.75f;
-constexpr float kLowDurabilityPulseAmplitude = 0.25f;
-constexpr float kLowDurabilityPulseRadiansPerSecond = 12.566371f;
 constexpr float kBreakFlashShaderStart = -1.0f;
 constexpr size_t kBreakFlashShaderRow = 0;
 constexpr size_t kImpactTimeShaderColumn = 3;
-
 constexpr Vector3 kFrontDirection { 0.0f, 0.0f, 1.0f };
-constexpr Vector3 kShieldPatternColor { 0.06f, 0.66f, 0.96f };
-constexpr float kActivationFlashSeconds = 0.18f;
-constexpr float kFadeDurationSeconds = 0.14f;
-constexpr float kBreakDurationSeconds = 0.54f;
-constexpr float kBreakFlashSeconds = 0.07f;
-constexpr float kShardFadeStartSeconds = 0.10f;
-constexpr float kImpactDurationSeconds = 0.42f;
 constexpr float kMinDirectionLengthSquared = 0.000001f;
-constexpr float kContactHitIntervalSeconds = 1.0f;
-constexpr double kNormalRecoveryDelaySeconds = 1.0;
-constexpr double kBrokenRecoveryDelaySeconds = 4.0;
-constexpr double kRecoverySecondsPerHit = 2.0;
-
 }
 
 // プレイヤーシールドのインスタンスを作る。
@@ -79,7 +57,7 @@ void PlayerShield::Reset()
 {
     impacts_ = {};
     nextImpact_ = 0;
-    remainingHits_ = kMaxHits;
+    remainingHits_ = GetPlayerSettingsConfig().shield.maxHits;
     recoveryDelaySeconds_ = 0.0;
     recoveryProgressSeconds_ = 0.0;
     contactCooldownSeconds_ = 0.0f;
@@ -104,6 +82,7 @@ void PlayerShield::SetCamera(Camera* camera)
 void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds)
 {
     if (deltaTimeSeconds <= 0.0f) { return; }
+    const auto& shield = GetPlayerSettingsConfig().shield;
 
     breakRemainingSeconds_ = (std::max)(0.0f, breakRemainingSeconds_ - deltaTimeSeconds);
     for (Impact& impact : impacts_) {
@@ -117,35 +96,36 @@ void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds)
     if (isActive_) {
         if (!wasActive) { activeSeconds_ = 0.0f; }
         activeSeconds_ += deltaTimeSeconds;
-        fadeSeconds_ = kFadeDurationSeconds;
+        fadeSeconds_ = shield.fadeDurationSeconds;
         return;
     }
 
     fadeSeconds_ = (std::max)(0.0f, fadeSeconds_ - deltaTimeSeconds);
-    if (wasActive) { recoveryDelaySeconds_ = kNormalRecoveryDelaySeconds; }
-    if (remainingHits_ >= kMaxHits) { return; }
+    if (wasActive) { recoveryDelaySeconds_ = shield.normalRecoveryDelaySeconds; }
+    if (remainingHits_ >= shield.maxHits) { return; }
 
     const double delayElapsed = (std::min)(recoveryDelaySeconds_, static_cast<double>(deltaTimeSeconds));
     recoveryDelaySeconds_ -= delayElapsed;
     recoveryProgressSeconds_ += deltaTimeSeconds - delayElapsed;
-    while (remainingHits_ < kMaxHits && recoveryProgressSeconds_ >= kRecoverySecondsPerHit) {
+    while (remainingHits_ < shield.maxHits && recoveryProgressSeconds_ >= shield.recoverySecondsPerHit) {
         ++remainingHits_;
-        recoveryProgressSeconds_ -= kRecoverySecondsPerHit;
+        recoveryProgressSeconds_ -= shield.recoverySecondsPerHit;
     }
-    if (remainingHits_ == kMaxHits) { recoveryProgressSeconds_ = 0.0; }
+    if (remainingHits_ == shield.maxHits) { recoveryProgressSeconds_ = 0.0; }
 }
 
 // 当たり判定球を返す。
 Sphere PlayerShield::GetCollisionSphere(const Vector3& playerPosition) const
 {
-    return { playerPosition, kRadius };
+    return { playerPosition, GetPlayerSettingsConfig().shield.radius };
 }
 
 // 表示の比率を返す。
 float PlayerShield::GetDisplayRatio() const
 {
-    const double recoveringHit = recoveryProgressSeconds_ / kRecoverySecondsPerHit;
-    return static_cast<float>((remainingHits_ + recoveringHit) / kMaxHits);
+    const auto& shield = GetPlayerSettingsConfig().shield;
+    const double recoveringHit = recoveryProgressSeconds_ / shield.recoverySecondsPerHit;
+    return static_cast<float>((remainingHits_ + recoveringHit) / shield.maxHits);
 }
 
 // 弾が当たったときの処理を行う。
@@ -153,6 +133,7 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
     const Vector3& bulletMovement, bool isHeavyDeflect)
 {
     if (!isActive_) { return; }
+    const auto& shield = GetPlayerSettingsConfig().shield;
 
     const Vector3 shieldCenter = GetCollisionSphere(playerPosition).center;
     Vector3 outward = bulletCenter - shieldCenter;
@@ -164,7 +145,7 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
     }
     outward = Normalize(outward);
     // Mirror the impact direction to match the inward-wound sphere mesh.
-    const float impactDuration = isHeavyDeflect ? (kImpactDurationSeconds * 1.45f) : kImpactDurationSeconds;
+    const float impactDuration = isHeavyDeflect ? (shield.impactDurationSeconds * 1.45f) : shield.impactDurationSeconds;
     impacts_[nextImpact_] = { { -outward.x, outward.y, outward.z }, impactDuration };
     nextImpact_ = (nextImpact_ + 1) % impacts_.size();
     if (isHeavyDeflect) {
@@ -177,7 +158,7 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
     // QTE時の強弾きのみ、接触表面から激しい火花・閃光・衝撃波バーストを発生させる。
     if (isHeavyDeflect) {
         if (EffectManager* effects = EffectManager::GetInstance(); effects && effects->IsInitialized()) {
-            const Vector3 surfacePos = shieldCenter + outward * kRadius;
+            const Vector3 surfacePos = shieldCenter + outward * shield.radius;
             Vector3 upAxis = (std::abs(outward.y) > 0.9f) ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 1.0f, 0.0f };
             const Vector3 tangent = Normalize(Cross(upAxis, outward));
             const Vector3 bitangent = Normalize(Cross(outward, tangent));
@@ -208,26 +189,28 @@ void PlayerShield::OnContactHit(const Vector3& playerPosition)
 {
     if (contactCooldownSeconds_ > 0.0f) { return; }
     OnBulletHit(playerPosition, playerPosition, {});
-    contactCooldownSeconds_ = kContactHitIntervalSeconds;
+    contactCooldownSeconds_ = GetPlayerSettingsConfig().shield.contactHitIntervalSeconds;
 }
 
 // ヒットを消費する。
 void PlayerShield::ConsumeHit(const Vector3& playerPosition)
 {
+    const auto& shield = GetPlayerSettingsConfig().shield;
     --remainingHits_;
     if (remainingHits_ == 0) {
         isActive_ = false;
         needsRelease_ = true;
-        recoveryDelaySeconds_ = kBrokenRecoveryDelaySeconds;
+        recoveryDelaySeconds_ = shield.brokenRecoveryDelaySeconds;
         recoveryProgressSeconds_ = 0.0;
-        breakRemainingSeconds_ = kBreakDurationSeconds;
+        breakRemainingSeconds_ = shield.breakDurationSeconds;
         breakPosition_ = playerPosition;
         static thread_local std::mt19937 random(std::random_device{}());
         std::uniform_real_distribution<float> angle(0.0f, 2.0f * std::numbers::pi_v<float>);
         std::uniform_real_distribution<float> height(-1.0f, 1.0f);
-        std::uniform_real_distribution<float> speed(kMinShardSpeed, kMaxShardSpeed);
-        std::uniform_real_distribution<float> spin(-kMaxShardSpin, kMaxShardSpin);
-        std::uniform_real_distribution<float> lifetime(kMinShardLifetimeSeconds, kBreakDurationSeconds);
+        std::uniform_real_distribution<float> speed(shield.minShardSpeed, shield.maxShardSpeed);
+        std::uniform_real_distribution<float> spin(-shield.maxShardSpin, shield.maxShardSpin);
+        const float maxLifetime = (std::max)(shield.minShardLifetimeSeconds, shield.breakDurationSeconds);
+        std::uniform_real_distribution<float> lifetime(shield.minShardLifetimeSeconds, maxLifetime);
         for (BreakShard& shard : breakShards_) {
             const float azimuth = angle(random);
             const float y = height(random);
@@ -245,25 +228,27 @@ void PlayerShield::ConsumeHit(const Vector3& playerPosition)
 void PlayerShield::Draw(const Vector3& playerPosition)
 {
     if (!shell_ || !camera_) { return; }
+    const auto& shield = GetPlayerSettingsConfig().shield;
 
     Matrix4x4 impactParameters {};
     if (breakRemainingSeconds_ > 0.0f) {
-        const float age = kBreakDurationSeconds - breakRemainingSeconds_;
-        if (age < kBreakFlashSeconds) {
+        const float age = shield.breakDurationSeconds - breakRemainingSeconds_;
+        if (age < shield.breakFlashSeconds) {
             impactParameters.m[kBreakFlashShaderRow][kImpactTimeShaderColumn] =
-                kBreakFlashShaderStart - age / kBreakFlashSeconds;
+                kBreakFlashShaderStart - age / shield.breakFlashSeconds;
             shell_->SetUvTransform(impactParameters);
             shell_->SetCustomWorldMatrix(MatrixMath::MakeAffineMatrix(
-                Vector3 { -kRadius, kRadius, kRadius }, Vector3 {}, breakPosition_));
+                Vector3 { -shield.radius, shield.radius, shield.radius }, Vector3 {}, breakPosition_));
             shell_->Update();
             shell_->Draw();
         }
         for (BreakShard& shard : breakShards_) {
             if (!shard.object || age >= shard.lifetime) { continue; }
+            const float fadeDenom = (std::max)(0.001f, shard.lifetime - shield.shardFadeStartSeconds);
             const float fade = 1.0f - std::clamp(
-                (age - kShardFadeStartSeconds) / (shard.lifetime - kShardFadeStartSeconds), 0.0f, 1.0f);
-            const Vector3 position = breakPosition_ + shard.direction * (kRadius + shard.speed * age);
-            shard.object->SetColor({ kShardColor.x, kShardColor.y, kShardColor.z, fade });
+                (age - shield.shardFadeStartSeconds) / fadeDenom, 0.0f, 1.0f);
+            const Vector3 position = breakPosition_ + shard.direction * (shield.radius + shard.speed * age);
+            shard.object->SetColor({ shield.shardColor.x, shield.shardColor.y, shield.shardColor.z, fade });
             shard.object->SetCustomWorldMatrix(MatrixMath::MakeAffineMatrix(
                 Vector3 { 1.0f, 1.0f, 1.0f }, shard.rotation + shard.spin * age, position));
             shard.object->Update();
@@ -279,21 +264,21 @@ void PlayerShield::Draw(const Vector3& playerPosition)
         impactParameters.m[index][1] = impact.direction_.y;
         impactParameters.m[index][2] = impact.direction_.z;
         impactParameters.m[index][kImpactTimeShaderColumn] =
-            std::clamp(impact.remainingSeconds_ / kImpactDurationSeconds, 0.0f, 1.0f);
+            std::clamp(impact.remainingSeconds_ / shield.impactDurationSeconds, 0.0f, 1.0f);
         hasVisibleImpact = hasVisibleImpact || impact.remainingSeconds_ > 0.0f;
     }
     if (fadeSeconds_ <= 0.0f && !hasVisibleImpact) { return; }
     // The UV transform rows hold the direction and remaining lifetime of each impact.
     shell_->SetUvTransform(impactParameters);
 
-    const float activation = (std::max)(0.0f, 1.0f - activeSeconds_ / kActivationFlashSeconds);
-    float brightness = 1.0f + kActivationBrightnessBoost * activation;
-    if (isActive_ && remainingHits_ == kLowDurabilityHits) {
-        brightness *= kLowDurabilityBrightness + kLowDurabilityPulseAmplitude *
-            std::cos(activeSeconds_ * kLowDurabilityPulseRadiansPerSecond);
+    const float activation = (std::max)(0.0f, 1.0f - activeSeconds_ / shield.activationFlashSeconds);
+    float brightness = 1.0f + shield.activationBrightnessBoost * activation;
+    if (isActive_ && remainingHits_ == shield.lowDurabilityHits) {
+        brightness *= shield.lowDurabilityBrightness + shield.lowDurabilityPulseAmplitude *
+            std::cos(activeSeconds_ * shield.lowDurabilityPulseRadiansPerSecond);
     }
-    shell_->SetColor({ kShieldPatternColor.x * brightness, kShieldPatternColor.y * brightness,
-        kShieldPatternColor.z * brightness, fadeSeconds_ / kFadeDurationSeconds });
+    shell_->SetColor({ shield.patternColor.x * brightness, shield.patternColor.y * brightness,
+        shield.patternColor.z * brightness, fadeSeconds_ / shield.fadeDurationSeconds });
     const Sphere shieldSphere = GetCollisionSphere(playerPosition);
     const float radius = shieldSphere.radius;
     shell_->SetCustomWorldMatrix(MatrixMath::MakeAffineMatrix(

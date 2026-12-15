@@ -1,4 +1,5 @@
 #include "FearWormSpiralBarrageState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -38,7 +39,8 @@ void FearWormSpiralBarrageState::Update(FearWormBattleState& battle, FearWormEne
     if (battle.CanFire(boss)) {
         FireBarrage(battle, boss);
     }
-    isFinished_ = elapsedSeconds_ >= kThreatDurationSeconds + kSpiralDurationSeconds;
+    const auto& sb = GetBossSettingsConfig().fearWorm.attacks.spiralBarrage;
+    isFinished_ = elapsedSeconds_ >= sb.threatDurationSeconds + sb.spiralDurationSeconds;
 }
 
 // フィアワームらせん弾幕の状態を抜けるときの処理を行う。
@@ -50,15 +52,16 @@ void FearWormSpiralBarrageState::Exit(FearWormBattleState&, FearWormEnemy&)
 // 弾幕を発射する。
 void FearWormSpiralBarrageState::FireBarrage(FearWormBattleState& battle, FearWormEnemy& boss)
 {
-    // 最初の2秒間（威嚇中）は弾を撃たずにプレイヤーに猶予を与える
-    if (elapsedSeconds_ < kThreatDurationSeconds) {
+    const auto& sb = GetBossSettingsConfig().fearWorm.attacks.spiralBarrage;
+    // 最初の威嚇中は弾を撃たずにプレイヤーに猶予を与える
+    if (elapsedSeconds_ < sb.threatDurationSeconds) {
         return;
     }
 
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
-    const float activeDeltaSeconds = (std::min)(deltaTimeSeconds, (std::max)(0.0f, elapsedSeconds_ - kThreatDurationSeconds));
+    const float activeDeltaSeconds = (std::min)(deltaTimeSeconds, (std::max)(0.0f, elapsedSeconds_ - sb.threatDurationSeconds));
     const int32_t shotCount = FearWormTiming::AdvanceInterval(fireElapsedSeconds_,
-        kFireIntervalSeconds, activeDeltaSeconds, kMaxShotsPerUpdate);
+        sb.fireIntervalSeconds, activeDeltaSeconds, sb.maxShotsPerUpdate);
     if (shotCount == 0) {
         return;
     }
@@ -97,26 +100,27 @@ void FearWormSpiralBarrageState::FireBarrage(FearWormBattleState& battle, FearWo
 Vector3 FearWormSpiralBarrageState::CalculateTarget(const FearWormMovementContext& context,
     float elapsedSeconds, float spiralAngleRadians)
 {
+    const auto& sb = GetBossSettingsConfig().fearWorm.attacks.spiralBarrage;
     Vector3 result = context.playerPosition;
-    const float forwardDistance = context.forwardOffset + kForwardOffsetAdd;
+    const float forwardDistance = context.forwardOffset + sb.forwardOffsetAdd;
 
-    // 最初の2秒間は画面中央に静止して威嚇
-    if (elapsedSeconds < kThreatDurationSeconds) {
+    // 最初の威嚇中は画面中央に静止して威嚇
+    if (elapsedSeconds < sb.threatDurationSeconds) {
         result.x += 0.0f;
-        result.y += kHeight;
+        result.y += sb.height;
         result.z += forwardDistance;
     } else {
-        // 後半の5秒間で、半径を0から最大値まで広げる。
-        const float spiralRate = (elapsedSeconds - kThreatDurationSeconds) / kSpiralDurationSeconds;
-        const float spiralRadius = spiralRate * kMaximumRadius;
+        // 後半で半径を0から最大値まで広げる。
+        const float spiralRate = (elapsedSeconds - sb.threatDurationSeconds) / sb.spiralDurationSeconds;
+        const float spiralRadius = spiralRate * sb.maxRadius;
 
         result.x += std::cos(spiralAngleRadians) * spiralRadius;
-        result.y += kHeight + std::sin(spiralAngleRadians) * spiralRadius;
+        result.y += sb.height + std::sin(spiralAngleRadians) * spiralRadius;
         result.z += forwardDistance;
     }
 
     // レール高さに対する下限を設ける。
-    const float minimumHeight = context.playerPosition.y + kMinimumHeight;
+    const float minimumHeight = context.playerPosition.y + sb.minHeight;
     if (result.y < minimumHeight) {
         result.y = minimumHeight;
     }

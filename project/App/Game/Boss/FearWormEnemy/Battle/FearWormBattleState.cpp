@@ -1,5 +1,6 @@
 // 戦闘行動の切り替えと、共通の座標・弾生成・描画処理。
 #include "FearWormBattleState.h"
+#include "App/Game/Boss/Common/BossSettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "State/FearWormTiming.h"
 #include "../FearWormEnemy.h"
@@ -88,7 +89,8 @@ void FearWormBattleState::UpdateBattleMovement(FearWormEnemy& boss, const Vector
     if (movementTransitionRemainingSeconds_ > 0.0f && deltaTimeSeconds > 0.0f) {
         movementTransitionRemainingSeconds_ =
             (std::max)(0.0f, movementTransitionRemainingSeconds_ - deltaTimeSeconds);
-        const float progress = 1.0f - movementTransitionRemainingSeconds_ / kMovementTransitionSeconds;
+        const float transitionSeconds = GetBossSettingsConfig().fearWorm.core.movementTransitionSeconds;
+        const float progress = 1.0f - movementTransitionRemainingSeconds_ / transitionSeconds;
         const float blend = progress * progress * (3.0f - 2.0f * progress);
         nextPosition = Lerp(position + transitionStartVelocity_ * deltaTimeSeconds, nextPosition, blend);
     }
@@ -142,9 +144,10 @@ Vector3 FearWormBattleState::HeadMuzzlePosition(const FearWormEnemy& boss) const
 
     Vector3 direction = NormalizeSafe(headAimDirection_);
 
-    position.x += direction.x * kHeadMuzzleOffset;
-    position.y += direction.y * kHeadMuzzleOffset;
-    position.z += direction.z * kHeadMuzzleOffset;
+    const float headMuzzleOffset = GetBossSettingsConfig().fearWorm.core.headMuzzleOffset;
+    position.x += direction.x * headMuzzleOffset;
+    position.y += direction.y * headMuzzleOffset;
+    position.z += direction.z * headMuzzleOffset;
 
     return position;
 }
@@ -343,9 +346,10 @@ void FearWormBattleState::ChangeAction(ActionType type, FearWormEnemy& boss)
     case ActionType::Beam: nextAction = &beamActionState_; break;
     default: return;
     }
+    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
     // ビームへの移行は専用のセンタリング演出に任せる。
     movementTransitionRemainingSeconds_ =
-        currentAction_ != nullptr && type != ActionType::Beam ? kMovementTransitionSeconds : 0.0f;
+        currentAction_ != nullptr && type != ActionType::Beam ? fwCore.movementTransitionSeconds : 0.0f;
     transitionStartVelocity_ = headVelocity_;
     actionRecoveryRemainingSeconds_ = 0.0f;
     hasPendingNextAction_ = false;
@@ -365,8 +369,9 @@ void FearWormBattleState::ChangeAction(ActionType type, FearWormEnemy& boss)
 // 行動を完了する。
 void FearWormBattleState::FinishAction(FearWormEnemy& boss)
 {
+    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
     ActionType nextAction = ActionType::OrbitShot;
-    if (missileAttackTimer_ >= kMissileAttackInterval
+    if (missileAttackTimer_ >= fwCore.missileAttackIntervalSeconds
         && actionType_ != ActionType::LineMissile && actionType_ != ActionType::SpiralBarrage) {
         nextAction = ActionType::LineMissile;
     } else {
@@ -382,7 +387,7 @@ void FearWormBattleState::FinishAction(FearWormEnemy& boss)
     Exit(boss);
     pendingNextAction_ = nextAction;
     hasPendingNextAction_ = true;
-    actionRecoveryRemainingSeconds_ = kActionRecoverySeconds;
+    actionRecoveryRemainingSeconds_ = fwCore.actionRecoverySeconds;
 }
 
 // 射撃が可能かを返す。

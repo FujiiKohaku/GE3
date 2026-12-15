@@ -80,7 +80,7 @@ public:
     // 撃破演出が終わったかを返す。
     bool IsDeathSequenceFinished() const override { return deadState_.IsDeathSequenceFinished(); }
     // 怒り状態が続いているかを返す。
-    bool IsMadModeActive() const override { return GetHealth() <= kMaxHp * kMadModeHealthThreshold; }
+    bool IsMadModeActive() const override;
     // ビームがプレイヤーに当たっているかを返す。
     bool IsBeamHittingPlayer() const override { return false; }
     // 頭の残りHPをHUD用の割合として返す。

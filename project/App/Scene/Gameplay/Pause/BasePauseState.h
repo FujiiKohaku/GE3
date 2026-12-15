@@ -1,5 +1,6 @@
 // ポーズ画面の状態ごとに、選択操作と決定・キャンセル時の動作を分ける。
 #pragma once
+#include "App/Scene/Gameplay/Pause/PauseMenuSettings.h"
 #include <array>
 #include <functional>
 #include <string>
@@ -95,14 +96,18 @@ struct PauseButtonRect {
     }
 };
 struct PauseMouseHit { int row = -1; int adjustment = 0; };
+inline constexpr Vector2 kPauseSlashCenterPixels { 574.0f, 302.0f };
+// 斜めの飾り線に沿って、指定した高さでの項目の左端を求める。
+float CalculatePauseAlignedX(float yPixels, const PauseMenuRowLayout& layout);
 // ポーズ行矩形を返す。
-PauseButtonRect GetPauseRowRect(PauseViewState page, int row);
+PauseButtonRect GetPauseRowRect(PauseViewState page, int row, const PauseMenuRowLayout& layout = kDefaultPauseMenuRowLayout);
 // ポーズ詳細矩形を返す。
-PauseButtonRect GetPauseDetailRect(PauseViewState page, int row);
+PauseButtonRect GetPauseDetailRect(PauseViewState page, int row, const PauseMenuRowLayout& layout = kDefaultPauseMenuRowLayout);
 // ポーズ調整矩形を返す。
-PauseButtonRect GetPauseAdjustmentRect(int row, int direction);
+PauseButtonRect GetPauseAdjustmentRect(int row, int direction, const PauseMenuRowLayout& layout = kDefaultPauseMenuRowLayout);
 // カーソル位置にあるポーズメニューの行や調整ボタンを探す。
-PauseMouseHit HitTestPauseButtons(const BasePauseState& page, float x, float y);
+PauseMouseHit HitTestPauseButtons(const BasePauseState& page, float x, float y,
+    const PauseMenuRowLayout& layout = kDefaultPauseMenuRowLayout);
 
 // メニューか設定かに応じて、共有のポーズ状態オブジェクトを返す。
 const BasePauseState& GetPauseState(PauseViewState state);
