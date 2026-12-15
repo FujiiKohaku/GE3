@@ -1423,6 +1423,7 @@ void GamePlayScene::DrawImGui()
     editorManager_->DrawGizmo(camera_.get());
     player_->DrawImGui();
 
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     ImGui::Begin("MoveEnemy Adjuster");
     int32_t moveEnemyCount = 0;
     for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
@@ -1443,6 +1444,7 @@ void GamePlayScene::DrawImGui()
         ImGui::Text("No active MoveEnemy found.");
     }
     ImGui::End();
+#endif
 
     ImGui::Begin("Camera Adjuster");
     ImGui::DragFloat("Height Follow Factor", &gameplayCamera_.GetFollowSettings().heightFollowFactor, kCameraFollowEditorStep, 0.0f, 1.0f);
@@ -1450,10 +1452,12 @@ void GamePlayScene::DrawImGui()
     ImGui::End();
 
     ImGui::Begin("Debug Teleport Menu");
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     if (auto view = GetActiveBoss() ? GetActiveBoss()->CreateDebugView() : nullptr;
         view && view->HasBossInspector()) {
         view->DrawBossInspector(showIceJellyfishCollision_, railDistance_, stageSettings_.bossPosition);
     }
+#endif
     if (GetActiveBoss() != nullptr) {
         ImGui::Text("Boss Z: %.2f", GetActiveBoss()->GetPosition().z);
         if (ImGui::Button("Teleport to Boss")) {

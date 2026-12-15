@@ -2,6 +2,7 @@
 
 #include "App/Game/Stage/StageRail.h"
 #include "App/Game/UI/HudFrame.h"
+#include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/FontManager.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/Time/TimeManager.h"
@@ -35,6 +36,24 @@ constexpr float kDividerSegmentWidth = kScreenWidth * 0.43f;
 constexpr float kSelectionBorderThickness = 4.0f;
 constexpr float kConfirmationDuration = 0.86f;
 constexpr float kArrowCycleSeconds = 0.92f;
+constexpr float kSelectedArrowSize = 84.0f;
+constexpr float kIdleArrowSize = 64.0f;
+constexpr float kArrowGap = 10.0f;
+constexpr float kPulseExtraWidth = 84.0f;
+
+std::unique_ptr<Sprite> CreateFeatherArrow(bool pointsDown)
+{
+    auto arrow = std::make_unique<Sprite>();
+    arrow->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/HudRouteFeather.png");
+    arrow->SetAnchorPoint(kCenteredAnchor);
+    arrow->SetIsFlipY(pointsDown);
+    return arrow;
+}
+
+float PulseExpansion(float remaining)
+{
+    return 1.0f - remaining * remaining * remaining;
+}
 
 // フレーム強調を設定する。
 void SetFrameHighlight(const std::vector<std::unique_ptr<Sprite>>& frame, bool isSelected)
@@ -70,8 +89,8 @@ void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
     upperFrame_.clear();
     lowerFrame_.clear();
     confirmationPulse_.clear();
-    upperArrow_.clear();
-    lowerArrow_.clear();
+    upperArrow_.reset();
+    lowerArrow_.reset();
     wasPreviewVisible_ = false;
     confirmedLowerRoute_ = false;
     confirmationSeconds_ = 0.0f;
@@ -100,12 +119,9 @@ void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
     for (int side = 0; side < 4; ++side) {
         HudFrame::AddHudFramePart(confirmationPulse_, {}, { 1.0f, 1.0f }, kSurfaceHighlight);
     }
-    for (int part = 0; part < 3; ++part) {
-        HudFrame::AddHudFramePart(upperArrow_, {}, { 1.0f, 1.0f }, kSurfaceHighlight);
-        HudFrame::AddHudFramePart(lowerArrow_, {}, { 1.0f, 1.0f }, kSeafloorHighlight);
-        upperArrow_.back()->SetAnchorPoint(kCenteredAnchor);
-        lowerArrow_.back()->SetAnchorPoint(kCenteredAnchor);
-    }
+    upperArrow_ = CreateFeatherArrow(false);
+    lowerArrow_ = CreateFeatherArrow(true);
+    UpdateDirectionArrows(false, 0.0f);
 
     upperText_ = std::make_unique<Text>();
     upperText_->Initialize(fontPath);
@@ -195,42 +211,28 @@ void RailBranchHud::UpdateDirectionArrows(bool isLowerSelected, float confirmati
     const float phase = arrowTime_ / kArrowCycleSeconds;
     const float wave = 0.5f - 0.5f * std::cos(phase * 6.2831853f);
     for (bool isLower : { false, true }) {
-        auto* arrow = &upperArrow_;
-        Vector2 center = kUpperLabelPosition;
-        Vector4 color = kSurfaceHighlight;
-        float direction = -1.0f;
-        if (isLower) {
-            arrow = &lowerArrow_;
-            center = kLowerLabelPosition;
-            color = kSeafloorHighlight;
-            direction = 1.0f;
+        const bool selected = isLower == isLowerSelected;
+        if (!selected && confirmationStrength > 0.0f) { continue; }
+
+        Sprite& arrow = *(isLower ? lowerArrow_ : upperArrow_);
+        Vector2 center = isLower ? kLowerLabelPosition : kUpperLabelPosition;
+        Vector4 color = isLower ? kSeafloorHighlight : kSurfaceHighlight;
+        const float size = selected ? kSelectedArrowSize : kIdleArrowSize;
+        // Keep both arrows in a fixed left margin, clear of the labels and aiming area.
+        center.x -= (kRouteFrameSize.x + kSelectedArrowSize) * 0.5f + kArrowGap;
+        float lift = selected ? 6.0f * wave : 0.0f;
+        color.w = selected ? 1.0f : 0.82f;
+        if (confirmationStrength > 0.0f) {
+            // Follow the pulse's outer edge instead of crossing its moving border.
+            center.x -= 0.5f * kPulseExtraWidth * PulseExpansion(confirmationStrength);
+            lift += 9.0f * (1.0f - confirmationStrength);
+            color.w = confirmationStrength;
         }
-        float scale = 1.16f;
-        float lift = 16.0f * wave;
-        color.w = 0.30f + 0.10f * wave;
-        if (isLower == isLowerSelected) {
-            color.w = 0.49f + 0.15f * wave;
-            if (confirmationStrength > 0.0f) {
-                scale += 0.22f * confirmationStrength;
-                lift = 22.0f * (1.0f - confirmationStrength);
-                color.w = confirmationStrength * (0.42f + 0.45f * confirmationStrength);
-            }
-        }
-        center.y += direction * lift;
-        (*arrow)[0]->SetPosition(center);
-        (*arrow)[0]->SetSize({ 24.0f * scale, 112.0f * scale });
-        const float headY = center.y + direction * 48.0f * scale;
-        (*arrow)[1]->SetPosition({ center.x - 20.0f * scale, headY });
-        (*arrow)[2]->SetPosition({ center.x + 20.0f * scale, headY });
-        (*arrow)[1]->SetRotation(-direction * 0.7853982f);
-        (*arrow)[2]->SetRotation(direction * 0.7853982f);
-        for (size_t part = 1; part < arrow->size(); ++part) {
-            (*arrow)[part]->SetSize({ 63.0f * scale, 22.0f * scale });
-        }
-        for (auto& part : *arrow) {
-            part->SetColor(color);
-            part->Update();
-        }
+        center.y += isLower ? lift : -lift;
+        arrow.SetPosition(center);
+        arrow.SetSize({ size, size });
+        arrow.SetColor(color);
+        arrow.Update();
     }
 }
 
@@ -243,9 +245,9 @@ void RailBranchHud::UpdateConfirmationPulse()
         color = kSeafloorHighlight;
     }
     const float remaining = confirmationSeconds_ / kConfirmationDuration;
-    const float expansion = 1.0f - remaining * remaining * remaining;
+    const float expansion = PulseExpansion(remaining);
     color.w = remaining;
-    const Vector2 size{ kRouteFrameSize.x + 84.0f * expansion, kRouteFrameSize.y + 42.0f * expansion };
+    const Vector2 size{ kRouteFrameSize.x + kPulseExtraWidth * expansion, kRouteFrameSize.y + 42.0f * expansion };
     const Vector2 topLeft{ center.x - size.x * 0.5f, center.y - size.y * 0.5f };
     constexpr float thickness = 5.0f;
     confirmationPulse_[0]->SetPosition(topLeft);
@@ -317,16 +319,16 @@ void RailBranchHud::DrawSprites(const StageRail& stageRail, float distance)
     if (statusText_ == nullptr) { return; }
     if (stageRail.IsLowerRoutePreviewVisible(distance)) {
         HudFrame::Draw(selectionOverlay_);
-        HudFrame::Draw(upperArrow_);
-        HudFrame::Draw(lowerArrow_);
+        upperArrow_->Draw();
+        lowerArrow_->Draw();
         HudFrame::Draw(upperFrame_);
         HudFrame::Draw(lowerFrame_);
     } else if (confirmationSeconds_ > 0.0f) {
         if (confirmedLowerRoute_) {
-            HudFrame::Draw(lowerArrow_);
+            lowerArrow_->Draw();
             HudFrame::Draw(lowerFrame_);
         } else {
-            HudFrame::Draw(upperArrow_);
+            upperArrow_->Draw();
             HudFrame::Draw(upperFrame_);
         }
         HudFrame::Draw(confirmationPulse_);

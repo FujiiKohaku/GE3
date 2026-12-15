@@ -35,8 +35,8 @@ private:
     std::vector<std::unique_ptr<Sprite>> upperFrame_;
     std::vector<std::unique_ptr<Sprite>> lowerFrame_;
     std::vector<std::unique_ptr<Sprite>> confirmationPulse_;
-    std::vector<std::unique_ptr<Sprite>> upperArrow_;
-    std::vector<std::unique_ptr<Sprite>> lowerArrow_;
+    std::unique_ptr<Sprite> upperArrow_;
+    std::unique_ptr<Sprite> lowerArrow_;
     std::unique_ptr<Text> upperText_;
     std::unique_ptr<Text> lowerText_;
     std::unique_ptr<Text> statusText_;

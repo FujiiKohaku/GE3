@@ -93,7 +93,7 @@ float GetFineWaveWeight(float2 pixelPosition, float cameraDistance)
     const float2 inverseViewportSize = gOcean.waveParameters.zw;
     if (inverseViewportSize.x == 0.0f) { return 1.0f; }
 
-    static const float kDistanceFadeStart = 145.0f;
+    static const float kDistanceFadeStart = 200.0f;
     static const float kDistanceFadeEnd = 280.0f;
     static const float kEdgeFadeStart = 0.78f;
     static const float kEdgeFadeEnd = 0.98f;
@@ -104,6 +104,25 @@ float GetFineWaveWeight(float2 pixelPosition, float cameraDistance)
     float edgeDistanceWeight = smoothstep(kEdgeDistanceStart, kEdgeDistanceEnd, cameraDistance);
     float distanceWeight = 1.0f - smoothstep(kDistanceFadeStart, kDistanceFadeEnd, cameraDistance);
     return distanceWeight * (1.0f - edgeWeight * edgeDistanceWeight);
+}
+
+// Each unit direction gives h = A sin(k (dot(d, xz) - c t) + phase), h_tt = c^2 Laplacian(h).
+// Filter the analytic slopes for shading only; the mesh and water-height queries stay unchanged.
+float2 TravelingRippleGradient(float2 worldXZ, float time, float2 pixelSpan)
+{
+    static const float2 kDirectionA = float2(-0.60f, -0.80f);
+    static const float2 kDirectionB = float2(0.28f, -0.96f);
+    static const float kSpeed = 1.60f;
+    static const float2 kAmplitude = float2(0.020f, 0.008f);
+    static const float2 kInvWavelength = 1.0f / float2(5.4f, 3.7f);
+    static const float2 kWaveNumber = 6.2831853f * kInvWavelength;
+    float2 along = float2(dot(kDirectionA, worldXZ), dot(kDirectionB, worldXZ));
+    float2 phase = (along - kSpeed * time) * kWaveNumber + float2(0.0f, 1.7f);
+    float2 cyclesPerPixel = float2(dot(abs(kDirectionA), pixelSpan),
+        dot(abs(kDirectionB), pixelSpan)) * kInvWavelength;
+    float2 resolved = 1.0f - smoothstep(0.125f, 0.375f, cyclesPerPixel);
+    float2 slope = kAmplitude * kWaveNumber * cos(phase) * resolved;
+    return kDirectionA * slope.x + kDirectionB * slope.y;
 }
 
 float WaterFresnel(float cosine)
@@ -159,17 +178,24 @@ float4 main(OceanVertexOutput input) : SV_TARGET
 
     float cameraDistance = length(input.worldPosition.xz - gOcean.cameraPositionAndTime.xz);
     float fineWaveWeight = GetFineWaveWeight(input.position.xy, cameraDistance);
+    // Take quad derivatives before the distance-dependent branch.
+    float2 pixelSpan = fwidth(input.worldPosition.xz);
     [branch]
     if (fineWaveWeight > 0.0f)
     {
         float2 finePosition = input.worldPosition.xz * 0.16f + time * float2(0.025f, 0.052f);
-        float2 fineWarp = float2(Fbm(finePosition * 0.41f + 8.3f), Fbm(finePosition * 0.37f - 12.6f)) - 0.5f;
+        // Keep the broad warp, trading its two finest octaves for traveling ripples.
+        float2 fineWarp = float2(Fbm(finePosition * 0.41f + 8.3f, 0.0f),
+            Fbm(finePosition * 0.37f - 12.6f, 0.0f)) - 0.5f;
         finePosition += fineWarp * 1.7f;
         static const float kFineStep = 0.18f;
         float fineCenter = Fbm(finePosition);
         float2 fineGradient = float2(
             Fbm(finePosition + float2(kFineStep, 0.0f)) - fineCenter,
-            Fbm(finePosition + float2(0.0f, kFineStep)) - fineCenter) * (0.48f * fineWaveWeight);
+            Fbm(finePosition + float2(0.0f, kFineStep)) - fineCenter) * 0.48f;
+        float rippleWeight = 1.0f - smoothstep(80.0f, 170.0f, cameraDistance);
+        fineGradient += TravelingRippleGradient(input.worldPosition.xz, time, pixelSpan) * rippleWeight;
+        fineGradient *= fineWaveWeight;
         N = normalize(N + float3(-fineGradient.x, 0.0f, -fineGradient.y));
     }
 
@@ -203,35 +229,42 @@ float4 main(OceanVertexOutput input) : SV_TARGET
     sunGlint *= 2.4f * smoothstep(0.0f, 0.10f, lightDirection.y) * sunIntensity * visibility;
     water += sunColor * (sunGlint / (1.0f + sunGlint * 0.4f));
 
-    // Advected, domain-warped FBM breaks crest lines into unrelated patches.
-    // Large noise controls groups of foam while smaller noise cuts holes and
-    // ragged edges into those groups.
-    float2 foamPosition = input.worldPosition.xz + time * float2(2.3f, 5.3f);
-    float2 largePosition = foamPosition * 0.018f;
-    float2 domainWarp = float2(
-        Fbm(largePosition * 0.73f + 31.4f),
-        Fbm(largePosition * 0.81f - 19.7f)) - 0.5f;
-    float largePatch = Fbm(largePosition + domainWarp * 2.8f);
-
-    float2 detailPosition = foamPosition * 0.072f + domainWarp * 1.3f;
-    float detailPatch = Fbm(detailPosition);
-    float holes = Fbm(detailPosition * 1.91f + time * float2(-0.012f, 0.008f));
-
-    float brokenCoverage = smoothstep(0.43f, 0.70f, largePatch * 0.64f + detailPatch * 0.36f);
-    brokenCoverage *= 1.0f - smoothstep(0.70f, 0.88f, holes);
-
-    float randomCrestThreshold = 0.63f + (largePatch - 0.5f) * 0.25f + (detailPatch - 0.5f) * 0.13f;
-    float crest = smoothstep(randomCrestThreshold, randomCrestThreshold + 0.19f, height01);
-    float steep = smoothstep(0.055f, 0.17f, input.waveData.y);
-    float isolatedFlecks = smoothstep(0.72f, 0.91f, detailPatch) *
-        smoothstep(0.42f, 0.74f, height01);
-    // Only broken, locally steep crests whiten; height alone must not draw stripes.
-    float foamSignal = crest * brokenCoverage * (0.35f + steep * 0.65f) +
-        steep * brokenCoverage * 0.24f + isolatedFlecks * 0.18f;
-    float foam = smoothstep(0.24f, 0.68f, foamSignal);
-
-    water = lerp(water, float3(0.86f, 0.97f, 1.0f), foam * 0.92f);
     float3 crestFoamColor = lerp(float3(0.50f, 0.68f, 0.73f), float3(0.86f, 0.95f, 0.96f), visibility);
+    // Nonnegative FBM gives a minimum crest threshold of 0.44. Below the fleck
+    // onset, the steepness term alone cannot exceed the foam threshold (0.24).
+    static const float kFleckHeightStart = 0.42f;
+    [branch]
+    if (height01 > kFleckHeightStart)
+    {
+        // Advected, domain-warped FBM breaks crest lines into unrelated patches.
+        // Large noise controls groups of foam while smaller noise cuts holes and
+        // ragged edges into those groups.
+        float2 foamPosition = input.worldPosition.xz + time * float2(2.3f, 5.3f);
+        float2 largePosition = foamPosition * 0.018f;
+        float2 domainWarp = float2(
+            Fbm(largePosition * 0.73f + 31.4f),
+            Fbm(largePosition * 0.81f - 19.7f)) - 0.5f;
+        float largePatch = Fbm(largePosition + domainWarp * 2.8f);
+
+        float2 detailPosition = foamPosition * 0.072f + domainWarp * 1.3f;
+        float detailPatch = Fbm(detailPosition, fineColorWeight);
+        float holes = Fbm(detailPosition * 1.91f + time * float2(-0.012f, 0.008f), fineColorWeight);
+
+        float brokenCoverage = smoothstep(0.43f, 0.70f, largePatch * 0.64f + detailPatch * 0.36f);
+        brokenCoverage *= 1.0f - smoothstep(0.70f, 0.88f, holes);
+
+        float randomCrestThreshold = 0.63f + (largePatch - 0.5f) * 0.25f + (detailPatch - 0.5f) * 0.13f;
+        float crest = smoothstep(randomCrestThreshold, randomCrestThreshold + 0.19f, height01);
+        float steep = smoothstep(0.055f, 0.17f, input.waveData.y);
+        float isolatedFlecks = smoothstep(0.72f, 0.91f, detailPatch) *
+            smoothstep(kFleckHeightStart, 0.74f, height01);
+        // Only broken, locally steep crests whiten; height alone must not draw stripes.
+        float foamSignal = crest * brokenCoverage * (0.35f + steep * 0.65f) +
+            steep * brokenCoverage * 0.24f + isolatedFlecks * 0.18f;
+        float foam = smoothstep(0.24f, 0.68f, foamSignal);
+        water = lerp(water, crestFoamColor, foam * 0.92f);
+    }
+
     water = lerp(water, crestFoamColor, wakeFoam);
     float streakFoam = SampleFoamStreaks(input.worldPosition.xz, cameraDistance);
     return float4(lerp(water, crestFoamColor, streakFoam), 1.0f);

@@ -113,6 +113,12 @@ constexpr float kInitializeSideOffsetDefault = 8.0f;
 constexpr float kInitializePaintEnemyPositionMultiplier = 2.0f;
 constexpr auto kStageAssetLoadBudget = std::chrono::milliseconds(4);
 constexpr const char* kFlightModelPath = "Characters/AI_Android/AI_Android_Game_Cruise_White_Wings.glb";
+// The unsplit authored model remains the collision source for the Stage 01 temple.
+constexpr const char* kGrandTempleSource = "Environment/Ocean/RuinsFieldAlpha/RuinsFieldGrandTemple.obj";
+constexpr const char* kGrandTempleBody = "Environment/Ocean/RuinsFieldAlpha/GrandTemple_Body.obj";
+constexpr const char* kGrandTempleColumns = "Environment/Ocean/RuinsFieldAlpha/GrandTemple_Columns.obj";
+constexpr const char* kGrandTempleInlays = "Environment/Ocean/RuinsFieldAlpha/GrandTemple_Inlays.obj";
+constexpr const char* kGrandTempleNormalMap = "resources/Models/Environment/Ocean/RuinsFieldAlpha/GrandTemple_Columns_Normal.png";
 constexpr const char* kCommonStageModelPreloadPaths[] = {
     kFlightModelPath,
     "fish/fish.obj",
@@ -288,6 +294,14 @@ void GamePlayScene::BeginLoadingResources()
         if (object.type == "MESH" && !object.fileName.empty()) {
             if (queuedModelPaths.insert(object.fileName).second) {
                 loadingAssets_.push_back({ LoadingAssetType::Model, object.fileName });
+                if (stageId_ == "stage01" && object.fileName == kGrandTempleSource) {
+                    for (const char* path : { kGrandTempleBody, kGrandTempleColumns, kGrandTempleInlays }) {
+                        if (queuedModelPaths.insert(path).second) {
+                            loadingAssets_.push_back({ LoadingAssetType::Model, path });
+                        }
+                    }
+                    loadingAssets_.push_back({ LoadingAssetType::LinearTexture, kGrandTempleNormalMap });
+                }
             }
         } else if (object.type == "EnemySpawn" && object.fileName == "TurretEnemy") {
             for (const char* path : EnemySpawner::kTurretModelPaths) {
@@ -2665,12 +2679,18 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
             }
             const Model* model = ModelManager::GetInstance()->Load(objData.fileName);
 
-            std::unique_ptr<Object3d> levelObject = std::make_unique<Object3d>();
-            levelObject->Initialize(Object3dManager::GetInstance());
-            levelObject->SetModel(objData.fileName);
-            levelObject->SetTranslate(objData.translation);
-            levelObject->SetRotate(objData.rotation);
-            levelObject->SetScale(objData.scale);
+            const bool isGrandTemple = stageId_ == "stage01" && objData.fileName == kGrandTempleSource;
+            const auto createVisual = [&](const std::string& path) {
+                if (path != objData.fileName) { ModelManager::GetInstance()->Load(path); }
+                auto visual = std::make_unique<Object3d>();
+                visual->Initialize(Object3dManager::GetInstance());
+                visual->SetModel(path);
+                visual->SetTranslate(objData.translation);
+                visual->SetRotate(objData.rotation);
+                visual->SetScale(objData.scale);
+                return visual;
+            };
+            auto levelObject = isGrandTemple ? createVisual(kGrandTempleBody) : createVisual(objData.fileName);
             if (stageId_ == "tutorial" && objData.fileName.starts_with("Environment/Tutorial/")) {
                 levelObject->SetEnableLighting(false);
                 levelObject->SetEnableEnvironmentMap(false);
@@ -2687,12 +2707,13 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
 
             const bool isIceModel = objData.fileName.starts_with("Environment/Ice/") ||
                 objData.fileName == "IceSpike.obj";
-            if (stageSettings_.shadows.enabled &&
-                !(objData.hazard.exists && objData.hazard.type == "LASER")) {
-                levelObject->SetMaterial("resources/Shaders/Object3D/ShadowToon");
-                levelObject->SetCastShadow(true);
-                levelObject->SetReceiveShadow(true);
-            }
+            const auto applyLevelShadows = [&](Object3d& visual) {
+                if (!stageSettings_.shadows.enabled || (objData.hazard.exists && objData.hazard.type == "LASER")) { return; }
+                visual.SetMaterial("resources/Shaders/Object3D/ShadowToon");
+                visual.SetCastShadow(true);
+                visual.SetReceiveShadow(true);
+            };
+            applyLevelShadows(*levelObject);
             if (objData.fileName == "Environment/MountainRuins/rock_mountain_ruins.obj") {
                 levelObject->SetShadingMode(MaterialShadingMode::Standard);
                 // SetShadingMode selects a default PS; assign the custom PS afterward.
@@ -2806,6 +2827,20 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
                 gameplayCollisionSystem_->AddPlayerBulletMesh(model->GetModelData(), levelObject->GetWorldMatrix());
             }
             levelObjects_.push_back(std::move(levelObject));
+
+            // Render-only parts: do not register the original temple's colliders a second time.
+            if (isGrandTemple) {
+                auto columns = createVisual(kGrandTempleColumns);
+                columns->SetNormalMap(kGrandTempleNormalMap, 0.20f);
+                auto inlays = createVisual(kGrandTempleInlays);
+                inlays->SetRoughness(0.50f);
+                for (Object3d* part : { columns.get(), inlays.get() }) {
+                    applyLevelShadows(*part);
+                    part->Update();
+                }
+                levelObjects_.push_back(std::move(columns));
+                levelObjects_.push_back(std::move(inlays));
+            }
         }
         else if (objData.type == "EnemySpawn") {
             enemySpawner_.SpawnLevelEnemy(objData, enemies_);
