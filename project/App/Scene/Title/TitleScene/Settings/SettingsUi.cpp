@@ -1,4 +1,5 @@
 #include "SettingsUi.h"
+#include "App/Game/Player/Aim/PlayerAim.h"
 #include "App/Game/UI/HudFrame.h"
 #include "App/Scene/Gameplay/Pause/PauseMenu.h"
 #include "Engine/2D/SpriteManager.h"
@@ -111,12 +112,6 @@ std::unique_ptr<Text> CreateUiText(const char* fontPath, const Vector2& anchor,
     return text;
 }
 
-void AdjustTitleGamepadSensitivity(float amount)
-{
-    auto* input = Input::GetInstance();
-    input->SetGamepadAimSensitivity(input->GetGamepadAimSensitivity() + amount);
-}
-
 void AdjustTitleMouseSensitivity(float amount)
 {
     PauseMenu::AdjustSharedMouseSensitivity(amount);
@@ -154,7 +149,7 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
 {
     context_.changeState = std::bind_front(&SettingsUi::ChangeState, this);
     context_.menuActions[0] = std::bind_front(&SettingsUi::RequestClose, this);
-    context_.adjustPad = AdjustTitleGamepadSensitivity;
+    context_.adjustPad = PlayerAim::AdjustGamepadAimSensitivity;
     context_.adjustMouse = AdjustTitleMouseSensitivity;
     context_.adjustBgm = AdjustTitleBgmVolume;
     context_.adjustSe = AdjustTitleSeVolume;
@@ -469,10 +464,9 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
 
     PauseDisplayInput displayInput {};
     displayInput.gamepad = isGamepad;
-    displayInput.padSensitivity = 1.0f;
+    displayInput.padSensitivity = PlayerAim::GetGamepadAimSensitivity();
     if (input) {
         displayInput.invertedPitch = input->IsGamepadPitchInverted();
-        displayInput.padSensitivity = input->GetGamepadAimSensitivity();
     }
     displayInput.mouseSensitivity = PauseMenu::GetSharedMouseSensitivity();
     if (auto* sound = SoundManager::GetInstance()) {

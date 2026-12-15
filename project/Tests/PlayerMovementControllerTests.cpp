@@ -147,7 +147,9 @@ void TestDirectGamepadAim()
     for (int i = 0; i < 30; ++i) { coarseAim.UpdateDirectGamepadControl(input, 1.0f / 30.0f); }
     for (int i = 0; i < 120; ++i) { fineAim.UpdateDirectGamepadControl(input, 1.0f / 120.0f); }
     assert(IsNear(coarseAim.GetDirectGamepadAimInput().x, fineAim.GetDirectGamepadAimInput().x));
-    assert(coarseAim.GetDirectGamepadAimInput().x > 0.9f);
+    assert(IsNear(PlayerAim::GetGamepadAimSensitivity(), 0.85f));
+    const float expectedAimX = PlayerAim::GetGamepadAimSensitivity() * (1.0f - std::exp(-4.5f));
+    assert(IsNear(coarseAim.GetDirectGamepadAimInput().x, expectedAimX));
     const float aimBeforeReleaseX = coarseAim.GetDirectGamepadAimInput().x;
     InputTestAccess::Set(input, {});
     const Vector2 releasedSteering = coarseAim.UpdateDirectGamepadControl(input, 1.0f / 60.0f);

@@ -12,6 +12,9 @@ public:
     static constexpr float kDirectAimYawRadians = 0.45f;
     static constexpr float kDirectAimPitchRadians = 0.33f;
 
+    static float GetGamepadAimSensitivity() { return gamepadAimSensitivity_; }
+    static void AdjustGamepadAimSensitivity(float amount);
+
     // レティクルを画面中央に置き、射撃先の計算結果を初期化する。
     void Initialize();
     // デスクトップ上のマウス位置を、ゲームの描画領域の左上が原点の座標に変換する。
@@ -55,6 +58,8 @@ private:
         kReticleSizeUi.y * 0.5f
     };
     static constexpr float kAimConvergenceDistance = 220.0f;
+    static constexpr float kDefaultGamepadAimSensitivity = 0.85f;
+    inline static float gamepadAimSensitivity_ = kDefaultGamepadAimSensitivity;
 
     Vector2 aimScreenPosition_ {};
     Vector2 directGamepadAimInput_ {};

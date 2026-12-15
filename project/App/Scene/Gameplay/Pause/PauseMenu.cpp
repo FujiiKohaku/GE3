@@ -1,6 +1,7 @@
 #include "App/Scene/Gameplay/Pause/PauseMenu.h"
 
 #include "App/Game/Camera/CameraPreferences.h"
+#include "App/Game/Player/Aim/PlayerAim.h"
 #include "App/Game/UI/HudFrame.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/SpriteManager.h"
@@ -174,13 +175,6 @@ std::unique_ptr<Text> CreatePauseText(const char* fontPath, const Vector2& ancho
 constexpr const char* kAntiAliasingNames[] = { "OFF", "DLAA", "FXAA", "DLAA + FXAA", "TAA", "TAA + FXAA" };
 constexpr const char* kRenderQualityNames[] = { "高品質", "標準", "軽量", "カスタム" };
 
-// ゲームパッド感度を調整する。
-void AdjustGamepadSensitivity(float amount)
-{
-    auto* input = Input::GetInstance();
-    input->SetGamepadAimSensitivity(input->GetGamepadAimSensitivity() + amount);
-}
-
 // BGM音量を調整する。
 void AdjustBgmVolume(float amount)
 {
@@ -255,7 +249,7 @@ void PauseMenu::Initialize(const char* fontPath, PauseMenuSettingsActions settin
         std::bind_front(&PauseMenu::ChangeState, this, PauseViewState::Settings, 0),
         std::bind_front(&PauseMenu::ChooseAction, this, PauseMenuAction::ReturnToTitle)
     };
-    context_.adjustPad = AdjustGamepadSensitivity;
+    context_.adjustPad = PlayerAim::AdjustGamepadAimSensitivity;
     context_.adjustMouse = std::move(settingsActions.adjustMouseSensitivity);
     context_.adjustBgm = AdjustBgmVolume;
     context_.adjustSe = AdjustSeVolume;
@@ -769,11 +763,10 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
 {
     if (!headingText_) { return; }
     PauseDisplayInput displayInput {};
-    displayInput.padSensitivity = 1.0f;
+    displayInput.padSensitivity = PlayerAim::GetGamepadAimSensitivity();
     if (input) {
         displayInput.gamepad = input->IsUsingGamepad();
         displayInput.invertedPitch = input->IsGamepadPitchInverted();
-        displayInput.padSensitivity = input->GetGamepadAimSensitivity();
     }
     displayInput.mouseSensitivity = mouseSensitivity;
     if (auto* sound = SoundManager::GetInstance()) {

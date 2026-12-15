@@ -8,6 +8,16 @@
 #include <cmath>
 #include <numbers>
 
+void PlayerAim::AdjustGamepadAimSensitivity(float amount)
+{
+    constexpr float kMinGamepadAimSensitivity = 0.5f;
+    constexpr float kMaxGamepadAimSensitivity = 2.0f;
+    if (std::isfinite(amount)) {
+        gamepadAimSensitivity_ = std::clamp(gamepadAimSensitivity_ + amount,
+            kMinGamepadAimSensitivity, kMaxGamepadAimSensitivity);
+    }
+}
+
 //、同じスティック入力から操舵と照準方向を作る。
 Vector2 PlayerAim::UpdateDirectGamepadControl(const Input& input, float deltaTimeSeconds)
 {
@@ -38,7 +48,7 @@ Vector2 PlayerAim::UpdateDirectGamepadControl(const Input& input, float deltaTim
 
     //FPSに依存せず指定した速さで目標に近づくためにやっている計算
     const float followRate = 1.0f - std::exp(-aimSpeedPerSecond * (std::max)(0.0f, deltaTimeSeconds));
-    const float sensitivity = input.GetGamepadAimSensitivity();
+    const float sensitivity = GetGamepadAimSensitivity();
 
     //感度を-1.0から1.0の値でクランプする
     //感度が高い場合はsteeringの数値が低くてもすぐ反応する。例: steering 0.2* 感度2倍 =0.4
