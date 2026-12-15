@@ -99,7 +99,7 @@ bool TestSettingsLoading()
     LevelData::StrafeEnemySpawnData invalid;
     invalid.durationSeconds = std::numeric_limits<float>::quiet_NaN();
     if (StrafeEnemyPath::IsValidSettings(invalid)) { return false; }
-    const auto stage = loader.Load("resources/Scenes/stage01.json");
+    const auto stage = loader.Load("resources/SettingsJson/Scenes/stage01.json");
     int strafeCount = 0;
     for (const auto& object : stage.objects) {
         if (object.fileName == "StrafeEnemy") {

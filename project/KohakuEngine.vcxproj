@@ -375,6 +375,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\DashEnemy\DashEnemyMotion.h" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\StrafeEnemy\StrafeEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\PaintEnemy\PaintShooterEnemy.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Assets\AssetCatalogConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Audio\AudioSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Boss\Common\BossSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\FearWormEnemy.cpp" />
@@ -570,6 +571,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerState.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BaseBoss.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BossPartHitScale.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Assets\AssetCatalogConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Audio\AudioSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BossSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\OffscreenRenderer.h" />

@@ -1791,8 +1791,8 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
         player_->SetInvincibleMode(isEnabled);
         return true;
     }
-    if (key == "editorSave") { editorManager_->SaveJson("resources/Scenes/TestScene.json"); return true; }
-    if (key == "editorLoad") { editorManager_->LoadJson("resources/Scenes/TestScene.json"); return true; }
+    if (key == "editorSave") { editorManager_->SaveJson("resources/SettingsJson/Scenes/TestScene.json"); return true; }
+    if (key == "editorLoad") { editorManager_->LoadJson("resources/SettingsJson/Scenes/TestScene.json"); return true; }
     if (key == "objectSelect" || key == "gizmoMode") {
         char* end = nullptr;
         const long index = std::strtol(value.c_str(), &end, 10);

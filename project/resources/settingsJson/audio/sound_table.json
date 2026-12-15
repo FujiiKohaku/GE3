@@ -8,19 +8,19 @@
     "se_groups.<group>.<id>.cooldown_seconds": "同じSEを連続再生するときの最小間隔（秒）。0.0で連打制限なし。"
   },
   "bgm": {
-    "title": {
+    "Title": {
       "path": "resources/Audio/Bgm/title.bgm",
       "volume": 0.24,
       "_comment": "タイトル画面・ステージ選択画面のBGM"
     },
-    "gameplay": {
+    "Gameplay": {
       "path": "resources/Audio/Bgm/gameplay.bgm",
-      "volume": 0.20,
+      "volume": 0.2,
       "_comment": "ステージプレイ中のBGM"
     }
   },
   "se_groups": {
-    "title": {
+    "Title": {
       "UiSelect": {
         "path": "resources/Audio/GameSfx/ui_select.wav",
         "volume": 0.22,
@@ -30,21 +30,21 @@
       "UiConfirm": {
         "path": "resources/Audio/GameSfx/ui_confirm.wav",
         "volume": 0.32,
-        "cooldown_seconds": 0.20,
+        "cooldown_seconds": 0.2,
         "_comment": "メニュー決定・出撃確定音"
       }
     },
-    "gameplay": {
+    "Gameplay": {
       "MissileShot": {
         "path": "resources/Audio/GameSfx/player_missile_shot.wav",
-        "volume": 0.30,
+        "volume": 0.3,
         "cooldown_seconds": 0.12,
         "_comment": "プレイヤーのホーミングミサイル発射音"
       },
       "AssaultShot": {
         "path": "resources/Audio/GameSfx/player_minigun_shot.wav",
         "volume": 0.13,
-        "cooldown_seconds": 0.10,
+        "cooldown_seconds": 0.1,
         "_comment": "プレイヤーのアサルト連射音（高頻度のため控えめ）"
       },
       "EnemyHit": {
@@ -56,13 +56,13 @@
       "ArmorDeflect": {
         "path": "resources/Audio/GameSfx/armor_deflect.wav",
         "volume": 0.24,
-        "cooldown_seconds": 0.10,
+        "cooldown_seconds": 0.1,
         "_comment": "装甲・無敵部位に弾かれたときの金属音"
       },
       "ShieldDeflect": {
         "path": "resources/Audio/GameSfx/armor_deflect.wav",
-        "volume": 0.20,
-        "cooldown_seconds": 0.10,
+        "volume": 0.2,
+        "cooldown_seconds": 0.1,
         "_comment": "プレイヤーのシールドで敵弾を弾いたときの音"
       },
       "PlayerDamage": {
@@ -74,25 +74,25 @@
       "HealPickup": {
         "path": "resources/Audio/GameSfx/heal_pickup.wav",
         "volume": 0.28,
-        "cooldown_seconds": 0.20,
+        "cooldown_seconds": 0.2,
         "_comment": "回復アイテム取得音"
       },
       "EnemyDestroyed": {
         "path": "resources/Audio/GameSfx/enemy_destroyed.wav",
         "volume": 0.25,
-        "cooldown_seconds": 0.10,
+        "cooldown_seconds": 0.1,
         "_comment": "通常敵撃破時の爆発音"
       },
       "BossDestroyed": {
         "path": "resources/Audio/GameSfx/boss_destroyed.wav",
         "volume": 0.42,
-        "cooldown_seconds": 0.50,
+        "cooldown_seconds": 0.5,
         "_comment": "ボス撃破時の大爆発音"
       },
       "StageClear": {
         "path": "resources/Audio/GameSfx/stage_clear.wav",
         "volume": 0.34,
-        "cooldown_seconds": 0.50,
+        "cooldown_seconds": 0.5,
         "_comment": "ステージクリア演出のファンファーレ"
       },
       "FearWormIntimidation": {
@@ -109,19 +109,19 @@
       },
       "EnemyShot": {
         "path": "resources/Audio/GameSfx/enemy_shot.wav",
-        "volume": 0.10,
+        "volume": 0.1,
         "cooldown_seconds": 0.12,
         "_comment": "通常敵・ボスの弾発射音（大量発射されるため控えめ）"
       },
       "TurretShot": {
         "path": "resources/Audio/GameSfx/turret_shot.wav",
         "volume": 0.22,
-        "cooldown_seconds": 0.10,
+        "cooldown_seconds": 0.1,
         "_comment": "タレット敵の砲撃音"
       },
       "HomingLock": {
         "path": "resources/Audio/GameSfx/homing_lock.wav",
-        "volume": 0.20,
+        "volume": 0.2,
         "cooldown_seconds": 0.12,
         "_comment": "ホーミングミサイルのロックオン完了音"
       },
@@ -139,7 +139,7 @@
       },
       "TutorialConfirm": {
         "path": "resources/Audio/GameSfx/ui_confirm.wav",
-        "volume": 0.20,
+        "volume": 0.2,
         "cooldown_seconds": 0.15,
         "_comment": "チュートリアル進行・達成時の確認音"
       },
@@ -151,30 +151,30 @@
       },
       "EnvironmentCollision": {
         "path": "resources/Audio/GameSfx/environment_collision.wav",
-        "volume": 0.20,
-        "cooldown_seconds": 0.20,
+        "volume": 0.2,
+        "cooldown_seconds": 0.2,
         "_comment": "障害物・地形へ接触したときの衝突音"
       },
       "LowHpWarning": {
         "path": "resources/Audio/GameSfx/low_hp_warning.wav",
         "volume": 0.28,
-        "cooldown_seconds": 0.80,
+        "cooldown_seconds": 0.8,
         "_comment": "プレイヤー低HP時の警告アラート音"
       }
     },
-    "clear": {
+    "Clear": {
       "StageClear": {
         "path": "resources/Audio/GameSfx/stage_clear.wav",
         "volume": 0.34,
-        "cooldown_seconds": 0.50,
+        "cooldown_seconds": 0.5,
         "_comment": "クリア画面表示時のジングル"
       }
     },
-    "gameover": {
+    "GameOver": {
       "GameOver": {
         "path": "resources/Audio/GameSfx/game_over.wav",
         "volume": 0.34,
-        "cooldown_seconds": 0.50,
+        "cooldown_seconds": 0.5,
         "_comment": "ゲームオーバー画面表示時のジングル"
       }
     }

@@ -16,7 +16,7 @@
 
 namespace {
 float gSharedMouseSensitivity = 1.0f;
-constexpr char kPauseMenuSettingsPath[] = "resources/settingsJson/PauseMenu.json";
+constexpr char kPauseMenuSettingsPath[] = "resources/SettingsJson/PauseMenu.json";
 constexpr Vector2 kCenterAnchor { 0.5f, 0.5f };
 constexpr Vector2 kLeftAnchor { 0.0f, 0.5f };
 constexpr Vector2 kTopLeftAnchor { 0.0f, 0.0f };

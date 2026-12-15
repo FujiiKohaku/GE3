@@ -14,7 +14,7 @@ void WriteFixture(const std::string& path, const nlohmann::json& data)
 
 nlohmann::json ReadProfiles()
 {
-    std::ifstream file("project/resources/Enemies/normal-enemy-levels.json");
+    std::ifstream file("project/resources/SettingsJson/Enemies/NormalEnemyLevels.json");
     assert(file);
     return nlohmann::json::parse(file);
 }
@@ -30,7 +30,7 @@ void AssertLegacy(const NormalEnemySettings& settings)
 void TestProfilesAndReload()
 {
     NormalEnemyLevelTable table;
-    assert(table.Load("project/resources/Enemies/normal-enemy-levels.json"));
+    assert(table.Load("project/resources/SettingsJson/Enemies/NormalEnemyLevels.json"));
     const NormalEnemySettings easy = table.GetSettings(1);
     assert(easy.hp == 1.0f && easy.fireIntervalFrames == 180);
     assert(easy.bulletSpeedPerFrame == 0.36f && !easy.isRadialShotEnabled);
@@ -113,7 +113,7 @@ void TestPlacementLevelsAndCompatibility()
     data["scene"][0]["level"] = 3;
     WriteFixture(fixturePath, data);
     assert(loader.Load(fixturePath).objects[0].enemyLevel == 3);
-    const LevelData existing = loader.Load("project/resources/Stages/Stage03/layout.json");
+    const LevelData existing = loader.Load("project/resources/SettingsJson/Stages/Stage03/layout.json");
     for (const LevelData::EnemySpawnData& enemy : existing.enemies) {
         assert(enemy.enemyLevel == 2);
     }

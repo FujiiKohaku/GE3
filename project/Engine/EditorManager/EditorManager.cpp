@@ -200,10 +200,10 @@ void EditorManager::DrawImGui()
         }
     }
     if (ImGui::Button("Save")) {
-        SaveJson("resources/Scenes/TestScene.json");
+        SaveJson("resources/SettingsJson/Scenes/TestScene.json");
     }
     if (ImGui::Button("Load")) {
-        LoadJson("resources/Scenes/TestScene.json");
+        LoadJson("resources/SettingsJson/Scenes/TestScene.json");
     }
     ImGui::End();
 

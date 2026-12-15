@@ -48,7 +48,7 @@
   },
   "Fields": [],
   "Render": {
-    "Texture": "resources/Particles/circle.png",
+    "Texture": "resources/Textures/Particles/circle.png",
     "MeshType": "Board",
     "BlendMode": "Add",
     "DepthTest": true,

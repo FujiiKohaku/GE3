@@ -116,7 +116,7 @@ void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
     Logger::Log("Game Initialize Start");
     auto& fpsMonitor = FpsMonitor::GetInstance();
     fpsMonitor.Initialize(FpsMonitor::Config {});
-    fpsMonitor.LoadConfig("resources/Config/FpsMonitor.json");
+    fpsMonitor.LoadConfig("resources/SettingsJson/Config/FpsMonitor.json");
     Logger::Log(std::format("[FpsMonitor] enabled={} threshold={:.1f}fps lowDuration={:.1f}s cooldown={:.1f}s",
         fpsMonitor.IsEnabled(), fpsMonitor.GetConfig().thresholdFps,
         fpsMonitor.GetConfig().lowFpsSeconds, fpsMonitor.GetConfig().cooldownSeconds));

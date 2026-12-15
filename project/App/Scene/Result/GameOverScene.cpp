@@ -1,5 +1,6 @@
 // ゲームオーバー時の表示と入力を扱い、再挑戦やタイトルへの遷移につなげる。
 #include "App/Scene/Result/GameOverScene.h"
+#include "App/Game/Assets/AssetCatalogConfig.h"
 #include "App/Game/Audio/AudioSettingsConfig.h"
 #include "App/Game/UI/HudFrame.h"
 #include "App/Scene/Common/SceneManager.h"
@@ -60,8 +61,9 @@ GameOverScene::~GameOverScene() = default;
 // ゲームオーバー表示と再挑戦・タイトルへ戻る操作案内を準備する。
 void GameOverScene::Initialize()
 {
+    ReloadAssetCatalogConfig();
     ReloadAudioSettingsConfig();
-    RegisterAudioSoundGroup("gameover");
+    RegisterAudioSoundGroup("GameOver");
     SoundManager::GetInstance()->Play("GameOver");
     camera_ = std::make_unique<Camera>();
     camera_->Initialize();
@@ -70,20 +72,24 @@ void GameOverScene::Initialize()
     camera_->Update();
     Object3dManager::GetInstance()->SetDefaultCamera(camera_.get());
     LightManager::GetInstance()->SetDirectional({ 1, 1, 1, 1 }, { 0, -1, 0 }, 1.0f);
-    TextureManager::GetInstance()->LoadTexture("resources/Textures/skybox.dds");
-    Object3dManager::GetInstance()->SetEnvironmentTexture(TextureManager::GetInstance()->GetSrvHandleGPU("resources/Textures/skybox.dds"));
+    const std::string skyboxPath = ResolveTextureAssetPath("Skybox");
+    const std::string whiteTexturePath = ResolveTextureAssetPath("White");
+    const std::string featherTexturePath = ResolveTextureAssetPath("UiFeather");
+    const std::string selectedFeatherTexturePath = ResolveTextureAssetPath("UiFeatherSelected");
+    TextureManager::GetInstance()->LoadTexture(skyboxPath);
+    Object3dManager::GetInstance()->SetEnvironmentTexture(TextureManager::GetInstance()->GetSrvHandleGPU(skyboxPath));
 
     selection_ = 0;
     elapsedSeconds_ = 0.0f;
 
     backdropSprite_ = std::make_unique<Sprite>();
-    backdropSprite_->Initialize(SpriteManager::GetInstance(), kWhiteTexture);
+    backdropSprite_->Initialize(SpriteManager::GetInstance(), whiteTexturePath);
     backdropSprite_->SetSize({ 1280.0f, 720.0f });
     backdropSprite_->SetColor(kBackdropColor);
     backdropSprite_->Update();
 
     slashAccentSprite_ = std::make_unique<Sprite>();
-    slashAccentSprite_->Initialize(SpriteManager::GetInstance(), kWhiteTexture);
+    slashAccentSprite_->Initialize(SpriteManager::GetInstance(), whiteTexturePath);
     slashAccentSprite_->SetAnchorPoint(kCenterAnchor);
     slashAccentSprite_->SetPosition({ 640.0f, 360.0f });
     slashAccentSprite_->SetSize({ 16.0f, 1100.0f });
@@ -94,7 +100,7 @@ void GameOverScene::Initialize()
     HudFrame::Initialize(panelFrameSprites_, { 640.0f, 355.0f }, { 640.0f, 470.0f }, kCenterAnchor, HudFrame::kPlayerActionCyan);
 
     titleAccentSprite_ = std::make_unique<Sprite>();
-    titleAccentSprite_->Initialize(SpriteManager::GetInstance(), kWhiteTexture);
+    titleAccentSprite_->Initialize(SpriteManager::GetInstance(), whiteTexturePath);
     titleAccentSprite_->SetAnchorPoint(kCenterAnchor);
     titleAccentSprite_->SetPosition({ 640.0f, 232.0f });
     titleAccentSprite_->SetSize({ 240.0f, 3.0f });
@@ -114,7 +120,7 @@ void GameOverScene::Initialize()
     constexpr float kFeatherRotation[3] = { -0.32f, 0.42f, -0.22f };
     for (size_t i = 0; i < featherSprites_.size(); ++i) {
         featherSprites_[i] = std::make_unique<Sprite>();
-        featherSprites_[i]->Initialize(SpriteManager::GetInstance(), kFeatherTexture);
+        featherSprites_[i]->Initialize(SpriteManager::GetInstance(), featherTexturePath);
         featherSprites_[i]->SetAnchorPoint(kCenterAnchor);
         featherSprites_[i]->SetPosition(kFeatherBasePos[i]);
         featherSprites_[i]->SetSize(kFeatherSize[i]);
@@ -124,7 +130,7 @@ void GameOverScene::Initialize()
     }
 
     selectedFeatherSprite_ = std::make_unique<Sprite>();
-    selectedFeatherSprite_->Initialize(SpriteManager::GetInstance(), kSelectedFeatherTexture);
+    selectedFeatherSprite_->Initialize(SpriteManager::GetInstance(), selectedFeatherTexturePath);
     selectedFeatherSprite_->SetAnchorPoint(kCenterAnchor);
     selectedFeatherSprite_->SetPosition({ 640.0f, kOptionY[0] });
     selectedFeatherSprite_->SetSize({ 420.0f, 54.0f });

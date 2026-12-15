@@ -248,7 +248,7 @@ void GamePlayScene::LoadStageSettings()
         stageId_ = stageSettings_.id;
     } else {
         stageSettings_.id = "stage01";
-        stageSettings_.layoutFile = "resources/Scenes/stage01.json";
+        stageSettings_.layoutFile = "resources/SettingsJson/Scenes/stage01.json";
         stageSettings_.bossRailAutoExtension = true;
         stageSettings_.swarmWaveDistances = {
             kFallbackFirstSwarmDistance, kFallbackSecondSwarmDistance, kFallbackThirdSwarmDistance,
@@ -424,7 +424,7 @@ void GamePlayScene::Initialize()
         renderer->PrepareDlaaForGameplay();
     }
     ReloadAudioSettingsConfig();
-    RegisterAudioSoundGroup("gameplay");
+    RegisterAudioSoundGroup("Gameplay");
     BaseEnemy::SetBulletManager(&enemyBulletManager_);
     enemyBulletManager_.Clear();
     if (!hasLoadedStageSettings_) { LoadStageSettings(); }
@@ -631,7 +631,7 @@ void GamePlayScene::Initialize()
     }
 
     // Sound
-    PlayAudioBgm("gameplay");
+    PlayAudioBgm("Gameplay");
 
 
     playerHud_.InitializeReticles();

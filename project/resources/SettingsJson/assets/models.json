@@ -1,0 +1,915 @@
+{
+  "_comment": "ゲーム全体で使用する3Dモデルの登録テーブル。IDからモデルパスを解決し、モデル差し替えやグループ単位の先読みを一元管理する。",
+  "_field_comments": {
+    "groups.<group>.<id>.path": "ModelManager へ渡すモデルファイルの相対パス。",
+    "groups.<group>.<id>._comment": "このモデルがどこで使われるか・特徴の日本語説明。"
+  },
+  "groups": {
+    "Player": {
+      "AIAndroidGameCruiseWhiteWings": {
+        "path": "Characters/AI_Android/AI_Android_Game_Cruise_White_Wings.glb",
+        "_comment": "プレイヤー関連3Dモデル（Characters / AI_Android : AI_Android_Game_Cruise_White_Wings）"
+      },
+      "AIAndroidSettingsOpen": {
+        "path": "Characters/AI_Android/AI_Android_Settings_Open.gltf",
+        "_comment": "プレイヤー関連3Dモデル（Characters / AI_Android : AI_Android_Settings_Open）"
+      },
+      "AIAndroidWhiteWingActions": {
+        "path": "Characters/AI_Android/AI_Android_White_Wing_Actions.gltf",
+        "_comment": "プレイヤー関連3Dモデル（Characters / AI_Android : AI_Android_White_Wing_Actions）"
+      },
+      "AirPlaneAirPlane": {
+        "path": "Characters/Player/AirPlane/AirPlane.obj",
+        "_comment": "プレイヤー関連3Dモデル（Characters / Player / AirPlane : AirPlane）"
+      },
+      "ShieldShard": {
+        "path": "Player/ShieldShard.obj",
+        "_comment": "プレイヤー関連3Dモデル（Player : ShieldShard）"
+      }
+    },
+    "Boss": {
+      "FearWormBody": {
+        "path": "Boss/FearWorm/Body/FearWormBody.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / Body : FearWormBody）"
+      },
+      "FearWormEye": {
+        "path": "Boss/FearWorm/Head/FearWormEye.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / Head : FearWormEye）"
+      },
+      "FearWormHead0": {
+        "path": "Boss/FearWorm/Head/FearWormHead_0.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / Head : FearWormHead_0）"
+      },
+      "FearWormHead1": {
+        "path": "Boss/FearWorm/Head/FearWormHead_1.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / Head : FearWormHead_1）"
+      },
+      "FearWormHead2": {
+        "path": "Boss/FearWorm/Head/FearWormHead_2.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / Head : FearWormHead_2）"
+      },
+      "FearWormHead3": {
+        "path": "Boss/FearWorm/Head/FearWormHead_3.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / Head : FearWormHead_3）"
+      },
+      "FearWormHead4": {
+        "path": "Boss/FearWorm/Head/FearWormHead_4.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / Head : FearWormHead_4）"
+      },
+      "Frame": {
+        "path": "Boss/FearWorm/HpGear/Frame.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / HpGear : Frame）"
+      },
+      "FrameHalf": {
+        "path": "Boss/FearWorm/HpGear/FrameHalf.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / HpGear : FrameHalf）"
+      },
+      "HpSegment": {
+        "path": "Boss/FearWorm/HpGear/HpSegment.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / HpGear : HpSegment）"
+      },
+      "IceJellyfishAssembled": {
+        "path": "Boss/IceJellyfish/IceJellyfishAssembled.obj",
+        "_comment": "ボス関連3Dモデル（Boss / IceJellyfish : IceJellyfishAssembled）"
+      },
+      "IceJellyfishBell": {
+        "path": "Boss/IceJellyfish/IceJellyfishBell.obj",
+        "_comment": "ボス関連3Dモデル（Boss / IceJellyfish : IceJellyfishBell）"
+      },
+      "IceJellyfishCore": {
+        "path": "Boss/IceJellyfish/IceJellyfishCore.obj",
+        "_comment": "ボス関連3Dモデル（Boss / IceJellyfish : IceJellyfishCore）"
+      },
+      "IceJellyfishSegment": {
+        "path": "Boss/IceJellyfish/IceJellyfishSegment.obj",
+        "_comment": "ボス関連3Dモデル（Boss / IceJellyfish : IceJellyfishSegment）"
+      },
+      "IceJellyfishSoftSegment": {
+        "path": "Boss/IceJellyfish/IceJellyfishSoftSegment.obj",
+        "_comment": "ボス関連3Dモデル（Boss / IceJellyfish : IceJellyfishSoftSegment）"
+      },
+      "IceJellyfishTip": {
+        "path": "Boss/IceJellyfish/IceJellyfishTip.obj",
+        "_comment": "ボス関連3Dモデル（Boss / IceJellyfish : IceJellyfishTip）"
+      },
+      "ShieldSegment": {
+        "path": "Boss/FearWorm/HpGear/ShieldSegment.obj",
+        "_comment": "ボス関連3Dモデル（Boss / FearWorm / HpGear : ShieldSegment）"
+      }
+    },
+    "Enemy": {
+      "ArmoredEnemy": {
+        "path": "Enemy/Frozen/ArmoredEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Frozen : ArmoredEnemy）"
+      },
+      "ArmoredEnemyBody": {
+        "path": "Enemy/Ruins/ArmoredEnemy_Body.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : ArmoredEnemy_Body）"
+      },
+      "ArmoredEnemyCannon": {
+        "path": "Enemy/Ruins/ArmoredEnemy_Cannon.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : ArmoredEnemy_Cannon）"
+      },
+      "ArmoredEnemyEye": {
+        "path": "Enemy/Ruins/ArmoredEnemy_Eye.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : ArmoredEnemy_Eye）"
+      },
+      "ArmoredEnemyLeft": {
+        "path": "Enemy/Ruins/ArmoredEnemy_Left.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : ArmoredEnemy_Left）"
+      },
+      "ArmoredEnemyRight": {
+        "path": "Enemy/Ruins/ArmoredEnemy_Right.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : ArmoredEnemy_Right）"
+      },
+      "LowPolySphere": {
+        "path": "Enemy/Bullet/LowPolySphere/lowPolySphere.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Bullet / LowPolySphere : lowPolySphere）"
+      },
+      "MoveEnemy": {
+        "path": "Enemy/Frozen/MoveEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Frozen : MoveEnemy）"
+      },
+      "MoveEnemyBody": {
+        "path": "Enemy/Ruins/MoveEnemy_Body.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : MoveEnemy_Body）"
+      },
+      "MoveEnemyCannon": {
+        "path": "Enemy/Ruins/MoveEnemy_Cannon.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : MoveEnemy_Cannon）"
+      },
+      "MoveEnemyEye": {
+        "path": "Enemy/Ruins/MoveEnemy_Eye.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : MoveEnemy_Eye）"
+      },
+      "MoveEnemyLeft": {
+        "path": "Enemy/Ruins/MoveEnemy_Left.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : MoveEnemy_Left）"
+      },
+      "MoveEnemyRight": {
+        "path": "Enemy/Ruins/MoveEnemy_Right.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : MoveEnemy_Right）"
+      },
+      "NormalEnemy": {
+        "path": "Enemy/Frozen/NormalEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Frozen : NormalEnemy）"
+      },
+      "NormalEnemyBody": {
+        "path": "Enemy/Ruins/NormalEnemy_Body.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : NormalEnemy_Body）"
+      },
+      "NormalEnemyEye": {
+        "path": "Enemy/Ruins/NormalEnemy_Eye.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : NormalEnemy_Eye）"
+      },
+      "NormalEnemyLeft": {
+        "path": "Enemy/Ruins/NormalEnemy_Left.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : NormalEnemy_Left）"
+      },
+      "NormalEnemyRight": {
+        "path": "Enemy/Ruins/NormalEnemy_Right.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : NormalEnemy_Right）"
+      },
+      "PaintShooterEnemy": {
+        "path": "Enemy/Frozen/PaintShooterEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Frozen : PaintShooterEnemy）"
+      },
+      "PaintShooterEnemyBody": {
+        "path": "Enemy/Ruins/PaintShooterEnemy_Body.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : PaintShooterEnemy_Body）"
+      },
+      "PaintShooterEnemyCannon": {
+        "path": "Enemy/Ruins/PaintShooterEnemy_Cannon.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : PaintShooterEnemy_Cannon）"
+      },
+      "PaintShooterEnemyEye": {
+        "path": "Enemy/Ruins/PaintShooterEnemy_Eye.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : PaintShooterEnemy_Eye）"
+      },
+      "PaintShooterEnemyLeft": {
+        "path": "Enemy/Ruins/PaintShooterEnemy_Left.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : PaintShooterEnemy_Left）"
+      },
+      "PaintShooterEnemyRight": {
+        "path": "Enemy/Ruins/PaintShooterEnemy_Right.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : PaintShooterEnemy_Right）"
+      },
+      "PaintShooterEnemyTank": {
+        "path": "Enemy/Ruins/PaintShooterEnemy_Tank.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : PaintShooterEnemy_Tank）"
+      },
+      "RuinsArmoredEnemy": {
+        "path": "Enemy/Ruins/ArmoredEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : ArmoredEnemy）"
+      },
+      "RuinsMoveEnemy": {
+        "path": "Enemy/Ruins/MoveEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : MoveEnemy）"
+      },
+      "RuinsNormalEnemy": {
+        "path": "Enemy/Ruins/NormalEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : NormalEnemy）"
+      },
+      "RuinsPaintShooterEnemy": {
+        "path": "Enemy/Ruins/PaintShooterEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : PaintShooterEnemy）"
+      },
+      "RuinsSwarmEnemy": {
+        "path": "Enemy/Ruins/SwarmEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : SwarmEnemy）"
+      },
+      "SwarmEnemy": {
+        "path": "Enemy/Frozen/SwarmEnemy.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Frozen : SwarmEnemy）"
+      },
+      "SwarmEnemyBody": {
+        "path": "Enemy/Ruins/SwarmEnemy_Body.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : SwarmEnemy_Body）"
+      },
+      "SwarmEnemyTail": {
+        "path": "Enemy/Ruins/SwarmEnemy_Tail.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Ruins : SwarmEnemy_Tail）"
+      },
+      "TurretBarrel": {
+        "path": "Enemy/Turret/TurretBarrel.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Turret : TurretBarrel）"
+      },
+      "TurretBase": {
+        "path": "Enemy/Turret/TurretBase.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Turret : TurretBase）"
+      },
+      "TurretTrail": {
+        "path": "Enemy/Turret/TurretTrail.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Turret : TurretTrail）"
+      },
+      "TurretYaw": {
+        "path": "Enemy/Turret/TurretYaw.obj",
+        "_comment": "敵キャラクター関連3Dモデル（Enemy / Turret : TurretYaw）"
+      }
+    },
+    "Environment": {
+      "Asset01BrokenArch": {
+        "path": "Environment/Ocean/UnderwaterProps/01_broken_arch.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 01_broken_arch）"
+      },
+      "Asset02CrystalCluster": {
+        "path": "Environment/Ocean/UnderwaterProps/02_crystal_cluster.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 02_crystal_cluster）"
+      },
+      "Asset03BuriedColossus": {
+        "path": "Environment/Ocean/UnderwaterProps/03_buried_colossus.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 03_buried_colossus）"
+      },
+      "Asset04SunkenRotor": {
+        "path": "Environment/Ocean/UnderwaterProps/04_sunken_rotor.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 04_sunken_rotor）"
+      },
+      "Asset04SunkenRotorBase": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/04_sunken_rotor_base.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 04_sunken_rotor_base）"
+      },
+      "Asset04SunkenRotorRing": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/04_sunken_rotor_ring.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 04_sunken_rotor_ring）"
+      },
+      "Asset05GiantRibcage": {
+        "path": "Environment/Ocean/UnderwaterProps/05_giant_ribcage.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 05_giant_ribcage）"
+      },
+      "Asset06HydrothermalVents": {
+        "path": "Environment/Ocean/UnderwaterProps/06_hydrothermal_vents.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 06_hydrothermal_vents）"
+      },
+      "Asset07TallKelp": {
+        "path": "Environment/Ocean/UnderwaterProps/07_tall_kelp.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 07_tall_kelp）"
+      },
+      "Asset08CollapsedPillars": {
+        "path": "Environment/Ocean/UnderwaterProps/08_collapsed_pillars.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 08_collapsed_pillars）"
+      },
+      "BlockBlock": {
+        "path": "Environment/Block/block.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Block : block）"
+      },
+      "CargoContainer": {
+        "path": "Environment/LaunchBase/cargo_container.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : cargo_container）"
+      },
+      "ControlTower": {
+        "path": "Environment/LaunchBase/control_tower.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : control_tower）"
+      },
+      "CoralFan": {
+        "path": "Environment/Ocean/coral_fan.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean : coral_fan）"
+      },
+      "CoralGarden": {
+        "path": "Environment/Ocean/coral_garden.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean : coral_garden）"
+      },
+      "CrossBrace": {
+        "path": "Environment/LaunchBase/cross_brace.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : cross_brace）"
+      },
+      "Crystal": {
+        "path": "Environment/Ice/crystal.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ice : crystal）"
+      },
+      "DataArchitecture": {
+        "path": "Environment/Tutorial/data_architecture.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Tutorial : data_architecture）"
+      },
+      "DataEdges": {
+        "path": "Environment/Tutorial/data_edges.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Tutorial : data_edges）"
+      },
+      "DataGrid": {
+        "path": "Environment/Tutorial/data_grid.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Tutorial : data_grid）"
+      },
+      "DeckTile": {
+        "path": "Environment/LaunchBase/deck_tile.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : deck_tile）"
+      },
+      "DistantCliffWall": {
+        "path": "Environment/Ocean/DistantRuins/distant_cliff_wall.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins : distant_cliff_wall）"
+      },
+      "DistantRuinsDistantCliffWall": {
+        "path": "Environment/Ocean/DistantRuins/distant_cliff_wall.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins : distant_cliff_wall）"
+      },
+      "DistantRuinsDistantTemple": {
+        "path": "Environment/Ocean/DistantRuins/distant_temple.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins : distant_temple）"
+      },
+      "DistantRuinsDistantTowerCluster": {
+        "path": "Environment/Ocean/DistantRuins/distant_tower_cluster.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins : distant_tower_cluster）"
+      },
+      "DistantTemple": {
+        "path": "Environment/Ocean/DistantRuins/distant_temple.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins : distant_temple）"
+      },
+      "DistantTowerCluster": {
+        "path": "Environment/Ocean/DistantRuins/distant_tower_cluster.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins : distant_tower_cluster）"
+      },
+      "ElectricGateBody": {
+        "path": "Environment/ElectricGate/ElectricGateBody.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / ElectricGate : ElectricGateBody）"
+      },
+      "ElectricGateEmitters": {
+        "path": "Environment/ElectricGate/ElectricGateEmitters.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / ElectricGate : ElectricGateEmitters）"
+      },
+      "Fence": {
+        "path": "Environment/Fence/fence.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Fence : fence）"
+      },
+      "FireStation": {
+        "path": "Environment/LaunchBase/fire_station.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : fire_station）"
+      },
+      "Fish": {
+        "path": "fish/fish.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（fish : fish）"
+      },
+      "FloatingEarthWall": {
+        "path": "Environment/Ocean/FloatingRuins/floating_earth_wall.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_earth_wall）"
+      },
+      "FloatingEarthWallGround": {
+        "path": "Environment/Ocean/FloatingRuins/floating_earth_wall_ground.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_earth_wall_ground）"
+      },
+      "FloatingEarthWallLeft": {
+        "path": "Environment/Ocean/FloatingRuins/floating_earth_wall_left.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_earth_wall_left）"
+      },
+      "FloatingEarthWallMasonry": {
+        "path": "Environment/Ocean/FloatingRuins/floating_earth_wall_masonry.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_earth_wall_masonry）"
+      },
+      "FloatingEarthWallRight": {
+        "path": "Environment/Ocean/FloatingRuins/floating_earth_wall_right.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_earth_wall_right）"
+      },
+      "FloatingEarthWallTop": {
+        "path": "Environment/Ocean/FloatingRuins/floating_earth_wall_top.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_earth_wall_top）"
+      },
+      "FloatingGateFinalgate": {
+        "path": "Environment/Ocean/FloatingRuins/floating_gate_finalgate.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_gate_finalgate）"
+      },
+      "FloatingGateGate02": {
+        "path": "Environment/Ocean/FloatingRuins/floating_gate_gate02.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_gate_gate02）"
+      },
+      "FloatingGateOffsetgate": {
+        "path": "Environment/Ocean/FloatingRuins/floating_gate_offsetgate.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_gate_offsetgate）"
+      },
+      "FloatingGateSecondactgate": {
+        "path": "Environment/Ocean/FloatingRuins/floating_gate_secondactgate.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_gate_secondactgate）"
+      },
+      "FloatingRock": {
+        "path": "Environment/Ocean/FloatingRock/floating_rock.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRock : floating_rock）"
+      },
+      "FloatingRockFloatingRock": {
+        "path": "Environment/Ocean/FloatingRock/floating_rock.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRock : floating_rock）"
+      },
+      "FloatingRuinsFloatingEarthWall": {
+        "path": "Environment/Ocean/FloatingRuins/floating_earth_wall.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_earth_wall）"
+      },
+      "FloatingSlalomWallMasonry": {
+        "path": "Environment/Ocean/FloatingRuins/floating_slalom_wall_masonry.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / FloatingRuins : floating_slalom_wall_masonry）"
+      },
+      "FuelStation": {
+        "path": "Environment/LaunchBase/fuel_station.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : fuel_station）"
+      },
+      "GateFrame": {
+        "path": "Environment/TimedStoneGate/gate_frame.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / TimedStoneGate : gate_frame）"
+      },
+      "GateLower": {
+        "path": "Environment/TimedStoneGate/gate_lower.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / TimedStoneGate : gate_lower）"
+      },
+      "GateUpper": {
+        "path": "Environment/TimedStoneGate/gate_upper.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / TimedStoneGate : gate_upper）"
+      },
+      "GrandTempleBody": {
+        "path": "Environment/Ocean/RuinsFieldAlpha/GrandTemple_Body.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / RuinsFieldAlpha : GrandTemple_Body）"
+      },
+      "GrandTempleColumns": {
+        "path": "Environment/Ocean/RuinsFieldAlpha/GrandTemple_Columns.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / RuinsFieldAlpha : GrandTemple_Columns）"
+      },
+      "GrandTempleInlays": {
+        "path": "Environment/Ocean/RuinsFieldAlpha/GrandTemple_Inlays.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / RuinsFieldAlpha : GrandTemple_Inlays）"
+      },
+      "GuidanceSign": {
+        "path": "Environment/LaunchBase/guidance_sign.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : guidance_sign）"
+      },
+      "HangarFrame": {
+        "path": "Environment/LaunchBase/hangar_frame.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : hangar_frame）"
+      },
+      "IceArch": {
+        "path": "Environment/Ice/ice_arch.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ice : ice_arch）"
+      },
+      "IceBoulder": {
+        "path": "Environment/Ice/ice_boulder.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ice : ice_boulder）"
+      },
+      "IceIsland": {
+        "path": "Environment/Ice/ice_island.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ice : ice_island）"
+      },
+      "IceSlab": {
+        "path": "Environment/Ice/ice_slab.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ice : ice_slab）"
+      },
+      "IceSpike": {
+        "path": "Environment/Ice/IceSpike.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ice : IceSpike）"
+      },
+      "LaunchGate": {
+        "path": "Environment/Tutorial/launch_gate.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Tutorial : launch_gate）"
+      },
+      "LaunchPad": {
+        "path": "Environment/LaunchBase/launch_pad.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : launch_pad）"
+      },
+      "MaintenanceCatwalk": {
+        "path": "Environment/LaunchBase/maintenance_catwalk.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : maintenance_catwalk）"
+      },
+      "PalmIslet": {
+        "path": "Environment/Ocean/palm_islet.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean : palm_islet）"
+      },
+      "PipeModule": {
+        "path": "Environment/LaunchBase/pipe_module.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : pipe_module）"
+      },
+      "ReefCluster": {
+        "path": "Environment/Ocean/reef_cluster.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean : reef_cluster）"
+      },
+      "RockArch": {
+        "path": "Environment/Ocean/rock_arch.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean : rock_arch）"
+      },
+      "RockMountainRuins": {
+        "path": "Environment/MountainRuins/rock_mountain_ruins.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / MountainRuins : rock_mountain_ruins）"
+      },
+      "RuinsFieldAlpha": {
+        "path": "Environment/Ocean/RuinsFieldAlpha/RuinsFieldAlpha.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / RuinsFieldAlpha : RuinsFieldAlpha）"
+      },
+      "RuinsFieldGrandTemple": {
+        "path": "Environment/Ocean/RuinsFieldAlpha/RuinsFieldGrandTemple.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / RuinsFieldAlpha : RuinsFieldGrandTemple）"
+      },
+      "RuinsRotorBar": {
+        "path": "Environment/Ocean/RuinsRotor/ruins_rotor_bar.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / RuinsRotor : ruins_rotor_bar）"
+      },
+      "RuinsRotorHubBar": {
+        "path": "Environment/Ocean/RuinsRotor/ruins_rotor_hub_bar.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / RuinsRotor : ruins_rotor_hub_bar）"
+      },
+      "Runtime01BrokenArch": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/01_broken_arch.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 01_broken_arch）"
+      },
+      "Runtime02CrystalCluster": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/02_crystal_cluster.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 02_crystal_cluster）"
+      },
+      "Runtime03BuriedColossus": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/03_buried_colossus.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 03_buried_colossus）"
+      },
+      "Runtime05GiantRibcage": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/05_giant_ribcage.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 05_giant_ribcage）"
+      },
+      "Runtime06HydrothermalVents": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/06_hydrothermal_vents.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 06_hydrothermal_vents）"
+      },
+      "Runtime07TallKelp": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/07_tall_kelp.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 07_tall_kelp）"
+      },
+      "Runtime08CollapsedPillars": {
+        "path": "Environment/Ocean/UnderwaterProps/Runtime/08_collapsed_pillars.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps / Runtime : 08_collapsed_pillars）"
+      },
+      "RuntimeDistantCliffWall": {
+        "path": "Environment/Ocean/DistantRuins/Runtime/distant_cliff_wall.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins / Runtime : distant_cliff_wall）"
+      },
+      "RuntimeDistantTemple": {
+        "path": "Environment/Ocean/DistantRuins/Runtime/distant_temple.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins / Runtime : distant_temple）"
+      },
+      "RuntimeDistantTowerCluster": {
+        "path": "Environment/Ocean/DistantRuins/Runtime/distant_tower_cluster.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / DistantRuins / Runtime : distant_tower_cluster）"
+      },
+      "RunwayLight": {
+        "path": "Environment/LaunchBase/runway_light.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : runway_light）"
+      },
+      "RunwaySegment": {
+        "path": "Environment/LaunchBase/runway_segment.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : runway_segment）"
+      },
+      "SafetyRail": {
+        "path": "Environment/LaunchBase/safety_rail.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : safety_rail）"
+      },
+      "SandFloor01": {
+        "path": "Environment/Ocean/Seafloor/sand_floor_01.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / Seafloor : sand_floor_01）"
+      },
+      "SandFloor02": {
+        "path": "Environment/Ocean/Seafloor/sand_floor_02.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / Seafloor : sand_floor_02）"
+      },
+      "SandFloor03": {
+        "path": "Environment/Ocean/Seafloor/sand_floor_03.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / Seafloor : sand_floor_03）"
+      },
+      "SavePointBody": {
+        "path": "Environment/SavePoint/SavePointBody.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / SavePoint : SavePointBody）"
+      },
+      "SavePointGlow": {
+        "path": "Environment/SavePoint/SavePointGlow.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / SavePoint : SavePointGlow）"
+      },
+      "SeaStack": {
+        "path": "Environment/Ocean/sea_stack.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean : sea_stack）"
+      },
+      "ServiceLadder": {
+        "path": "Environment/LaunchBase/service_ladder.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : service_ladder）"
+      },
+      "Shipwreck": {
+        "path": "Environment/Ocean/shipwreck.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean : shipwreck）"
+      },
+      "SupportPylon": {
+        "path": "Environment/LaunchBase/support_pylon.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : support_pylon）"
+      },
+      "Terrain": {
+        "path": "Environment/Terrain/terrain.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Terrain : terrain）"
+      },
+      "TimedStoneGate": {
+        "path": "Environment/TimedStoneGate/timed_stone_gate.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / TimedStoneGate : timed_stone_gate）"
+      },
+      "ToolCrate": {
+        "path": "Environment/LaunchBase/tool_crate.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : tool_crate）"
+      },
+      "TrainingRings": {
+        "path": "Environment/Tutorial/training_rings.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Tutorial : training_rings）"
+      },
+      "TropicalIsland": {
+        "path": "Environment/Ocean/tropical_island.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean : tropical_island）"
+      },
+      "TurretPedestal": {
+        "path": "Environment/Ocean/TurretPedestal/TurretPedestal.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / TurretPedestal : TurretPedestal）"
+      },
+      "UnderdeckBeam": {
+        "path": "Environment/LaunchBase/underdeck_beam.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : underdeck_beam）"
+      },
+      "UnderwaterProps01BrokenArch": {
+        "path": "Environment/Ocean/UnderwaterProps/01_broken_arch.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 01_broken_arch）"
+      },
+      "UnderwaterProps02CrystalCluster": {
+        "path": "Environment/Ocean/UnderwaterProps/02_crystal_cluster.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 02_crystal_cluster）"
+      },
+      "UnderwaterProps03BuriedColossus": {
+        "path": "Environment/Ocean/UnderwaterProps/03_buried_colossus.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 03_buried_colossus）"
+      },
+      "UnderwaterProps04SunkenRotor": {
+        "path": "Environment/Ocean/UnderwaterProps/04_sunken_rotor.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 04_sunken_rotor）"
+      },
+      "UnderwaterProps05GiantRibcage": {
+        "path": "Environment/Ocean/UnderwaterProps/05_giant_ribcage.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 05_giant_ribcage）"
+      },
+      "UnderwaterProps06HydrothermalVents": {
+        "path": "Environment/Ocean/UnderwaterProps/06_hydrothermal_vents.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 06_hydrothermal_vents）"
+      },
+      "UnderwaterProps07TallKelp": {
+        "path": "Environment/Ocean/UnderwaterProps/07_tall_kelp.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 07_tall_kelp）"
+      },
+      "UnderwaterProps08CollapsedPillars": {
+        "path": "Environment/Ocean/UnderwaterProps/08_collapsed_pillars.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / UnderwaterProps : 08_collapsed_pillars）"
+      },
+      "WaterfallIsland": {
+        "path": "Environment/Ocean/WaterfallIsland/waterfall_island.glb",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / WaterfallIsland : waterfall_island）"
+      },
+      "WaterfallIslandFoam": {
+        "path": "Environment/Ocean/WaterfallIsland/WaterfallIsland_Foam.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / WaterfallIsland : WaterfallIsland_Foam）"
+      },
+      "WaterfallIslandRuins": {
+        "path": "Environment/Ocean/WaterfallIsland/WaterfallIsland_Ruins.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / WaterfallIsland : WaterfallIsland_Ruins）"
+      },
+      "WaterfallIslandTerrain": {
+        "path": "Environment/Ocean/WaterfallIsland/WaterfallIsland_Terrain.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / WaterfallIsland : WaterfallIsland_Terrain）"
+      },
+      "WaterfallIslandWater": {
+        "path": "Environment/Ocean/WaterfallIsland/WaterfallIsland_Water.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / Ocean / WaterfallIsland : WaterfallIsland_Water）"
+      },
+      "Windsock": {
+        "path": "Environment/LaunchBase/windsock.obj",
+        "_comment": "ステージ・環境配置用3Dモデル（Environment / LaunchBase : windsock）"
+      }
+    },
+    "StageSelectBook": {
+      "ArchiveRoom": {
+        "path": "StageSelectBook/ArchiveRoom.obj",
+        "_comment": "ステージ選択ブック演出用3Dモデル（StageSelectBook : ArchiveRoom）"
+      },
+      "BookCover": {
+        "path": "StageSelectBook/BookCover.obj",
+        "_comment": "ステージ選択ブック演出用3Dモデル（StageSelectBook : BookCover）"
+      },
+      "PageBlock": {
+        "path": "StageSelectBook/PageBlock.obj",
+        "_comment": "ステージ選択ブック演出用3Dモデル（StageSelectBook : PageBlock）"
+      },
+      "StageCard": {
+        "path": "StageSelectBook/StageCard.obj",
+        "_comment": "ステージ選択ブック演出用3Dモデル（StageSelectBook : StageCard）"
+      }
+    },
+    "Ui": {
+      "Arumatitle": {
+        "path": "UI/Title/ArumaTitle/arumatitle.gltf",
+        "_comment": "3D UIパーツモデル（UI / Title / ArumaTitle : arumatitle）"
+      },
+      "TitleTex": {
+        "path": "UI/Title/TitleTex/titleTex.obj",
+        "_comment": "3D UIパーツモデル（UI / Title / TitleTex : titleTex）"
+      }
+    },
+    "Characters": {
+      "BaikinMusi": {
+        "path": "Characters/Enemy/BaikinMusi/baikinMusi.obj",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / Enemy / BaikinMusi : baikinMusi）"
+      },
+      "CyanKatana": {
+        "path": "Characters/cyan_katana/cyan_katana.obj",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / cyan_katana : cyan_katana）"
+      },
+      "Dolone": {
+        "path": "Characters/Enemy/Drone/dolone.gltf",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / Enemy / Drone : dolone）"
+      },
+      "DroneDolone": {
+        "path": "Characters/Enemy/Drone/dolone.obj",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / Enemy / Drone : dolone）"
+      },
+      "IceBoss": {
+        "path": "Characters/Enemy/IceBoss/ice_boss.obj",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / Enemy / IceBoss : ice_boss）"
+      },
+      "PrecisionRobotRiggedSingle": {
+        "path": "Characters/precision_robot_rigged_single_gltf/precision_robot_rigged_single.gltf",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / precision_robot_rigged_single_gltf : precision_robot_rigged_single）"
+      },
+      "Robo": {
+        "path": "Characters/Robo/Robo.gltf",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / Robo : Robo）"
+      },
+      "SimpleSkin": {
+        "path": "Characters/Animation/SimpleSkin/simpleSkin.gltf",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / Animation / SimpleSkin : simpleSkin）"
+      },
+      "SneakWalk": {
+        "path": "Characters/Animation/SneakWalk/sneakWalk.gltf",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / Animation / SneakWalk : sneakWalk）"
+      },
+      "Walk": {
+        "path": "Characters/Animation/Walk/walk.gltf",
+        "_comment": "キャラクター・アニメーション検証用3Dモデル（Characters / Animation / Walk : walk）"
+      }
+    },
+    "Debug": {
+      "AnimatedCubeAnimatedCube": {
+        "path": "Debug/Samples/AnimatedCube/AnimatedCube.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Samples / AnimatedCube : AnimatedCube）"
+      },
+      "AnimationNode00": {
+        "path": "Debug/Animation/Node/Animation_Node_00/Animation_Node_00.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Node / Animation_Node_00 : Animation_Node_00）"
+      },
+      "AnimationNode01": {
+        "path": "Debug/Animation/Node/Animation_Node_01/Animation_Node_01.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Node / Animation_Node_01 : Animation_Node_01）"
+      },
+      "AnimationNode02": {
+        "path": "Debug/Animation/Node/Animation_Node_02/Animation_Node_02.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Node / Animation_Node_02 : Animation_Node_02）"
+      },
+      "AnimationNode03": {
+        "path": "Debug/Animation/Node/Animation_Node_03/Animation_Node_03.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Node / Animation_Node_03 : Animation_Node_03）"
+      },
+      "AnimationNode04": {
+        "path": "Debug/Animation/Node/Animation_Node_04/Animation_Node_04.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Node / Animation_Node_04 : Animation_Node_04）"
+      },
+      "AnimationNode05": {
+        "path": "Debug/Animation/Node/Animation_Node_05/Animation_Node_05.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Node / Animation_Node_05 : Animation_Node_05）"
+      },
+      "AnimationSkin00": {
+        "path": "Debug/Animation/Skin/Animation_Skin_00/Animation_Skin_00.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_00 : Animation_Skin_00）"
+      },
+      "AnimationSkin01": {
+        "path": "Debug/Animation/Skin/Animation_Skin_01/Animation_Skin_01.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_01 : Animation_Skin_01）"
+      },
+      "AnimationSkin02": {
+        "path": "Debug/Animation/Skin/Animation_Skin_02/Animation_Skin_02.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_02 : Animation_Skin_02）"
+      },
+      "AnimationSkin03": {
+        "path": "Debug/Animation/Skin/Animation_Skin_03/Animation_Skin_03.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_03 : Animation_Skin_03）"
+      },
+      "AnimationSkin04": {
+        "path": "Debug/Animation/Skin/Animation_Skin_04/Animation_Skin_04.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_04 : Animation_Skin_04）"
+      },
+      "AnimationSkin05": {
+        "path": "Debug/Animation/Skin/Animation_Skin_05/Animation_Skin_05.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_05 : Animation_Skin_05）"
+      },
+      "AnimationSkin06": {
+        "path": "Debug/Animation/Skin/Animation_Skin_06/Animation_Skin_06.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_06 : Animation_Skin_06）"
+      },
+      "AnimationSkin07": {
+        "path": "Debug/Animation/Skin/Animation_Skin_07/Animation_Skin_07.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_07 : Animation_Skin_07）"
+      },
+      "AnimationSkin08": {
+        "path": "Debug/Animation/Skin/Animation_Skin_08/Animation_Skin_08.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_08 : Animation_Skin_08）"
+      },
+      "AnimationSkin09": {
+        "path": "Debug/Animation/Skin/Animation_Skin_09/Animation_Skin_09.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_09 : Animation_Skin_09）"
+      },
+      "AnimationSkin10": {
+        "path": "Debug/Animation/Skin/Animation_Skin_10/Animation_Skin_10.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_10 : Animation_Skin_10）"
+      },
+      "AnimationSkin11": {
+        "path": "Debug/Animation/Skin/Animation_Skin_11/Animation_Skin_11.gltf",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Animation / Skin / Animation_Skin_11 : Animation_Skin_11）"
+      },
+      "Axis": {
+        "path": "Debug/Axis/axis.obj",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Axis : axis）"
+      },
+      "BaikinMusiBaikinMusi": {
+        "path": "Debug/BaikinMusi/baikinMusi.obj",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / BaikinMusi : baikinMusi）"
+      },
+      "Block": {
+        "path": "Debug/block/block.obj",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / block : block）"
+      },
+      "MultiMaterial": {
+        "path": "Debug/Samples/MultiMaterial/multiMaterial.obj",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Samples / MultiMaterial : multiMaterial）"
+      },
+      "MultiMesh": {
+        "path": "Debug/Samples/MultiMesh/multiMesh.obj",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Samples / MultiMesh : multiMesh）"
+      },
+      "Plane": {
+        "path": "Debug/Samples/Plane/plane.obj",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Samples / Plane : plane）"
+      },
+      "Sphere": {
+        "path": "Debug/Sphere/sphere.obj",
+        "_comment": "デバッグ・検証用3Dモデル（Debug / Sphere : sphere）"
+      }
+    },
+    "Misc": {
+      "AirPlane": {
+        "path": "AirPlane.obj",
+        "_comment": "汎用・その他3Dモデル（AirPlane）"
+      },
+      "AnimatedCube": {
+        "path": "AnimatedCube.gltf",
+        "_comment": "汎用・その他3Dモデル（AnimatedCube）"
+      },
+      "Dolone2": {
+        "path": "dolone.obj",
+        "_comment": "汎用・その他3Dモデル（dolone）"
+      },
+      "IceSpike2": {
+        "path": "IceSpike.obj",
+        "_comment": "汎用・その他3Dモデル（IceSpike）"
+      },
+      "SneakWalk2": {
+        "path": "sneakWalk.gltf",
+        "_comment": "汎用・その他3Dモデル（sneakWalk）"
+      },
+      "TerrainTerrain": {
+        "path": "Terrain_Terrain.obj",
+        "_comment": "汎用・その他3Dモデル（Terrain_Terrain）"
+      }
+    }
+  }
+}

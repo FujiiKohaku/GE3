@@ -291,8 +291,8 @@ void TitleScene::Initialize()
     {
         StartupTimingScope audioScope("Title.AudioRegistration");
         ReloadAudioSettingsConfig();
-        RegisterAudioSoundGroup("title");
-        PlayAudioBgm("title");
+        RegisterAudioSoundGroup("Title");
+        PlayAudioBgm("Title");
     }
 
     DirectXCommon* dxCommon = DirectXCommon::GetInstance();

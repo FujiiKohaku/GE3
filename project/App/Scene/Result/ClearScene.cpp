@@ -1,5 +1,6 @@
 // クリア時の表示と入力を扱い、次の画面へ移るまでの結果画面を構成する。
 #include "App/Scene/Result/ClearScene.h"
+#include "App/Game/Assets/AssetCatalogConfig.h"
 #include "App/Game/Audio/AudioSettingsConfig.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/Sprite.h"
@@ -27,8 +28,9 @@ void ClearScene::Initialize()
     returnGuideText_->SetAnchorPoint({ 0.5f, 0.5f });
     returnGuideText_->SetFontSize(26.0f);
     returnGuideText_->SetOutlineWidth(1.0f);
+    ReloadAssetCatalogConfig();
     ReloadAudioSettingsConfig();
-    RegisterAudioSoundGroup("clear");
+    RegisterAudioSoundGroup("Clear");
     SoundManager::GetInstance()->Play("StageClear");
     camera_ = std::make_unique<Camera>();
     camera_->Initialize();
@@ -37,11 +39,12 @@ void ClearScene::Initialize()
     camera_->Update();
     Object3dManager::GetInstance()->SetDefaultCamera(camera_.get());
     LightManager::GetInstance()->SetDirectional({ 1, 1, 1, 1 }, { 0, -1, 0 }, 1.0f);
-    TextureManager::GetInstance()->LoadTexture("resources/Textures/skybox.dds");
-    Object3dManager::GetInstance()->SetEnvironmentTexture(TextureManager::GetInstance()->GetSrvHandleGPU("resources/Textures/skybox.dds"));
+    const std::string skyboxPath = ResolveTextureAssetPath("Skybox");
+    TextureManager::GetInstance()->LoadTexture(skyboxPath);
+    Object3dManager::GetInstance()->SetEnvironmentTexture(TextureManager::GetInstance()->GetSrvHandleGPU(skyboxPath));
 
     titleSprite_ = std::make_unique<Sprite>();
-    titleSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/Clear.png");
+    titleSprite_->Initialize(SpriteManager::GetInstance(), ResolveTextureAssetPath("ClearLogo"));
     titleSprite_->SetSize({ 1280.0f, 720.0f });
 }
 

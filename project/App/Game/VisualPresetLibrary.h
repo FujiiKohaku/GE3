@@ -50,7 +50,7 @@ private:
     // 照明・霧・材質・画面効果の対応表を読み込み、未定義の効果名などを検出する。
     VisualPresetLibrary()
     {
-        std::ifstream file("resources/Graphics/visual-presets.json");
+        std::ifstream file("resources/SettingsJson/Graphics/VisualPresets.json");
         if (!file) { throw std::runtime_error("Cannot open graphics preset data"); }
         const nlohmann::json data = nlohmann::json::parse(file);
         for (const auto& entry : data.at("lighting").items()) {

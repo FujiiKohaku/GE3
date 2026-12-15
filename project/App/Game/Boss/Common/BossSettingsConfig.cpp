@@ -7,10 +7,10 @@
 #include <string>
 
 namespace {
-constexpr const char* kFearWormCorePath = "resources/settingsJson/bosssettings/fear_worm/core.json";
-constexpr const char* kFearWormAttacksPath = "resources/settingsJson/bosssettings/fear_worm/attacks.json";
-constexpr const char* kIceJellyfishCorePath = "resources/settingsJson/bosssettings/ice_jellyfish/core.json";
-constexpr const char* kIceJellyfishAttacksPath = "resources/settingsJson/bosssettings/ice_jellyfish/attacks.json";
+constexpr const char* kFearWormCorePath = "resources/SettingsJson/bosssettings/fear_worm/core.json";
+constexpr const char* kFearWormAttacksPath = "resources/SettingsJson/bosssettings/fear_worm/attacks.json";
+constexpr const char* kIceJellyfishCorePath = "resources/SettingsJson/bosssettings/ice_jellyfish/core.json";
+constexpr const char* kIceJellyfishAttacksPath = "resources/SettingsJson/bosssettings/ice_jellyfish/attacks.json";
 
 bool LoadJsonObject(const char* path, nlohmann::json& outRoot)
 {

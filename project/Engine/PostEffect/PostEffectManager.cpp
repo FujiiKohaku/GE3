@@ -580,7 +580,7 @@ void PostEffectManager::Initialize(DirectXCommon* dxCommon)
         StartupTimingScope startupScope("PostFX.Copy");
         copyImageRenderer_->Initialize(dxCommon_);
     }
-    std::ifstream presetFile("resources/Graphics/visual-presets.json");
+    std::ifstream presetFile("resources/SettingsJson/Graphics/VisualPresets.json");
     if (!presetFile) { throw std::runtime_error("Cannot open post effect preset data"); }
     const auto presetData = nlohmann::json::parse(presetFile);
     for (const auto& entry : presetData.at("effectParameters").items()) {

@@ -7,13 +7,13 @@
 #include <string>
 
 namespace {
-constexpr const char* kCoreSettingsPath = "resources/settingsJson/playersettings/core/core.json";
-constexpr const char* kMovementSettingsPath = "resources/settingsJson/playersettings/movement/movement.json";
-constexpr const char* kAimSettingsPath = "resources/settingsJson/playersettings/aim/aim.json";
-constexpr const char* kWeaponsSettingsPath = "resources/settingsJson/playersettings/weapons/weapons.json";
-constexpr const char* kShieldSettingsPath = "resources/settingsJson/playersettings/shield/shield.json";
-constexpr const char* kVisualSettingsPath = "resources/settingsJson/playersettings/visual/visual.json";
-constexpr const char* kHudSettingsPath = "resources/settingsJson/playersettings/hud/hud.json";
+constexpr const char* kCoreSettingsPath = "resources/SettingsJson/playersettings/core/core.json";
+constexpr const char* kMovementSettingsPath = "resources/SettingsJson/playersettings/movement/movement.json";
+constexpr const char* kAimSettingsPath = "resources/SettingsJson/playersettings/aim/aim.json";
+constexpr const char* kWeaponsSettingsPath = "resources/SettingsJson/playersettings/weapons/weapons.json";
+constexpr const char* kShieldSettingsPath = "resources/SettingsJson/playersettings/shield/shield.json";
+constexpr const char* kVisualSettingsPath = "resources/SettingsJson/playersettings/visual/visual.json";
+constexpr const char* kHudSettingsPath = "resources/SettingsJson/playersettings/hud/hud.json";
 
 constexpr float kDegreesToRadians = std::numbers::pi_v<float> / 180.0f;
 

@@ -1,0 +1,163 @@
+{
+  "_comment": "ゲーム全体で使用するテクスチャ（スプライト画像・UI素材・法線マップ・スカイボックス）の登録テーブル。",
+  "_field_comments": {
+    "groups.<group>.<id>.path": "TextureManager / Sprite へ渡すテクスチャファイルの相対パス。",
+    "groups.<group>.<id>._comment": "そのテクスチャの用途・見た目の日本語説明。"
+  },
+  "groups": {
+    "Common": {
+      "FloorDirt": {
+        "path": "resources/Textures/floor_dirt_gemini.jpg",
+        "_comment": "地面・テスト床用の土テクスチャ"
+      },
+      "Ground": {
+        "path": "resources/Textures/ground.png",
+        "_comment": "地面ベース用テクスチャ"
+      },
+      "RostockLaageAirport4k": {
+        "path": "resources/Textures/rostock_laage_airport_4k.dds",
+        "_comment": "環境マップ（IBL）用のHDRキューブマップ"
+      },
+      "Skybox": {
+        "path": "resources/Textures/skybox.dds",
+        "_comment": "環境マップおよび背景用のスカイボックスキューブマップ"
+      },
+      "White": {
+        "path": "resources/Textures/white.png",
+        "_comment": "単色塗りつぶし・フェード・UI枠ベースに使う1x1白テクスチャ"
+      }
+    },
+    "UiHud": {
+      "AimReticle": {
+        "path": "resources/Textures/aim.png",
+        "_comment": "プレイヤー照準レティクル画像"
+      },
+      "HudBossGearIcon": {
+        "path": "resources/Textures/UI/HudBossGearIcon.png",
+        "_comment": "ボスHPバー横に表示する歯車アイコン"
+      },
+      "HudCircuitNodeGlow": {
+        "path": "resources/Textures/UI/HudCircuitNodeGlow.png",
+        "_comment": "サーキットバイザーHUDのノード発光パーツ"
+      },
+      "HudCircuitWingLeft": {
+        "path": "resources/Textures/UI/HudCircuitWingLeft.png",
+        "_comment": "サーキットバイザーHUDの左ウイング装飾"
+      },
+      "HudCircuitWingRight": {
+        "path": "resources/Textures/UI/HudCircuitWingRight.png",
+        "_comment": "サーキットバイザーHUDの右ウイング装飾"
+      },
+      "HudFeatherPip": {
+        "path": "resources/Textures/UI/HudFeatherPip.png",
+        "_comment": "HUDゲージ・残数表示用の小さな羽ピップ"
+      },
+      "HudRouteFeather": {
+        "path": "resources/Textures/UI/HudRouteFeather.png",
+        "_comment": "ルート分岐HUDに表示する羽アイコン"
+      },
+      "HudScoreFrame": {
+        "path": "resources/Textures/UI/HudScoreFrame.png",
+        "_comment": "左上のスコア表示パネル枠"
+      },
+      "HudTutorialCompactFrame": {
+        "path": "resources/Textures/UI/HudTutorialCompactFrame.png",
+        "_comment": "チュートリアル通信パネルのコンパクト枠"
+      },
+      "HudTutorialFrame": {
+        "path": "resources/Textures/UI/HudTutorialFrame.png",
+        "_comment": "チュートリアル通信パネルの通常枠"
+      },
+      "HudWeaponFrame": {
+        "path": "resources/Textures/UI/HudWeaponFrame.png",
+        "_comment": "左下の装備中武器パネル枠"
+      }
+    },
+    "UiMenu": {
+      "ClearLogo": {
+        "path": "resources/Textures/Clear.png",
+        "_comment": "ステージクリア画面のタイトルロゴ画像"
+      },
+      "UiFeather": {
+        "path": "resources/Textures/UI/SettingsFeather.png",
+        "_comment": "メニュー・設定画面の通常項目用の羽アイコン"
+      },
+      "UiFeatherSelected": {
+        "path": "resources/Textures/UI/SettingsSelectedFeather.png",
+        "_comment": "メニュー・設定画面の選択中項目用の羽アイコン"
+      },
+      "UiRightWing": {
+        "path": "resources/Textures/UI/SettingsRightWing.png",
+        "_comment": "設定画面の右翼ビジュアル画像"
+      },
+      "UiWingHandoff": {
+        "path": "resources/Textures/UI/SettingsWingHandoff.png",
+        "_comment": "ポーズ設定展開時の3D→2D翼受け渡し用画像"
+      }
+    },
+    "Loading": {
+      "LoadingFeatherBlade": {
+        "path": "resources/Textures/UI/Loading/LoadingFeatherBlade.png",
+        "_comment": "ロード画面で回転する羽ブレード画像"
+      },
+      "LoadingRingBackdrop": {
+        "path": "resources/Textures/UI/Loading/FeatherRingBackdrop.png",
+        "_comment": "ロード画面の羽リング背景ベース"
+      }
+    },
+    "Effects": {
+      "BlueSilverStreak": {
+        "path": "resources/Textures/blue_silver_streak.png",
+        "_comment": "青銀の軌跡・スピードライン用パーティクル画像"
+      },
+      "BlueSpark": {
+        "path": "resources/Textures/blue_spark.png",
+        "_comment": "青い火花・電撃スパーク用パーティクル画像"
+      },
+      "FrostCrystal": {
+        "path": "resources/Textures/frost_crystal.png",
+        "_comment": "氷結・氷晶エフェクト用テクスチャ"
+      },
+      "GoldEmber": {
+        "path": "resources/Textures/gold_ember.png",
+        "_comment": "金色の火の粉・撃破演出用パーティクル画像"
+      },
+      "Noise0": {
+        "path": "resources/Textures/noise0.png",
+        "_comment": "ディゾルブ・揺らぎシェーダー用ノイズテクスチャ0"
+      },
+      "ParticleCircle": {
+        "path": "resources/Textures/Particles/circle.png",
+        "_comment": "エフェクト・パーティクル共通の円形ソフトテクスチャ"
+      },
+      "ParticleHealingCross": {
+        "path": "resources/Textures/Particles/HealingCross.png",
+        "_comment": "回復アイテム取得エフェクト用の十字パーティクルテクスチャ"
+      },
+      "Snowflake": {
+        "path": "resources/Textures/snowflake.png",
+        "_comment": "雪・氷粒パーティクル用テクスチャ"
+      }
+    },
+    "Normals": {
+      "NormalIceDetail": {
+        "path": "resources/Textures/Normals/ice_detail.png",
+        "_comment": "氷系マテリアル（アイスジェリーフィッシュ・氷柱など）用の法線マップ"
+      },
+      "NormalMetalDetail": {
+        "path": "resources/Textures/Normals/metal_detail.png",
+        "_comment": "金属系マテリアル用の法線マップ"
+      }
+    },
+    "Debug": {
+      "BaseColorCube": {
+        "path": "resources/Textures/BaseColor_Cube.png",
+        "_comment": "テスト用キューブのベースカラー画像"
+      },
+      "UvChecker": {
+        "path": "resources/Textures/uvChecker.png",
+        "_comment": "開発・デバッグ用のUVチェッカー画像"
+      }
+    }
+  }
+}

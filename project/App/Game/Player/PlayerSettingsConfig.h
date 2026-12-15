@@ -220,5 +220,5 @@ struct PlayerSettingsConfig {
 // ロード済みのプレイヤー設定を返す（初回アクセス時に自動ロード）。
 const PlayerSettingsConfig& GetPlayerSettingsConfig();
 
-// resources/settingsJson/playersettings/ 配下の各セクションJSONを再読み込みする。
+// resources/SettingsJson/playersettings/ 配下の各セクションJSONを再読み込みする。
 void ReloadPlayerSettingsConfig();

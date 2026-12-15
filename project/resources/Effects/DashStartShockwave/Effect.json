@@ -46,7 +46,7 @@
     "AttractionStrength": 0.0
   },
   "Render": {
-    "Texture": "resources/Particles/circle.png",
+    "Texture": "resources/Textures/Particles/circle.png",
     "MeshType": "Ring",
     "BlendMode": "Add",
     "DepthTest": true,

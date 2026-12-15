@@ -11,7 +11,7 @@
 class NormalEnemyLevelTable {
 public:
     // レベル別の設定を検証しながら読む。欠落や不正なレベルは従来の設定を使う。
-    bool Load(const std::string& filePath = "resources/Enemies/normal-enemy-levels.json")
+    bool Load(const std::string& filePath = "resources/SettingsJson/Enemies/NormalEnemyLevels.json")
     {
         settings_.fill(NormalEnemySettings {});
         std::ifstream file(filePath);

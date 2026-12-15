@@ -279,7 +279,7 @@ private:
         Microsoft::WRL::ComPtr<ID3D12PipelineState> emitPipelineState;
         Microsoft::WRL::ComPtr<ID3D12PipelineState> updatePipelineState;
         Microsoft::WRL::ComPtr<ID3D12PipelineState> graphicsPipelineState;
-        std::string texturePath = "resources/Particles/circle.png";
+        std::string texturePath = "resources/Textures/Particles/circle.png";
         std::string vertexShaderPath = "resources/Shaders/Effects/Common/Particle.VS.hlsl";
         std::string pixelShaderPath = "resources/Shaders/Effects/Common/Particle.PS.hlsl";
         ParticleRenderType renderType = ParticleRenderType::Mesh;

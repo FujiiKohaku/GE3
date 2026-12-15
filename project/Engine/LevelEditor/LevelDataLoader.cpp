@@ -7,11 +7,11 @@
 #include "Engine/Logger/Logger.h"
 
 namespace {
-float ReadEnemyNumber(const nlohmann::json& settingsJson, const char* name,
+float ReadEnemyNumber(const nlohmann::json& SettingsJson, const char* name,
     float defaultValue, float minimum, float maximum, const char* enemyName)
 {
-    if (!settingsJson.contains(name)) { return defaultValue; }
-    const nlohmann::json& valueJson = settingsJson[name];
+    if (!SettingsJson.contains(name)) { return defaultValue; }
+    const nlohmann::json& valueJson = SettingsJson[name];
     if (valueJson.is_number()) {
         const double value = valueJson.get<double>();
         if (std::isfinite(value) && value >= minimum && value <= maximum) {
@@ -22,10 +22,10 @@ float ReadEnemyNumber(const nlohmann::json& settingsJson, const char* name,
     return defaultValue;
 }
 
-float ReadPaceEnemyNumber(const nlohmann::json& settingsJson, const char* name,
+float ReadPaceEnemyNumber(const nlohmann::json& SettingsJson, const char* name,
     float defaultValue, float minimum, float maximum)
 {
-    return ReadEnemyNumber(settingsJson, name, defaultValue, minimum, maximum, "PaceEnemy");
+    return ReadEnemyNumber(SettingsJson, name, defaultValue, minimum, maximum, "PaceEnemy");
 }
 
 LevelData::DashEnemySpawnData ReadDashEnemySettings(const nlohmann::json& objectJson)
@@ -60,24 +60,24 @@ LevelData::StrafeEnemySpawnData ReadStrafeEnemySettings(const nlohmann::json& ob
 {
     LevelData::StrafeEnemySpawnData settings;
     if (!objectJson.contains("strafeEnemy")) { return settings; }
-    const nlohmann::json& settingsJson = objectJson["strafeEnemy"];
-    if (!settingsJson.is_object()) { Logger::Warning("Invalid strafeEnemy settings; using defaults"); return settings; }
-    if (settingsJson.contains("entrySide")) {
-        const nlohmann::json& sideJson = settingsJson["entrySide"];
+    const nlohmann::json& SettingsJson = objectJson["strafeEnemy"];
+    if (!SettingsJson.is_object()) { Logger::Warning("Invalid strafeEnemy settings; using defaults"); return settings; }
+    if (SettingsJson.contains("entrySide")) {
+        const nlohmann::json& sideJson = SettingsJson["entrySide"];
         if (sideJson.is_string() && sideJson.get<std::string>() == "left") { settings.isEnteringFromLeft = true; }
         else if (!sideJson.is_string() || sideJson.get<std::string>() != "right") {
             Logger::Warning("Invalid StrafeEnemy entrySide; using right");
         }
     }
-    settings.activationDistance = ReadEnemyNumber(settingsJson, "activationDistance", settings.activationDistance, 10.0f, 500.0f, "StrafeEnemy");
-    settings.durationSeconds = ReadEnemyNumber(settingsJson, "durationSeconds", settings.durationSeconds, 1.0f, 20.0f, "StrafeEnemy");
-    settings.forwardOffset = ReadEnemyNumber(settingsJson, "forwardOffset", settings.forwardOffset, 10.0f, 150.0f, "StrafeEnemy");
-    settings.offsetX = ReadEnemyNumber(settingsJson, "offsetX", settings.offsetX, -80.0f, 80.0f, "StrafeEnemy");
-    settings.offsetY = ReadEnemyNumber(settingsJson, "offsetY", settings.offsetY, -80.0f, 80.0f, "StrafeEnemy");
-    settings.sideDistance = ReadEnemyNumber(settingsJson, "sideDistance", settings.sideDistance, 40.0f, 200.0f, "StrafeEnemy");
+    settings.activationDistance = ReadEnemyNumber(SettingsJson, "activationDistance", settings.activationDistance, 10.0f, 500.0f, "StrafeEnemy");
+    settings.durationSeconds = ReadEnemyNumber(SettingsJson, "durationSeconds", settings.durationSeconds, 1.0f, 20.0f, "StrafeEnemy");
+    settings.forwardOffset = ReadEnemyNumber(SettingsJson, "forwardOffset", settings.forwardOffset, 10.0f, 150.0f, "StrafeEnemy");
+    settings.offsetX = ReadEnemyNumber(SettingsJson, "offsetX", settings.offsetX, -80.0f, 80.0f, "StrafeEnemy");
+    settings.offsetY = ReadEnemyNumber(SettingsJson, "offsetY", settings.offsetY, -80.0f, 80.0f, "StrafeEnemy");
+    settings.sideDistance = ReadEnemyNumber(SettingsJson, "sideDistance", settings.sideDistance, 40.0f, 200.0f, "StrafeEnemy");
     const auto readEndpoint = [&](const char* key) -> std::optional<Vector3> {
-        const auto point = settingsJson.find(key);
-        if (point == settingsJson.end() || !point->is_array() || point->size() != 3) return std::nullopt;
+        const auto point = SettingsJson.find(key);
+        if (point == SettingsJson.end() || !point->is_array() || point->size() != 3) return std::nullopt;
         if (!std::all_of(point->begin(), point->end(), [](const auto& value) { return value.is_number(); })) return std::nullopt;
         const Vector3 value{(*point)[0].get<float>(), (*point)[1].get<float>(), (*point)[2].get<float>()};
         if (!std::isfinite(value.x) || !std::isfinite(value.y) || !std::isfinite(value.z)) return std::nullopt;
@@ -86,10 +86,10 @@ LevelData::StrafeEnemySpawnData ReadStrafeEnemySettings(const nlohmann::json& ob
     const auto entryPoint = readEndpoint("entryPoint");
     const auto exitPoint = readEndpoint("exitPoint");
     if (entryPoint && exitPoint) settings.endpoints = LevelData::StrafeEnemySpawnData::Endpoints{*entryPoint, *exitPoint};
-    settings.fireStartProgress = ReadEnemyNumber(settingsJson, "fireStartProgress", settings.fireStartProgress, 0.0f, 0.9f, "StrafeEnemy");
-    settings.fireEndProgress = ReadEnemyNumber(settingsJson, "fireEndProgress", settings.fireEndProgress, 0.0f, 0.9f, "StrafeEnemy");
-    if (settingsJson.contains("shotCount")) {
-        const nlohmann::json& countJson = settingsJson["shotCount"];
+    settings.fireStartProgress = ReadEnemyNumber(SettingsJson, "fireStartProgress", settings.fireStartProgress, 0.0f, 0.9f, "StrafeEnemy");
+    settings.fireEndProgress = ReadEnemyNumber(SettingsJson, "fireEndProgress", settings.fireEndProgress, 0.0f, 0.9f, "StrafeEnemy");
+    if (SettingsJson.contains("shotCount")) {
+        const nlohmann::json& countJson = SettingsJson["shotCount"];
         if (countJson.is_number_integer() && countJson.get<double>() >= 1.0 && countJson.get<double>() <= 8.0) {
             settings.shotCount = countJson.get<int>();
         } else { Logger::Warning("Invalid StrafeEnemy shotCount; using 3"); }
@@ -107,29 +107,29 @@ LevelData::PaceEnemySpawnData ReadPaceEnemySettings(const nlohmann::json& object
 {
     LevelData::PaceEnemySpawnData settings;
     if (!objectJson.contains("paceEnemy")) { return settings; }
-    const nlohmann::json& settingsJson = objectJson["paceEnemy"];
-    if (!settingsJson.is_object()) {
+    const nlohmann::json& SettingsJson = objectJson["paceEnemy"];
+    if (!SettingsJson.is_object()) {
         Logger::Warning("Invalid paceEnemy settings; using defaults");
         return settings;
     }
-    if (settingsJson.contains("entrySide")) {
-        const nlohmann::json& sideJson = settingsJson["entrySide"];
+    if (SettingsJson.contains("entrySide")) {
+        const nlohmann::json& sideJson = SettingsJson["entrySide"];
         if (sideJson.is_string() && sideJson.get<std::string>() == "left") {
             settings.isEnteringFromLeft = true;
         } else if (!sideJson.is_string() || sideJson.get<std::string>() != "right") {
             Logger::Warning("Invalid PaceEnemy entrySide; using right");
         }
     }
-    settings.activationDistance = ReadPaceEnemyNumber(settingsJson, "activationDistance", settings.activationDistance, 10.0f, 500.0f);
-    settings.entryDurationSeconds = ReadPaceEnemyNumber(settingsJson, "entryDurationSeconds", settings.entryDurationSeconds, 0.1f, 30.0f);
-    settings.holdDurationSeconds = ReadPaceEnemyNumber(settingsJson, "holdDurationSeconds", settings.holdDurationSeconds, 0.0f, 120.0f);
-    settings.exitDurationSeconds = ReadPaceEnemyNumber(settingsJson, "exitDurationSeconds", settings.exitDurationSeconds, 0.1f, 30.0f);
-    settings.forwardOffset = ReadPaceEnemyNumber(settingsJson, "forwardOffset", settings.forwardOffset, 10.0f, 150.0f);
-    settings.offsetX = ReadPaceEnemyNumber(settingsJson, "offsetX", settings.offsetX, -80.0f, 80.0f);
-    settings.offsetY = ReadPaceEnemyNumber(settingsJson, "offsetY", settings.offsetY, -80.0f, 80.0f);
-    settings.swayAmplitude = ReadPaceEnemyNumber(settingsJson, "swayAmplitude", settings.swayAmplitude, 0.0f, 40.0f);
-    settings.swayPeriodSeconds = ReadPaceEnemyNumber(settingsJson, "swayPeriodSeconds", settings.swayPeriodSeconds, 0.1f, 60.0f);
-    settings.sideTravelDistance = ReadPaceEnemyNumber(settingsJson, "sideTravelDistance", settings.sideTravelDistance, 40.0f, 500.0f);
+    settings.activationDistance = ReadPaceEnemyNumber(SettingsJson, "activationDistance", settings.activationDistance, 10.0f, 500.0f);
+    settings.entryDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "entryDurationSeconds", settings.entryDurationSeconds, 0.1f, 30.0f);
+    settings.holdDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "holdDurationSeconds", settings.holdDurationSeconds, 0.0f, 120.0f);
+    settings.exitDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "exitDurationSeconds", settings.exitDurationSeconds, 0.1f, 30.0f);
+    settings.forwardOffset = ReadPaceEnemyNumber(SettingsJson, "forwardOffset", settings.forwardOffset, 10.0f, 150.0f);
+    settings.offsetX = ReadPaceEnemyNumber(SettingsJson, "offsetX", settings.offsetX, -80.0f, 80.0f);
+    settings.offsetY = ReadPaceEnemyNumber(SettingsJson, "offsetY", settings.offsetY, -80.0f, 80.0f);
+    settings.swayAmplitude = ReadPaceEnemyNumber(SettingsJson, "swayAmplitude", settings.swayAmplitude, 0.0f, 40.0f);
+    settings.swayPeriodSeconds = ReadPaceEnemyNumber(SettingsJson, "swayPeriodSeconds", settings.swayPeriodSeconds, 0.1f, 60.0f);
+    settings.sideTravelDistance = ReadPaceEnemyNumber(SettingsJson, "sideTravelDistance", settings.sideTravelDistance, 40.0f, 500.0f);
     return settings;
 }
 
@@ -137,44 +137,44 @@ LevelData::LoopEnemySpawnData ReadLoopEnemySettings(const nlohmann::json& object
 {
     LevelData::LoopEnemySpawnData settings;
     if (!objectJson.contains("loopEnemy")) { return settings; }
-    const nlohmann::json& settingsJson = objectJson["loopEnemy"];
-    if (!settingsJson.is_object()) {
+    const nlohmann::json& SettingsJson = objectJson["loopEnemy"];
+    if (!SettingsJson.is_object()) {
         Logger::Warning("Invalid loopEnemy settings; using defaults");
         return settings;
     }
-    if (settingsJson.contains("count")) {
-        const nlohmann::json& countJson = settingsJson["count"];
+    if (SettingsJson.contains("count")) {
+        const nlohmann::json& countJson = SettingsJson["count"];
         if (countJson.is_number_integer() && countJson.get<double>() >= 1.0 && countJson.get<double>() <= 16.0) {
             settings.count = countJson.get<int>();
         } else { Logger::Warning("Invalid LoopEnemy count; expected integer 1..16, using 1"); }
     }
-    if (settingsJson.contains("entrySide")) {
-        const nlohmann::json& sideJson = settingsJson["entrySide"];
+    if (SettingsJson.contains("entrySide")) {
+        const nlohmann::json& sideJson = SettingsJson["entrySide"];
         if (sideJson.is_string() && sideJson.get<std::string>() == "left") {
             settings.isEnteringFromLeft = true;
         } else if (!sideJson.is_string() || sideJson.get<std::string>() != "right") {
             Logger::Warning("Invalid LoopEnemy entrySide; expected left or right, using right");
         }
     }
-    if (settingsJson.contains("spawnIntervalSeconds")) {
-        const nlohmann::json& intervalJson = settingsJson["spawnIntervalSeconds"];
+    if (SettingsJson.contains("spawnIntervalSeconds")) {
+        const nlohmann::json& intervalJson = SettingsJson["spawnIntervalSeconds"];
         if (intervalJson.is_number() && std::isfinite(intervalJson.get<double>()) &&
             intervalJson.get<double>() >= 0.0 && intervalJson.get<double>() <= 10.0) {
             settings.spawnIntervalSeconds = intervalJson.get<float>();
         } else { Logger::Warning("Invalid LoopEnemy spawnIntervalSeconds; expected 0..10, using 0.6"); }
     }
-    if (settingsJson.contains("activationDistance")) {
-        const nlohmann::json& distanceJson = settingsJson["activationDistance"];
+    if (SettingsJson.contains("activationDistance")) {
+        const nlohmann::json& distanceJson = SettingsJson["activationDistance"];
         if (distanceJson.is_number() && std::isfinite(distanceJson.get<double>()) &&
             distanceJson.get<double>() >= 40.0 && distanceJson.get<double>() <= 150.0) {
             settings.activationDistance = distanceJson.get<float>();
         } else { Logger::Warning("Invalid LoopEnemy activationDistance; expected 40..150, using 120"); }
     }
-    settings.entrySeconds = ReadEnemyNumber(settingsJson, "entrySeconds", settings.entrySeconds, 1, 20, "LoopEnemy");
-    settings.loopSeconds = ReadEnemyNumber(settingsJson, "loopSeconds", settings.loopSeconds, 1, 30, "LoopEnemy");
-    settings.exitSeconds = ReadEnemyNumber(settingsJson, "exitSeconds", settings.exitSeconds, 1, 20, "LoopEnemy");
-    settings.horizontalRadius = ReadEnemyNumber(settingsJson, "horizontalRadius", settings.horizontalRadius, 2, 50, "LoopEnemy");
-    settings.verticalRadius = ReadEnemyNumber(settingsJson, "verticalRadius", settings.verticalRadius, 2, 50, "LoopEnemy");
+    settings.entrySeconds = ReadEnemyNumber(SettingsJson, "entrySeconds", settings.entrySeconds, 1, 20, "LoopEnemy");
+    settings.loopSeconds = ReadEnemyNumber(SettingsJson, "loopSeconds", settings.loopSeconds, 1, 30, "LoopEnemy");
+    settings.exitSeconds = ReadEnemyNumber(SettingsJson, "exitSeconds", settings.exitSeconds, 1, 20, "LoopEnemy");
+    settings.horizontalRadius = ReadEnemyNumber(SettingsJson, "horizontalRadius", settings.horizontalRadius, 2, 50, "LoopEnemy");
+    settings.verticalRadius = ReadEnemyNumber(SettingsJson, "verticalRadius", settings.verticalRadius, 2, 50, "LoopEnemy");
     return settings;
 }
 

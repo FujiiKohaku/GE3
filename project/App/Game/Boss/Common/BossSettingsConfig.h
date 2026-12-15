@@ -178,5 +178,5 @@ struct BossSettingsConfig {
 // ロード済みのボス戦闘バランス設定を返す（初回アクセス時に自動ロード）。
 const BossSettingsConfig& GetBossSettingsConfig();
 
-// resources/settingsJson/bosssettings/ 配下の各ボスJSONを再読み込みする。
+// resources/SettingsJson/bosssettings/ 配下の各ボスJSONを再読み込みする。
 void ReloadBossSettingsConfig();

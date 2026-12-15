@@ -1,4 +1,4 @@
-// BGM・SEの登録テーブルを settingsJson/audio/sound_table.json から読み込む設定ローダー。
+// BGM・SEの登録テーブルを SettingsJson/audio/sound_table.json から読み込む設定ローダー。
 #pragma once
 
 #include <string>
@@ -25,7 +25,7 @@ struct AudioSettingsConfig {
 // 読み込み済みのオーディオ設定テーブルを返す（初回は自動読み込み）。
 const AudioSettingsConfig& GetAudioSettingsConfig();
 
-// settingsJson/audio/sound_table.json を再読み込みする。
+// SettingsJson/audio/sound_table.json を再読み込みする。
 void ReloadAudioSettingsConfig();
 
 // 指定したグループ名のSEをすべて SoundManager へ登録する。

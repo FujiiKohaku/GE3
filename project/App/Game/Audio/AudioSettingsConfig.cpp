@@ -1,4 +1,4 @@
-// BGM・SEの登録テーブルを settingsJson/audio/sound_table.json から読み込む設定ローダー。
+// BGM・SEの登録テーブルを SettingsJson/audio/sound_table.json から読み込む設定ローダー。
 #include "App/Game/Audio/AudioSettingsConfig.h"
 
 #include "Engine/audio/SoundManager.h"
@@ -7,7 +7,7 @@
 #include <fstream>
 
 namespace {
-constexpr const char* kSoundTablePath = "resources/settingsJson/audio/sound_table.json";
+constexpr const char* kSoundTablePath = "resources/SettingsJson/audio/sound_table.json";
 
 AudioSettingsConfig gAudioSettings;
 bool gIsAudioSettingsLoaded = false;
@@ -15,15 +15,15 @@ bool gIsAudioSettingsLoaded = false;
 AudioSettingsConfig MakeDefaultAudioSettings()
 {
     AudioSettingsConfig config;
-    config.bgms["title"] = { "resources/Audio/Bgm/title.bgm", 0.24f };
-    config.bgms["gameplay"] = { "resources/Audio/Bgm/gameplay.bgm", 0.20f };
+    config.bgms["Title"] = { "resources/Audio/Bgm/title.bgm", 0.24f };
+    config.bgms["Gameplay"] = { "resources/Audio/Bgm/gameplay.bgm", 0.20f };
 
-    config.seGroups["title"] = {
+    config.seGroups["Title"] = {
         { "UiSelect", "resources/Audio/GameSfx/ui_select.wav", 0.22f, 0.08f },
         { "UiConfirm", "resources/Audio/GameSfx/ui_confirm.wav", 0.32f, 0.20f },
     };
 
-    config.seGroups["gameplay"] = {
+    config.seGroups["Gameplay"] = {
         { "MissileShot", "resources/Audio/GameSfx/player_missile_shot.wav", 0.30f, 0.12f },
         { "AssaultShot", "resources/Audio/GameSfx/player_minigun_shot.wav", 0.13f, 0.10f },
         { "EnemyHit", "resources/Audio/GameSfx/enemy_hit.wav", 0.16f, 0.08f },
@@ -47,11 +47,11 @@ AudioSettingsConfig MakeDefaultAudioSettings()
         { "LowHpWarning", "resources/Audio/GameSfx/low_hp_warning.wav", 0.28f, 0.80f },
     };
 
-    config.seGroups["clear"] = {
+    config.seGroups["Clear"] = {
         { "StageClear", "resources/Audio/GameSfx/stage_clear.wav", 0.34f, 0.50f },
     };
 
-    config.seGroups["gameover"] = {
+    config.seGroups["GameOver"] = {
         { "GameOver", "resources/Audio/GameSfx/game_over.wav", 0.34f, 0.50f },
     };
 

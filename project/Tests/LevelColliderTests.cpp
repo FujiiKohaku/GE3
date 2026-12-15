@@ -41,7 +41,7 @@ void TestLegacyAndAdditionalColliderAxes()
 void TestInstalledArchOpening()
 {
     LevelDataLoader loader;
-    const LevelData level = loader.Load("project/resources/Scenes/stage01.json");
+    const LevelData level = loader.Load("project/resources/SettingsJson/Scenes/stage01.json");
     int mountainCount = 0;
     for (const LevelData::ObjectData& object : level.objects) {
         assert(object.name != "Gate01_FloatingRuins_ground" && object.name != "Gate01_FloatingRuins_masonry");
@@ -80,7 +80,7 @@ void TestInstalledArchOpening()
 void TestSlalomPassage()
 {
     LevelDataLoader loader;
-    const LevelData level = loader.Load("project/resources/Scenes/stage01.json");
+    const LevelData level = loader.Load("project/resources/SettingsJson/Scenes/stage01.json");
     int wallCount = 0;
     int groundCount = 0;
     for (const LevelData::ObjectData& object : level.objects) {
@@ -107,7 +107,7 @@ void TestSlalomPassage()
 void TestStage01FlightPassages()
 {
     LevelDataLoader loader;
-    const LevelData level = loader.Load("project/resources/Scenes/stage01.json");
+    const LevelData level = loader.Load("project/resources/SettingsJson/Scenes/stage01.json");
     const Vector3 passagePoints[] = {
         { 0, 0, 520 }, { -4, 0, 900 }, { 0, 0, 1120 },
         { -1, 0, 1380 }, { 0, 0, 1640 }, { 0, 0, 2680 },
@@ -148,7 +148,7 @@ void TestStage01FlightPassages()
 void TestRotatingHazards()
 {
     LevelDataLoader loader;
-    const LevelData level = loader.Load("project/resources/Scenes/stage01.json");
+    const LevelData level = loader.Load("project/resources/SettingsJson/Scenes/stage01.json");
     int barCount = 0;
     int hubCount = 0;
     for (const LevelData::ObjectData& object : level.objects) {

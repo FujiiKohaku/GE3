@@ -48,7 +48,7 @@
     "AttractionStrength": 0.0
   },
   "Render": {
-    "Texture": "resources/Particles/HealingCross.png",
+    "Texture": "resources/Textures/Particles/HealingCross.png",
     "MeshType": "Board",
     "BlendMode": "Normal",
     "DepthTest": true,

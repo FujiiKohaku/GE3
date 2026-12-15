@@ -906,6 +906,12 @@
     <ClInclude Include="App\Game\Boss\Common\BaseBoss.h">
       <Filter>App\Game\Boss\Common</Filter>
     </ClInclude>
+    <ClInclude Include="App\Game\Assets\AssetCatalogConfig.h">
+      <Filter>App\Game</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Assets\AssetCatalogConfig.cpp">
+      <Filter>App\Game</Filter>
+    </ClCompile>
     <ClInclude Include="App\Game\Audio\AudioSettingsConfig.h">
       <Filter>App\Game</Filter>
     </ClInclude>
