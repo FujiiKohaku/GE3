@@ -4,23 +4,25 @@
 #include "App/Scene/Common/BaseScene.h"
 #include "App/Scene/Title/Base/BaseTitleState.h"
 #include "App/Scene/Title/TitleScene/Settings/SettingsUi.h"
-#include "Engine/2D/Sprite.h"
-#include "Engine/2D/Text/Text.h"
-#include "Engine/3D/Object3d.h"
-#include "Engine/3D/OceanSurface.h"
-#include "Engine/Camera/Camera.h"
 #include "Engine/Light/LightManager.h"
 #include <cstddef>
 #include <memory>
 #include <string>
 #include <vector>
 
+class Camera;
+class Object3d;
+class OceanSurface;
+class Sprite;
+class Text;
+
 class TitleScene : public BaseScene {
 public:
     enum class Entry { Title, StageSelect, AfterClear };
 
     // タイトル画面のインスタンスを作る。
-    explicit TitleScene(Entry entry = Entry::Title) : entry_(entry) {}
+    explicit TitleScene(Entry entry = Entry::Title);
+    ~TitleScene() override;
 
     // タイトルの背景・UI・ステージ情報を準備し、入場時の表示状態を選ぶ。
     void Initialize() override;

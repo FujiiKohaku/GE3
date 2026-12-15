@@ -3,81 +3,64 @@
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
 #include "externals/json.hpp"
 #include "Engine/Development/CodexEditorClient.h"
+#include "Engine/debugcamera/DebugCameraController.h"
 #endif
-#include "Engine/3D/SkinningObject3d.h"
-#include "Engine/3D/SkinningObject3dManager.h"
 
-#include "Engine/Animation/PlayAnimation.h"
-#include "Engine/Skeleton/Skeleton.h"
-
-#include "App/Scene/Common/BaseScene.h"
-#include "App/Scene/Common/SceneManager.h"
-#include "Pause/PauseMenu.h"
 #include "App/Game/Camera/CameraPreferences.h"
 #include "App/Game/Camera/GameplayCameraController.h"
-#include "App/Game/Player/PlayerHud.h"
-#include "Engine/2D/Text/Text.h"
-#include "Engine/2D/Text/TextRenderer.h"
-
-#include "Engine/Camera/Camera.h"
-#include "Engine/debugcamera/DebugCameraController.h"
-
-#include "Engine/3D/ModelManager.h"
-#include "Engine/3D/Object3d.h"
-#include "Engine/3D/Object3dManager.h"
-#include "Engine/LevelEditor/LevelData.h"
-
-#include "Engine/Effect/EffectManager.h"
-#include "App/Game/Stage/StageFloor.h"
-#include "App/Game/Stage/StageUnderwaterPresentation.h"
-#include "App/Game/Stage/StageRail.h"
-
-#include "Engine/audio/SoundManager.h"
-
-#include "Engine/2D/Sprite.h"
-#include "Engine/2D/SpriteManager.h"
-#include "Engine/TextureManager/TextureManager.h"
-#include <numbers>
-
-
-#include "App/Game/Player/Player.h"
 #include "App/Game/Collision/GameplayCollisionSystem.h"
+#include "App/Game/Enemy/Bullet/EnemyBulletManager.h"
+#include "App/Game/Enemy/Bullet/EnemyBulletTrailRenderer.h"
+#include "App/Game/Enemy/EnemySpawner.h"
+#include "App/Game/Item/RecoveryItems.h"
+#include "App/Game/Player/Player.h"
+#include "App/Game/Player/PlayerHud.h"
 #include "App/Game/Stage/FishSchool.h"
 #include "App/Game/Stage/Seabirds.h"
 #include "App/Game/Stage/StageCatalog.h"
-#include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
-#include "App/Game/Enemy/EnemySpawner.h"
-#include "App/Game/Tutorial/TutorialCommPanel.h"
+#include "App/Game/Stage/StageFloor.h"
+#include "App/Game/Stage/StageRail.h"
+#include "App/Game/Stage/StageUnderwaterPresentation.h"
 #include "App/Game/Tutorial/TutorialController.h"
-#include "App/Game/Hazard/WaterPillars.h"
-#include "App/Game/Hazard/ElectricGate.h"
-#include "App/Game/Item/RecoveryItems.h"
 #include "App/Game/UI/BossHpHud.h"
 #include "App/Game/UI/CircuitVisorHud.h"
+#include "App/Game/UI/RailBranchHud.h"
 #include "App/Game/UI/ScoreHud.h"
 #include "App/Game/UI/StageObjectiveBanner.h"
-#include "App/Game/UI/RailBranchHud.h"
-#include "App/Game/SavePoint/SavePoint.h"
-#include "Engine/3D/SkyBox/SkyBox.h"
-#include "Engine/3D/SkyBox/SkyBoxManager.h"
-#include "Engine/postEffect/CopyImageRenderer.h"
+#include "App/Scene/Common/BaseScene.h"
+#include "App/Scene/Common/SceneManager.h"
+#include "Engine/Animation/PlayAnimation.h"
+#include "Engine/LevelEditor/LevelData.h"
+#include "Pause/PauseMenu.h"
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
-#include "Engine/EditorManager/EditorManager.h"
-
-#include "Engine/SceneObjectManager/SceneObjectManager.h"
-
-#include "App/Game/Enemy/BaseEnemy.h"
-#include "App/Game/Enemy/Bullet/EnemyBulletManager.h"
-#include "App/Game/Enemy/Bullet/EnemyBulletTrailRenderer.h"
-
-#include "App/Game/Enemy/NormalEnemy/NormalEnemy.h"
-#include "App/Game/Enemy/ArmoredEnemy/ArmoredEnemy.h"
-#include "App/Game/Boss/Encounter/BossEncounterController.h"
-#include "App/Game/Boss/Common/BaseBoss.h"
+class BaseBoss;
+class BaseEnemy;
+class BossEncounterController;
+class Camera;
+class DebugCameraController;
+class EditorManager;
+class ElectricGate;
+class EnemyBullet;
+class Input;
+class Model;
+class Object3d;
+class SavePoint;
+class SceneObjectManager;
+class SkinningObject3d;
+class SkyBox;
+class Sprite;
+class Text;
+class TutorialCommPanel;
+class WaterPillars;
 
 namespace GamePlaySceneTuning {
 // Named tuning values; keep literals and their types unchanged.
@@ -98,9 +81,8 @@ class GamePlayScene : public BaseScene {
 public:
     // ゲームプレイシーンのインスタンスを作る。
     explicit GamePlayScene(const std::string& stageId = "stage01", bool shouldStartInTraining = false,
-        bool shouldStartInOpening = false)
-        : stageId_(stageId), shouldStartInTraining_(shouldStartInTraining),
-          shouldStartInOpening_(shouldStartInOpening) {}
+        bool shouldStartInOpening = false);
+    ~GamePlayScene() override;
 
     // ステージ01訓練を作成する。
     static std::unique_ptr<GamePlayScene> CreateStage01Training();

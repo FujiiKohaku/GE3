@@ -1,6 +1,7 @@
 #include "Engine/Math/Easing.h"
 #include "App/Scene/Title/TitleScene/Settings/SettingsTransitionState.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
+#include "Engine/Camera/Camera.h"
 
 // 設定画面を開く・閉じる方向に応じた遷移演出を進める。
 SettingsTransitionState::SettingsTransitionState(bool isOpening) : isOpening_(isOpening)

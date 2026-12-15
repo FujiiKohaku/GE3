@@ -8,15 +8,42 @@
 #include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
 #include "Engine/PostEffect/PostEffectManager.h"
+#include "App/Scene/Common/SceneManager.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #if defined(_DEBUG)
 #include "Tests/ObjectFogVerificationScene.h"
 #endif
+#include "Engine/2D/SpriteManager.h"
+#include "Engine/2D/Text/FontManager.h"
+#include "Engine/2D/Text/TextRenderer.h"
+#include "Engine/3D/ModelManager.h"
+#include "Engine/3D/Object3dManager.h"
+#include "Engine/3D/SkinningObject3dManager.h"
+#include "Engine/3D/SkyBox/SkyBoxManager.h"
+#include "Engine/Debug/DebugRenderer.h"
+#include "Engine/DirectXCommon/DirectXCommon.h"
+#include "Engine/Effect/EffectManager.h"
+#include "Engine/ImGuiManager/ImGuiManager.h"
+#include "Engine/Light/LightManager.h"
+#include "Engine/Logger/Logger.h"
+#include "Engine/Renderer/Renderer.h"
+#include "Engine/SrvManager/SrvManager.h"
+#include "Engine/TextureManager/TextureManager.h"
+#include "Engine/Time/TimeManager.h"
+#include "Engine/Winapp/Utility.h"
+#include "Engine/Winapp/WinApp.h"
 #include "Engine/audio/SoundManager.h"
+#include "Engine/input/Input.h"
 #include "Engine/Screenshot/ScreenshotManager.h"
 #include "Engine/Capture/GifRecordingManager.h"
 
+#include <Windows.h>
 #include <format>
+
+#pragma comment(lib, "d3d12.lib")
+#pragma comment(lib, "dxgi.lib")
+#pragma comment(lib, "dxguid.lib")
+#pragma comment(lib, "dxcompiler.lib")
 
 namespace {
 // 前回のフレームからの経過時間を計測し、初期化処理の所要時間をログに出力する。
@@ -72,6 +99,14 @@ uint64_t GetCurrentProcessCpuTime()
     return FileTimeToUint64(kernelTime) + FileTimeToUint64(userTime);
 }
 #endif
+}
+
+Game::Game() = default;
+Game::~Game() = default;
+
+WinApp* Game::GetWinApp() const
+{
+    return WinApp::GetInstance();
 }
 
 // ウィンドウ・描画・入力・音声・シーンなど、アプリ全体で使う機能を準備する。

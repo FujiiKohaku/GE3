@@ -1,7 +1,9 @@
 // 次のステージのリソースや文字を準備し、読み込みが完了したらプレイ画面へ切り替える。
 #include "App/Scene/Loading/LoadingScene.h"
 
+#include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
+#include "Engine/2D/Text/Text.h"
 #include "Engine/2D/Text/TextRenderer.h"
 #include "App/Game/Tutorial/TutorialController.h"
 #include "Engine/3D/Object3dManager.h"
@@ -126,6 +128,11 @@ void WarmUpStage01Pipeline(std::size_t index)
     }
 }
 }
+
+LoadingScene::LoadingScene(std::unique_ptr<BaseScene> nextScene, bool simulationBoot)
+    : nextScene_(std::move(nextScene)), simulationBoot_(simulationBoot) {}
+
+LoadingScene::~LoadingScene() = default;
 
 // 読み込み画面を準備し、遷移先に必要なリソースの読み込みを開始する。
 void LoadingScene::Initialize()

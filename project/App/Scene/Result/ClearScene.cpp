@@ -1,5 +1,11 @@
 // クリア時の表示と入力を扱い、次の画面へ移るまでの結果画面を構成する。
 #include "App/Scene/Result/ClearScene.h"
+#include "App/Scene/Common/SceneManager.h"
+#include "Engine/2D/Sprite.h"
+#include "Engine/2D/SpriteManager.h"
+#include "Engine/2D/Text/Text.h"
+#include "Engine/Camera/Camera.h"
+#include "Engine/TextureManager/TextureManager.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Light/LightManager.h"
 #include "Engine/input/Input.h"
@@ -8,6 +14,9 @@
 
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/audio/SoundManager.h"
+ClearScene::ClearScene() = default;
+ClearScene::~ClearScene() = default;
+
 // クリア画面の画像・文字・配置を準備する。
 void ClearScene::Initialize()
 {

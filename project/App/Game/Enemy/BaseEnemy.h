@@ -1,36 +1,36 @@
 // 敵のHP・移動・攻撃・外見と部位の当たり判定をまとめる基底クラス。
 #pragma once
 
-#include "App/Game/Common/CombatTarget.h"
 #include "App/Game/Boss/Common/BossPartHitScale.h"
-#include "Engine/3D/Object3d.h"
-#include <memory>
-#include <vector>
-#include <string_view>
-
-#include "Engine/math/EngineStruct.h"
-#include "Engine/CollisionManager/CollisionManager.h"
-
-#include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
+#include "App/Game/Common/CombatTarget.h"
 #include "App/Game/Enemy/EnemyAppearanceMotion.h"
-#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
-#include "Debug/BaseEnemyDebugView.h"
-#endif
+#include "Engine/math/EngineStruct.h"
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
+class BaseEnemyDebugView;
 class Camera;
-class Model;
-class Player;
+class DxrRenderer;
+class EnemyBullet;
 class EnemyBulletManager;
+class Model;
 class NormalEnemyBullet;
+class Object3d;
+class Player;
+class ShadowMapRenderer;
 
 class BaseEnemy : public CombatTarget {
 public:
+    BaseEnemy();
     // 敵の共通処理のインスタンスを破棄する。
-    virtual ~BaseEnemy() = default;
+    ~BaseEnemy() override;
     // ステージの外見対応表に渡す識別名。未対応の敵は外見を変更しない。
     virtual std::string_view GetAppearanceId() const { return {}; }
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     // デバッグ表示を作成する。
-    virtual std::unique_ptr<BaseEnemyDebugView> CreateDebugView() { return nullptr; }
+    virtual std::unique_ptr<BaseEnemyDebugView> CreateDebugView();
 #endif
 
     // モデルと材質を設定し、敵として共通の描画オブジェクトを作る。

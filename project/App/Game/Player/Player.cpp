@@ -1,6 +1,10 @@
 #include "App/Game/Player/Player.h"
 #include "App/Game/Player/PlayerSettingsConfig.h"
+#include "Engine/3D/Model.h"
+#include "Engine/3D/Object3d.h"
+#include "Engine/Animation/AnimationActor.h"
 #include "Engine/Effect/EffectManager.h"
+#include "Engine/debugcamera/DebugCameraController.h"
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Stage/StageRail.h"
 #include <cmath>
@@ -49,6 +53,8 @@ void ApplyJointHingeRotation(Skeleton& skeleton, int32_t jointIndex, const Quate
     skeleton.SetJointRotation(jointIndex, MathUtility::MultiplyQuaternion(baseRotation, hingeTurn));
 }
 }
+
+Player::Player() = default;
 
 // 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。
 float Player::CalculateFlightVisualPitch(float pitchRadians)

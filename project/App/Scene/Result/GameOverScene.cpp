@@ -1,6 +1,10 @@
 // ゲームオーバー時の表示と入力を扱い、再挑戦やタイトルへの遷移につなげる。
 #include "App/Scene/Result/GameOverScene.h"
 #include "App/Game/UI/HudFrame.h"
+#include "App/Scene/Common/SceneManager.h"
+#include "Engine/2D/Sprite.h"
+#include "Engine/2D/Text/Text.h"
+#include "Engine/Camera/Camera.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Light/LightManager.h"
 #include "Engine/Time/TimeManager.h"
@@ -46,6 +50,11 @@ std::unique_ptr<Text> CreateGameOverText(const std::string& content, const Vecto
     return text;
 }
 }
+
+GameOverScene::GameOverScene(const std::string& stageId, int score, float progressPercent, bool shouldRetryOpening)
+    : stageId_(stageId), score_(score), progressPercent_(progressPercent), shouldRetryOpening_(shouldRetryOpening) {}
+
+GameOverScene::~GameOverScene() = default;
 
 // ゲームオーバー表示と再挑戦・タイトルへ戻る操作案内を準備する。
 void GameOverScene::Initialize()

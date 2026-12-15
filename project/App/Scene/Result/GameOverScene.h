@@ -1,23 +1,22 @@
 // ゲームオーバー時の表示と入力を扱い、再挑戦やタイトルへの遷移につなげる。
 #pragma once
 #include "App/Scene/Common/BaseScene.h"
-
-#include "Engine/Camera/Camera.h"
-#include "App/Scene/Common/SceneManager.h"
-
-#include "Engine/2D/Sprite.h"
-#include "Engine/2D/Text/Text.h"
 #include <array>
 #include <memory>
 #include <string>
 #include <vector>
+
+class Camera;
+class Sprite;
+class Text;
+
 class GameOverScene : public BaseScene {
 
 public:
     // ゲームオーバーシーンのインスタンスを作る。
     explicit GameOverScene(const std::string& stageId = "stage01", int score = 0, float progressPercent = 0.0f,
-        bool shouldRetryOpening = false)
-        : stageId_(stageId), score_(score), progressPercent_(progressPercent), shouldRetryOpening_(shouldRetryOpening) {}
+        bool shouldRetryOpening = false);
+    ~GameOverScene() override;
     // ゲームオーバー表示と再挑戦・タイトルへ戻る操作案内を準備する。
     void Initialize()override;
 

@@ -1,15 +1,16 @@
 // クリア時の表示と入力を扱い、次の画面へ移るまでの結果画面を構成する。
 #pragma once
 #include "App/Scene/Common/BaseScene.h"
-
-#include "Engine/Camera/Camera.h"
-#include "App/Scene/Common/SceneManager.h"
-
-#include "Engine/2D/Sprite.h"
-#include "Engine/2D/Text/Text.h"
 #include <memory>
+
+class Camera;
+class Sprite;
+class Text;
+
 class ClearScene : public BaseScene {
 public:
+    ClearScene();
+    ~ClearScene() override;
     // クリア画面の画像・文字・配置を準備する。
     void Initialize() override;
 

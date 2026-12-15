@@ -1,27 +1,30 @@
 #pragma once
 #include "App/Game/Player/Aim/PlayerAim.h"
-#include <memory>
-#include <vector>
-#include <array>
-#include "Engine/math/MathStruct.h"
-#include <cstdint>
 #include "App/Game/Player/PlayerMovement.h"
-#include "Engine/3D/Model.h"
-#include "Engine/Effect/EffectManager.h"
-#include "Engine/3D/Object3d.h"
-#include "Engine/Animation/AnimationActor.h"
-#include "Engine/debugcamera/DebugCameraController.h"
-
-#include "App/Game/Player/PlayerWeaponController.h"
 #include "App/Game/Player/PlayerShield.h"
 #include "App/Game/Player/PlayerState.h"
+#include "App/Game/Player/PlayerWeaponController.h"
+#include "Engine/Animation/PlayAnimation.h"
+#include "Engine/Effect/EffectManager.h"
+#include "Engine/math/MathStruct.h"
+#include <array>
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 // Player
 // Playerの姿勢と公開APIを保持し、登場・戦闘・死亡の更新を各Stateへ委譲する。
 
+class AnimationActor;
 class Camera;
+class DebugCameraController;
 class Input;
+class Model;
+class Object3d;
 class StageRail;
+class Skeleton;
 struct Ray;
 struct StageRailPose;
 
@@ -38,7 +41,7 @@ public:
     void UpdateAfterCamera(float deltaTimeSeconds);
     enum class ControlMode { KeyboardAndMouse, Controller };
     // 武器管理がPlayerを参照するため、コピー・ムーブを禁止する。
-    Player() = default;
+    Player();
     // プレイヤーのインスタンスを破棄する。
     ~Player();
     // 武器管理がPlayerを参照するため、コピー・ムーブを禁止する。

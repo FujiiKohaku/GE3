@@ -1,8 +1,15 @@
 #include "App/Scene/Gameplay/GamePlayScene.h"
 
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+#include "App/Game/Boss/Common/BaseBoss.h"
+#include "App/Game/Enemy/BaseEnemy.h"
+#include "Engine/Camera/Camera.h"
 #include "Engine/CollisionManager/BoxCollider.h"
 #include "Engine/Debug/DebugRenderer.h"
+#include "Engine/EditorManager/EditorManager.h"
+#include "Engine/3D/Object3d.h"
+#include "Engine/3D/Object3dManager.h"
+#include "Engine/3D/ModelManager.h"
 
 #include <algorithm>
 #include <cmath>

@@ -3,6 +3,12 @@
 #include "App/Game/Common/GameTiming.h"
 #include "Engine/Time/TimeManager.h"
 #include "App/Scene/Test/TestScene1.h"
+#include "App/Scene/Common/SceneManager.h"
+#include "Engine/2D/Text/Text.h"
+#include "Engine/3D/Object3d.h"
+#include "Engine/Animation/AnimationActor.h"
+#include "Engine/Camera/Camera.h"
+#include "Engine/debugcamera/DebugCameraController.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
 #include "externals/json.hpp"
@@ -175,6 +181,9 @@ void ApplyKneePoleCorrection(
     skeleton.UpdateSkeleton();
 }
 }
+
+TestScene1::TestScene1() = default;
+TestScene1::~TestScene1() = default;
 
 // 検証対象のモデル・地形・アニメーションと、操作・描画の設定を準備する。
 void TestScene1::Initialize()

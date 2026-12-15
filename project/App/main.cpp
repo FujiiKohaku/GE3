@@ -4,10 +4,22 @@
 #include "Engine/ImGuiManager/ImGuiManager.h"
 #include "Engine/Logger/Logger.h"
 #include "App/Scene/Application/Game.h"
+#include "App/Scene/Common/SceneManager.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
 #include "App/Scene/Loading/LoadingScene.h"
+#include "Engine/D3DResourceLeakChecker/D3DResourceLeakChecker.h"
+#include "Engine/DirectXCommon/DirectXCommon.h"
+#include "Engine/Input/Input.h"
 #include "Engine/PostEffect/PostEffectManager.h"
+#include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
+#include "Engine/Renderer/Renderer.h"
 #include "Engine/Screenshot/ScreenshotManager.h"
+#include "Engine/Time/TimeManager.h"
+#include "Engine/Winapp/WinApp.h"
+#include <Windows.h>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 
 #include <algorithm>
 #include <atomic>

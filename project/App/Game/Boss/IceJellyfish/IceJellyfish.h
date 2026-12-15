@@ -8,8 +8,7 @@
 #include "Entry/IceJellyfishEntryState.h"
 #include "Battle/IceJellyfishBattleState.h"
 #include "Dead/IceJellyfishDeadState.h"
-#include "Engine/CollisionManager/CollisionManager.h"
-#include "Engine/Math/MatrixMath.h"
+#include "Engine/Math/MathStruct.h"
 #include <array>
 #include <memory>
 #include <vector>

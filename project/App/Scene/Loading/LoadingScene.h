@@ -2,8 +2,6 @@
 #pragma once
 
 #include "App/Scene/Common/BaseScene.h"
-#include "Engine/2D/Sprite.h"
-#include "Engine/2D/Text/Text.h"
 
 #include <array>
 #include <cstddef>
@@ -11,12 +9,14 @@
 #include <memory>
 
 class GamePlayScene;
+class Sprite;
+class Text;
 
 class LoadingScene : public BaseScene {
 public:
     // ロードシーンのインスタンスを作る。
-    LoadingScene(std::unique_ptr<BaseScene> nextScene, bool simulationBoot = false)
-        : nextScene_(std::move(nextScene)), simulationBoot_(simulationBoot) {}
+    LoadingScene(std::unique_ptr<BaseScene> nextScene, bool simulationBoot = false);
+    ~LoadingScene() override;
 
     // 読み込み画面を準備し、遷移先に必要なリソースの読み込みを開始する。
     void Initialize() override;

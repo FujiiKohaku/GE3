@@ -1,6 +1,11 @@
 // 敵のHP・移動・攻撃・外見と部位の当たり判定をまとめる基底クラス。
 #include "App/Game/Enemy/BaseEnemy.h"
 #include "App/Game/Common/EnemyBulletService.h"
+#include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+#include "App/Game/Enemy/Debug/BaseEnemyDebugView.h"
+#endif
+#include "Engine/3D/Object3d.h"
 #include "Engine/audio/SoundManager.h"
 
 #include "Engine/3D/Object3dManager.h"
@@ -15,6 +20,16 @@
 #include <algorithm>
 
 EnemyBulletManager* BaseEnemy::bulletManager_ = nullptr;
+
+BaseEnemy::BaseEnemy() = default;
+BaseEnemy::~BaseEnemy() = default;
+
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+std::unique_ptr<BaseEnemyDebugView> BaseEnemy::CreateDebugView()
+{
+    return nullptr;
+}
+#endif
 
 // 球との交差を調べる。
 CollisionHit EnemyCollisionPart::IntersectSphere(const Sphere& sphere) const

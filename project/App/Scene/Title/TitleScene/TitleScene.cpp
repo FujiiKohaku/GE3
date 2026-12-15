@@ -5,8 +5,13 @@
 // タイトルの基地背景・ステージ選択・設定画面と、各画面をつなぐカメラ演出を扱う。
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 
+#include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
+#include "Engine/2D/Text/Text.h"
 #include "Engine/2D/Text/TextRenderer.h"
+#include "Engine/3D/Object3d.h"
+#include "Engine/3D/OceanSurface.h"
+#include "Engine/Camera/Camera.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
@@ -270,6 +275,9 @@ float FindHangarPathTimeByDistance(float distanceProgress)
 }
 
 bool TitleScene::hasStartedTutorial_ = false;
+
+TitleScene::TitleScene(Entry entry) : entry_(entry) {}
+TitleScene::~TitleScene() = default;
 
 // タイトルの背景・UI・ステージ情報を準備し、入場時の表示状態を選ぶ。
 void TitleScene::Initialize()

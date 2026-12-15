@@ -4,23 +4,28 @@
 #include "externals/json.hpp"
 #endif
 #include "App/Scene/Common/BaseScene.h"
-#include "App/Scene/Common/SceneManager.h"
-#include "Engine/Camera/Camera.h"
-#include "Engine/Effect/EffectManager.h"
-#include "Engine/debugcamera/DebugCameraController.h"
-#include "Engine/3D/Object3d.h"
-#include "Engine/Animation/AnimationActor.h"
 #include "Engine/Animation/Animation.h"
+#include "Engine/Effect/EffectManager.h"
 #include "Engine/Math/MathStruct.h"
-#include "Engine/2D/Text/Text.h"
+#include "Engine/PostEffect/PostEffectType.h"
 #include <array>
 #include <cstddef>
 #include <memory>
 #include <numbers>
+#include <string>
 #include <vector>
+
+class AnimationActor;
+class Camera;
+class DebugCameraController;
+class Model;
+class Object3d;
+class Text;
 
 class TestScene1 : public BaseScene {
 public:
+    TestScene1();
+    ~TestScene1() override;
     // 検証対象のモデル・地形・アニメーションと、操作・描画の設定を準備する。
     void Initialize() override;
     // 検証用のエフェクトやモデル、外部登録を終了する。

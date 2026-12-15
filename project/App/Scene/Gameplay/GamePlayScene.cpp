@@ -6,18 +6,43 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/3D/OceanSurface.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
-#include "App/Game/Enemy/MoveEnemy/MoveEnemy.h"
-#include "App/Game/Enemy/TutorialTarget/TutorialTarget.h"
-#include "App/Game/Enemy/DashEnemy/DashEnemy.h"
+#include "App/Game/Boss/Common/BaseBoss.h"
+#include "App/Game/Boss/Encounter/BossEncounterController.h"
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
+#include "App/Game/Enemy/ArmoredEnemy/ArmoredEnemy.h"
+#include "App/Game/Enemy/BaseEnemy.h"
 #include "App/Game/Enemy/Bullet/Types/PaintBullet.h"
+#include "App/Game/Enemy/DashEnemy/DashEnemy.h"
+#include "App/Game/Enemy/MoveEnemy/MoveEnemy.h"
+#include "App/Game/Enemy/NormalEnemy/NormalEnemy.h"
+#include "App/Game/Enemy/TutorialTarget/TutorialTarget.h"
+#include "App/Game/Hazard/ElectricGate.h"
+#include "App/Game/Hazard/WaterPillars.h"
+#include "App/Game/SavePoint/SavePoint.h"
+#include "App/Game/Tutorial/TutorialCommPanel.h"
+#include "Engine/2D/Sprite.h"
+#include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/FontManager.h"
+#include "Engine/2D/Text/Text.h"
+#include "Engine/2D/Text/TextRenderer.h"
+#include "Engine/3D/ModelManager.h"
+#include "Engine/3D/Object3d.h"
+#include "Engine/3D/Object3dManager.h"
+#include "Engine/3D/SkinningObject3d.h"
+#include "Engine/3D/SkinningObject3dManager.h"
+#include "Engine/3D/SkyBox/SkyBox.h"
+#include "Engine/3D/SkyBox/SkyBoxManager.h"
 #include "Engine/Animation/AnimationLoder.h"
+#include "Engine/Camera/Camera.h"
 #include "Engine/CollisionManager/CollisionManager.h"
+#include "Engine/EditorManager/EditorManager.h"
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/Light/LightManager.h"
-#include "Engine/math/MathStruct.h"
+#include "Engine/SceneObjectManager/SceneObjectManager.h"
+#include "Engine/TextureManager/TextureManager.h"
 #include "Engine/audio/SoundManager.h"
+#include "Engine/debugcamera/DebugCameraController.h"
+#include "Engine/math/MathStruct.h"
 #include <random>
 #include <numbers>
 
@@ -375,6 +400,12 @@ void GamePlayScene::PrepareEnemyBulletTrails()
     enemyBulletTrailRenderer_.Initialize();
     hasPreparedEnemyBulletTrails_ = true;
 }
+
+GamePlayScene::GamePlayScene(const std::string& stageId, bool shouldStartInTraining, bool shouldStartInOpening)
+    : stageId_(stageId), shouldStartInTraining_(shouldStartInTraining),
+      shouldStartInOpening_(shouldStartInOpening) {}
+
+GamePlayScene::~GamePlayScene() = default;
 
 GamePlayScene::SavedCheckpoint GamePlayScene::savedCheckpoint_ {};
 

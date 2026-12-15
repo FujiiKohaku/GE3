@@ -1,5 +1,8 @@
 #include "App/Scene/Gameplay/GamePlayScene.h"
 
+#include "App/Game/Boss/Encounter/BossEncounterController.h"
+#include "App/Game/Enemy/BaseEnemy.h"
+#include "Engine/Camera/Camera.h"
 #include "Engine/3D/OceanSurface.h"
 #include "Engine/Logger/Logger.h"
 #include "Engine/Time/TimeManager.h"
