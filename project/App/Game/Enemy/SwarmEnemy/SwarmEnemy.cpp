@@ -117,7 +117,7 @@ void SwarmEnemy::Move()
         }
 
         if (fadeTimer_ >= kFadeOutDuration) {
-            escaped_ = true;
+            hasEscaped_ = true;
             SetDead(true);
         }
         return;
@@ -210,8 +210,8 @@ void SwarmEnemy::OnDeath()
         return;
     }
 
-    groupState_->RecordRemoval(escaped_);
-    if (escaped_) { return; }
+    groupState_->RecordRemoval(hasEscaped_);
+    if (hasEscaped_) { return; }
 
     BaseEnemy::OnDeath();
 }

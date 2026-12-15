@@ -617,14 +617,14 @@ void PauseMenu::UpdateSettingsWing(float deltaTimeSeconds, float verticalFov)
     const float idleAlpha = EaseSettings(std::clamp(phase / 0.18f, 0.0f, 1.0f));
     const float handoffFade = std::clamp(phase / 0.24f, 0.0f, 1.0f);
     const float handoffAlpha = 1.0f - EaseSettings(handoffFade);
-    constexpr Vector2 handoffSpan{ kHandoffReference.x - kHandoffAnchor.x,
+    constexpr Vector2 kHandoffSpan{ kHandoffReference.x - kHandoffAnchor.x,
         (kHandoffReference.y - kHandoffAnchor.y) * 9.0f / 16.0f };
-    constexpr Vector2 idleSpan{ kIdleReference.x - kIdleAnchor.x,
+    constexpr Vector2 kIdleSpan{ kIdleReference.x - kIdleAnchor.x,
         (kIdleReference.y - kIdleAnchor.y) * 0.75f };
-    const float handoffSpanLength = std::hypot(handoffSpan.x, handoffSpan.y);
-    const float idleSpanLength = std::hypot(idleSpan.x, idleSpan.y);
-    const float imageAngleDifference = std::atan2(handoffSpan.y, handoffSpan.x) -
-        std::atan2(idleSpan.y, idleSpan.x);
+    const float handoffSpanLength = std::hypot(kHandoffSpan.x, kHandoffSpan.y);
+    const float idleSpanLength = std::hypot(kIdleSpan.x, kIdleSpan.y);
+    const float imageAngleDifference = std::atan2(kHandoffSpan.y, kHandoffSpan.x) -
+        std::atan2(kIdleSpan.y, kIdleSpan.x);
     const float endWidth = kIdleWingWidth * idleSpanLength / handoffSpanLength;
     const float overscan = kHandoffOverscan * std::tan(kHandoffVerticalFov * 0.5f) /
         std::tan(verticalFov * 0.5f);
@@ -640,7 +640,7 @@ void PauseMenu::UpdateSettingsWing(float deltaTimeSeconds, float verticalFov)
         if (width > startWidth * 0.65f && width < startWidth * 1.5f) {
             start = { first.x * WinApp::kClientWidth, first.y * WinApp::kClientHeight };
             startWidth = width;
-            startRotation = std::atan2(handoffSpan.y, handoffSpan.x) -
+            startRotation = std::atan2(kHandoffSpan.y, kHandoffSpan.x) -
                 std::atan2(difference.y, difference.x);
         }
     }

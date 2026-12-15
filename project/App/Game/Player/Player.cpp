@@ -127,7 +127,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
             float lateralDegrees;
             float verticalDegrees;
         };
-        constexpr LimbResponse limbResponses[] = {
+        constexpr LimbResponse kLimbResponses[] = {
             { "J_Bip_L_LowerArm", { 0, 0, 1 }, 5.0f, -3.0f },
             { "J_Bip_R_LowerArm", { 0, 0, 1 }, 5.0f, 3.0f },
             { "J_Bip_L_Hand",     { 0, 0, 1 }, 3.0f, -2.0f },
@@ -137,19 +137,19 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
             { "J_Bip_L_Foot",     { 1, 0, 0 }, 5.0f, 5.0f },
             { "J_Bip_R_Foot",     { 1, 0, 0 }, -5.0f, 5.0f },
         };
-        for (const auto& response : limbResponses) {
+        for (const auto& response : kLimbResponses) {
             const auto joint = skeleton.GetJointMap().find(response.name);
             if (joint == skeleton.GetJointMap().end()) { continue; }
             cruiseLimbJoints_.push_back({ joint->second, response.axis,
                 response.lateralDegrees, response.verticalDegrees });
         }
 
-        constexpr std::array<std::pair<const char*, float>, 2> wingResponses{{
+        constexpr std::array<std::pair<const char*, float>, 2> kWingResponses{{
             { "Wing_Flap_", 6.0f },
             { "Wing_Tip_", 11.0f },
         }};
         for (const char side : { 'L', 'R' }) {
-            for (const auto& [prefix, degrees] : wingResponses) {
+            for (const auto& [prefix, degrees] : kWingResponses) {
                 const auto name = std::string(prefix) + side;
                 const auto joint = skeleton.GetJointMap().find(name);
                 if (joint == skeleton.GetJointMap().end()) { continue; }
@@ -223,11 +223,11 @@ void Player::AdvanceFlightClips(float deltaTime)
         flightClipTimes_[Wingbeat] + deltaTime, flightClips_[Wingbeat].duration);
     const float bank = flightVisualBank_ / kMaxVisualBankRadians;
     const std::array weights{ -bank, bank, flightVisualVertical_, -flightVisualVertical_ };
-    constexpr std::array peakTimes{ 14.0f / 24.0f, 14.0f / 24.0f, 14.0f / 24.0f, 12.0f / 24.0f };
+    constexpr std::array kPeakTimesSeconds{ 14.0f / 24.0f, 14.0f / 24.0f, 14.0f / 24.0f, 12.0f / 24.0f };
     for (size_t i = 0; i < weights.size(); ++i) {
         auto& time = flightClipTimes_[kCruisePoseClips[i]];
         const bool hasInput = weights[i] > 0.025f;
-        const float target = hasInput ? peakTimes[i] : 0.0f;
+        const float target = hasInput ? kPeakTimesSeconds[i] : 0.0f;
         const float response = hasInput ? 11.0f : 8.0f;
         time = std::lerp(time, target, 1.0f - std::exp(-response * deltaTime));
     }

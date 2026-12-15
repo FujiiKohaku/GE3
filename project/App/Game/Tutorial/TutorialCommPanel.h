@@ -17,11 +17,11 @@ public:
     void ShowMessage(const std::string& message, const std::string& operation,
         const std::vector<std::string>& buttons = {}, std::optional<float> holdProgress = std::nullopt);
     // コンパクトを設定する。
-    void SetCompact(bool compact) { compact_ = compact; }
+    void SetCompact(bool compact) { isCompact_ = compact; }
     // 進行度を設定する。
     void SetProgress(int completed, int total = 5);
     // チュートリアルCommパネルを非表示にする。
-    void Hide() { visible_ = false; }
+    void Hide() { isVisible_ = false; }
     // 表示の透明度や経過時間を進め、パネルの位置と文字・図形の配置を更新する。
     void Update(float deltaTime);
     // 現在使用しているパネル部品と文字を描画する。
@@ -53,9 +53,9 @@ private:
     std::vector<std::unique_ptr<Text>> buttonLabels_;
     std::vector<std::string> buttons_;
     std::optional<float> holdProgress_;
-    bool success_ = false;
-    bool visible_ = false;
-    bool compact_ = false;
+    bool isPracticeComplete_ = false;
+    bool isVisible_ = false;
+    bool isCompact_ = false;
     int completed_ = 0;
     int total_ = 5;
     float alpha_ = 0.0f;

@@ -18,15 +18,15 @@ public:
     {
         if (!std::isfinite(duration) || !std::isfinite(color.x) ||
             !std::isfinite(color.y) || !std::isfinite(color.z) || !std::isfinite(color.w)) { return; }
-        pending_ = true;
+        hasPendingTransition_ = true;
         color_ = color;
         duration_ = (std::max)(duration, 0.01f);
     }
     // 予約された演出を受け取り、同じ予約を繰り返し使わないよう消費する。
     bool Consume(Vector4& color, float& duration)
     {
-        if (!pending_) { return false; }
-        pending_ = false;
+        if (!hasPendingTransition_) { return false; }
+        hasPendingTransition_ = false;
         color = color_;
         duration = duration_;
         return true;
@@ -38,7 +38,7 @@ private:
     RevealRequest(const RevealRequest&) = delete;
     // コピー代入を禁止する。
     RevealRequest& operator=(const RevealRequest&) = delete;
-    bool pending_ = false;
+    bool hasPendingTransition_ = false;
     Vector4 color_ = { 1.0f, 0.91f, 0.68f, 1.0f };
     float duration_ = 0.40f;
 };

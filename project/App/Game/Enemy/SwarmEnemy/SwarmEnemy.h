@@ -116,5 +116,5 @@ private:
     int32_t shotsFired_ = 0;
     Vector4 baseColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     bool isFading_ = false;
-    bool escaped_ = false;
+    bool hasEscaped_ = false;
 };

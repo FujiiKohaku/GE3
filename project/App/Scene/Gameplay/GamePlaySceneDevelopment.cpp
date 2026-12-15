@@ -317,9 +317,9 @@ PlacementJson BuildCodexFields(const PlacementJson& target, const std::string& t
     const auto& transform = target["transform"];
     const auto rotation = transform.find("rotation");
     if (!settingsKey) {
-        constexpr double degreesPerRadian = 57.295779513;
+        constexpr double kDegreesPerRadian = 57.295779513;
         const double yaw = rotation != transform.end() && rotation->is_array() && rotation->size() == 3 &&
-            (*rotation)[2].is_number() ? -(*rotation)[2].get<double>() * degreesPerRadian : 0.0;
+            (*rotation)[2].is_number() ? -(*rotation)[2].get<double>() * kDegreesPerRadian : 0.0;
         fields["yawDegrees"] = {{"current", yaw}, {"min", -360.0}, {"max", 360.0}, {"kind", "number"}};
     }
     if (type == "NormalEnemy" || type == "TurretEnemy" || type == "StrafeEnemy" || type == "PaceEnemy") {
@@ -538,12 +538,12 @@ StageRailPose EstimateStrafeTrigger(const StageRail& rail, const Vector3& anchor
 // 出現固定を描画する。
 void DrawSpawnPin(ImDrawList& drawList, ImVec2 position, const EnemyPlacementType& type, bool highlighted)
 {
-    constexpr ImU32 background = IM_COL32(14, 20, 31, 255);
+    constexpr ImU32 kMapMarkerBackgroundColor = IM_COL32(14, 20, 31, 255);
     const ImU32 border = highlighted ? IM_COL32(255, 220, 86, 255) : type.color;
     const ImVec2 center(position.x, position.y - 19.0f);
     drawList.AddTriangleFilled(position, ImVec2(position.x - 5.0f, position.y - 9.0f),
         ImVec2(position.x + 5.0f, position.y - 9.0f), border);
-    drawList.AddCircleFilled(center, 12.5f, background);
+    drawList.AddCircleFilled(center, 12.5f, kMapMarkerBackgroundColor);
     drawList.AddCircle(center, 12.5f, border, 0, highlighted ? 3.0f : 2.0f);
     const ImVec2 textSize = ImGui::CalcTextSize(type.icon);
     drawList.AddText(ImVec2(center.x - textSize.x * 0.5f, center.y - textSize.y * 0.5f),
@@ -634,8 +634,8 @@ void GamePlayScene::DrawEnemyPlacementEditor()
             viewport->WorkPos.y + 115.0f), ImGuiCond_Always);
         ImGui::Begin("##PlacementToolbar", nullptr, ImGuiWindowFlags_NoDecoration |
             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_AlwaysAutoResize);
-        if (ImGui::Button(developmentPaused_ ? "RESUME" : "STOP")) {
-            SetDevelopmentBool("paused", !developmentPaused_);
+        if (ImGui::Button(isDevelopmentPaused_ ? "RESUME" : "STOP")) {
+            SetDevelopmentBool("paused", !isDevelopmentPaused_);
         }
         ImGui::SameLine();
         if (ImGui::Button("敵配置エディターを開く  F4")) {
@@ -692,9 +692,9 @@ void GamePlayScene::DrawEnemyPlacementEditor()
             point.y >= viewport->Pos.y + 34.0f && point.y < viewport->Pos.y + viewport->Size.y - 4.0f;
     };
     const auto drawRailGuide = [&](const StageRail& rail) {
-        constexpr float guideDrop = 4.0f;
-        constexpr float arrowSpacing = 42.0f;
-        constexpr ImU32 railColor = IM_COL32(240, 248, 74, 255);
+        constexpr float kGuideDrop = 4.0f;
+        constexpr float kArrowSpacing = 42.0f;
+        constexpr ImU32 kRailColor = IM_COL32(240, 248, 74, 255);
         const float startDistance = rail.GetStartDistance();
         const float railLength = rail.GetTotalLength() - startDistance;
         const int segments = static_cast<int>(std::clamp(std::ceil(railLength / 5.0f), 1.0f, 1200.0f));
@@ -704,21 +704,21 @@ void GamePlayScene::DrawEnemyPlacementEditor()
         for (int i = 0; i <= segments; ++i) {
             Vector3 position = rail.GetPositionByDistance(startDistance + railLength * i / segments);
             // Keep straight sections legible when the camera is aligned with the rail.
-            position.y -= guideDrop;
+            position.y -= kGuideDrop;
             ImVec2 point;
             const bool visible = project(position, point);
             if (visible && previousVisible) {
                 overlay->AddLine(previous, point, IM_COL32(10, 12, 0, 220), 6.0f);
-                overlay->AddLine(previous, point, railColor, 3.0f);
+                overlay->AddLine(previous, point, kRailColor, 3.0f);
                 const float dx = point.x - previous.x;
                 const float dy = point.y - previous.y;
                 const float length = std::hypot(dx, dy);
                 arrowDistance += length;
-                if (arrowDistance >= arrowSpacing && length > 0.1f) {
+                if (arrowDistance >= kArrowSpacing && length > 0.1f) {
                     const float x = dx / length;
                     const float y = dy / length;
                     overlay->AddTriangleFilled(point, ImVec2(point.x - 12*x - 6*y, point.y - 12*y + 6*x),
-                        ImVec2(point.x - 12*x + 6*y, point.y - 12*y - 6*x), railColor);
+                        ImVec2(point.x - 12*x + 6*y, point.y - 12*y - 6*x), kRailColor);
                     arrowDistance = 0.0f;
                 }
             } else {
@@ -771,23 +771,23 @@ void GamePlayScene::DrawEnemyPlacementEditor()
                 return trigger.position + trigger.right * sample.position.x +
                     trigger.up * sample.position.y + trigger.forward * sample.position.z;
             };
-            constexpr ImU32 triggerColor = IM_COL32(103, 236, 255, 255);
-            constexpr ImU32 routeColor = IM_COL32(255, 130, 222, 255);
+            constexpr ImU32 kTriggerColor = IM_COL32(103, 236, 255, 255);
+            constexpr ImU32 kRouteColor = IM_COL32(255, 130, 222, 255);
             ImVec2 triggerOnScreen;
             if (project(trigger.position, triggerOnScreen)) {
-                overlay->AddCircleFilled(triggerOnScreen, 5.0f, triggerColor);
-                overlay->AddText(ImVec2(triggerOnScreen.x + 8.0f, triggerOnScreen.y), triggerColor, "登場判定の目安");
-                if (project(position, point)) overlay->AddLine(triggerOnScreen, point, triggerColor, 2.0f);
+                overlay->AddCircleFilled(triggerOnScreen, 5.0f, kTriggerColor);
+                overlay->AddText(ImVec2(triggerOnScreen.x + 8.0f, triggerOnScreen.y), kTriggerColor, "登場判定の目安");
+                if (project(position, point)) overlay->AddLine(triggerOnScreen, point, kTriggerColor, 2.0f);
             }
-            constexpr int routeSegments = 24;
+            constexpr int kRouteSegmentCount = 24;
             ImVec2 previous;
             bool previousVisible = false;
-            for (int i = 0; i <= routeSegments; ++i) {
+            for (int i = 0; i <= kRouteSegmentCount; ++i) {
                 ImVec2 current;
-                const bool visible = project(worldPoint(settings.durationSeconds * i / routeSegments), current);
+                const bool visible = project(worldPoint(settings.durationSeconds * i / kRouteSegmentCount), current);
                 if (visible && previousVisible) {
                     overlay->AddLine(previous, current, IM_COL32(22, 9, 27, 235), 7.0f);
-                    overlay->AddLine(previous, current, routeColor, 3.0f);
+                    overlay->AddLine(previous, current, kRouteColor, 3.0f);
                 }
                 previous = current;
                 previousVisible = visible;
@@ -797,12 +797,12 @@ void GamePlayScene::DrawEnemyPlacementEditor()
             startVisible = project(startPosition, start);
             finishVisible = project(finishPosition, finish);
             if (startVisible) {
-                overlay->AddCircleFilled(start, strafeEditPoint_ == 1 ? 9.0f : 6.0f, routeColor);
-                overlay->AddText(ImVec2(start.x + 8.0f, start.y - 20.0f), routeColor, "進入");
+                overlay->AddCircleFilled(start, strafeEditPoint_ == 1 ? 9.0f : 6.0f, kRouteColor);
+                overlay->AddText(ImVec2(start.x + 8.0f, start.y - 20.0f), kRouteColor, "進入");
             }
             if (finishVisible) {
-                overlay->AddCircle(finish, strafeEditPoint_ == 2 ? 9.0f : 6.0f, routeColor, 0, 2.0f);
-                overlay->AddText(ImVec2(finish.x + 8.0f, finish.y - 20.0f), routeColor, "離脱");
+                overlay->AddCircle(finish, strafeEditPoint_ == 2 ? 9.0f : 6.0f, kRouteColor, 0, 2.0f);
+                overlay->AddText(ImVec2(finish.x + 8.0f, finish.y - 20.0f), kRouteColor, "離脱");
             }
             if (strafeEditPoint_ == 1) gizmoPosition = startPosition;
             if (strafeEditPoint_ == 2) gizmoPosition = finishPosition;
@@ -830,7 +830,7 @@ void GamePlayScene::DrawEnemyPlacementEditor()
                 strafePreviewVisible_ = true;
                 ImVec2 previewOnScreen;
                 if (project(previewPosition, previewOnScreen)) {
-                    overlay->AddCircle(previewOnScreen, 12.0f, routeColor, 0, 2.0f);
+                    overlay->AddCircle(previewOnScreen, 12.0f, kRouteColor, 0, 2.0f);
                 }
             }
         }
@@ -946,9 +946,9 @@ void GamePlayScene::DrawEnemyPlacementEditor()
         ImGui::TextUnformatted("敵配置");
         ImGui::PopFont();
         ImGui::SameLine();
-        constexpr float exitButtonWidth = 108.0f;
-        ImGui::SetCursorPosX(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - exitButtonWidth);
-        keepOpen = !ImGui::Button("閉じる  F4", ImVec2(exitButtonWidth, 0.0f));
+        constexpr float kExitButtonWidth = 108.0f;
+        ImGui::SetCursorPosX(ImGui::GetWindowWidth() - ImGui::GetStyle().WindowPadding.x - kExitButtonWidth);
+        keepOpen = !ImGui::Button("閉じる  F4", ImVec2(kExitButtonWidth, 0.0f));
         ImGui::TextDisabled("%s  /  %zu 体", stageId_.c_str(), placements.size());
         if (ImGui::Button("Codex チャット")) codexPlacementChatOpen_ = !codexPlacementChatOpen_;
         const bool canAdd = enemyPlacementLayout_.is_object() && enemyPlacementLayout_.contains("scene") &&
@@ -1102,16 +1102,16 @@ void GamePlayScene::DrawEnemyPlacementEditor()
                 enemyPlacementStatus_.clear();
             }
             if (!isApproachEnemy) {
-                constexpr float radiansPerDegree = 0.01745329252f;
+                constexpr float kRadiansPerDegree = 0.01745329252f;
                 const auto rotation = transform.find("rotation");
                 const bool hasRotation = rotation != transform.end() && rotation->is_array() &&
                     rotation->size() == 3 && (*rotation)[2].is_number();
-                float yaw = hasRotation ? -(*rotation)[2].get<float>() / radiansPerDegree : 0.0f;
+                float yaw = hasRotation ? -(*rotation)[2].get<float>() / kRadiansPerDegree : 0.0f;
                 ImGui::TextUnformatted("向き（度）");
                 ImGui::SetNextItemWidth(-FLT_MIN);
                 if (ImGui::DragFloat("##Yaw", &yaw, 0.5f, 0.0f, 0.0f, "%.1f") && std::isfinite(yaw)) {
                     if (!hasRotation) transform["rotation"] = {0.0f, 0.0f, 0.0f};
-                    transform["rotation"][2] = -yaw * radiansPerDegree;
+                    transform["rotation"][2] = -yaw * kRadiansPerDegree;
                     enemyPlacementDirty_ = true;
                     enemyPlacementStatus_.clear();
                 }
@@ -1686,7 +1686,7 @@ nlohmann::json GamePlayScene::GetDevelopmentState() const
         { "active", true },
         { "freeCamera", debugCameraController_->GetDebugMode() },
         { "cameraSpeed", debugCameraController_->GetMoveSpeed() },
-        { "paused", developmentPaused_ },
+        { "paused", isDevelopmentPaused_ },
         { "invincibleMode", player_->IsInvincibleMode() },
         { "playerHp", player_->GetCurrentHp() },
         { "playerMaxHp", player_->GetMaxHp() },
@@ -1709,7 +1709,7 @@ nlohmann::json GamePlayScene::GetDevelopmentState() const
         { "cameraScaleZ", camera_->GetScale().z },
         { "cameraFovY", camera_->GetFovY() }, { "cameraNearClip", camera_->GetNearClip() },
         { "cameraFarClip", camera_->GetFarClip() },
-        { "lightEnabled", lightEnabled_ },
+        { "lightEnabled", isLightEnabled_ },
         { "lightColorR", lightColor_.x }, { "lightColorG", lightColor_.y }, { "lightColorB", lightColor_.z },
         { "lightIntensity", lightIntensity_ },
         { "lightDirX", lightDir_.x }, { "lightDirY", lightDir_.y }, { "lightDirZ", lightDir_.z },
@@ -1845,7 +1845,7 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
         }
         return false;
     }
-    if (key == "lightEnabled") { lightEnabled_ = isEnabled; ApplyDevelopmentLighting(); return true; }
+    if (key == "lightEnabled") { isLightEnabled_ = isEnabled; ApplyDevelopmentLighting(); return true; }
     if (key == "pointEnabled") { pointEnabled_ = isEnabled; ApplyDevelopmentLighting(); return true; }
     if (key == "spotEnabled") { spotEnabled_ = isEnabled; ApplyDevelopmentLighting(); return true; }
     if (key == "resetLightDirection") {
@@ -1854,7 +1854,7 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
         return true;
     }
     if (key == "resetLight") {
-        lightEnabled_ = true;
+        isLightEnabled_ = true;
         ApplyStageVisualPreset();
         ApplyDevelopmentLighting();
         return true;
@@ -1971,10 +1971,10 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
         debugCameraController_->SetMoveSpeed(speed);
     }
     else if (key == "paused") {
-        developmentPaused_ = isEnabled;
+        isDevelopmentPaused_ = isEnabled;
         if (!isEnabled) stepDevelopmentFrame_ = false;
     } else if (key == "step") {
-        if (!developmentPaused_) { return false; }
+        if (!isDevelopmentPaused_) { return false; }
         stepDevelopmentFrame_ = true;
     } else if (key == "showRail") showRailDebug_ = isEnabled;
     else if (key == "showCollision") showCollisionDebug_ = isEnabled;

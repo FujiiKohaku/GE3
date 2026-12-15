@@ -40,7 +40,7 @@ public:
     void Initialize(const RuinsBranchSettings& settings)
     {
         settings_ = settings;
-        selected_ = decided_ = false;
+        isRouteSelected_ = hasRouteDecision_ = false;
         route_.Initialize();
         if (settings_.isEnabled) {
             for (const auto& p : settings_.controlPoints) { route_.AddPoint(p); }
@@ -51,12 +51,12 @@ public:
     void Update(float previousDistance, float nextDistance, float offsetX, bool canSelect)
     {
         if (!settings_.isEnabled) { return; }
-        if (nextDistance < settings_.startDistance) { selected_ = decided_ = false; return; }
-        if (decided_) { return; }
-        if (nextDistance >= settings_.endDistance) { decided_ = true; return; }
+        if (nextDistance < settings_.startDistance) { isRouteSelected_ = hasRouteDecision_ = false; return; }
+        if (hasRouteDecision_) { return; }
+        if (nextDistance >= settings_.endDistance) { hasRouteDecision_ = true; return; }
         if (previousDistance < settings_.startDistance) {
-            decided_ = true;
-            selected_ = canSelect && offsetX < settings_.selectionOffsetX;
+            hasRouteDecision_ = true;
+            isRouteSelected_ = canSelect && offsetX < settings_.selectionOffsetX;
         }
     }
 
@@ -69,7 +69,7 @@ public:
     // 動作中かを返す。
     bool IsActive(float distance) const
     {
-        return settings_.isEnabled && (settings_.isForced || selected_) && distance >= settings_.startDistance &&
+        return settings_.isEnabled && (settings_.isForced || isRouteSelected_) && distance >= settings_.startDistance &&
             distance <= settings_.endDistance;
     }
     // 分岐区間では分岐ルート上の位置を返し、それ以外では本線上の位置を返す。
@@ -83,6 +83,6 @@ public:
 private:
     RuinsBranchSettings settings_;
     Rail route_;
-    bool selected_ = false;
-    bool decided_ = false;
+    bool isRouteSelected_ = false;
+    bool hasRouteDecision_ = false;
 };

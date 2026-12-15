@@ -362,29 +362,6 @@ private:
     BossHpHud bossHpHud_;
     CircuitVisorHud circuitVisorHud_;
     ScoreHud scoreHud_;
-    // BGM / SE
-    SoundData bgm;
-
-    // Light
-    bool sphereLighting = true;
-    float lightIntensity = 1.0f;
-    Vector3 lightDir = { 0.0f, -1.0f, 0.0f };
-
-    // transform
-    Vector3 spherePos = { 0.0f, 0.0f, 0.0f };
-    Vector3 sphereRotate = { 0.0f, 0.0f, 0.0f };
-    Vector3 sphereScale = { 1.0f, 1.0f, 1.0f };
-
-    // Terrain Transform
-    Vector3 terrainPos = { 0.0f, -10.0f, 0.0f };
-    Vector3 terrainRotate = { 0.0f, 0.0f, 0.0f };
-    Vector3 terrainScale = { 1.0f, 1.0f, 1.0f };
-    // Plane Transform
-    Vector3 planePos = { 0.0f, 0.0f, 0.0f };
-    Vector3 planeRotate = { 0.0f, std::numbers::pi_v<float>, 0.0f };
-    Vector3 planeScale = { 1.0f, 1.0f, 1.0f };
-    // playerTransform
-    float r = 0.0f;
 
     Vector3 cameraRotate_ = { 0.0f, 0.0f, 0.0f };
     bool isRuinsEntryActive_ = false;
@@ -424,7 +401,7 @@ private:
     // ボス戦用
     std::unique_ptr<BossEncounterController> bossController_;
     bool showIceJellyfishCollision_ = true;
-    bool lightEnabled_ = true;
+    bool isLightEnabled_ = true;
     Vector4 lightColor_ = GamePlaySceneTuning::kGetShadowSettingslightColor;
     float lightIntensity_ = 0.90f;
     Vector3 lightDir_ = { -0.35f, -0.82f, 0.45f };
@@ -445,7 +422,7 @@ private:
     float spotAngleDeg_ = 60.0f;
     float spotFalloffStartDeg_ = 30.0f;
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
-    bool developmentPaused_ = false;
+    bool isDevelopmentPaused_ = false;
     bool stepDevelopmentFrame_ = false;
     bool showRailDebug_ = false;
     bool showCollisionDebug_ = false;

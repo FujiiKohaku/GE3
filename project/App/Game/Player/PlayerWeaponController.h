@@ -63,7 +63,8 @@ public:
     const char* GetCurrentWeaponName() const;
     // 熱量の比率を返す。
     float GetHeatRatio() const { return heatGauge_; }
-    // 照準表示用の基準位置。交互発射でも照準が左右に揺れないよう中央を使う。
+    // Player の照準表示用に、機体中央を基準としたワールド座標を返す。
+    // 左右交互に発射しても、照準表示は左右に揺れない。
     Vector3 CalculateMuzzlePosition() const;
     // プレイヤー武器コントローラーがオーバーヒート中かを返す。
     bool IsOverheated() const { return isOverheated_; }
@@ -143,7 +144,7 @@ private:
     int GetRequestedShotCount(bool isHeld, bool isTriggered, float deltaTimeSeconds);
     // 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
     void FireSingleBullet(const HomingTarget& homingTarget);
-    // 射撃銃口の位置を計算する。
+    // 発射処理で使う、今回の弾が実際に出るワールド座標を返す。
     Vector3 CalculateShotMuzzlePosition() const;
 
     const EulerTransform& transform_;

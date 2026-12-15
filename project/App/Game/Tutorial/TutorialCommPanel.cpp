@@ -61,8 +61,8 @@ void TutorialCommPanel::Initialize()
     status_->SetAnchorPoint({ 0.5f, 0.5f });
     status_->SetText("練習中");
     holdProgress_.reset();
-    visible_ = false;
-    compact_ = false;
+    isVisible_ = false;
+    isCompact_ = false;
     alpha_ = elapsed_ = 0.0f;
     Update(0.0f);
 }
@@ -73,16 +73,16 @@ void TutorialCommPanel::ShowMessage(const std::string& message, const std::strin
 {
     message_->SetText(message);
     operation_->SetText(operation);
-    success_ = operation == "練習クリア";
+    isPracticeComplete_ = operation == "練習クリア";
     buttons_ = buttons;
     holdProgress_ = holdProgress;
     if (buttons_.size() > buttonLabels_.size()) buttons_.resize(buttonLabels_.size());
-    if (success_) {
+    if (isPracticeComplete_) {
         status_->SetText("完了");
     } else {
         status_->SetText("練習中");
     }
-    visible_ = true;
+    isVisible_ = true;
 }
 
 // 進行度を設定する。
@@ -101,7 +101,7 @@ void TutorialCommPanel::Update(float deltaTime)
     elapsed_ += dt;
     const float follow = 1.0f - std::exp(-10.0f * dt);
     float targetAlpha = 0.0f;
-    if (visible_) targetAlpha = 1.0f;
+    if (isVisible_) targetAlpha = 1.0f;
     alpha_ += (targetAlpha - alpha_) * follow;
 
     const float screenWidth = static_cast<float>(WinApp::kClientWidth);
@@ -109,7 +109,7 @@ void TutorialCommPanel::Update(float deltaTime)
     const float scale = (std::max)(0.1f, (std::min)(screenWidth / 1280.0f, screenHeight / 720.0f));
     float frameWidth = kNormalFrameWidth;
     float frameHeight = kNormalFrameHeight;
-    if (compact_) {
+    if (isCompact_) {
         frameWidth = kCompactFrameWidth;
         frameHeight = kCompactFrameHeight;
     }
@@ -119,7 +119,7 @@ void TutorialCommPanel::Update(float deltaTime)
     activePartCount_ = 0;
 
     // 1. SCORE / WEAPON と完全統一された一体型フレームスプライト
-    if (compact_) {
+    if (isCompact_) {
         compactFrameSprite_->SetPosition(panelPosition_);
         compactFrameSprite_->SetSize({ frameWidth * scale, frameHeight * scale });
         compactFrameSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha_ });
@@ -132,7 +132,7 @@ void TutorialCommPanel::Update(float deltaTime)
     }
 
     // 2. 波形インジケーター（通常表示時のみ左内側へ）
-    if (!compact_) {
+    if (!isCompact_) {
         const float waveHeights[] = { 6.0f, 12.0f, 22.0f, 16.0f, 34.0f, 44.0f, 28.0f, 38.0f, 20.0f, 12.0f, 6.0f };
         for (int i = 0; i < 11; ++i) {
             const float pulse = 0.78f + 0.22f * std::sin(elapsed_ * 5.6f + static_cast<float>(i) * 0.65f);
@@ -143,17 +143,17 @@ void TutorialCommPanel::Update(float deltaTime)
     // 3. ホールドゲージ（必要な課題のみ）
     constexpr float kMessageLeft = 172.0f;
     float messageY = 76.0f;
-    if (!compact_ && holdProgress_) {
+    if (!isCompact_ && holdProgress_) {
         constexpr float kGaugeHeight = 7.0f;
         constexpr float kGaugeWidth = 394.0f;
-        constexpr float gaugeY = 104.0f;
+        constexpr float kGaugeY = 104.0f;
         const float fillWidth = kGaugeWidth * (*holdProgress_);
-        AddRectangle(kMessageLeft + kGaugeWidth * 0.5f, gaugeY, kGaugeWidth, kGaugeHeight,
+        AddRectangle(kMessageLeft + kGaugeWidth * 0.5f, kGaugeY, kGaugeWidth, kGaugeHeight,
             { 0.08f, 0.20f, 0.30f, 1.0f });
         if (fillWidth > 0.0f) {
             Vector4 fillColor = kCyan;
             if (*holdProgress_ >= 1.0f) fillColor = kSuccessAccent;
-            AddRectangle(kMessageLeft + fillWidth * 0.5f, gaugeY, fillWidth, kGaugeHeight, fillColor);
+            AddRectangle(kMessageLeft + fillWidth * 0.5f, kGaugeY, fillWidth, kGaugeHeight, fillColor);
         }
         messageY = 66.0f;
     }
@@ -165,7 +165,7 @@ void TutorialCommPanel::Update(float deltaTime)
     float trayHeight = 36.0f;
     float buttonBaseX = 112.0f;
     float pipRightX = 556.0f;
-    if (compact_) {
+    if (isCompact_) {
         operationY = 43.0f;
         trayLeft = 80.0f;
         trayWidth = 468.0f;
@@ -175,14 +175,14 @@ void TutorialCommPanel::Update(float deltaTime)
     }
 
     Vector4 accent = kCyan;
-    if (success_) {
+    if (isPracticeComplete_) {
         accent = kSuccessAccent;
         AddRectangle(trayLeft + trayWidth * 0.5f, operationY, trayWidth, trayHeight - 2.0f, kSuccessTint);
     }
     AddRectangle(trayLeft, operationY, 3.5f, trayHeight, accent);
 
     // 完了チェックマーク（Spriteの反時計回り回転に合わせて正しい「✓」形状にする）
-    if (success_) {
+    if (isPracticeComplete_) {
         AddRectangle(buttonBaseX - 6.0f, operationY + 3.0f, 10.0f, 3.0f, accent, -(std::numbers::pi_v<float> / 4.0f));
         AddRectangle(buttonBaseX + 5.0f, operationY - 1.5f, 20.0f, 3.0f, accent, 0.812f);
     }
@@ -230,7 +230,7 @@ void TutorialCommPanel::Update(float deltaTime)
     }
 
     // 5. 右下の羽型ステップインジケーター
-    constexpr float pipStepX = 14.5f;
+    constexpr float kPipStepX = 14.5f;
     for (int i = 0; i < static_cast<int>(progressFeatherSprites_.size()); ++i) {
         auto& feather = *progressFeatherSprites_[i];
         if (i >= total_) {
@@ -238,7 +238,7 @@ void TutorialCommPanel::Update(float deltaTime)
             feather.Update();
             continue;
         }
-        const float px = pipRightX - static_cast<float>(total_ - 1 - i) * pipStepX;
+        const float px = pipRightX - static_cast<float>(total_ - 1 - i) * kPipStepX;
         Vector4 color { 0.24f, 0.34f, 0.46f, 0.55f * alpha_ };
         if (i < completed_) {
             color = { 0.95f, 0.99f, 1.0f, alpha_ };
@@ -253,30 +253,30 @@ void TutorialCommPanel::Update(float deltaTime)
     }
 
     // 6. テキスト配置
-    if (!compact_) {
+    if (!isCompact_) {
         UpdateText(*header_, 170.0f, 23.0f, 12.5f, kHeaderBadgeText);
         Vector4 statusColor { 0.96f, 0.99f, 1.0f, 1.0f };
-        if (success_) statusColor = kSuccessAccent;
+        if (isPracticeComplete_) statusColor = kSuccessAccent;
         UpdateText(*status_, 319.0f, 23.0f, 13.5f, statusColor);
     }
 
     message_->SetMaxWidth(398.0f * scale);
     message_->SetLineSpacing(4.0f * scale);
     Vector4 messageColor { 0.95f, 0.98f, 1.0f, 1.0f };
-    if (compact_) messageColor.w = 0.0f;
+    if (isCompact_) messageColor.w = 0.0f;
     UpdateText(*message_, kMessageLeft, messageY, 19.0f, messageColor);
 
     float operationX = trayLeft + 14.0f;
     float operationFontSize = 16.0f;
     Vector4 operationColor { 0.94f, 0.98f, 1.0f, 1.0f };
-    if (success_) {
+    if (isPracticeComplete_) {
         operationX = buttonBaseX + 26.0f;
         operationFontSize = 19.0f;
         operationColor = accent;
     } else if (!buttons_.empty()) {
         operationX = buttonBaseX + 22.0f + static_cast<float>(buttons_.size() - 1) * 40.0f;
     }
-    const float pipLeftEdge = pipRightX - static_cast<float>(total_) * pipStepX - 10.0f;
+    const float pipLeftEdge = pipRightX - static_cast<float>(total_) * kPipStepX - 10.0f;
     operation_->SetMaxWidth((std::max)(80.0f, pipLeftEdge - operationX) * scale);
     operation_->SetLineSpacing(2.0f * scale);
     UpdateText(*operation_, operationX, operationY, operationFontSize, operationColor);
@@ -302,7 +302,7 @@ void TutorialCommPanel::Draw()
 {
     if (alpha_ < 0.001f) return;
     SpriteManager::GetInstance()->PreDraw();
-    if (compact_) {
+    if (isCompact_) {
         if (compactFrameSprite_) compactFrameSprite_->Draw();
     } else {
         if (frameSprite_) frameSprite_->Draw();
@@ -314,7 +314,7 @@ void TutorialCommPanel::Draw()
         progressFeatherSprites_[i]->Draw();
     }
     TextRenderer::GetInstance()->PreDraw();
-    if (!compact_) {
+    if (!isCompact_) {
         header_->Draw();
         status_->Draw();
         message_->Draw();

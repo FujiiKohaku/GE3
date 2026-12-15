@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../State/FearWormState.h"
-#include "JumOut/FearWormJumOutState.h"
+#include "JumpOut/FearWormJumpOutState.h"
 #include "WaitForBody/FearWormWaitForBodyState.h"
 #include "Engine/Math/MathStruct.h"
 #include <cstddef>
@@ -10,7 +10,7 @@
 // 登場全体の経過時間・内部状態と、各段階で共有する軌道計算を管理する。
 class FearWormEntryState final : public FearWormState {
 public:
-    enum class EntryPhase { JumOut, WaitForBody };
+    enum class EntryPhase { JumpOut, WaitForBody };
 
     // フィアワーム登場状態のインスタンスを作る。
     FearWormEntryState();
@@ -58,7 +58,7 @@ public:
         float elapsedSeconds, size_t segmentIndex, float segmentSpacing);
 
 private:
-    friend class FearWormJumOutState;
+    friend class FearWormJumpOutState;
     friend class FearWormWaitForBodyState;
     // フィアワーム登場テストを実行する。
     friend bool RunFearWormEntryTests();
@@ -88,10 +88,10 @@ private:
     // ボスが登場する水面上の位置を返す。
     Vector3 EntrySurfacePosition(const Vector3& playerPosition) const;
 
-    FearWormJumOutState jumOutState_;
+    FearWormJumpOutState jumpOutState_;
     FearWormWaitForBodyState waitForBodyState_;
     FearWormEntryPhase* currentPhase_ = nullptr;
-    EntryPhase phase_ = EntryPhase::JumOut;
+    EntryPhase phase_ = EntryPhase::JumpOut;
 
     float elapsedSeconds_ = 0.0f;
     float durationSeconds_ = 0.0f;

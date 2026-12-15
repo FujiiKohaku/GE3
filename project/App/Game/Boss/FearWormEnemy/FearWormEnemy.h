@@ -130,7 +130,7 @@ public:
 private:
     friend class FearWormWaitState;
     friend class FearWormEntryState;
-    friend class FearWormJumOutState;
+    friend class FearWormJumpOutState;
     friend class FearWormWaitForBodyState;
     friend class FearWormBattleState;
 

@@ -19,20 +19,20 @@ void FearWormEntryState::Reset()
     durationSeconds_ = 0.0f;
     hasPlayedSplash_ = false;
     hasPlayedGearJoin_ = false;
-    phase_ = EntryPhase::JumOut;
+    phase_ = EntryPhase::JumpOut;
     currentPhase_ = nullptr;
 }
 
 // フィアワーム登場状態を初期化する。
 void FearWormEntryState::Initialize()
 {
-    jumOutState_.Initialize();
+    jumpOutState_.Initialize();
 }
 
 // フィアワーム登場状態を描画する。
 void FearWormEntryState::Draw()
 {
-    jumOutState_.Draw();
+    jumpOutState_.Draw();
 }
 
 // フィアワーム登場状態に入るときの処理を行う。
@@ -40,7 +40,7 @@ void FearWormEntryState::Enter(FearWormEnemy& boss)
 {
     Reset();
     durationSeconds_ = CalculateEntryDurationSeconds(boss.segments_.size());
-    ChangePhase(EntryPhase::JumOut, boss);
+    ChangePhase(EntryPhase::JumpOut, boss);
 }
 
 // フィアワーム登場状態を更新する。
@@ -82,8 +82,8 @@ void FearWormEntryState::ChangePhase(EntryPhase phase, FearWormEnemy& boss)
     }
     FearWormEntryPhase* nextPhase = nullptr;
     switch (phase) {
-    case EntryPhase::JumOut:
-        nextPhase = &jumOutState_;
+    case EntryPhase::JumpOut:
+        nextPhase = &jumpOutState_;
         break;
     case EntryPhase::WaitForBody:
         nextPhase = &waitForBodyState_;

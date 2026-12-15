@@ -249,15 +249,15 @@ void RailBranchHud::UpdateConfirmationPulse()
     color.w = remaining;
     const Vector2 size{ kRouteFrameSize.x + kPulseExtraWidth * expansion, kRouteFrameSize.y + 42.0f * expansion };
     const Vector2 topLeft{ center.x - size.x * 0.5f, center.y - size.y * 0.5f };
-    constexpr float thickness = 5.0f;
+    constexpr float kPulseBorderThickness = 5.0f;
     confirmationPulse_[0]->SetPosition(topLeft);
-    confirmationPulse_[1]->SetPosition({ topLeft.x, topLeft.y + size.y - thickness });
+    confirmationPulse_[1]->SetPosition({ topLeft.x, topLeft.y + size.y - kPulseBorderThickness });
     confirmationPulse_[2]->SetPosition(topLeft);
-    confirmationPulse_[3]->SetPosition({ topLeft.x + size.x - thickness, topLeft.y });
-    confirmationPulse_[0]->SetSize({ size.x, thickness });
-    confirmationPulse_[1]->SetSize({ size.x, thickness });
-    confirmationPulse_[2]->SetSize({ thickness, size.y });
-    confirmationPulse_[3]->SetSize({ thickness, size.y });
+    confirmationPulse_[3]->SetPosition({ topLeft.x + size.x - kPulseBorderThickness, topLeft.y });
+    confirmationPulse_[0]->SetSize({ size.x, kPulseBorderThickness });
+    confirmationPulse_[1]->SetSize({ size.x, kPulseBorderThickness });
+    confirmationPulse_[2]->SetSize({ kPulseBorderThickness, size.y });
+    confirmationPulse_[3]->SetSize({ kPulseBorderThickness, size.y });
     for (const auto& part : confirmationPulse_) {
         part->SetColor(color);
         part->Update();

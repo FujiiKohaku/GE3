@@ -8,12 +8,12 @@
 class Object3d;
 
 // 水面の予兆から飛び出し移動、水しぶきまでを担当する。
-class FearWormJumOutState final : public FearWormEntryPhase {
+class FearWormJumpOutState final : public FearWormEntryPhase {
 public:
     // フィアワーム飛び出し外の状態のインスタンスを作る。
-    FearWormJumOutState();
+    FearWormJumpOutState();
     // フィアワーム飛び出し外の状態のインスタンスを破棄する。
-    ~FearWormJumOutState() override;
+    ~FearWormJumpOutState() override;
     // フィアワーム飛び出し外の状態を初期化する。
     void Initialize();
     // フィアワーム飛び出し外の状態に入るときの処理を行う。

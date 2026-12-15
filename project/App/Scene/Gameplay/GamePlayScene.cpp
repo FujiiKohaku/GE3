@@ -893,14 +893,14 @@ void GamePlayScene::Update()
     // TABキーによるポーズメニュー（Pause Menu）切り替え
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     if (input != nullptr && input->IsKeyTrigger(DIK_F6)) {
-        developmentPaused_ = !developmentPaused_;
+        isDevelopmentPaused_ = !isDevelopmentPaused_;
         stepDevelopmentFrame_ = false;
     }
-    if (developmentPaused_ && input != nullptr && input->IsKeyTrigger(DIK_F7) &&
+    if (isDevelopmentPaused_ && input != nullptr && input->IsKeyTrigger(DIK_F7) &&
         (input->IsKeyPressed(DIK_LSHIFT) || input->IsKeyPressed(DIK_RSHIFT))) {
         stepDevelopmentFrame_ = true;
     }
-    if (developmentPaused_ && !stepDevelopmentFrame_) {
+    if (isDevelopmentPaused_ && !stepDevelopmentFrame_) {
         debugCameraController_->Update();
         camera_->Update();
         return;
@@ -1335,7 +1335,7 @@ void GamePlayScene::Update()
     ImGui::Begin("Lighting Control");
 
     // ---- ライトの ON / OFF ----
-    bool& lightEnabled = lightEnabled_;
+    bool& lightEnabled = isLightEnabled_;
     ImGui::Checkbox("Enable Light", &lightEnabled);
 
     // ---- ライトの色 ----
@@ -2494,7 +2494,7 @@ void GamePlayScene::ApplyDevelopmentLighting()
     if (std::abs(direction.x) + std::abs(direction.y) + std::abs(direction.z) < 0.001f) {
         direction = VisualPresetLibrary::GetInstance().GetLighting(stageId_).direction;
     }
-    lightManager->SetDirectional(lightColor_, direction, lightEnabled_ ? lightIntensity_ : 0.0f);
+    lightManager->SetDirectional(lightColor_, direction, isLightEnabled_ ? lightIntensity_ : 0.0f);
     lightManager->SetAmbientColor({ ambientColor_.x, ambientColor_.y, ambientColor_.z });
     lightManager->SetAmbientIntensity(ambientColor_.w);
     lightManager->SetPointRadius(pointRadius_);
@@ -2893,5 +2893,5 @@ void GamePlayScene::UpdateRailBranchPresentation(float distance)
 // 水面照明の設定を返す。
 StageUnderwaterLightingSettings GamePlayScene::GetSurfaceLightingSettings() const
 {
-    return { lightColor_, lightDir_, lightIntensity_, ambientColor_, lightEnabled_ };
+    return { lightColor_, lightDir_, lightIntensity_, ambientColor_, isLightEnabled_ };
 }

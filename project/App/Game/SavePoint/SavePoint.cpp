@@ -150,10 +150,10 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
     boundary_->SetColor({ 0.08f, 0.8f, 1.0f, boundaryAlpha });
     if (arrivalRemainingSeconds_ > 0.0f) {
         // Sprite and Text both draw in the fixed UI coordinate space.
-        constexpr float width = static_cast<float>(WinApp::kClientWidth);
-        constexpr float height = static_cast<float>(WinApp::kClientHeight);
-        const float hudScale = 0.88f * (std::min)(width / 1920.0f, height / 1080.0f);
-        const Vector2 center { width * 0.5f, height * 0.39f };
+        constexpr float kClientWidthPixels = static_cast<float>(WinApp::kClientWidth);
+        constexpr float kClientHeightPixels = static_cast<float>(WinApp::kClientHeight);
+        const float hudScale = 0.88f * (std::min)(kClientWidthPixels / 1920.0f, kClientHeightPixels / 1080.0f);
+        const Vector2 center { kClientWidthPixels * 0.5f, kClientHeightPixels * 0.39f };
         const float opacity = (std::min)(1.0f, arrivalRemainingSeconds_ / kArrivalFadeSeconds);
         const float flash = (std::max)(0.0f, 1.0f -
             (kArrivalDurationSeconds - arrivalRemainingSeconds_) / 0.18f);

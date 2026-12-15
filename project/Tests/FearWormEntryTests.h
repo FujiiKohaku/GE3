@@ -68,9 +68,9 @@ inline bool RunFearWormEntryTests()
             || boss.battleState_.movementPattern_ != FearWormBattleState::MovementPattern::Line
             || boss.battleState_.missileAttackTimer_ != 9.0f
             || boss.battleState_.currentAction_ != nullptr) { return false; }
-        // 同じJumOutで、予兆中と飛び出し中の両方を更新する。
+        // 同じJumpOutで、予兆中と飛び出し中の両方を更新する。
         for (float elapsedSeconds : { 1.0f, 3.0f, 4.5f }) {
-            EntryPhase phase = EntryPhase::JumOut;
+            EntryPhase phase = EntryPhase::JumpOut;
             if (elapsedSeconds >= 4.4f) {
                 phase = EntryPhase::WaitForBody;
             }
@@ -106,7 +106,7 @@ inline bool RunFearWormEntryTests()
             boss.player_ = &player;
             boss.segments_.resize(segmentCount);
             boss.ChangeState(FearWormEnemy::BossState::Entry);
-            if (boss.entryState_.GetPhase() != EntryPhase::JumOut) { return false; }
+            if (boss.entryState_.GetPhase() != EntryPhase::JumpOut) { return false; }
 
             const float entryDurationSeconds = FearWormEntryState::CalculateEntryDurationSeconds(segmentCount);
             const Vector3 surfacePosition = boss.entryState_.EntrySurfacePosition(player.GetTranslate());
@@ -117,7 +117,7 @@ inline bool RunFearWormEntryTests()
                 boss.UpdateState();
                 if (boss.GetBossState() != FearWormEnemy::BossState::Entry) { return false; }
                 if (std::abs(boss.GetPosition().x - player.GetRailBasePosition().x) > 0.001f) { return false; }
-                EntryPhase expectedPhase = EntryPhase::JumOut;
+                EntryPhase expectedPhase = EntryPhase::JumpOut;
                 if (elapsedSeconds >= FearWormEntryState::kEntryShadowDurationSeconds
                     + FearWormEntryState::kEntryFlightDurationSeconds) {
                     expectedPhase = EntryPhase::WaitForBody;
@@ -161,7 +161,7 @@ inline bool RunFearWormEntryTests()
 
             // 再登場で予兆からやり直し、大きな時間飛びでも同じフレームで戦闘へ移る。
             boss.ChangeState(FearWormEnemy::BossState::Entry);
-            if (boss.entryState_.GetPhase() != EntryPhase::JumOut
+            if (boss.entryState_.GetPhase() != EntryPhase::JumpOut
                 || boss.entryState_.elapsedSeconds_ != 0.0f || boss.HasBreachedSurface()) { return false; }
             boss.entryState_.elapsedSeconds_ = entryDurationSeconds + FearWormEntryState::kGearRevealSeconds + 1.0f;
             boss.UpdateState();

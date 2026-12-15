@@ -77,7 +77,7 @@ public:
     WinApp* GetWinApp() const { return WinApp::GetInstance(); }
 
     // 終了要求の状態かを返す。
-    bool IsEndRequest() const { return endRequest_; }
+    bool IsEndRequest() const { return isEndRequested_; }
 
 private:
 #if defined(KOHAKU_RENDER_TESTS)
@@ -108,7 +108,7 @@ private:
     // ゲーム状態
     bool isEnd_ = false;
 
-    bool endRequest_ = false;
+    bool isEndRequested_ = false;
     std::unique_ptr<Renderer> renderer_;
 
     bool isMouseCursorVisible_ = false;

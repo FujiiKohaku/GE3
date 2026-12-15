@@ -1,4 +1,4 @@
-#include "FearWormJumOutState.h"
+#include "FearWormJumpOutState.h"
 #include "../FearWormEntryState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -8,12 +8,12 @@
 #include "Engine/3D/ModelManager.h"
 
 // フィアワーム飛び出し外の状態のインスタンスを作る。
-FearWormJumOutState::FearWormJumOutState() = default;
+FearWormJumpOutState::FearWormJumpOutState() = default;
 // フィアワーム飛び出し外の状態のインスタンスを破棄する。
-FearWormJumOutState::~FearWormJumOutState() = default;
+FearWormJumpOutState::~FearWormJumpOutState() = default;
 
 // フィアワーム飛び出し外の状態に入るときの処理を行う。
-void FearWormJumOutState::Enter(FearWormEntryState& entry, FearWormEnemy& boss)
+void FearWormJumpOutState::Enter(FearWormEntryState& entry, FearWormEnemy& boss)
 {
     isSurfaceVisible_ = false;
     if (boss.player_ == nullptr) {
@@ -26,7 +26,7 @@ void FearWormJumOutState::Enter(FearWormEntryState& entry, FearWormEnemy& boss)
 }
 
 // フィアワーム飛び出し外の状態を更新する。
-void FearWormJumOutState::Update(FearWormEntryState& entry, FearWormEnemy& boss)
+void FearWormJumpOutState::Update(FearWormEntryState& entry, FearWormEnemy& boss)
 {
     entry.UpdateSegmentPositions(boss);
     // 頭が水面に達したら、水しぶきを一度だけ再生する。
@@ -41,13 +41,13 @@ void FearWormJumOutState::Update(FearWormEntryState& entry, FearWormEnemy& boss)
 }
 
 // 次の段階への遷移や登場の中断時に、水面の予兆・波紋を描画対象から外す。
-void FearWormJumOutState::Exit(FearWormEntryState&, FearWormEnemy&)
+void FearWormJumpOutState::Exit(FearWormEntryState&, FearWormEnemy&)
 {
     isSurfaceVisible_ = false;
 }
 
 // セグメントが水面を突破したときに一度だけ水しぶきエフェクトを再生する
-void FearWormJumOutState::PlaySplashIfNeeded(FearWormEntryState& entry, FearWormEnemy& boss)
+void FearWormJumpOutState::PlaySplashIfNeeded(FearWormEntryState& entry, FearWormEnemy& boss)
 {
 
     // すでに水しぶきエフェクトを再生済み、またはセグメントが存在しない、または最初のセグメントが水面より下にある場合は何もしない
@@ -63,7 +63,7 @@ void FearWormJumOutState::PlaySplashIfNeeded(FearWormEntryState& entry, FearWorm
 
 
 // フィアワーム飛び出し外の状態を初期化する。
-void FearWormJumOutState::Initialize()
+void FearWormJumpOutState::Initialize()
 {
     surface_ = std::make_unique<Object3d>();
     surface_->Initialize(Object3dManager::GetInstance());
@@ -80,7 +80,7 @@ void FearWormJumOutState::Initialize()
 }
 
 // 水面を更新する。
-void FearWormJumOutState::UpdateSurface(FearWormEntryState& entry, FearWormEnemy& boss)
+void FearWormJumpOutState::UpdateSurface(FearWormEntryState& entry, FearWormEnemy& boss)
 {
     if (!surface_ || !boss.player_) { return; }
     Vector3 surfacePosition = entry.EntrySurfacePosition(boss.player_->GetRailBasePosition());
@@ -97,7 +97,7 @@ void FearWormJumOutState::UpdateSurface(FearWormEntryState& entry, FearWormEnemy
 }
 
 // フィアワーム飛び出し外の状態を描画する。
-void FearWormJumOutState::Draw()
+void FearWormJumpOutState::Draw()
 {
     if (isSurfaceVisible_ && surface_) {
         surface_->Draw();

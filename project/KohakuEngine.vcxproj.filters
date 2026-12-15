@@ -1203,11 +1203,11 @@
     <ClInclude Include="App\Game\Boss\FearWormEnemy\Entry\State\FearWormEntryPhase.h">
       <Filter>App\Game\Boss\FearWormEnemy\Entry\State</Filter>
     </ClInclude>
-    <ClInclude Include="App\Game\Boss\FearWormEnemy\Entry\JumOut\FearWormJumOutState.h">
-      <Filter>App\Game\Boss\FearWormEnemy\Entry\JumOut</Filter>
+    <ClInclude Include="App\Game\Boss\FearWormEnemy\Entry\JumpOut\FearWormJumpOutState.h">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry\JumpOut</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Boss\FearWormEnemy\Entry\JumOut\FearWormJumOutState.cpp">
-      <Filter>App\Game\Boss\FearWormEnemy\Entry\JumOut</Filter>
+    <ClCompile Include="App\Game\Boss\FearWormEnemy\Entry\JumpOut\FearWormJumpOutState.cpp">
+      <Filter>App\Game\Boss\FearWormEnemy\Entry\JumpOut</Filter>
     </ClCompile>
     <ClInclude Include="App\Game\Boss\FearWormEnemy\Entry\WaitForBody\FearWormWaitForBodyState.h">
       <Filter>App\Game\Boss\FearWormEnemy\Entry\WaitForBody</Filter>
@@ -1218,7 +1218,7 @@
     <Filter Include="App\Game\Boss\FearWormEnemy\Entry\State">
       <UniqueIdentifier>{3A88AF3E-7F8C-585A-8C05-62A14AA384D1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="App\Game\Boss\FearWormEnemy\Entry\JumOut">
+    <Filter Include="App\Game\Boss\FearWormEnemy\Entry\JumpOut">
       <UniqueIdentifier>{4311106B-3C39-5AB6-8E7C-FCA76AD68A0A}</UniqueIdentifier>
     </Filter>
     <Filter Include="App\Game\Boss\FearWormEnemy\Entry\WaitForBody">

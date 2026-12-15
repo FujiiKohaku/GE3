@@ -497,18 +497,18 @@ void IceJellyfish::DrawCollisionDebug() const
             box.orientation[2], kTentacleDebugColor);
     }
     if (battleState_.HasIcePillarModels()) {
-        constexpr Vector3 axisX = { 1.0f, 0.0f, 0.0f };
-        constexpr Vector3 axisY = { 0.0f, 1.0f, 0.0f };
-        constexpr Vector3 axisZ = { 0.0f, 0.0f, 1.0f };
-        constexpr Vector3 collisionSize = { 13.0f, 42.0f, 8.0f };
+        constexpr Vector3 kAxisX = { 1.0f, 0.0f, 0.0f };
+        constexpr Vector3 kAxisY = { 0.0f, 1.0f, 0.0f };
+        constexpr Vector3 kAxisZ = { 0.0f, 0.0f, 1.0f };
+        constexpr Vector3 kCollisionSize = { 13.0f, 42.0f, 8.0f };
         for (const Vector3& position : battleState_.GetIcePillarPositions()) {
             const Vector3 collisionCenter = {
                 position.x,
                 position.y + kPillarDebugCenterHeight,
                 position.z
             };
-            renderer->AddWireOBB(collisionCenter, collisionSize,
-                axisX, axisY, axisZ, kPillarDebugColor, kPillarDebugLineWidth);
+            renderer->AddWireOBB(collisionCenter, kCollisionSize,
+                kAxisX, kAxisY, kAxisZ, kPillarDebugColor, kPillarDebugLineWidth);
         }
     }
     renderer->AddWireSphere(coreCollider_.center, coreCollider_.radius,
