@@ -69,7 +69,7 @@ void FearWormJumpOutState::Initialize()
     surface_->Initialize(Object3dManager::GetInstance());
     surface_->SetModel(ModelManager::GetInstance()->CreatePlane());
     surface_->SetEnableLighting(false);
-    surface_->SetMaterial("resources/Shaders/Object3D/FearWormEntrySurface");
+    surface_->SetMaterial("resources/Shaders/3D/Object3D/FearWormEntrySurface");
     surface_->SetTransparent(true);
     surface_->SetTransparentDepthWrite(false);
     surface_->SetCastShadow(false);

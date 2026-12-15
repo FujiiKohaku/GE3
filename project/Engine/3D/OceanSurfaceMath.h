@@ -11,7 +11,7 @@ namespace OceanSurfaceMath {
 #define OCEAN_WAKE_ABS(x) std::abs(x)
 #define OCEAN_WAKE_CLAMP(x, a, b) std::clamp(x, a, b)
 #define OCEAN_WAKE_INLINE inline
-#include "../../resources/Shaders/Ocean/OceanWakeShape.hlsli"
+#include "../../resources/Shaders/Game/Ocean/OceanWakeShape.hlsli"
 
 #define OCEAN_WAVE_VECTOR Vector3
 #define OCEAN_WAVE_MAKE(x, y, z) Vector3{x, y, z}
@@ -20,7 +20,7 @@ namespace OceanSurfaceMath {
 #define OCEAN_WAVE_SIN(value) std::sin(value)
 #define OCEAN_WAVE_COS(value) std::cos(value)
 #define OCEAN_WAVE_INLINE inline
-#include "../../resources/Shaders/Ocean/OceanWaveShape.hlsli"
+#include "../../resources/Shaders/Game/Ocean/OceanWaveShape.hlsli"
 #undef OCEAN_WAVE_VECTOR
 #undef OCEAN_WAVE_MAKE
 #undef OCEAN_WAVE_FLOOR
@@ -48,7 +48,7 @@ inline Vector3 Displacement(float x, float z, float time, float amplitude, float
         result.y += wave.displacement.y; \
         result.z += wave.displacement.z; \
     }
-#include "../../resources/Shaders/Ocean/OceanWaveLayers.hlsli"
+#include "../../resources/Shaders/Game/Ocean/OceanWaveLayers.hlsli"
 #undef OCEAN_WAVE
     return result;
 }

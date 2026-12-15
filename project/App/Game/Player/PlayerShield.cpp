@@ -31,8 +31,8 @@ void PlayerShield::Initialize(Camera* camera)
     shell_ = std::make_unique<Object3d>();
     shell_->Initialize(Object3dManager::GetInstance());
     shell_->SetModel(ModelManager::GetInstance()->Load("Debug/Sphere/sphere.obj"));
-    shell_->SetMaterial("resources/Shaders/Object3D/PlayerShield");
-    shell_->SetVertexShaderPath("resources/Shaders/Object3D/PlayerShield/Render.VS.hlsl");
+    shell_->SetMaterial("resources/Shaders/3D/Object3D/PlayerShield");
+    shell_->SetVertexShaderPath("resources/Shaders/3D/Object3D/PlayerShield/Render.VS.hlsl");
     shell_->SetTransparent(true);
     shell_->SetCastShadow(false);
     shell_->SetReceiveShadow(false);
@@ -43,7 +43,7 @@ void PlayerShield::Initialize(Camera* camera)
         shard.object->Initialize(Object3dManager::GetInstance());
         shard.object->SetModel(shardModel);
         shard.object->SetEnableLighting(false);
-        shard.object->SetPixelShaderPath("resources/Shaders/Object3D/Unlit/Render.PS.hlsl");
+        shard.object->SetPixelShaderPath("resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl");
         shard.object->SetTransparent(true);
         shard.object->SetTransparentDepthWrite(false);
         shard.object->SetCastShadow(false);

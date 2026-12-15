@@ -19,7 +19,7 @@ void HomingMissileBullet::Initialize(Model* model)
 	PlayerBullet::Initialize(model);
 	SetEnableLighting(false);
 	SetColor(homing.tracerColor);
-	SetPixelShaderPath("resources/Shaders/Object3D/PlayerBullet/Render.PS.hlsl");
+	SetPixelShaderPath("resources/Shaders/3D/Object3D/PlayerBullet/Render.PS.hlsl");
 	SetFogEnabled(false);
 	SetTransparent(true);
 	SetTransparentDepthWrite(false);

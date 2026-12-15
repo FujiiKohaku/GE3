@@ -56,8 +56,8 @@ void ScreenSpaceReflection::Initialize() {
     Microsoft::WRL::ComPtr<ID3DBlob> blob, errors;
     result = D3D12SerializeRootSignature(&signature, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &errors); assert(SUCCEEDED(result));
     result = device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature_)); assert(SUCCEEDED(result));
-    const wchar_t* kShaderPaths[] = {L"resources/Shaders/Reflection/Trace.PS.hlsl", L"resources/Shaders/Reflection/Composite.PS.hlsl", L"resources/Shaders/Reflection/Temporal.PS.hlsl",
-        L"resources/Shaders/Reflection/BlurHorizontal.PS.hlsl", L"resources/Shaders/Reflection/BlurVertical.PS.hlsl"};
+    const wchar_t* kShaderPaths[] = {L"resources/Shaders/Rendering/Reflection/Trace.PS.hlsl", L"resources/Shaders/Rendering/Reflection/Composite.PS.hlsl", L"resources/Shaders/Rendering/Reflection/Temporal.PS.hlsl",
+        L"resources/Shaders/Rendering/Reflection/BlurHorizontal.PS.hlsl", L"resources/Shaders/Rendering/Reflection/BlurVertical.PS.hlsl"};
     auto vertex = dxCommon->LoadCompiledShader(L"resources/Shaders/PostEffect/Fullscreen.VS.hlsl");
     for (uint32_t index = 0; index < 5; ++index) {
         auto pixel = dxCommon->LoadCompiledShader(kShaderPaths[index]);
@@ -246,7 +246,7 @@ void ScreenSpaceReflection::CreateDepthPyramid() {
         device->CreateRenderTargetView(depthPyramid_.Get(), &rtv, depthRtvHandles_[mipIndex]);
     }
     auto vertex = dxCommon->LoadCompiledShader(L"resources/Shaders/PostEffect/Fullscreen.VS.hlsl");
-    const wchar_t* kPaths[] = {L"resources/Shaders/Reflection/DepthBase.PS.hlsl", L"resources/Shaders/Reflection/DepthReduce.PS.hlsl"};
+    const wchar_t* kPaths[] = {L"resources/Shaders/Rendering/Reflection/DepthBase.PS.hlsl", L"resources/Shaders/Rendering/Reflection/DepthReduce.PS.hlsl"};
     for (uint32_t index = 0; index < 2; ++index) {
         auto pixel = dxCommon->LoadCompiledShader(kPaths[index]);
         D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline = {};

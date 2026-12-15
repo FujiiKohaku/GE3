@@ -17,7 +17,7 @@ struct MaterialData {
 };
 
 // Keep these values in sync with the shading mode constants in
-// resources/Shaders/Object3D/Object3d.hlsli. The value is stored in the
+// resources/Shaders/3D/Object3D/Object3d.hlsli. The value is stored in the
 // existing material constant buffer, so adding Toon does not change its GPU
 // layout.
 enum class MaterialShadingMode : int32_t {

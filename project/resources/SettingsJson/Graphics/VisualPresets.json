@@ -10,13 +10,13 @@
     "stage01": { "exposure": 1.0, "distanceFog": [250.0,4500.0,0.68,1.15], "fogColor": [0.42,0.68,0.88,1.0] },
     "stage03": { "exposure": 0.95, "distanceFog": [650.0,1600.0,0.30,1.5], "fogColor": [0.68,0.82,0.94,1.0] }
   },
-  "defaultMaterial": "resources/Shaders/Object3D/StageIceSpire",
+  "defaultMaterial": "resources/Shaders/3D/Object3D/StageIceSpire",
   "materials": {
-    "Environment/Ice/ice_island.obj": "resources/Shaders/Object3D/StageIceIsland",
-    "Environment/Ice/ice_boulder.obj": "resources/Shaders/Object3D/StageIceBoulder",
-    "Environment/Ice/ice_slab.obj": "resources/Shaders/Object3D/StageIceSlab",
-    "Environment/Ice/ice_arch.obj": "resources/Shaders/Object3D/StageIceArch",
-    "Environment/Ice/crystal.obj": "resources/Shaders/Object3D/StageIceCrystal"
+    "Environment/Ice/ice_island.obj": "resources/Shaders/3D/Object3D/StageIceIsland",
+    "Environment/Ice/ice_boulder.obj": "resources/Shaders/3D/Object3D/StageIceBoulder",
+    "Environment/Ice/ice_slab.obj": "resources/Shaders/3D/Object3D/StageIceSlab",
+    "Environment/Ice/ice_arch.obj": "resources/Shaders/3D/Object3D/StageIceArch",
+    "Environment/Ice/crystal.obj": "resources/Shaders/3D/Object3D/StageIceCrystal"
   },
   "shininess": { "ice": 96.0 },
   "effectParameters": { "ArchiveAtmosphere": [16.5, 2.3, 0.0] },

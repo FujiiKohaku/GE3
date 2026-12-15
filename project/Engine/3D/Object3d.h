@@ -285,8 +285,8 @@ private:
     std::string name_ = "Object[nameNull]";
     std::string modelFilePath_;
     std::string pixelShaderPath_ =
-        "resources/Shaders/Object3D/Unlit/Render.PS.hlsl";
-    std::string vertexShaderPath_ = "resources/Shaders/Object3D/Object3d.VS.hlsl";
+        "resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl";
+    std::string vertexShaderPath_ = "resources/Shaders/3D/Object3D/Object3d.VS.hlsl";
     Vector4 vertexShaderParameters_ = {};
     ShadowMaterialSettings shadowMaterial_;
     bool castShadow_ = false;

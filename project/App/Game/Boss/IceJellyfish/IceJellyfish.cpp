@@ -43,12 +43,12 @@ constexpr float kCoreDebugLineWidth = 2.0f;
 // Jellyfish胴体マテリアルに設定を反映する。
 void ConfigureJellyfishBodyMaterial(Object3d& object)
 {
-    object.SetMaterial("resources/Shaders/Object3D/IceJellyfish");
+    object.SetMaterial("resources/Shaders/3D/Object3D/IceJellyfish");
     object.SetNormalMap("resources/Textures/Normals/ice_detail.png", kNormalMapStrength);
-    object.SetVertexShaderPath("resources/Shaders/Object3D/IceJellyfish/Render.VS.hlsl");
-    object.SetMotionVectorShader(L"resources/Shaders/Object3D/IceJellyfish/MotionVector.VS.hlsl");
+    object.SetVertexShaderPath("resources/Shaders/3D/Object3D/IceJellyfish/Render.VS.hlsl");
+    object.SetMotionVectorShader(L"resources/Shaders/3D/Object3D/IceJellyfish/MotionVector.VS.hlsl");
     ShadowMaterialSettings shadowMaterial;
-    shadowMaterial.vertexShaderPath = L"resources/Shaders/ShadowMap/JellyfishDepth.VS.hlsl";
+    shadowMaterial.vertexShaderPath = L"resources/Shaders/Rendering/ShadowMap/JellyfishDepth.VS.hlsl";
     shadowMaterial.isDoubleSided = true;
     object.SetShadowMaterial(shadowMaterial);
     object.SetTransparent(true);
@@ -145,7 +145,7 @@ std::unique_ptr<Object3d> IceJellyfish::CreatePart(
 {
     auto object = std::make_unique<Object3d>();
     object->Initialize(Object3dManager::GetInstance());
-    object->SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+    object->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
     object->SetCastShadow(true);
     object->SetReceiveShadow(true);
     object->SetModel(ModelManager::GetInstance()->Load(modelPath));

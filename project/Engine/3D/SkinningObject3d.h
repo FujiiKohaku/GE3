@@ -201,7 +201,7 @@ private:
     SkinCluster::SkinClusterData skinClusterData_;
     PlayAnimation* playAnimation_ = nullptr;
     std::string pixelShaderPath_ =
-        "resources/Shaders/Object3D/Unlit/Render.PS.hlsl";
+        "resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl";
     // D3D12_GPU_DESCRIPTOR_HANDLE environmentTextureHandle_ {};
 
     // コンピュートシェーダー用のバッファとSRV/UAV

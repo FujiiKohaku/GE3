@@ -1,5 +1,5 @@
 #include "Fullscreen.hlsli"
-#include "../Atmosphere/Scattering.hlsli"
+#include "../Rendering/Atmosphere/Scattering.hlsli"
 Texture2D<float4> gTexture : register(t0);
 Texture2D<float> gDepthTexture : register(t1);
 Texture2D<float4> gNormalTexture : register(t2);

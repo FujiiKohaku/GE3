@@ -77,7 +77,7 @@ public:
     // Call between frames, after waiting for GPU work to finish.
     void ReloadMaterialPipelines();
     static constexpr const char* kDefaultMaterialVertexShader =
-        "resources/Shaders/Object3D/Object3d.VS.hlsl";
+        "resources/Shaders/3D/Object3D/Object3d.VS.hlsl";
     void BindPipeline(const std::string& pixelShaderPath, bool transparent = false,
         bool transparentDepthWrite = false,
         const std::string& vertexShaderPath = kDefaultMaterialVertexShader);

@@ -793,7 +793,7 @@ void RunAlphaValidation(DirectXCommon* dxCommon) {
     foreground.SetAlphaCutoff(0.5f);
     const std::string kMaterials[] = {"Unlit", "Standard", "ShadowStandard", "Toon", "ShadowToon"};
     for (const auto& materialName : kMaterials) {
-        foreground.SetMaterial("resources/Shaders/Object3D/" + materialName);
+        foreground.SetMaterial("resources/Shaders/3D/Object3D/" + materialName);
         DrawAlphaFrame(dxCommon, scene, offscreen, postEffects, camera, motionVectors, background, foreground, opaqueInstance);
         std::string captureName = "alpha-raster-" + materialName + ".png";
         RequireColor(ReadTextureCenter(dxCommon, offscreen.GetColorTexture(), captureName.c_str()), {1, 0, 0}, "A supported material failed raster alpha masking");

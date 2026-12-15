@@ -18,7 +18,7 @@ void SwarmPulseBullet::Initialize(Model* model)
 
     EnemyBullet::Initialize(model);
     SetEnableLighting(false);
-    SetPixelShaderPath("resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl");
+    SetPixelShaderPath("resources/Shaders/3D/Object3D/DanmakuBullet/Render.PS.hlsl");
     SetTransparent(true);
     SetTransparentDepthWrite(true);
     SetCastShadow(false);

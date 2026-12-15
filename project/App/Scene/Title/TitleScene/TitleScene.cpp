@@ -380,7 +380,7 @@ Object3d* TitleScene::AddBaseObject(
     object->SetScale(scale);
     object->SetRotate(rotation);
     object->SetEnableLighting(true);
-    object->SetMaterial("resources/Shaders/Object3D/ShadowToon");
+    object->SetMaterial("resources/Shaders/3D/Object3D/ShadowToon");
     object->SetCastShadow(true);
     if (modelPath.ends_with("deck_tile.obj")) { object->SetCastShadow(false); }
     object->SetReceiveShadow(true);
@@ -424,7 +424,7 @@ Object3d* TitleScene::AddStageRoomObject(
     roomObject.object->SetScale(fittedScale);
     roomObject.object->SetRotate(rotation);
     roomObject.object->SetEnableLighting(true);
-    roomObject.object->SetMaterial("resources/Shaders/Object3D/ShadowToon");
+    roomObject.object->SetMaterial("resources/Shaders/3D/Object3D/ShadowToon");
     roomObject.object->SetCastShadow(true);
     roomObject.object->SetReceiveShadow(true);
     roomObject.object->Update();
@@ -604,7 +604,7 @@ void TitleScene::InitializeLaunchBase()
         aircraft_->SetTranslate(kInitializeLaunchBaseAircraftTranslate);
         aircraft_->SetScale(kInitializeLaunchBaseAircraftScale);
         aircraft_->SetEnableLighting(true);
-        aircraft_->SetMaterial("resources/Shaders/Object3D/ShadowToon");
+        aircraft_->SetMaterial("resources/Shaders/3D/Object3D/ShadowToon");
         aircraft_->SetCastShadow(true);
         aircraft_->SetReceiveShadow(true);
         aircraft_->Update();

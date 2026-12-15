@@ -79,8 +79,8 @@ void ShadowDenoiser::CreateResources() {
     RequireDenoiseResult(D3D12SerializeRootSignature(&signature, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &errors), "Shadow denoiser root serialization failed");
     RequireDenoiseResult(device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&root_)), "Shadow denoiser root creation failed");
     auto vertex = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/PostEffect/Fullscreen.VS.hlsl");
-    auto temporal = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Raytracing/ShadowTemporal.PS.hlsl");
-    auto spatial = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Raytracing/ShadowSpatial.PS.hlsl");
+    auto temporal = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Rendering/Raytracing/ShadowTemporal.PS.hlsl");
+    auto spatial = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Rendering/Raytracing/ShadowSpatial.PS.hlsl");
     D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline = {};
     pipeline.pRootSignature = root_.Get(); pipeline.VS = {vertex->GetBufferPointer(), vertex->GetBufferSize()};
     pipeline.PS = {temporal->GetBufferPointer(), temporal->GetBufferSize()};

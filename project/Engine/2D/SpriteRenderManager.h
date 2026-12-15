@@ -11,8 +11,8 @@ class DirectXCommon;
 struct SpriteFrameParameters;
 
 struct SpriteGraphicsPipelineDesc {
-    std::string vertexShaderPath = "resources/Shaders/Sprite/Standard/Render.VS.hlsl";
-    std::string pixelShaderPath = "resources/Shaders/Sprite/Standard/Render.PS.hlsl";
+    std::string vertexShaderPath = "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl";
+    std::string pixelShaderPath = "resources/Shaders/2D/Sprite/Standard/Render.PS.hlsl";
     BlendMode blendMode = kBlendModeNormal;
     bool depthTest = false;
     bool depthWrite = false;

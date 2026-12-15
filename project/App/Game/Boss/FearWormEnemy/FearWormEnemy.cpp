@@ -451,7 +451,7 @@ void FearWormEnemy::InitializeSegments()
     headEye_ = std::make_unique<Object3d>();
     headEye_->Initialize(Object3dManager::GetInstance());
     headEye_->SetModel(ModelManager::GetInstance()->Load("Boss/FearWorm/Head/FearWormEye.obj"));
-    headEye_->SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+    headEye_->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
     headEye_->SetEnableLighting(false);
     headEye_->SetCastShadow(false);
 
@@ -460,7 +460,7 @@ void FearWormEnemy::InitializeSegments()
         Segment segment { };
         segment.object = std::make_unique<Object3d>();
         segment.object->Initialize(Object3dManager::GetInstance());
-        segment.object->SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+        segment.object->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
         segment.object->SetCastShadow(true);
         segment.object->SetReceiveShadow(true);
         segment.object->SetModel(index == 0 ? headPoseModels_[0] : bodyModel);
@@ -655,7 +655,7 @@ void FearWormEnemy::InitializeHeadHpGear()
         auto object = std::make_unique<Object3d>();
         object->Initialize(Object3dManager::GetInstance());
         object->SetModel(model);
-        object->SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+        object->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
         object->SetEnableLighting(lighting);
         object->SetCastShadow(false);
         object->SetReceiveShadow(false);

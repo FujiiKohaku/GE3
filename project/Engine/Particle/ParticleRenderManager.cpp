@@ -131,8 +131,8 @@ void ParticleRenderManager::CreateDefaultGraphicsPipelines()
 {
     GraphicsPipelineDesc desc {};
     desc.effectName = "DefaultParticle";
-    desc.vertexShaderPath = "resources/Shaders/Effects/Common/Particle.VS.hlsl";
-    desc.pixelShaderPath = "resources/Shaders/Effects/Common/Particle.PS.hlsl";
+    desc.vertexShaderPath = "resources/Shaders/3D/Effects/Common/Particle.VS.hlsl";
+    desc.pixelShaderPath = "resources/Shaders/3D/Effects/Common/Particle.PS.hlsl";
     desc.depthTest = true;
     desc.depthWrite = false;
     desc.cullMode = D3D12_CULL_MODE_NONE;

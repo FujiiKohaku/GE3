@@ -61,8 +61,8 @@ void EnemyBulletTrailRenderer::Initialize()
         throw std::runtime_error("Failed to create the enemy bullet trail root signature");
     }
 
-    const auto vertexShader = dx->LoadCompiledShader(L"resources/Shaders/EnemyBulletTrail/Trail.VS.hlsl");
-    const auto pixelShader = dx->LoadCompiledShader(L"resources/Shaders/EnemyBulletTrail/Trail.PS.hlsl");
+    const auto vertexShader = dx->LoadCompiledShader(L"resources/Shaders/Game/EnemyBulletTrail/Trail.VS.hlsl");
+    const auto pixelShader = dx->LoadCompiledShader(L"resources/Shaders/Game/EnemyBulletTrail/Trail.PS.hlsl");
     const D3D12_INPUT_ELEMENT_DESC inputs[] {
         { "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
         { "TEXCOORD", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },

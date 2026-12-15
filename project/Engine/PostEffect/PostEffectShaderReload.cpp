@@ -32,7 +32,7 @@ std::vector<std::filesystem::path> PostEffectManager::GetShaderSourcePaths(const
             }
         }
     }
-    if (fogRenderer_->depthResolvePipeline_) { paths.emplace("resources/Shaders/SuperResolution/DepthResolve.PS.hlsl"); }
+    if (fogRenderer_->depthResolvePipeline_) { paths.emplace("resources/Shaders/Rendering/SuperResolution/DepthResolve.PS.hlsl"); }
     if (volumetricLightRenderer_->IsReady()) {
         paths.emplace("resources/Shaders/PostEffect/Volumetric/Raymarch.PS.hlsl");
         paths.emplace("resources/Shaders/PostEffect/Volumetric/Temporal.PS.hlsl");

@@ -99,7 +99,7 @@ void FearWormBeam::Initialize()
         auto object = std::make_unique<Object3d>();
         object->Initialize(Object3dManager::GetInstance());
         object->SetModel(model);
-        object->SetMaterial("resources/Shaders/Object3D/FearWormBeam");
+        object->SetMaterial("resources/Shaders/3D/Object3D/FearWormBeam");
         object->SetEnableLighting(false);
         object->SetCastShadow(false);
         object->SetReceiveShadow(false);

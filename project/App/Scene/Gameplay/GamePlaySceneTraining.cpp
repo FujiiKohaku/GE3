@@ -50,12 +50,12 @@ constexpr float kTrainingRiftHalfWidth = kTrainingRoomHalfWidth - kTrainingRoomW
 constexpr float kTrainingRiftHalfHeight = kTrainingRoomHalfHeight - kTrainingRoomWallThickness * 0.5f;
 constexpr Vector4 kRoomColor { 0.009f, 0.023f, 0.052f, 1.0f };
 constexpr Vector4 kFloorColor { 0.014f, 0.039f, 0.088f, 1.0f };
-constexpr const char* kRiftMaterial = "resources/Shaders/Object3D/TrainingRift";
-constexpr const char* kRiftVertexShader = "resources/Shaders/Object3D/TrainingRift/Render.VS.hlsl";
-constexpr const char* kTrainingFloorMaterial = "resources/Shaders/Object3D/TrainingFloor";
+constexpr const char* kRiftMaterial = "resources/Shaders/3D/Object3D/TrainingRift";
+constexpr const char* kRiftVertexShader = "resources/Shaders/3D/Object3D/TrainingRift/Render.VS.hlsl";
+constexpr const char* kTrainingFloorMaterial = "resources/Shaders/3D/Object3D/TrainingFloor";
 constexpr const char* kTrainingRingsModel = "Environment/Tutorial/training_rings.obj";
-constexpr const char* kQteRingPixelShader = "resources/Shaders/Sprite/QteRing/Sprite.PS.hlsl";
-constexpr const char* kQteWeaponIconPixelShader = "resources/Shaders/Sprite/WeaponIcon/Sprite.PS.hlsl";
+constexpr const char* kQteRingPixelShader = "resources/Shaders/2D/Sprite/QteRing/Sprite.PS.hlsl";
+constexpr const char* kQteWeaponIconPixelShader = "resources/Shaders/2D/Sprite/WeaponIcon/Sprite.PS.hlsl";
 constexpr const char* kQteFontPath = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
 constexpr const char* kQteWingFeatherTexture = "resources/Textures/UI/SettingsFeather.png";
 constexpr const char* kQteAccentFeatherTexture = "resources/Textures/UI/HudFeatherPip.png";
@@ -212,7 +212,7 @@ std::unique_ptr<Sprite> CreateQteSprite(float mode, const Vector2& size)
     auto sprite = std::make_unique<Sprite>();
     sprite->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
     sprite->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
+        "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
         kQteRingPixelShader);
     sprite->SetAnchorPoint({ 0.5f, 0.5f });
     sprite->SetSize(size);
@@ -559,7 +559,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             openingQteAssaultIconSprite_ = std::make_unique<Sprite>();
             openingQteAssaultIconSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
             openingQteAssaultIconSprite_->SetShaderPaths(
-                "resources/Shaders/Sprite/Standard/Render.VS.hlsl", kQteWeaponIconPixelShader);
+                "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl", kQteWeaponIconPixelShader);
             openingQteAssaultIconSprite_->SetAnchorPoint({ 0.5f, 0.5f });
             openingQteAssaultIconSprite_->SetSize({ 38.0f, 38.0f });
             openingQteAssaultIconSprite_->SetEffectThreshold(0.0f);
@@ -569,7 +569,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             openingQteHomingIconSprite_ = std::make_unique<Sprite>();
             openingQteHomingIconSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
             openingQteHomingIconSprite_->SetShaderPaths(
-                "resources/Shaders/Sprite/Standard/Render.VS.hlsl", kQteWeaponIconPixelShader);
+                "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl", kQteWeaponIconPixelShader);
             openingQteHomingIconSprite_->SetAnchorPoint({ 0.5f, 0.5f });
             openingQteHomingIconSprite_->SetSize({ 46.0f, 46.0f });
             openingQteHomingIconSprite_->SetEffectThreshold(2.0f);

@@ -7,7 +7,7 @@
 
 namespace {
 constexpr const char* kDefaultSkinningPixelShader =
-    "resources/Shaders/Object3D/Unlit/Render.PS.hlsl";
+    "resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl";
 
 std::string MakeSkinningPipelineKey(const std::string& pixelShaderPath, BlendMode blendMode)
 {
@@ -277,7 +277,7 @@ void SkinningObject3dManager::CreateGraphicsPipeline()
     depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
     // ====== ・ｽV・ｽF・ｽ[・ｽ_・ｽ[・ｽﾌコ・ｽ・ｽ・ｽp・ｽC・ｽ・ｽ ======
-    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/Object3D/Object3d.VS.hlsl");
+    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/3D/Object3D/Object3d.VS.hlsl");
     assert(vertexShaderBlob);
 
     // ====== PSO・ｽﾝ抵ｿｽ ======
@@ -334,7 +334,7 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> SkinningObject3dManager::CreateMater
     depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
     const auto vertexShader = dxCommon_->LoadCompiledShader(
-        L"resources/Shaders/Object3D/Object3d.VS.hlsl");
+        L"resources/Shaders/3D/Object3D/Object3d.VS.hlsl");
     const auto pixelShader = dxCommon_->LoadCompiledShader(
         std::filesystem::path(pixelShaderPath).wstring());
     assert(vertexShader && pixelShader);
@@ -483,7 +483,7 @@ void SkinningObject3dManager::CreateComputePipeline()
 {
     HRESULT hr;
 
-    Microsoft::WRL::ComPtr<IDxcBlob> computeShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/Object3D/Skinning.CS.hlsl");
+    Microsoft::WRL::ComPtr<IDxcBlob> computeShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/3D/Object3D/Skinning.CS.hlsl");
     assert(computeShaderBlob);
 
     D3D12_COMPUTE_PIPELINE_STATE_DESC desc = {};

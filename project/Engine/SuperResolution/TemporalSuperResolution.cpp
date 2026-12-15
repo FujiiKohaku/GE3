@@ -70,7 +70,7 @@ void TemporalSuperResolution::Initialize() {
     Microsoft::WRL::ComPtr<ID3DBlob> signature; Microsoft::WRL::ComPtr<ID3DBlob> errors;
     RequireTemporal(D3D12SerializeRootSignature(&description, D3D_ROOT_SIGNATURE_VERSION_1, &signature, &errors));
     RequireTemporal(device->CreateRootSignature(0, signature->GetBufferPointer(), signature->GetBufferSize(), IID_PPV_ARGS(&root_)));
-    auto shader = dx->LoadCompiledShader(L"resources/Shaders/SuperResolution/Temporal.CS.hlsl");
+    auto shader = dx->LoadCompiledShader(L"resources/Shaders/Rendering/SuperResolution/Temporal.CS.hlsl");
     D3D12_COMPUTE_PIPELINE_STATE_DESC pipeline = {}; pipeline.pRootSignature = root_.Get();
     pipeline.CS = {shader->GetBufferPointer(), shader->GetBufferSize()};
     RequireTemporal(device->CreateComputePipelineState(&pipeline, IID_PPV_ARGS(&pipeline_)));

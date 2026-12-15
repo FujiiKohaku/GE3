@@ -35,7 +35,7 @@ constexpr const char* kCoralGardenModel = "Environment/Ocean/coral_garden.obj";
 constexpr const char* kRockArchModel = "Environment/Ocean/rock_arch.obj";
 constexpr const char* kStoneGateModel = "Environment/Ocean/FloatingRuins/floating_gate_offsetgate.obj";
 constexpr const char* kStoneWallModel = "Environment/Ocean/FloatingRuins/floating_slalom_wall_masonry.obj";
-constexpr const char* kFloatingRuinsMaterial = "resources/Shaders/Object3D/FloatingRuins";
+constexpr const char* kFloatingRuinsMaterial = "resources/Shaders/3D/Object3D/FloatingRuins";
 
 struct BossSceneryPart {
     const char* modelPath;
@@ -162,13 +162,13 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
     plane_->SetRotate({ std::numbers::pi_v<float> * 0.5f, 0.0f, 0.0f });
     ResizePlane(settings.railLength);
     if (settings.shadows.enabled) {
-        plane_->SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+        plane_->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
         plane_->SetReceiveShadow(true);
     }
     if (stageId == "stage03") {
         plane_->SetColor(kIceColor);
         plane_->SetShadingMode(MaterialShadingMode::Ice);
-        plane_->SetMaterial("resources/Shaders/Object3D/StageIceFloor");
+        plane_->SetMaterial("resources/Shaders/3D/Object3D/StageIceFloor");
         plane_->SetSurfaceProperties(kIceRoughness, 0.0f, kIceSpecularStrength);
         plane_->SetShininess(0.0f);
         plane_->SetEnableEnvironmentMap(false);

@@ -157,10 +157,10 @@ void Object3d::Draw()
         }
     }
     if (receiveShadow_) {
-        if (pixelShaderPath_ == "resources/Shaders/Object3D/Toon/Render.PS.hlsl") {
-            SetMaterial("resources/Shaders/Object3D/ShadowToon");
-        } else if (pixelShaderPath_ == "resources/Shaders/Object3D/Standard/Render.PS.hlsl") {
-            SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+        if (pixelShaderPath_ == "resources/Shaders/3D/Object3D/Toon/Render.PS.hlsl") {
+            SetMaterial("resources/Shaders/3D/Object3D/ShadowToon");
+        } else if (pixelShaderPath_ == "resources/Shaders/3D/Object3D/Standard/Render.PS.hlsl") {
+            SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
         }
     }
     // The camera can move while gameplay updates are paused.
@@ -175,9 +175,9 @@ void Object3d::Draw()
     if (object3dManager_->IsTransparentCompositionActive()) {
         drawPixelShaderPath = object3dManager_->GetTransparentShader(pixelShaderPath_);
     }
-    if (object3dManager_->IsOpaqueFogMaskActive()) drawPixelShaderPath = "resources/Shaders/Object3D/FogMask/Render.PS.hlsl";
+    if (object3dManager_->IsOpaqueFogMaskActive()) drawPixelShaderPath = "resources/Shaders/3D/Object3D/FogMask/Render.PS.hlsl";
     if (isDxrEligible && dxrRenderer->ShouldCaptureReflections()) {
-        const std::string kMaterialRoot = "resources/Shaders/Object3D/";
+        const std::string kMaterialRoot = "resources/Shaders/3D/Object3D/";
         const std::string kMaterials[] = {"Standard", "ShadowStandard", "Toon", "ShadowToon"};
         for (const auto& materialName : kMaterials) {
             if (pixelShaderPath_ != kMaterialRoot + materialName + "/Render.PS.hlsl") { continue; }
@@ -192,7 +192,7 @@ void Object3d::Draw()
         }
     }
     else if (isDxrEligible && receiveShadow_ && dxrRenderer->ShouldCaptureDirectionalShadows()) {
-        const std::string kMaterialRoot = "resources/Shaders/Object3D/";
+        const std::string kMaterialRoot = "resources/Shaders/3D/Object3D/";
         const std::string kSupportedMaterials[] = {"Standard", "ShadowStandard", "Toon", "ShadowToon"};
         for (const std::string& materialName : kSupportedMaterials) {
             if (pixelShaderPath_ == kMaterialRoot + materialName + "/Render.PS.hlsl") {
@@ -241,12 +241,12 @@ void Object3d::Draw()
 bool Object3d::IsRaytracingEligible() const {
     return isRaytracingEnabled_ && model_ && !transparent_ && materialData_
         && (materialData_->color.w >= 1.0f || materialData_->alphaCutoff > 0)
-        && vertexShaderPath_ == "resources/Shaders/Object3D/Object3d.VS.hlsl";
+        && vertexShaderPath_ == "resources/Shaders/3D/Object3D/Object3d.VS.hlsl";
 }
 void Object3d::SubmitRaytracing(DxrRenderer& renderer) const {
     if (!IsRaytracingEligible()) { return; }
     Material material = *materialData_;
-    if (pixelShaderPath_ == "resources/Shaders/Object3D/ShadowToon/Render.PS.hlsl"
+    if (pixelShaderPath_ == "resources/Shaders/3D/Object3D/ShadowToon/Render.PS.hlsl"
         || (receiveShadow_ && material.enableLighting == static_cast<int32_t>(MaterialShadingMode::Toon))) {
         material.raytracingShadingVariant = 1;
     }
@@ -264,7 +264,7 @@ void Object3d::SetMetallicRoughnessMap(const std::string& filePath) {
     }
 }
 bool Object3d::IsVisible(const Camera& camera) const {
-    if (!model_ || vertexShaderPath_ != "resources/Shaders/Object3D/Object3d.VS.hlsl") { return true; }
+    if (!model_ || vertexShaderPath_ != "resources/Shaders/3D/Object3D/Object3d.VS.hlsl") { return true; }
     auto bounds = TransformDxrSceneBounds({model_->GetBoundsCenter(), model_->GetBoundsRadius()}, worldMatrix_);
     return IsDxrSceneBoundsVisible(bounds, camera.GetUnjitteredViewProjectionMatrix());
 }
@@ -275,7 +275,7 @@ void Object3d::QueueMotionVectors()
     if (renderer == nullptr || model_ == nullptr || camera_ == nullptr || transparent_) { return; }
     if (renderer->IsQueued(motionHistory_)) { return; }
     // Custom deformation requires an explicitly supplied matching motion shader.
-    if (vertexShaderPath_ != "resources/Shaders/Object3D/Object3d.VS.hlsl" && motionVectorShaderPath_.empty()) { return; }
+    if (vertexShaderPath_ != "resources/Shaders/3D/Object3D/Object3d.VS.hlsl" && motionVectorShaderPath_.empty()) { return; }
     for (const auto& primitive : model_->GetModelData().primitives) {
         if (primitive.mode != PrimitiveMode::Triangles) { continue; }
         renderer->Queue(primitive.vbView, primitive.vbView, primitive.ibView,
@@ -312,26 +312,26 @@ void Object3d::SetShadingMode(MaterialShadingMode mode)
 
     switch (mode) {
     case MaterialShadingMode::Standard:
-        SetMaterial("resources/Shaders/Object3D/Standard");
+        SetMaterial("resources/Shaders/3D/Object3D/Standard");
         break;
     case MaterialShadingMode::Ice:
-        SetMaterial("resources/Shaders/Object3D/Ice");
+        SetMaterial("resources/Shaders/3D/Object3D/Ice");
         break;
     case MaterialShadingMode::ArchivePaper:
-        SetMaterial("resources/Shaders/Object3D/ArchivePaper");
+        SetMaterial("resources/Shaders/3D/Object3D/ArchivePaper");
         break;
     case MaterialShadingMode::ArchiveLeather:
-        SetMaterial("resources/Shaders/Object3D/ArchiveLeather");
+        SetMaterial("resources/Shaders/3D/Object3D/ArchiveLeather");
         break;
     case MaterialShadingMode::ArchiveBrass:
-        SetMaterial("resources/Shaders/Object3D/ArchiveBrass");
+        SetMaterial("resources/Shaders/3D/Object3D/ArchiveBrass");
         break;
     case MaterialShadingMode::Toon:
-        SetMaterial("resources/Shaders/Object3D/Toon");
+        SetMaterial("resources/Shaders/3D/Object3D/Toon");
         break;
     case MaterialShadingMode::Unlit:
     default:
-        SetMaterial("resources/Shaders/Object3D/Unlit");
+        SetMaterial("resources/Shaders/3D/Object3D/Unlit");
         break;
     }
 }

@@ -138,6 +138,6 @@ void SpriteTestScene::ChangeDemo(int direction)
 void SpriteTestScene::ApplySelectedDemo()
 {
     const std::string shaderDirectory =
-        std::string("resources/Shaders/Sprite/") + materialFolders_[selectedDemoIndex_];
+        std::string("resources/Shaders/2D/Sprite/") + materialFolders_[selectedDemoIndex_];
     previewSprite_->SetMaterial(shaderDirectory);
 }

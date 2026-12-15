@@ -168,8 +168,8 @@ void WaterPillarRenderer::CreateRootSignature()
 
 void WaterPillarRenderer::CreatePipelineState()
 {
-    auto vertexShader = dxCommon_->LoadCompiledShader(L"resources/Shaders/WaterPillar/WaterPillar.VS.hlsl");
-    auto pixelShader = dxCommon_->LoadCompiledShader(L"resources/Shaders/WaterPillar/WaterPillar.PS.hlsl");
+    auto vertexShader = dxCommon_->LoadCompiledShader(L"resources/Shaders/Game/WaterPillar/WaterPillar.VS.hlsl");
+    auto pixelShader = dxCommon_->LoadCompiledShader(L"resources/Shaders/Game/WaterPillar/WaterPillar.PS.hlsl");
     assert(vertexShader && pixelShader);
 
     D3D12_INPUT_ELEMENT_DESC inputs[3] {};

@@ -343,7 +343,7 @@ ID3D12Resource* FogRenderer::GetParticleDepthTexture() const {
 void FogRenderer::CreateDepthResolvePipeline()
 {
     auto vertex = dxCommon_->LoadCompiledShader(L"resources/Shaders/PostEffect/Fullscreen.VS.hlsl");
-    auto pixel = dxCommon_->LoadCompiledShader(L"resources/Shaders/SuperResolution/DepthResolve.PS.hlsl");
+    auto pixel = dxCommon_->LoadCompiledShader(L"resources/Shaders/Rendering/SuperResolution/DepthResolve.PS.hlsl");
     D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline {};
     pipeline.pRootSignature = rootSignature_.Get();
     pipeline.VS = { vertex->GetBufferPointer(), vertex->GetBufferSize() };

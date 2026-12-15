@@ -397,8 +397,8 @@ std::vector<std::filesystem::path> EffectManager::GetEffectShaderPaths(const std
     if (found == effects_.end()) { return {}; }
     const auto& runtime = found->second;
     std::vector<std::filesystem::path> paths { runtime.data.updateShaderPath, runtime.vertexShaderPath, runtime.pixelShaderPath,
-        "resources/Shaders/Effects/Common/InitializeParticle.CS.hlsl", "resources/Shaders/Effects/Common/InitializeTrail.CS.hlsl",
-        "resources/Shaders/Effects/Common/ApplyParticleFields.CS.hlsl", "resources/Shaders/Effects/Common/ApplyTrailFields.CS.hlsl" };
+        "resources/Shaders/3D/Effects/Common/InitializeParticle.CS.hlsl", "resources/Shaders/3D/Effects/Common/InitializeTrail.CS.hlsl",
+        "resources/Shaders/3D/Effects/Common/ApplyParticleFields.CS.hlsl", "resources/Shaders/3D/Effects/Common/ApplyTrailFields.CS.hlsl" };
     if (runtime.renderType == ParticleRenderType::Mesh) { paths.emplace_back(runtime.data.emitShaderPath); }
     return paths;
 }
@@ -456,13 +456,13 @@ bool EffectManager::ReplaceEffectRuntime(const std::string& effectName, const nl
         auto trailFieldPipeline = trailFieldPipelineState_;
         if (shouldReloadShaders) {
             initializePipeline = CreateComputePipeline("InitializeParticle", "Initialize", initializeRootSignature_.Get(),
-                "resources/Shaders/Effects/Common/InitializeParticle.CS.hlsl", true);
+                "resources/Shaders/3D/Effects/Common/InitializeParticle.CS.hlsl", true);
             trailInitializePipeline = CreateComputePipeline("InitializeTrail", "Initialize", initializeRootSignature_.Get(),
-                "resources/Shaders/Effects/Common/InitializeTrail.CS.hlsl", true);
+                "resources/Shaders/3D/Effects/Common/InitializeTrail.CS.hlsl", true);
             particleFieldPipeline = CreateComputePipeline("ParticleField", "Update", fieldRootSignature_.Get(),
-                "resources/Shaders/Effects/Common/ApplyParticleFields.CS.hlsl", true);
+                "resources/Shaders/3D/Effects/Common/ApplyParticleFields.CS.hlsl", true);
             trailFieldPipeline = CreateComputePipeline("TrailField", "Update", fieldRootSignature_.Get(),
-                "resources/Shaders/Effects/Common/ApplyTrailFields.CS.hlsl", true);
+                "resources/Shaders/3D/Effects/Common/ApplyTrailFields.CS.hlsl", true);
         }
         replacements.reserve(indices.size());
         restartedEffects.reserve(indices.size());
@@ -1943,12 +1943,12 @@ void EffectManager::CreateInitializePipeline()
         "InitializeParticle",
         "Initialize",
         initializeRootSignature_.Get(),
-        "resources/Shaders/Effects/Common/InitializeParticle.CS.hlsl");
+        "resources/Shaders/3D/Effects/Common/InitializeParticle.CS.hlsl");
     trailInitializePipelineState_ = CreateComputePipeline(
         "InitializeTrail",
         "Initialize",
         initializeRootSignature_.Get(),
-        "resources/Shaders/Effects/Common/InitializeTrail.CS.hlsl");
+        "resources/Shaders/3D/Effects/Common/InitializeTrail.CS.hlsl");
 }
 
 void EffectManager::CreateEmitRootSignature()
@@ -2150,12 +2150,12 @@ void EffectManager::CreateFieldPipelines()
         "ParticleField",
         "Update",
         fieldRootSignature_.Get(),
-        "resources/Shaders/Effects/Common/ApplyParticleFields.CS.hlsl");
+        "resources/Shaders/3D/Effects/Common/ApplyParticleFields.CS.hlsl");
     trailFieldPipelineState_ = CreateComputePipeline(
         "TrailField",
         "Update",
         fieldRootSignature_.Get(),
-        "resources/Shaders/Effects/Common/ApplyTrailFields.CS.hlsl");
+        "resources/Shaders/3D/Effects/Common/ApplyTrailFields.CS.hlsl");
 }
 
 void EffectManager::DispatchInitialize(ActiveEffectResource& resource)

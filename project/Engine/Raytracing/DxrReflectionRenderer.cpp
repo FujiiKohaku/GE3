@@ -166,7 +166,7 @@ void DxrReflectionRenderer::CreatePipelines(const DxrRenderer& scene) {
     D3D12_ROOT_SIGNATURE_DESC root = {15, parameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_NONE};
     CreateReflectionRoot(device_.Get(), root, rayRoot_);
     materialRoot_ = scene.GetMaterialRootSignature();
-    auto library = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Raytracing/Reflection.LIB.hlsl");
+    auto library = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Rendering/Raytracing/Reflection.LIB.hlsl");
     D3D12_EXPORT_DESC exports[] = {{L"ReflectionRayGeneration", nullptr, D3D12_EXPORT_FLAG_NONE},
         {L"ReflectionMiss", nullptr, D3D12_EXPORT_FLAG_NONE}, {L"ReflectionAnyHit", nullptr, D3D12_EXPORT_FLAG_NONE},
         {L"ReflectionClosestHit", nullptr, D3D12_EXPORT_FLAG_NONE}};
@@ -201,8 +201,8 @@ void DxrReflectionRenderer::CreatePipelines(const DxrRenderer& scene) {
     sampler.MaxLOD = D3D12_FLOAT32_MAX; sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     root = {20, parameters, 1, &sampler, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT};
     CreateReflectionRoot(device_.Get(), root, filterRoot_);
-    const wchar_t* kPaths[] = {L"resources/Shaders/Raytracing/ReflectionTemporal.PS.hlsl",
-        L"resources/Shaders/Raytracing/ReflectionSpatial.PS.hlsl", L"resources/Shaders/Raytracing/ReflectionComposite.PS.hlsl"};
+    const wchar_t* kPaths[] = {L"resources/Shaders/Rendering/Raytracing/ReflectionTemporal.PS.hlsl",
+        L"resources/Shaders/Rendering/Raytracing/ReflectionSpatial.PS.hlsl", L"resources/Shaders/Rendering/Raytracing/ReflectionComposite.PS.hlsl"};
     auto vertex = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/PostEffect/Fullscreen.VS.hlsl");
     for (uint32_t index = 0; index < 3; ++index) {
         auto pixel = DirectXCommon::GetInstance()->LoadCompiledShader(kPaths[index]);

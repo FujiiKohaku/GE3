@@ -65,17 +65,17 @@ struct MaterialWarmUpEntry {
 };
 
 constexpr MaterialWarmUpEntry kStage01Materials[] = {
-    { "resources/Shaders/Object3D/MountainRuins/Render.PS.hlsl", false, MaterialPass::Scene },
-    { "resources/Shaders/Object3D/FloatingRuins/Render.PS.hlsl", false, MaterialPass::Scene },
-    { "resources/Shaders/Object3D/RuinsEnemy/Render.PS.hlsl", false, MaterialPass::Scene },
-    { "resources/Shaders/Object3D/ShadowStandard/Render.PS.hlsl", false, MaterialPass::Scene },
-    { "resources/Shaders/Object3D/TurretBullet/Render.PS.hlsl", true, MaterialPass::Scene },
-    { "resources/Shaders/Object3D/Transparent/Unlit.PS.hlsl", true, MaterialPass::TransparentComposition },
-    { "resources/Shaders/Object3D/Transparent/Danmaku.PS.hlsl", true, MaterialPass::TransparentComposition },
-    { "resources/Shaders/Object3D/Transparent/FearWormBeam.PS.hlsl", true, MaterialPass::TransparentComposition },
-    { "resources/Shaders/Object3D/FearWormBeam/Render.PS.hlsl", true, MaterialPass::Scene },
-    { "resources/Shaders/Object3D/ElectricGate/Render.PS.hlsl", true, MaterialPass::Scene },
-    { "resources/Shaders/Object3D/Toon/Render.PS.hlsl", false, MaterialPass::Scene },
+    { "resources/Shaders/3D/Object3D/MountainRuins/Render.PS.hlsl", false, MaterialPass::Scene },
+    { "resources/Shaders/3D/Object3D/FloatingRuins/Render.PS.hlsl", false, MaterialPass::Scene },
+    { "resources/Shaders/3D/Object3D/RuinsEnemy/Render.PS.hlsl", false, MaterialPass::Scene },
+    { "resources/Shaders/3D/Object3D/ShadowStandard/Render.PS.hlsl", false, MaterialPass::Scene },
+    { "resources/Shaders/3D/Object3D/TurretBullet/Render.PS.hlsl", true, MaterialPass::Scene },
+    { "resources/Shaders/3D/Object3D/Transparent/Unlit.PS.hlsl", true, MaterialPass::TransparentComposition },
+    { "resources/Shaders/3D/Object3D/Transparent/Danmaku.PS.hlsl", true, MaterialPass::TransparentComposition },
+    { "resources/Shaders/3D/Object3D/Transparent/FearWormBeam.PS.hlsl", true, MaterialPass::TransparentComposition },
+    { "resources/Shaders/3D/Object3D/FearWormBeam/Render.PS.hlsl", true, MaterialPass::Scene },
+    { "resources/Shaders/3D/Object3D/ElectricGate/Render.PS.hlsl", true, MaterialPass::Scene },
+    { "resources/Shaders/3D/Object3D/Toon/Render.PS.hlsl", false, MaterialPass::Scene },
 };
 struct PostEffectWarmUpEntry {
     PostEffectType type;
@@ -95,12 +95,12 @@ constexpr PostEffectWarmUpEntry kStage01PostEffects[] = {
     { PostEffectType::FXAA, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB },
 };
 constexpr const char* kStage01HudShaders[] = {
-    "resources/Shaders/Sprite/Overheat/Sprite.PS.hlsl",
-    "resources/Shaders/Sprite/WeaponReticle/Sprite.PS.hlsl",
-    "resources/Shaders/Sprite/NearReticle/Sprite.PS.hlsl",
-    "resources/Shaders/Sprite/WeaponIcon/Sprite.PS.hlsl",
-    "resources/Shaders/Sprite/PlayerHpArc/PlayerHpArc.PS.hlsl",
-    "resources/Shaders/Sprite/PlayerShieldPips/PlayerShieldPips.PS.hlsl",
+    "resources/Shaders/2D/Sprite/Overheat/Sprite.PS.hlsl",
+    "resources/Shaders/2D/Sprite/WeaponReticle/Sprite.PS.hlsl",
+    "resources/Shaders/2D/Sprite/NearReticle/Sprite.PS.hlsl",
+    "resources/Shaders/2D/Sprite/WeaponIcon/Sprite.PS.hlsl",
+    "resources/Shaders/2D/Sprite/PlayerHpArc/PlayerHpArc.PS.hlsl",
+    "resources/Shaders/2D/Sprite/PlayerShieldPips/PlayerShieldPips.PS.hlsl",
 };
 constexpr std::size_t kStage01PostEffectStart = std::size(kStage01Materials);
 constexpr std::size_t kStage01HudStart = kStage01PostEffectStart + std::size(kStage01PostEffects);

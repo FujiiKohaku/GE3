@@ -189,7 +189,7 @@ void SkinningObject3d::Draw()
     bool isDxrEligible = dxrRenderer != nullptr && IsRaytracingEligible();
     std::string drawPixelShaderPath = pixelShaderPath_;
     if (isDxrEligible && dxrRenderer->ShouldCaptureReflections()) {
-        const std::string kMaterialRoot = "resources/Shaders/Object3D/";
+        const std::string kMaterialRoot = "resources/Shaders/3D/Object3D/";
         const std::string kMaterials[] = {"Standard", "Toon"};
         for (const auto& materialName : kMaterials) {
             if (pixelShaderPath_ != kMaterialRoot + materialName + "/Render.PS.hlsl") { continue; }
@@ -204,7 +204,7 @@ void SkinningObject3d::Draw()
         }
     }
     else if (isDxrEligible && shouldReceiveShadow_ && dxrRenderer->ShouldCaptureDirectionalShadows()) {
-        const std::string kMaterialRoot = "resources/Shaders/Object3D/";
+        const std::string kMaterialRoot = "resources/Shaders/3D/Object3D/";
         const std::string kSupportedMaterials[] = {"Standard", "Toon"};
         for (const std::string& materialName : kSupportedMaterials) {
             if (pixelShaderPath_ == kMaterialRoot + materialName + "/Render.PS.hlsl") {
@@ -357,26 +357,26 @@ void SkinningObject3d::SetShadingMode(MaterialShadingMode mode)
 
     switch (mode) {
     case MaterialShadingMode::Standard:
-        SetMaterial("resources/Shaders/Object3D/Standard");
+        SetMaterial("resources/Shaders/3D/Object3D/Standard");
         break;
     case MaterialShadingMode::Ice:
-        SetMaterial("resources/Shaders/Object3D/Ice");
+        SetMaterial("resources/Shaders/3D/Object3D/Ice");
         break;
     case MaterialShadingMode::ArchivePaper:
-        SetMaterial("resources/Shaders/Object3D/ArchivePaper");
+        SetMaterial("resources/Shaders/3D/Object3D/ArchivePaper");
         break;
     case MaterialShadingMode::ArchiveLeather:
-        SetMaterial("resources/Shaders/Object3D/ArchiveLeather");
+        SetMaterial("resources/Shaders/3D/Object3D/ArchiveLeather");
         break;
     case MaterialShadingMode::ArchiveBrass:
-        SetMaterial("resources/Shaders/Object3D/ArchiveBrass");
+        SetMaterial("resources/Shaders/3D/Object3D/ArchiveBrass");
         break;
     case MaterialShadingMode::Toon:
-        SetMaterial("resources/Shaders/Object3D/Toon");
+        SetMaterial("resources/Shaders/3D/Object3D/Toon");
         break;
     case MaterialShadingMode::Unlit:
     default:
-        SetMaterial("resources/Shaders/Object3D/Unlit");
+        SetMaterial("resources/Shaders/3D/Object3D/Unlit");
         break;
     }
 }

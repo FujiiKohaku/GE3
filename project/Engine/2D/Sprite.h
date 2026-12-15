@@ -100,5 +100,5 @@ private:
     SpriteGraphicsPipelineDesc pipelineDesc_;
     SpriteMeshDesc meshDesc_;
     std::string materialName_ = "Standard";
-    std::string materialFolderPath_ = "resources/Shaders/Sprite/Standard";
+    std::string materialFolderPath_ = "resources/Shaders/2D/Sprite/Standard";
 };

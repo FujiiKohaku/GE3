@@ -2,8 +2,8 @@
   "Shaders": {
     "Emit": "Emit.CS.hlsl",
     "Update": "Update.CS.hlsl",
-    "Vertex": "../../Shaders/Effects/Common/Particle.VS.hlsl",
-    "Pixel": "../../Shaders/Effects/Common/Particle.PS.hlsl"
+    "Vertex": "../../Shaders/3D/Effects/Common/Particle.VS.hlsl",
+    "Pixel": "../../Shaders/3D/Effects/Common/Particle.PS.hlsl"
   },
   "Emitter": {
     "Shape": "Sphere",

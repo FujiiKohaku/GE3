@@ -3,9 +3,9 @@
   "RenderType": "Mesh",
   "Shaders": {
     "Emit": "Emit.CS.hlsl",
-    "Pixel": "../../Shaders/Effects/Common/Particle.PS.hlsl",
+    "Pixel": "../../Shaders/3D/Effects/Common/Particle.PS.hlsl",
     "Update": "Update.CS.hlsl",
-    "Vertex": "../../Shaders/Effects/Common/Particle.VS.hlsl"
+    "Vertex": "../../Shaders/3D/Effects/Common/Particle.VS.hlsl"
   },
   "Properties": {
     "Emitter.Count": {},

@@ -1333,7 +1333,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR commandLine, int)
             floor.SetModel(ModelManager::GetInstance()->CreatePlane("resources/Textures/white.png"));
             floor.SetScale({ 100.0f, 100.0f, 1.0f });
             floor.SetRotate({ std::numbers::pi_v<float> / 2.0f, 0.0f, 0.0f });
-            floor.SetMaterial("resources/Shaders/Object3D/StageIceFloor");
+            floor.SetMaterial("resources/Shaders/3D/Object3D/StageIceFloor");
             floor.SetColor({ 0.54f, 0.73f, 0.86f, 1.0f });
             floor.SetReceiveShadow(true);
             floor.Update();
@@ -1342,7 +1342,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR commandLine, int)
             ice.SetModel(ModelManager::GetInstance()->Load("Environment/Ice/IceSpike.obj"));
             ice.SetScale({ 10.0f, 18.0f, 10.0f });
             ice.SetTranslate({ -10.0f, 0.0f, 25.0f });
-            ice.SetMaterial("resources/Shaders/Object3D/StageIceSpire");
+            ice.SetMaterial("resources/Shaders/3D/Object3D/StageIceSpire");
             ice.SetColor({ 0.82f, 0.94f, 1.0f, 1.0f });
             ice.SetShininess(96.0f);
             ice.SetCastShadow(true);
@@ -1428,7 +1428,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR commandLine, int)
 
             // Compare material roughness/metallic and sky/ground lighting on geometry.
             offscreen.SetClearColor({ 0.04f, 0.04f, 0.04f, 1.0f });
-            ice.SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+            ice.SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
             ice.SetColor({ 0.50f, 0.60f, 0.70f, 1.0f });
             std::vector<uint8_t> surfaceImages[4];
             for (int mode = 0; mode < 4; ++mode) {
@@ -1497,7 +1497,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR commandLine, int)
             }
             // Restore the common dielectric fixture after material/normal-map comparisons.
             // SSAO must not inherit the previous highly metallic response.
-            ice.SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+            ice.SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
             ice.SetColor({0.82f, 0.94f, 1.0f, 1.0f}); ice.SetSurfaceProperties(0.25f, 0.0f, 0.85f);
             TextureManager::GetInstance()->FlushUploads();
             PostEffectManager post;

@@ -86,11 +86,11 @@ void ScreenSpaceGlobalIllumination::Initialize()
     assert(SUCCEEDED(result));
     result = device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&rootSignature_));
     assert(SUCCEEDED(result));
-    const wchar_t* kPaths[] = {L"resources/Shaders/GlobalIllumination/Trace.PS.hlsl",
-        L"resources/Shaders/GlobalIllumination/Temporal.PS.hlsl",
-        L"resources/Shaders/GlobalIllumination/BlurHorizontal.PS.hlsl",
-        L"resources/Shaders/GlobalIllumination/BlurVertical.PS.hlsl",
-        L"resources/Shaders/GlobalIllumination/Composite.PS.hlsl"};
+    const wchar_t* kPaths[] = {L"resources/Shaders/Rendering/GlobalIllumination/Trace.PS.hlsl",
+        L"resources/Shaders/Rendering/GlobalIllumination/Temporal.PS.hlsl",
+        L"resources/Shaders/Rendering/GlobalIllumination/BlurHorizontal.PS.hlsl",
+        L"resources/Shaders/Rendering/GlobalIllumination/BlurVertical.PS.hlsl",
+        L"resources/Shaders/Rendering/GlobalIllumination/Composite.PS.hlsl"};
     auto vertex = dxCommon->LoadCompiledShader(L"resources/Shaders/PostEffect/Fullscreen.VS.hlsl");
     for (uint32_t index = 0; index < kPassCount; ++index) {
         auto pixel = dxCommon->LoadCompiledShader(kPaths[index]);

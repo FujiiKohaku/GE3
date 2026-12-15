@@ -17,7 +17,7 @@
 namespace {
 constexpr float kWaveAmplitudeSum = 0.0f
 #define OCEAN_WAVE(dx, dz, f, a, speed, steepness, phase, isDetail) + a
-#include "../../resources/Shaders/Ocean/OceanWaveLayers.hlsli"
+#include "../../resources/Shaders/Game/Ocean/OceanWaveLayers.hlsli"
 #undef OCEAN_WAVE
     ;
 constexpr float kMaxDisplacementPerAmplitude = kWaveAmplitudeSum * 1.35f;
@@ -315,9 +315,9 @@ void OceanSurface::CreateRootSignature()
 void OceanSurface::CreatePipelineState()
 {
     Microsoft::WRL::ComPtr<IDxcBlob> vertexShader =
-        dxCommon_->LoadCompiledShader(L"resources/Shaders/Ocean/Ocean.VS.hlsl");
+        dxCommon_->LoadCompiledShader(L"resources/Shaders/Game/Ocean/Ocean.VS.hlsl");
     Microsoft::WRL::ComPtr<IDxcBlob> pixelShader =
-        dxCommon_->LoadCompiledShader(L"resources/Shaders/Ocean/Ocean.PS.hlsl");
+        dxCommon_->LoadCompiledShader(L"resources/Shaders/Game/Ocean/Ocean.PS.hlsl");
     assert(vertexShader && pixelShader);
 
     D3D12_INPUT_ELEMENT_DESC inputElement {};

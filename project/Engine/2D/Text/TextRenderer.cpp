@@ -162,9 +162,9 @@ void TextRenderer::CreateGraphicsPipeline()
     depthStencilDesc.StencilEnable = FALSE;
 
     const std::wstring vertexShaderPath =
-        L"resources/Shaders/Text/Standard/Render.VS.hlsl";
+        L"resources/Shaders/2D/Text/Standard/Render.VS.hlsl";
     const std::wstring pixelShaderPath =
-        L"resources/Shaders/Text/Standard/Render.PS.hlsl";
+        L"resources/Shaders/2D/Text/Standard/Render.PS.hlsl";
     Microsoft::WRL::ComPtr<IDxcBlob> vertexShader =
         dxCommon_->LoadCompiledShader(vertexShaderPath);
     Microsoft::WRL::ComPtr<IDxcBlob> pixelShader =

@@ -162,7 +162,7 @@ bool DxrRenderer::CreatePipeline() {
     RequireResult(D3D12SerializeRootSignature(&localDescription, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &errors), "Local root serialization failed");
     RequireResult(device_->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&localRoot_)), "Local root creation failed");
 
-    auto library = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Raytracing/Debug.LIB.hlsl");
+    auto library = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Rendering/Raytracing/Debug.LIB.hlsl");
     D3D12_EXPORT_DESC exports[4] = {{L"RayGeneration", nullptr, D3D12_EXPORT_FLAG_NONE},
         {L"Miss", nullptr, D3D12_EXPORT_FLAG_NONE}, {L"ClosestHit", nullptr, D3D12_EXPORT_FLAG_NONE},
         {L"AnyHit", nullptr, D3D12_EXPORT_FLAG_NONE}};

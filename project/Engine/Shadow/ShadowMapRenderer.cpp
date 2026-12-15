@@ -5,7 +5,7 @@
 #include <stdexcept>
 
 namespace {
-const std::wstring kDefaultDepthShaderPath = L"resources/Shaders/ShadowMap/Depth.VS.hlsl";
+const std::wstring kDefaultDepthShaderPath = L"resources/Shaders/Rendering/ShadowMap/Depth.VS.hlsl";
 void CheckShadow(HRESULT result, const char* operation = "Shadow map resource/pipeline creation")
 {
     if (FAILED(result)) { throw std::runtime_error(std::string(operation) + " failed (HRESULT "
@@ -99,7 +99,7 @@ void ShadowMapRenderer::Initialize(DirectXCommon* dx, uint32_t resolution, ID3D1
     }
     CheckShadow(signatureResult);
     CheckShadow(dx_->GetDevice()->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&root_)), "Shadow root creation");
-    auto vertexShader = dx_->LoadCompiledShader(L"resources/Shaders/ShadowMap/Depth.VS.hlsl");
+    auto vertexShader = dx_->LoadCompiledShader(L"resources/Shaders/Rendering/ShadowMap/Depth.VS.hlsl");
     D3D12_INPUT_ELEMENT_DESC inputs[2] = {};
     inputs[0].SemanticName = "POSITION";
     inputs[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
@@ -215,7 +215,7 @@ void ShadowMapRenderer::BindAlphaMaterial(D3D12_GPU_VIRTUAL_ADDRESS materialAddr
     auto& pipeline = alphaPipelines_[sidedIndex];
     if (!pipeline) {
         auto vertex = dx_->LoadCompiledShader(kDefaultDepthShaderPath);
-        auto pixel = dx_->LoadCompiledShader(L"resources/Shaders/ShadowMap/AlphaMask.PS.hlsl");
+        auto pixel = dx_->LoadCompiledShader(L"resources/Shaders/Rendering/ShadowMap/AlphaMask.PS.hlsl");
         D3D12_INPUT_ELEMENT_DESC inputs[2] = {};
         inputs[0].SemanticName = "POSITION"; inputs[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
         inputs[1].SemanticName = "TEXCOORD"; inputs[1].Format = DXGI_FORMAT_R32G32_FLOAT; inputs[1].AlignedByteOffset = 16;

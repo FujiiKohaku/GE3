@@ -130,9 +130,9 @@ void SkyBoxManager::CreateGraphicsPipeline()
 {
     HRESULT hr = S_OK;
 
-    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/SkyBox/Skybox.VS.hlsl");
+    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/3D/SkyBox/Skybox.VS.hlsl");
 
-    Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/SkyBox/Skybox.PS.hlsl");
+    Microsoft::WRL::ComPtr<IDxcBlob> pixelShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/3D/SkyBox/Skybox.PS.hlsl");
 
     D3D12_INPUT_ELEMENT_DESC inputElementDescs[1] = {};
     inputElementDescs[0].SemanticName = "POSITION";

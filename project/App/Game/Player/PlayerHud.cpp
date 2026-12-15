@@ -54,7 +54,7 @@ std::unique_ptr<Sprite> CreatePlayerGauge(float rotation, const Vector4& color, 
     auto gauge = std::make_unique<Sprite>();
     gauge->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
     gauge->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
+        "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
         pixelShader);
     gauge->SetSize(GetPlayerSettingsConfig().hud.playerGaugeSizeUi);
     gauge->SetAnchorPoint(kCenteredAnchor);
@@ -75,8 +75,8 @@ void PlayerHud::InitializeReticles()
     missileReadyFlashRemainingSeconds_ = 0.0f;
     aimSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
     aimSprite_->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-        "resources/Shaders/Sprite/WeaponReticle/Sprite.PS.hlsl");
+        "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
+        "resources/Shaders/2D/Sprite/WeaponReticle/Sprite.PS.hlsl");
     aimSprite_->SetSize(GetPlayerSettingsConfig().aim.reticleSizeUi);
     aimSprite_->SetAnchorPoint(kCenteredAnchor);
     aimSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kInitializeAimSpritePositionX, WinApp::GetInstance()->kClientHeight / kInitializeAimSpritePositionY });
@@ -85,8 +85,8 @@ void PlayerHud::InitializeReticles()
     nearAimSprite_ = std::make_unique<Sprite>();
     nearAimSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
     nearAimSprite_->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-        "resources/Shaders/Sprite/NearReticle/Sprite.PS.hlsl");
+        "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
+        "resources/Shaders/2D/Sprite/NearReticle/Sprite.PS.hlsl");
     const auto& hud = GetPlayerSettingsConfig().hud;
     nearAimSprite_->SetSize(hud.nearReticleSizeUi);
     nearAimSprite_->SetAnchorPoint(kCenteredAnchor);
@@ -97,8 +97,8 @@ void PlayerHud::InitializeReticles()
     overheatReadyFlashRemainingSeconds_ = 0.0f;
     overheatGaugeSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
     overheatGaugeSprite_->SetShaderPaths(
-        "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-        "resources/Shaders/Sprite/Overheat/Sprite.PS.hlsl");
+        "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
+        "resources/Shaders/2D/Sprite/Overheat/Sprite.PS.hlsl");
     overheatGaugeSprite_->SetSize(hud.overheatGaugeSizeUi);
     overheatGaugeSprite_->SetAnchorPoint(kCenteredAnchor);
     overheatGaugeSprite_->SetEffectThreshold(0.0f);
@@ -113,8 +113,8 @@ void PlayerHud::InitializeReticles()
         auto marker = std::make_unique<Sprite>();
         marker->Initialize(SpriteManager::GetInstance(), "resources/Textures/aim.png");
         marker->SetShaderPaths(
-            "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-            "resources/Shaders/Sprite/WeaponReticle/Sprite.PS.hlsl");
+            "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
+            "resources/Shaders/2D/Sprite/WeaponReticle/Sprite.PS.hlsl");
         marker->SetEffectStrength(kLockMarkerReticleMode);
         marker->SetSize(hud.lockMarkerSizeUi);
         marker->SetAnchorPoint(kCenteredAnchor);
@@ -185,9 +185,9 @@ void PlayerHud::InitializeGauges()
     const auto& hud = GetPlayerSettingsConfig().hud;
     constexpr float kGaugeRotation = std::numbers::pi_v<float> / 2.0f;
     playerHpArcSprite_ = CreatePlayerGauge(kGaugeRotation, hud.hpGreenColor,
-        "resources/Shaders/Sprite/PlayerHpArc/PlayerHpArc.PS.hlsl");
+        "resources/Shaders/2D/Sprite/PlayerHpArc/PlayerHpArc.PS.hlsl");
     playerShieldPipsSprite_ = CreatePlayerGauge(0.0f, HudFrame::kPlayerActionCyan,
-        "resources/Shaders/Sprite/PlayerShieldPips/PlayerShieldPips.PS.hlsl");
+        "resources/Shaders/2D/Sprite/PlayerShieldPips/PlayerShieldPips.PS.hlsl");
     playerShieldPipsSprite_->SetSize(hud.playerShieldGaugeCanvasSizeUi);
     playerShieldPipsSprite_->Update();
     arePlayerGaugesVisible_ = false;
@@ -215,8 +215,8 @@ void PlayerHud::InitializePlayerState(const Player& player, const char* weaponFo
     for (Sprite* iconSprite : iconSprites) {
         iconSprite->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
         iconSprite->SetShaderPaths(
-            "resources/Shaders/Sprite/Standard/Render.VS.hlsl",
-            "resources/Shaders/Sprite/WeaponIcon/Sprite.PS.hlsl");
+            "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
+            "resources/Shaders/2D/Sprite/WeaponIcon/Sprite.PS.hlsl");
         iconSprite->SetAnchorPoint(kCenteredAnchor);
         iconSprite->SetSize({ hud.weaponSwitchIconSizeUi, hud.weaponSwitchIconSizeUi });
         iconSprite->SetEffectThreshold(static_cast<float>(kAssaultWeaponIconIndex));

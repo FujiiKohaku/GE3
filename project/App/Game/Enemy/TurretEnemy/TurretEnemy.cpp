@@ -38,7 +38,7 @@ void UpdateTurretRenderPart(Object3d* object, const Matrix4x4& world, const Vect
 void TurretEnemy::ConfigurePart(Object3d& object, Model* model)
 {
     object.SetModel(model);
-    object.SetMaterial("resources/Shaders/Object3D/ShadowStandard");
+    object.SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
     object.SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     object.SetNormalMapStrength(0.0f);
     object.SetSurfaceProperties(0.4f, 0.35f, 0.65f);
@@ -94,7 +94,7 @@ void TurretEnemy::Initialize(Model* baseModel, Model* yawModel, Model* barrelMod
     muzzleFlashObject_ = std::make_unique<Object3d>();
     muzzleFlashObject_->Initialize(Object3dManager::GetInstance());
     muzzleFlashObject_->SetModel(bulletModel);
-    muzzleFlashObject_->SetPixelShaderPath("resources/Shaders/Object3D/TurretMuzzle/Render.PS.hlsl");
+    muzzleFlashObject_->SetPixelShaderPath("resources/Shaders/3D/Object3D/TurretMuzzle/Render.PS.hlsl");
     muzzleFlashObject_->SetEnableLighting(false);
     muzzleFlashObject_->SetTransparent(true);
     muzzleFlashObject_->SetTransparentDepthWrite(false);

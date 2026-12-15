@@ -89,7 +89,7 @@ int main() {
                             || std::abs(numericalZ.x - wave.derivativeZ.x) > 0.003f || std::abs(numericalZ.y - wave.derivativeZ.y) > 0.003f || std::abs(numericalZ.z - wave.derivativeZ.z) > 0.003f) \
                             throw std::runtime_error("Ocean wave tangents must match displacement derivatives"); \
                     }
-#include "../resources/Shaders/Ocean/OceanWaveLayers.hlsli"
+#include "../resources/Shaders/Game/Ocean/OceanWaveLayers.hlsli"
 #undef OCEAN_WAVE
                 }
             }

@@ -123,7 +123,7 @@ void DxrShadowRenderer::CreatePipelines(const DxrRenderer& scene) {
     parameters[5].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     D3D12_ROOT_SIGNATURE_DESC rootDescription = {6, parameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_NONE};
     CreateShadowRoot(device_.Get(), rootDescription, traceRoot_);
-    auto library = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Raytracing/Shadow.LIB.hlsl");
+    auto library = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Rendering/Raytracing/Shadow.LIB.hlsl");
     D3D12_EXPORT_DESC exports[3] = {{L"ShadowRayGeneration", nullptr, D3D12_EXPORT_FLAG_NONE},
         {L"ShadowMiss", nullptr, D3D12_EXPORT_FLAG_NONE}, {L"ShadowAnyHit", nullptr, D3D12_EXPORT_FLAG_NONE}};
     D3D12_DXIL_LIBRARY_DESC libraryDescription = {{library->GetBufferPointer(), library->GetBufferSize()}, 3, exports};
@@ -178,7 +178,7 @@ void DxrShadowRenderer::CreatePipelines(const DxrRenderer& scene) {
     rootDescription.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
     CreateShadowRoot(device_.Get(), rootDescription, compositeRoot_);
     auto vertex = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/PostEffect/Fullscreen.VS.hlsl");
-    auto pixel = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Raytracing/ShadowComposite.PS.hlsl");
+    auto pixel = DirectXCommon::GetInstance()->LoadCompiledShader(L"resources/Shaders/Rendering/Raytracing/ShadowComposite.PS.hlsl");
     D3D12_GRAPHICS_PIPELINE_STATE_DESC composite = {};
     composite.pRootSignature = compositeRoot_.Get();
     composite.VS = {vertex->GetBufferPointer(), vertex->GetBufferSize()};

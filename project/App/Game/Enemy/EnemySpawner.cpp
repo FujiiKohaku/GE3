@@ -260,7 +260,7 @@ void EnemySpawner::ConfigureEnemyAppearance(BaseEnemy& enemy) const
     Model* model = ModelManager::GetInstance()->Load(std::string(modelPath));
     enemy.SetAppearance(model);
     if (stageId_ == "stage01") {
-        enemy.SetAppearanceMaterial("resources/Shaders/Object3D/RuinsEnemy");
+        enemy.SetAppearanceMaterial("resources/Shaders/3D/Object3D/RuinsEnemy");
         for (const EnemyAppearancePartEntry& part : kEnemyAppearanceParts) {
             if (part.appearance == enemy.GetAppearanceId()) {
                 enemy.AddAppearancePart(ModelManager::GetInstance()->Load(std::string(part.model)), part.motion);

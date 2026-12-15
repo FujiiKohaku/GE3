@@ -2107,7 +2107,7 @@ void GamePlayScene::InitializeTutorialPresentation()
     // 最初の描画からデータ空間を構築中の状態にする。
     for (auto& object : levelObjects_) {
         if (object->GetModelFilePath().starts_with("Environment/Tutorial/")) {
-            object->SetVertexShaderPath("resources/Shaders/Object3D/TutorialBuild.VS.hlsl");
+            object->SetVertexShaderPath("resources/Shaders/3D/Object3D/TutorialBuild.VS.hlsl");
             object->SetVertexShaderParameters({ -400.0f, 0.0f, 0.0f, 0.0f });
         }
     }
@@ -2163,7 +2163,7 @@ bool GamePlayScene::UpdateTutorialPresentation()
                 if (object->GetModelFilePath().starts_with("Environment/Tutorial/")) {
                     object->SetVertexShaderParameters({ buildZ, 0.0f, 0.0f, 0.0f });
                     if (progress >= 1.0f) {
-                        object->SetVertexShaderPath("resources/Shaders/Object3D/Object3d.VS.hlsl");
+                        object->SetVertexShaderPath("resources/Shaders/3D/Object3D/Object3d.VS.hlsl");
                         object->ResetMotionHistory();
                     }
                 }
@@ -2720,7 +2720,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
                 objData.fileName == "IceSpike.obj";
             const auto applyLevelShadows = [&](Object3d& visual) {
                 if (!stageSettings_.shadows.enabled || (objData.hazard.exists && objData.hazard.type == "LASER")) { return; }
-                visual.SetMaterial("resources/Shaders/Object3D/ShadowToon");
+                visual.SetMaterial("resources/Shaders/3D/Object3D/ShadowToon");
                 visual.SetCastShadow(true);
                 visual.SetReceiveShadow(true);
             };
@@ -2728,7 +2728,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
             if (objData.fileName == "Environment/MountainRuins/rock_mountain_ruins.obj") {
                 levelObject->SetShadingMode(MaterialShadingMode::Standard);
                 // SetShadingMode selects a default PS; assign the custom PS afterward.
-                levelObject->SetMaterial("resources/Shaders/Object3D/MountainRuins");
+                levelObject->SetMaterial("resources/Shaders/3D/Object3D/MountainRuins");
                 levelObject->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
                 levelObject->SetSurfaceProperties(kRuinsRotorRoughness, 0.0f, kRuinsRotorSpecularStrength);
                 levelObject->SetShininess(kRuinsRotorShininess);
@@ -2738,7 +2738,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
             if (objData.fileName == "Environment/Ocean/FloatingRuins/floating_earth_wall_masonry.obj" ||
                 objData.fileName == "Environment/Ocean/FloatingRuins/floating_slalom_wall_masonry.obj" ||
                 objData.fileName.starts_with("Environment/Ocean/FloatingRuins/floating_gate_")) {
-                levelObject->SetMaterial("resources/Shaders/Object3D/FloatingRuins");
+                levelObject->SetMaterial("resources/Shaders/3D/Object3D/FloatingRuins");
                 levelObject->SetSurfaceProperties(kFrozenObjectRoughness, 0.0f, kFrozenObjectSpecularStrength);
                 levelObject->SetShininess(kFrozenObjectShininess);
             }
@@ -2775,7 +2775,7 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
                 if (objData.hazard.type == "LASER") {
                     if (objData.fileName.starts_with("Environment/Ocean/RuinsRotor/")) {
                         levelObject->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-                        levelObject->SetMaterial("resources/Shaders/Object3D/RuinsRotor");
+                        levelObject->SetMaterial("resources/Shaders/3D/Object3D/RuinsRotor");
                         levelObject->SetCastShadow(stageSettings_.shadows.enabled);
                         levelObject->SetReceiveShadow(stageSettings_.shadows.enabled);
                     } else {

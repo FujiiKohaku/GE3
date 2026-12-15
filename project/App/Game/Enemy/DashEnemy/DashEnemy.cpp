@@ -42,7 +42,7 @@ void DashEnemy::Initialize(Model* bodyModel, Model* warningModel, const Player* 
         auto line = std::make_unique<Object3d>();
         line->Initialize(Object3dManager::GetInstance());
         line->SetModel(warningModel);
-        line->SetPixelShaderPath("resources/Shaders/Object3D/DashWarning/Render.PS.hlsl");
+        line->SetPixelShaderPath("resources/Shaders/3D/Object3D/DashWarning/Render.PS.hlsl");
         line->SetEnableLighting(false);
         line->SetTransparent(true);
         line->SetTransparentDepthWrite(false);

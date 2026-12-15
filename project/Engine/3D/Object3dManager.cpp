@@ -21,11 +21,11 @@
 
 namespace {
 constexpr const char* kDefaultObject3dPixelShader =
-    "resources/Shaders/Object3D/Unlit/Render.PS.hlsl";
+    "resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl";
 constexpr const char* kPlayerShieldPixelShader =
-    "resources/Shaders/Object3D/PlayerShield/Render.PS.hlsl";
+    "resources/Shaders/3D/Object3D/PlayerShield/Render.PS.hlsl";
 constexpr const char* kTransparentPlayerShieldPixelShader =
-    "resources/Shaders/Object3D/Transparent/PlayerShield.PS.hlsl";
+    "resources/Shaders/3D/Object3D/Transparent/PlayerShield.PS.hlsl";
 
 std::string MakePipelineKey(const std::string& pixelShaderPath, BlendMode blendMode,
     bool transparent, bool transparentDepthWrite, const std::string& vertexShaderPath)
@@ -58,13 +58,13 @@ Object3dManager* Object3dManager::GetInstance()
 const std::string& Object3dManager::GetTransparentShader(const std::string& shader) const
 {
     static const std::unordered_map<std::string, std::string> shaders {
-        { "resources/Shaders/Object3D/FearWormEntrySurface/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/FearWormEntrySurface.PS.hlsl" },
-        { "resources/Shaders/Object3D/FearWormBeam/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/FearWormBeam.PS.hlsl" },
-        { "resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/Danmaku.PS.hlsl" },
-        { "resources/Shaders/Object3D/PlayerBullet/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/PlayerBullet.PS.hlsl" },
+        { "resources/Shaders/3D/Object3D/FearWormEntrySurface/Render.PS.hlsl", "resources/Shaders/3D/Object3D/Transparent/FearWormEntrySurface.PS.hlsl" },
+        { "resources/Shaders/3D/Object3D/FearWormBeam/Render.PS.hlsl", "resources/Shaders/3D/Object3D/Transparent/FearWormBeam.PS.hlsl" },
+        { "resources/Shaders/3D/Object3D/DanmakuBullet/Render.PS.hlsl", "resources/Shaders/3D/Object3D/Transparent/Danmaku.PS.hlsl" },
+        { "resources/Shaders/3D/Object3D/PlayerBullet/Render.PS.hlsl", "resources/Shaders/3D/Object3D/Transparent/PlayerBullet.PS.hlsl" },
         { kPlayerShieldPixelShader, kTransparentPlayerShieldPixelShader },
-        { "resources/Shaders/Object3D/AssaultBullet/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/AssaultBullet.PS.hlsl" },
-        { "resources/Shaders/Object3D/Unlit/Render.PS.hlsl", "resources/Shaders/Object3D/Transparent/Unlit.PS.hlsl" }
+        { "resources/Shaders/3D/Object3D/AssaultBullet/Render.PS.hlsl", "resources/Shaders/3D/Object3D/Transparent/AssaultBullet.PS.hlsl" },
+        { "resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl", "resources/Shaders/3D/Object3D/Transparent/Unlit.PS.hlsl" }
     };
     auto found = shaders.find(shader);
     return found == shaders.end() ? shader : found->second;
@@ -533,8 +533,8 @@ void Object3dManager::CreateGraphicsPipeline()
     depthStencilDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
     // ====== シェーダーのコンパイル ======
-    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/Object3D/Object3d.VS.hlsl");
-    Microsoft::WRL::ComPtr<IDxcBlob> glowPixelShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/Object3D/Glow.PS.hlsl"); // グロウ
+    Microsoft::WRL::ComPtr<IDxcBlob> vertexShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/3D/Object3D/Object3d.VS.hlsl");
+    Microsoft::WRL::ComPtr<IDxcBlob> glowPixelShaderBlob = dxCommon_->LoadCompiledShader(L"resources/Shaders/3D/Object3D/Glow.PS.hlsl"); // グロウ
     assert(vertexShaderBlob && glowPixelShaderBlob);
 
     // ====== PSO設宁E======

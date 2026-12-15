@@ -19,7 +19,7 @@ void NormalBullet::Initialize(Model* model)
 	BaseBullet::Initialize(model);
 	SetEnableLighting(false);
 	SetColor(assault.tracerColor);
-	SetPixelShaderPath("resources/Shaders/Object3D/AssaultBullet/Render.PS.hlsl");
+	SetPixelShaderPath("resources/Shaders/3D/Object3D/AssaultBullet/Render.PS.hlsl");
 	SetFogEnabled(false);
 	SetTransparent(true);
 	SetTransparentDepthWrite(false);

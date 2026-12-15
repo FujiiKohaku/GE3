@@ -103,7 +103,7 @@ void ElectricGate::Initialize(const Vector3& position, float yawRadians, float s
     discharge_->SetScale({ scale, scale, scale });
     discharge_->SetTranslate(position);
     discharge_->SetRotate({ 0.0f, yawRadians, 0.0f });
-    discharge_->SetPixelShaderPath("resources/Shaders/Object3D/ElectricGate/Render.PS.hlsl");
+    discharge_->SetPixelShaderPath("resources/Shaders/3D/Object3D/ElectricGate/Render.PS.hlsl");
     discharge_->SetEnableLighting(false);
     discharge_->SetTransparent(true);
     discharge_->SetTransparentDepthWrite(false);

@@ -12,7 +12,7 @@ void PaintBullet::Initialize(Model* model)
 
     // 敵攻撃は赤色へ統一し、暗い場所でも色が沈まないようにする。
     SetEnableLighting(false);
-    SetPixelShaderPath("resources/Shaders/Object3D/DanmakuBullet/Render.PS.hlsl");
+    SetPixelShaderPath("resources/Shaders/3D/Object3D/DanmakuBullet/Render.PS.hlsl");
     SetTransparent(true);
     SetTransparentDepthWrite(true);
     SetCastShadow(false);

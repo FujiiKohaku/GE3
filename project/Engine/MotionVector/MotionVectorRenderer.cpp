@@ -8,7 +8,7 @@ namespace {
 void CheckMotionVector(HRESULT result) {
     if (FAILED(result)) { throw std::runtime_error("Motion vector resource/pipeline creation failed"); }
 }
-const std::wstring kDefaultMotionShader = L"resources/Shaders/MotionVector/MotionVector.VS.hlsl";
+const std::wstring kDefaultMotionShader = L"resources/Shaders/Rendering/MotionVector/MotionVector.VS.hlsl";
 void TransitionMotionResource(ID3D12Resource* resource, D3D12_RESOURCE_STATES before, D3D12_RESOURCE_STATES after) {
     D3D12_RESOURCE_BARRIER barrier = {};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -62,7 +62,7 @@ void MotionVectorRenderer::Initialize() {
     Microsoft::WRL::ComPtr<ID3DBlob> errors;
     CheckMotionVector(D3D12SerializeRootSignature(&signature, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &errors));
     CheckMotionVector(device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&root_)));
-    auto pixelShader = dx->LoadCompiledShader(L"resources/Shaders/MotionVector/MotionVector.PS.hlsl");
+    auto pixelShader = dx->LoadCompiledShader(L"resources/Shaders/Rendering/MotionVector/MotionVector.PS.hlsl");
     pipelineDescription_.pRootSignature = root_.Get();
     pipelineDescription_.PS = {pixelShader->GetBufferPointer(), pixelShader->GetBufferSize()};
     pipelineDescription_.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
@@ -99,7 +99,7 @@ void MotionVectorRenderer::Initialize() {
     CheckMotionVector(D3D12SerializeRootSignature(&signature, D3D_ROOT_SIGNATURE_VERSION_1, &blob, &errors));
     CheckMotionVector(device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&debugRoot_)));
     auto debugVertexShader = dx->LoadCompiledShader(L"resources/Shaders/PostEffect/Fullscreen.VS.hlsl");
-    auto debugPixelShader = dx->LoadCompiledShader(L"resources/Shaders/MotionVector/Debug.PS.hlsl");
+    auto debugPixelShader = dx->LoadCompiledShader(L"resources/Shaders/Rendering/MotionVector/Debug.PS.hlsl");
     D3D12_GRAPHICS_PIPELINE_STATE_DESC debugDescription = pipelineDescription_;
     debugDescription.NumRenderTargets = 1;
     debugDescription.RTVFormats[1] = DXGI_FORMAT_UNKNOWN;
@@ -126,8 +126,8 @@ ID3D12PipelineState* MotionVectorRenderer::GetPipeline(const std::wstring& shade
     if (found != pipelines_.end()) { return found->second.Get(); }
     auto* dx = DirectXCommon::GetInstance();
     auto vertexShader = dx->LoadCompiledShader(resolvedPath);
-    std::wstring pixelPath = L"resources/Shaders/MotionVector/MotionVector.PS.hlsl";
-    if (isAlphaMasked) { pixelPath = L"resources/Shaders/MotionVector/AlphaMask.PS.hlsl"; }
+    std::wstring pixelPath = L"resources/Shaders/Rendering/MotionVector/MotionVector.PS.hlsl";
+    if (isAlphaMasked) { pixelPath = L"resources/Shaders/Rendering/MotionVector/AlphaMask.PS.hlsl"; }
     auto pixelShader = dx->LoadCompiledShader(pixelPath);
     D3D12_INPUT_ELEMENT_DESC inputs[4] = {};
     for (uint32_t index = 0; index < 2; ++index) {

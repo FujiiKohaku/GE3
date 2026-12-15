@@ -15,7 +15,7 @@ void TurretEnemyBullet::Initialize(Model* model)
 {
     EnemyBullet::Initialize(model);
     SetEnableLighting(false);
-    SetPixelShaderPath("resources/Shaders/Object3D/TurretBullet/Render.PS.hlsl");
+    SetPixelShaderPath("resources/Shaders/3D/Object3D/TurretBullet/Render.PS.hlsl");
     SetTransparent(true);
     SetTransparentDepthWrite(true);
     SetCastShadow(false);
