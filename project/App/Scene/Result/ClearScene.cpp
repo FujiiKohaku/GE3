@@ -1,5 +1,6 @@
 // クリア時の表示と入力を扱い、次の画面へ移るまでの結果画面を構成する。
 #include "App/Scene/Result/ClearScene.h"
+#include "App/Game/Audio/AudioSettingsConfig.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
@@ -26,9 +27,8 @@ void ClearScene::Initialize()
     returnGuideText_->SetAnchorPoint({ 0.5f, 0.5f });
     returnGuideText_->SetFontSize(26.0f);
     returnGuideText_->SetOutlineWidth(1.0f);
-    SoundManager::GetInstance()->RegisterSounds({
-        { "StageClear", "resources/Audio/GameSfx/stage_clear.wav", 0.34f, 0.50f },
-    });
+    ReloadAudioSettingsConfig();
+    RegisterAudioSoundGroup("clear");
     SoundManager::GetInstance()->Play("StageClear");
     camera_ = std::make_unique<Camera>();
     camera_->Initialize();

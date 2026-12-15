@@ -1,5 +1,6 @@
 // ゲームオーバー時の表示と入力を扱い、再挑戦やタイトルへの遷移につなげる。
 #include "App/Scene/Result/GameOverScene.h"
+#include "App/Game/Audio/AudioSettingsConfig.h"
 #include "App/Game/UI/HudFrame.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/Sprite.h"
@@ -59,9 +60,8 @@ GameOverScene::~GameOverScene() = default;
 // ゲームオーバー表示と再挑戦・タイトルへ戻る操作案内を準備する。
 void GameOverScene::Initialize()
 {
-    SoundManager::GetInstance()->RegisterSounds({
-        { "GameOver", "resources/Audio/GameSfx/game_over.wav", 0.34f, 0.50f },
-    });
+    ReloadAudioSettingsConfig();
+    RegisterAudioSoundGroup("gameover");
     SoundManager::GetInstance()->Play("GameOver");
     camera_ = std::make_unique<Camera>();
     camera_->Initialize();

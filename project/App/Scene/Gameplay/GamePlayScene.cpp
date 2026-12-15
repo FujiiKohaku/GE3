@@ -6,6 +6,7 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/3D/OceanSurface.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
+#include "App/Game/Audio/AudioSettingsConfig.h"
 #include "App/Game/Boss/Common/BaseBoss.h"
 #include "App/Game/Boss/Encounter/BossEncounterController.h"
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
@@ -422,29 +423,8 @@ void GamePlayScene::Initialize()
     if (renderer != nullptr) {
         renderer->PrepareDlaaForGameplay();
     }
-    SoundManager::GetInstance()->RegisterSounds({
-        { "MissileShot", "resources/Audio/GameSfx/player_missile_shot.wav", 0.30f, 0.12f },
-        { "AssaultShot", "resources/Audio/GameSfx/player_minigun_shot.wav", 0.13f, 0.10f },
-        { "EnemyHit", "resources/Audio/GameSfx/enemy_hit.wav", 0.16f, 0.08f },
-        { "ArmorDeflect", "resources/Audio/GameSfx/armor_deflect.wav", 0.24f, 0.10f },
-        { "ShieldDeflect", "resources/Audio/GameSfx/armor_deflect.wav", 0.20f, 0.10f },
-        { "PlayerDamage", "resources/Audio/GameSfx/player_damage.wav", 0.38f, 0.15f },
-        { "HealPickup", "resources/Audio/GameSfx/heal_pickup.wav", 0.28f, 0.20f },
-        { "EnemyDestroyed", "resources/Audio/GameSfx/enemy_destroyed.wav", 0.25f, 0.10f },
-        { "BossDestroyed", "resources/Audio/GameSfx/boss_destroyed.wav", 0.42f, 0.50f },
-        { "StageClear", "resources/Audio/GameSfx/stage_clear.wav", 0.34f, 0.50f },
-        { "FearWormIntimidation", "resources/Audio/GameSfx/fear_worm_intimidation.wav", 0.45f, 0.0f },
-        { "FearWormGearJoin", "resources/Audio/GameSfx/armor_deflect.wav", 0.52f, 0.0f },
-        { "EnemyShot", "resources/Audio/GameSfx/enemy_shot.wav", 0.10f, 0.12f },
-        { "TurretShot", "resources/Audio/GameSfx/turret_shot.wav", 0.22f, 0.10f },
-        { "HomingLock", "resources/Audio/GameSfx/homing_lock.wav", 0.20f, 0.12f },
-        { "PauseToggle", "resources/Audio/GameSfx/pause_toggle.wav", 0.18f, 0.15f },
-        { "SettingsOpen", "resources/Audio/GameSfx/ui_select.wav", 0.22f, 0.0f },
-        { "TutorialConfirm", "resources/Audio/GameSfx/ui_confirm.wav", 0.20f, 0.15f },
-        { "WeaponSwitch", "resources/Audio/GameSfx/ui_select.wav", 0.28f, 0.0f },
-        { "EnvironmentCollision", "resources/Audio/GameSfx/environment_collision.wav", 0.20f, 0.20f },
-        { "LowHpWarning", "resources/Audio/GameSfx/low_hp_warning.wav", 0.28f, 0.80f },
-    });
+    ReloadAudioSettingsConfig();
+    RegisterAudioSoundGroup("gameplay");
     BaseEnemy::SetBulletManager(&enemyBulletManager_);
     enemyBulletManager_.Clear();
     if (!hasLoadedStageSettings_) { LoadStageSettings(); }
@@ -651,7 +631,7 @@ void GamePlayScene::Initialize()
     }
 
     // Sound
-    SoundManager::GetInstance()->PlayBgm("resources/Audio/Bgm/gameplay.bgm", 0.20f);
+    PlayAudioBgm("gameplay");
 
 
     playerHud_.InitializeReticles();

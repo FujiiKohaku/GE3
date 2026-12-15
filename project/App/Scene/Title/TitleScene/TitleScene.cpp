@@ -4,6 +4,7 @@
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 // タイトルの基地背景・ステージ選択・設定画面と、各画面をつなぐカメラ演出を扱う。
 #include "App/Scene/Title/TitleScene/TitleScene.h"
+#include "App/Game/Audio/AudioSettingsConfig.h"
 
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
@@ -289,11 +290,9 @@ void TitleScene::Initialize()
     }
     {
         StartupTimingScope audioScope("Title.AudioRegistration");
-        SoundManager::GetInstance()->RegisterSounds({
-            { "UiSelect", "resources/Audio/GameSfx/ui_select.wav", 0.22f, 0.08f },
-            { "UiConfirm", "resources/Audio/GameSfx/ui_confirm.wav", 0.32f, 0.20f },
-        });
-        SoundManager::GetInstance()->PlayBgm("resources/Audio/Bgm/title.bgm", 0.24f);
+        ReloadAudioSettingsConfig();
+        RegisterAudioSoundGroup("title");
+        PlayAudioBgm("title");
     }
 
     DirectXCommon* dxCommon = DirectXCommon::GetInstance();
