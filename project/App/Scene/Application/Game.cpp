@@ -345,6 +345,10 @@ void Game::Update()
     if (Input::GetInstance()->IsKeyTrigger(DIK_F5)) {
         SettingsHotReloader::GetInstance().ReloadAll();
     }
+    if (Input::GetInstance()->IsKeyTrigger(DIK_F3)) {
+        const float scale = TimeManager::GetInstance()->CycleDebugTimeScale();
+        Logger::Log(std::format("[DevTime] DebugTimeScale = {:.2f}x", scale));
+    }
 #endif
 
     /* カーソル表示とデバッグUIの確認用入力を無効化。

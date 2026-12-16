@@ -20,6 +20,7 @@
 #include "App/Game/Enemy/StrafeEnemy/StrafeEnemyPath.h"
 #include "App/Game/Config/VisualPresetLibrary.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
+#include "Engine/SceneObjectManager/SceneObjectManager.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/math/MatrixMath.h"
 #include "externals/imgui/ImGuizmo.h"
