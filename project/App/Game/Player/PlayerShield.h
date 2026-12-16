@@ -43,7 +43,6 @@ private:
     static constexpr int kMaxHits = 4;
     // ヒットを消費する。
     void ConsumeHit(const Vector3& playerPosition);
-    static constexpr float kRadius = 3.6f;
     static constexpr size_t kMaxImpacts = 4;
     static constexpr size_t kShardCount = 18;
 

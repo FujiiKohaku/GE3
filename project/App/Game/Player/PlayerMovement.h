@@ -69,7 +69,6 @@ public:
     Vector3 ClampRailOffsetToScreen(const Vector3& railOffset) const;
 
 private:
-    static constexpr float kRailSteeringSpeed = 0.2f;
     // 全方位移動を更新する。
     void UpdateAllRangeMove(EulerTransform& transform, Vector2 steering, float deltaTimeSeconds);
     // 飛行向きを更新する。
@@ -98,7 +97,6 @@ private:
     float flightMaxHeight_ = 180.0f;
     float flightYaw_ = 0.0f;
     float flightPitch_ = 0.0f;
-    static constexpr float kCruiseSpeed = 0.5f;
     Vector3 railBasePosition_ = { 0.0f, 0.0f, 0.0f };
     Vector3 railRight_ = { 1.0f, 0.0f, 0.0f };
     Vector3 railUp_ = { 0.0f, 1.0f, 0.0f };

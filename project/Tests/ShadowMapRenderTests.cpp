@@ -21,7 +21,7 @@
 #include "Engine/TextureManager/TextureManager.h"
 #include "Engine/SrvManager/SrvManager.h"
 #include "App/Game/Stage/StageCatalog.h"
-#include "App/Game/VisualPresetLibrary.h"
+#include "App/Game/Config/VisualPresetLibrary.h"
 #include "App/Scene/Application/Game.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
 #include "App/Scene/Common/SceneManager.h"

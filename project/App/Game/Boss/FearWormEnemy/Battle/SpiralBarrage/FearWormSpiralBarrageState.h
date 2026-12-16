@@ -20,14 +20,7 @@ public:
     void Exit(FearWormBattleState& battle, FearWormEnemy& boss) override;
 
 private:
-    static constexpr float kThreatDurationSeconds = 2.0f;
-    static constexpr float kSpiralDurationSeconds = 5.0f;
-    static constexpr float kForwardOffsetAdd = 50.0f;
-    static constexpr float kHeight = 7.0f;
-    static constexpr float kMaximumRadius = 25.0f;
-    static constexpr float kMinimumHeight = 1.5f;
     static constexpr float kFireIntervalSeconds = 0.10f;
-    static constexpr int32_t kMaxShotsPerUpdate = 3;
     // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();
     // フィアワーム戦闘行動テストを実行する。

@@ -1,0 +1,19 @@
+{
+  "_comment": "タイトル画面・ステージ選択・設定画面の遷移所要時間（秒）および演出設定。",
+  "_field_comments": {
+    "Transitions.StageEnterDurationSeconds": "タイトル画面からステージ選択へ入るカメラ遷移時間（秒）。",
+    "Transitions.StageReturnDurationSeconds": "ステージ選択からタイトルへ戻るカメラ遷移時間（秒）。",
+    "Transitions.SettingsDurationSeconds": "設定画面の開閉カメラ遷移時間（秒）。",
+    "Transitions.StageConfirmDurationSeconds": "ステージ決定から出撃演出までの遷移時間（秒）。",
+    "Transitions.TutorialStartDurationSeconds": "チュートリアル開始演出の所要時間（秒）。",
+    "Transitions.StageRoomTransitionDurationSeconds": "左右でステージ紹介部屋を切り替えるスライド時間（秒）。"
+  },
+  "Transitions": {
+    "StageEnterDurationSeconds": 3.20,
+    "StageReturnDurationSeconds": 2.20,
+    "SettingsDurationSeconds": 0.46,
+    "StageConfirmDurationSeconds": 0.82,
+    "TutorialStartDurationSeconds": 1.40,
+    "StageRoomTransitionDurationSeconds": 0.70
+  }
+}

@@ -13,7 +13,7 @@
   "name": "FROZEN PASSAGE",
   "objective": "氷原を突破し、アイスジェリーフィッシュを撃破せよ",
   "description": "A scenic flight above a freezing glacier field, now guarded by hostile remnants.",
-  "layout": "resources/SettingsJson/Stages/Stage03/layout.json",
+  "layout": "resources/SettingsJson/Stages/Stage03/Layout.json",
   "rail": {
     "length": 3400.0,
     "point_interval": 50.0,
@@ -79,7 +79,7 @@
   },
   "environment": {
     "skybox": "resources/Textures/rostock_laage_airport_4k.dds",
-    "bgm": "resources/Sounds/BGM.wav",
+    "bgm": "resources/Audio/Bgm/gameplay.bgm",
     "floor_texture": "resources/Textures/white.png",
     "floor_enabled": true,
     "floor_height": -35.0

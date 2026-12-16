@@ -1,7 +1,7 @@
 #include "HomingMissileBullet.h"
 #include "App/Game/Common/CombatTarget.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Player/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Time/TimeManager.h"
 #include <algorithm>
 #include <cmath>

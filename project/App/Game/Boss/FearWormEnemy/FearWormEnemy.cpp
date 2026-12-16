@@ -1,5 +1,5 @@
 #include "Battle/State/FearWormTiming.h"
-#include "App/Game/Boss/Common/BossSettingsConfig.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Enemy/Bullet/Types/TrackingEnemyBullet.h"
 #include "App/Game/Player/Player.h"

@@ -1,4 +1,5 @@
 #include "TurretEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Enemy/Bullet/Types/TurretEnemyBullet.h"
 #include "App/Game/Player/Player.h"
@@ -9,8 +10,6 @@
 #include <limits>
 
 namespace {
-constexpr float kPassedDistance = 40.0f;
-constexpr float kAimToleranceCosine = 0.9961947f; // 5度
 
 // タレット描画のパーツを更新する。
 void UpdateTurretRenderPart(Object3d* object, const Matrix4x4& world, const Vector3& origin, float hitScale)
@@ -146,7 +145,7 @@ void TurretEnemy::Update()
     if (IsDead()) { return; }
     if (player != nullptr) {
         const float forwardDistance = Dot(transform_.translate - player->GetTranslate(), player->GetFlightForward());
-        if (forwardDistance < -kPassedDistance) { SetDead(true); return; }
+        if (forwardDistance < -GetEnemySettingsConfig().turret.passedDistance) { SetDead(true); return; }
     }
     BaseEnemy::Update();
 }
@@ -177,7 +176,7 @@ void TurretEnemy::Attack()
     const bool isInRange = IsEnemyAhead(toEnemy, player->GetFlightForward()) &&
         distance >= 0.001f && distance <= kEnemyShootingRange;
     bool isAligned = false;
-    if (isInRange) { isAligned = Dot(toPlayer * (1.0f / distance), pose_.forward) >= kAimToleranceCosine; }
+    if (isInRange) { isAligned = Dot(toPlayer * (1.0f / distance), pose_.forward) >= GetEnemySettingsConfig().turret.aimToleranceCosine; }
     const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
     if (!shotCycle_.Advance(isInRange, isAligned, deltaSeconds, fireIntervalSeconds_)) { return; }
     std::unique_ptr<TurretEnemyBullet> bullet = std::make_unique<TurretEnemyBullet>();

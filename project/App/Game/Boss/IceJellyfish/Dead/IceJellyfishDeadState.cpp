@@ -1,6 +1,6 @@
 #include "IceJellyfishDeadState.h"
 #include "../IceJellyfish.h"
-#include "App/Game/Boss/Common/BossSettingsConfig.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "Engine/Time/TimeManager.h"
 
 // アイスジェリーフィッシュ撃破状態を初期状態に戻す。

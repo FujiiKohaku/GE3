@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 class Camera;
@@ -158,8 +159,7 @@ private:
     std::unique_ptr<OceanSurface> oceanSurface_;
     std::unique_ptr<Object3d> aircraft_;
     std::vector<std::unique_ptr<Object3d>> baseObjects_;
-    std::vector<StageRoomObject> firstFlightRoomObjects_;
-    std::vector<StageRoomObject> frozenPassageRoomObjects_;
+    std::unordered_map<std::string, std::vector<StageRoomObject>> stageRooms_;
 
     SettingsUi settingsUi_;
     std::unique_ptr<Sprite> atmosphereTint_;

@@ -1,5 +1,6 @@
 // 編隊内の担当位置へ移動する敵。編隊の形・進行・射撃を個体ごとに計算する。
 #include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 
 #include "App/Game/Enemy/Bullet/Types/SwarmPulseBullet.h"
@@ -9,14 +10,6 @@
 #include "Engine/Time/TimeManager.h"
 #include <cmath>
 #include <numbers>
-
-namespace {
-constexpr float kSwarmExitX = 40.0f;
-constexpr float kSwarmBulletSpeed = 1.15f;
-constexpr float kFadeOutDuration = 0.70f;
-constexpr float kAttackIntervalBase = 0.90f;
-constexpr int32_t kMaximumShots = 2;
-}
 
 // 編隊の基準位置・個体番号・進行方向などを記録し、群れの一体として配置する。
 void SwarmEnemy::Initialize(
@@ -46,15 +39,16 @@ void SwarmEnemy::Initialize(
         previousPlayerPositionZ_ = player->GetTranslate().z;
         forwardPositionZ_ = previousPlayerPositionZ_ + forwardDistance_;
     }
-    SetHealth(1.0f);
-    transform_.scale = { 0.58f, 0.58f, 0.58f };
+    const auto& cfg = GetEnemySettingsConfig().swarm;
+    SetHealth(cfg.hp);
+    transform_.scale = cfg.scale;
     attackTimer_ =
-        0.35f +
+        cfg.initialAttackDelayBaseSeconds +
         static_cast<float>(slotIndex_ % 6) * 0.13f;
 
-    centerStartX_ = -38.0f;
+    centerStartX_ = -cfg.startX;
     if (travelDirection_ < 0) {
-        centerStartX_ = 38.0f;
+        centerStartX_ = cfg.startX;
         transform_.rotate.y = std::numbers::pi_v<float>;
     }
 
@@ -90,7 +84,7 @@ void SwarmEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 
     EnemyCollisionPart part {};
     part.position = transform_.translate;
-    part.radius = 1.15f;
+    part.radius = GetEnemySettingsConfig().swarm.collisionRadius;
     part.partIndex = 0;
     parts.push_back(part);
 }
@@ -103,9 +97,10 @@ void SwarmEnemy::Move()
         return;
     }
 
+    const auto& cfg = GetEnemySettingsConfig().swarm;
     if (isFading_) {
         fadeTimer_ += TimeManager::GetInstance()->GetDeltaTime();
-        float fadeRatio = 1.0f - fadeTimer_ / kFadeOutDuration;
+        float fadeRatio = 1.0f - fadeTimer_ / cfg.fadeOutDurationSeconds;
         if (fadeRatio < 0.0f) {
             fadeRatio = 0.0f;
         }
@@ -116,7 +111,7 @@ void SwarmEnemy::Move()
             object_->SetColor(fadeColor);
         }
 
-        if (fadeTimer_ >= kFadeOutDuration) {
+        if (fadeTimer_ >= cfg.fadeOutDurationSeconds) {
             hasEscaped_ = true;
             SetDead(true);
         }
@@ -143,10 +138,10 @@ void SwarmEnemy::Move()
         std::sin(moveTime_ * 4.0f + static_cast<float>(slotIndex_) * 0.25f) * 0.28f;
 
     bool passedExit = false;
-    if (travelDirection_ > 0 && transform_.translate.x > kSwarmExitX) {
+    if (travelDirection_ > 0 && transform_.translate.x > cfg.exitX) {
         passedExit = true;
     }
-    if (travelDirection_ < 0 && transform_.translate.x < -kSwarmExitX) {
+    if (travelDirection_ < 0 && transform_.translate.x < -cfg.exitX) {
         passedExit = true;
     }
 
@@ -181,7 +176,8 @@ void SwarmEnemy::Attack()
     if (!IsEnemyAhead(toEnemy, player->GetFlightForward()) || !(Vector3Length(toEnemy) <= kEnemyShootingRange)) {
         return;
     }
-    if (shotsFired_ >= kMaximumShots) {
+    const auto& cfg = GetEnemySettingsConfig().swarm;
+    if (shotsFired_ >= cfg.maximumShots) {
         return;
     }
 
@@ -197,7 +193,7 @@ void SwarmEnemy::Attack()
     FireMovingBullet();
     shotsFired_ += 1;
     const float intervalSeconds =
-        kAttackIntervalBase +
+        cfg.attackIntervalBaseSeconds +
         static_cast<float>(slotIndex_ % 4) * 0.12f;
     // 発射は1更新1回に制限し、周期の端数だけを次へ引き継ぐ。
     attackTimer_ = intervalSeconds - std::fmod(-attackTimer_, intervalSeconds);
@@ -229,18 +225,19 @@ void SwarmEnemy::FireMovingBullet()
 
     Vector3 targetPosition = player->GetTranslate();
 
+    const float swarmBulletSpeed = GetEnemySettingsConfig().swarm.bulletSpeed;
     // 群れ全体が正確になりすぎないよう、通常弾より控えめに45%先読みする。
     constexpr float kPredictionRatio = 0.45f;
     const float distance = Vector3Length(
         targetPosition - transform_.translate);
-    if (kSwarmBulletSpeed > 0.0f) {
-        const float flightFrames = distance / kSwarmBulletSpeed;
+    if (swarmBulletSpeed > 0.0f) {
+        const float flightFrames = distance / swarmBulletSpeed;
         targetPosition += player->GetAutomaticWorldVelocity() *
             (flightFrames * kPredictionRatio);
     }
 
     Vector3 direction = Normalize(targetPosition - transform_.translate);
-    Vector3 velocity = direction * kSwarmBulletSpeed;
+    Vector3 velocity = direction * swarmBulletSpeed;
 
     std::unique_ptr<SwarmPulseBullet> bullet =
         std::make_unique<SwarmPulseBullet>();

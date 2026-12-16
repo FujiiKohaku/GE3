@@ -1,5 +1,6 @@
 #pragma once
 
+#include "App/Game/Enemy/EnemyFactory.h"
 #include "App/Game/Stage/NormalEnemyLevelTable.h"
 #include "Engine/LevelEditor/LevelData.h"
 #include <memory>
@@ -12,6 +13,7 @@ class Player;
 enum class SwarmFormationType;
 
 // 配置データから敵を生成し、レール距離に応じて編隊を出現させる。
+// 個別の具象エネミー生成は EnemyFactory へ委譲し、スポナーは出現制御に専念する。
 class EnemySpawner {
     using EnemyList = std::vector<std::unique_ptr<BaseEnemy>>;
 
@@ -35,25 +37,15 @@ public:
     void SyncSwarmWavesAfterWarp(float railDistance, const std::vector<LevelData::SwarmWaveData>& waves);
     // ステージごとの外見と描画設定を適用する。
     void ConfigureEnemyAppearance(BaseEnemy& enemy) const;
+    // テストや拡張用に内部ファクトリーへアクセスする。
+    EnemyFactory& GetFactory() { return factory_; }
 
 private:
     // 群れ波を出現させる。
     void SpawnSwarmWave(SwarmFormationType formationType, int32_t travelDirection, float swarmHeight,
         const LevelData::SwarmWaveData& wave, EnemyList& enemies) const;
-    // 一つの配置点から、同じ軌道を時間差で飛ぶ編隊を生成する。
-    void SpawnLoopEnemies(const Vector3& position, const Vector3& rotation,
-        const LevelData::LoopEnemySpawnData& settings, EnemyList& enemies) const;
-    // 往復敵を出現させる。
-    void SpawnPaceEnemy(const Vector3& position, const Vector3& rotation,
-        const LevelData::PaceEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const;
-    // 砲台敵を出現させる。
-    void SpawnTurretEnemy(const Vector3& position, const Vector3& rotation, int enemyLevel, EnemyList& enemies) const;
-    // 突進敵を出現させる。
-    void SpawnDashEnemy(const Vector3& position, const LevelData::DashEnemySpawnData& settings, EnemyList& enemies) const;
-    // 横移動敵を出現させる。
-    void SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
-        const LevelData::StrafeEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const;
 
+    EnemyFactory factory_;
     NormalEnemyLevelTable normalEnemyLevels_;
     std::string stageId_;
     Model* enemyModel_ = nullptr;

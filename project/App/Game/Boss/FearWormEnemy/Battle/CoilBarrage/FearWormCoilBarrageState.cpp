@@ -1,5 +1,5 @@
 #include "FearWormCoilBarrageState.h"
-#include "App/Game/Boss/Common/BossSettingsConfig.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"

@@ -1,6 +1,6 @@
 #include "IceJellyfishBattleState.h"
 #include "../IceJellyfish.h"
-#include "App/Game/Boss/Common/BossSettingsConfig.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Time/TimeManager.h"
 #include <algorithm>

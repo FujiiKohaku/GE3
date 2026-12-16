@@ -162,7 +162,7 @@ bool DataTests()
         level.enemies[0].dashEnemy.dashSpeed != 180 || level.objects[0].dashEnemy.damage != 3 ||
         level.enemies[1].dashEnemy.dashSpeed != 220 || level.objects[1].dashEnemy.lockSeconds != 0.45f ||
         level.enemies[1].dashEnemy.damage != 2) { return false; }
-    std::string stage = "resources/SettingsJson/Scenes/stage01.json";
+    std::string stage = "resources/SettingsJson/Stages/Stage01/Layout.json";
     if (!std::filesystem::exists(stage)) { stage = "project/" + stage; }
     int count = 0;
     for (const auto& enemy : loader.Load(stage).enemies) {

@@ -30,6 +30,14 @@ public:
     void Initialize(Object3dManager* object3DManager);
     void Update();
     bool NeedsWorldUpdate() const { return isWorldUpdatePending_ || gimmick_.exists || animation_ != nullptr; }
+    // Dirty Flag による行列再計算／スキップ回数の統計（プロファイリング・検証用）。
+    static uint32_t GetWorldUpdateRecalculatedCount() { return worldUpdateRecalculatedCount_; }
+    static uint32_t GetWorldUpdateSkippedCount() { return worldUpdateSkippedCount_; }
+    static void ResetWorldUpdateStats()
+    {
+        worldUpdateRecalculatedCount_ = 0;
+        worldUpdateSkippedCount_ = 0;
+    }
     void Draw();
     void SubmitRaytracing(DxrRenderer& renderer) const;
     bool IsVisible(const Camera& camera) const;
@@ -56,17 +64,31 @@ public:
     // static MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 
     // setter
-    void SetModel(Model* model) { model_ = model; isWorldUpdatePending_ = true; ResetMotionHistory(); }
+    void SetModel(Model* model)
+    {
+        if (model_ == model) { return; }
+        model_ = model;
+        isWorldUpdatePending_ = true;
+        ResetMotionHistory();
+    }
     void SetSurfaceProperties(float roughness, float metallic, float specularStrength);
-    // === setter ===
+    // === setter（値が変化したときだけ Dirty Flag を立てる） ===
     void SetScale(const Vector3& scale)
     {
+        if (!useCustomWorldMatrix_ &&
+            transform.scale.x == scale.x && transform.scale.y == scale.y && transform.scale.z == scale.z) {
+            return;
+        }
         transform.scale = scale;
         useCustomWorldMatrix_ = false;
         isWorldUpdatePending_ = true;
     }
     void SetRotate(const Vector3& rotate)
     {
+        if (!useQuaternionRotation_ && !useCustomWorldMatrix_ &&
+            transform.rotate.x == rotate.x && transform.rotate.y == rotate.y && transform.rotate.z == rotate.z) {
+            return;
+        }
         transform.rotate = rotate;
         useQuaternionRotation_ = false;
         useCustomWorldMatrix_ = false;
@@ -74,6 +96,11 @@ public:
     }
     void SetRotateQuaternion(const Quaternion& rotate)
     {
+        if (useQuaternionRotation_ && !useCustomWorldMatrix_ &&
+            quaternionRotation_.x == rotate.x && quaternionRotation_.y == rotate.y &&
+            quaternionRotation_.z == rotate.z && quaternionRotation_.w == rotate.w) {
+            return;
+        }
         quaternionRotation_ = rotate;
         useQuaternionRotation_ = true;
         useCustomWorldMatrix_ = false;
@@ -81,12 +108,28 @@ public:
     }
     void SetTranslate(const Vector3& translate)
     {
+        if (!useCustomWorldMatrix_ &&
+            transform.translate.x == translate.x && transform.translate.y == translate.y && transform.translate.z == translate.z) {
+            return;
+        }
         transform.translate = translate;
         useCustomWorldMatrix_ = false;
         isWorldUpdatePending_ = true;
     }
     void SetCustomWorldMatrix(const Matrix4x4& matrix)
     {
+        if (useCustomWorldMatrix_) {
+            bool isSame = true;
+            for (int r = 0; r < 4 && isSame; ++r) {
+                for (int c = 0; c < 4; ++c) {
+                    if (customWorldMatrix_.m[r][c] != matrix.m[r][c]) {
+                        isSame = false;
+                        break;
+                    }
+                }
+            }
+            if (isSame) { return; }
+        }
         customWorldMatrix_ = matrix;
         useCustomWorldMatrix_ = true;
         isWorldUpdatePending_ = true;
@@ -242,6 +285,8 @@ private:
     bool IsRaytracingEligible() const;
     bool shouldUseFrustumCulling_ = false;
     bool isWorldUpdatePending_ = true;
+    inline static uint32_t worldUpdateRecalculatedCount_ = 0;
+    inline static uint32_t worldUpdateSkippedCount_ = 0;
     bool isRaytracingEnabled_ = true;
     MotionVectorHistory motionHistory_;
     std::wstring motionVectorShaderPath_;

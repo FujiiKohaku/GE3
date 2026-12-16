@@ -1,4 +1,5 @@
 #include "App/Game/Stage/FishSchool.h"
+#include "App/Game/Config/GimmickSettingsConfig.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
 #include <algorithm>
@@ -7,25 +8,13 @@
 #include <utility>
 
 namespace {
-constexpr size_t kFishCount = 18;
-constexpr Vector3 kFishScale = { 0.22f, 0.22f, 0.22f };
-constexpr float kCrossingDurationSeconds = 5.5f;
-constexpr float kHeightOffset = 0.45f;
-constexpr float kJumpHeight = 2.4f;
-constexpr int kDepthBandCount = 3;
-constexpr float kDepthBandSpacing = 0.18f;
-constexpr float kPitchAmplitude = 0.32f;
-constexpr float kCooldownBaseSeconds = 12.0f;
-constexpr float kCooldownVariationFrequency = 1.73f;
-constexpr float kCooldownVariationSeconds = 10.0f;
-constexpr float kCrossingHalfWidth = 52.0f;
-constexpr float kCrossingWidth = 104.0f;
 constexpr float kQuarterTurnRadians = std::numbers::pi_v<float> * 0.5f;
 }
 
 // 魚の群れを初期化する。
 void FishSchool::Initialize()
 {
+    const auto& cfg = GetGimmickSettingsConfig().fishSchool;
     fish_.clear();
     elapsedSeconds_ = 0.0f;
     crossingSeconds_ = 0.0f;
@@ -34,12 +23,13 @@ void FishSchool::Initialize()
     isCrossingFromLeft_ = true;
 
     Model* model = ModelManager::GetInstance()->Load("fish/fish.obj");
-    fish_.reserve(kFishCount);
-    for (size_t index = 0; index < kFishCount; ++index) {
+    const size_t fishCount = static_cast<size_t>(cfg.fishCount);
+    fish_.reserve(fishCount);
+    for (size_t index = 0; index < fishCount; ++index) {
         auto fish = std::make_unique<Object3d>();
         fish->Initialize(Object3dManager::GetInstance());
         fish->SetModel(model);
-        fish->SetScale(kFishScale);
+        fish->SetScale(cfg.scale);
         fish->SetEnableLighting(true);
         fish_.push_back(std::move(fish));
     }
@@ -53,6 +43,7 @@ void FishSchool::UpdateMotion(const Vector3& railPosition, const Vector3& forwar
         return;
     }
 
+    const auto& cfg = GetGimmickSettingsConfig().fishSchool;
     elapsedSeconds_ += deltaTimeSeconds;
     if (!isActive_) {
         cooldownSeconds_ -= deltaTimeSeconds;
@@ -64,15 +55,17 @@ void FishSchool::UpdateMotion(const Vector3& railPosition, const Vector3& forwar
     }
 
     crossingSeconds_ += deltaTimeSeconds;
-    const float progress = std::clamp(crossingSeconds_ / kCrossingDurationSeconds, 0.0f, 1.0f);
+    const float progress = std::clamp(crossingSeconds_ / cfg.crossingDurationSeconds, 0.0f, 1.0f);
     const float yaw = -std::atan2(forward.x, forward.z);
-    float travel = kCrossingHalfWidth - progress * kCrossingWidth;
+    const float crossingWidth = cfg.crossingHalfWidth * 2.0f;
+    float travel = cfg.crossingHalfWidth - progress * crossingWidth;
     float crossingYaw = yaw + kQuarterTurnRadians;
     if (isCrossingFromLeft_) {
-        travel = -kCrossingHalfWidth + progress * kCrossingWidth;
+        travel = -cfg.crossingHalfWidth + progress * crossingWidth;
         crossingYaw = yaw - kQuarterTurnRadians;
     }
 
+    const size_t depthBandCount = static_cast<size_t>(cfg.depthBandCount);
     for (size_t index = 0; index < fish_.size(); ++index) {
         const float phase = crossingSeconds_ * 3.2f + static_cast<float>(index) * 1.37f;
         const float formationSide = (static_cast<float>(index % 6) - 2.5f) * 1.7f;
@@ -80,17 +73,17 @@ void FishSchool::UpdateMotion(const Vector3& railPosition, const Vector3& forwar
             static_cast<float>(index / 6) * 4.0f;
         const float wave = std::sin(phase);
         Vector3 position = railPosition + forward * ahead + railRight * (travel + formationSide);
-        position.y = seaHeight + kHeightOffset + (std::max)(0.0f, wave) * kJumpHeight +
-            static_cast<float>(index % kDepthBandCount) * kDepthBandSpacing;
+        position.y = seaHeight + cfg.heightOffset + (std::max)(0.0f, wave) * cfg.jumpHeight +
+            static_cast<float>(index % depthBandCount) * cfg.depthBandSpacing;
         fish_[index]->SetTranslate(position);
-        fish_[index]->SetRotate({ -wave * kPitchAmplitude, crossingYaw, 0.0f });
+        fish_[index]->SetRotate({ -wave * cfg.pitchAmplitude, crossingYaw, 0.0f });
     }
 
-    if (crossingSeconds_ >= kCrossingDurationSeconds) {
+    if (crossingSeconds_ >= cfg.crossingDurationSeconds) {
         isActive_ = false;
         isCrossingFromLeft_ = !isCrossingFromLeft_;
-        cooldownSeconds_ = kCooldownBaseSeconds +
-            std::fmod(elapsedSeconds_ * kCooldownVariationFrequency, kCooldownVariationSeconds);
+        cooldownSeconds_ = cfg.cooldownBaseSeconds +
+            std::fmod(elapsedSeconds_ * cfg.cooldownVariationFrequency, cfg.cooldownVariationSeconds);
     }
 }
 

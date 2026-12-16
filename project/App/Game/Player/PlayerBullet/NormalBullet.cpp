@@ -1,5 +1,5 @@
 #include "NormalBullet.h"
-#include "App/Game/Player/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Effect/EffectManager.h"
 #include <cmath>
 

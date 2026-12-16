@@ -152,18 +152,10 @@ private:
     static constexpr float kBaseMoveSpeed = 0.065f;
     float moveSpeed_ = kBaseMoveSpeed;
 
-    static constexpr float kMaximumMovementSpeedAdd = 0.25f;
 
     // 部位のHP・外見・被弾演出
-    static constexpr int32_t kWormSegmentCount = 10;
     static constexpr float kBodyHp = 12.0f;
-    static constexpr float kBodyScale = 2.45f;
-    static constexpr float kHeadScale = 3.45f;
-    static constexpr float kTailScale = 2.15f;
-    static constexpr float kCollisionRadiusScale = 0.90f;
-    static constexpr Vector4 kHeadColor = { 0.30f, 0.88f, 1.0f, 1.0f };
     static constexpr Vector4 kVulnerableHeadColor = { 1.0f, 0.18f, 0.04f, 1.0f };
-    static constexpr Vector4 kBodyColor = { 0.78f, 0.20f, 1.0f, 1.0f };
     static constexpr Vector4 kHitFlashColor = { 1.0f, 0.95f, 0.35f, 1.0f };
     static constexpr float kBodyPulseFrequency = 5.5f;
     static constexpr float kBodyPulseAmplitude = 0.08f;

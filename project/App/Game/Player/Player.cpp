@@ -1,5 +1,5 @@
 #include "App/Game/Player/Player.h"
-#include "App/Game/Player/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/3D/Model.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/Animation/AnimationActor.h"

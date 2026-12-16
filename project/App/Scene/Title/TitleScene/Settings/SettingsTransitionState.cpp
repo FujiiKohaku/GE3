@@ -1,6 +1,7 @@
 #include "Engine/Math/Easing.h"
 #include "App/Scene/Title/TitleScene/Settings/SettingsTransitionState.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
+#include "App/Game/Config/TitleSettingsConfig.h"
 #include "Engine/Camera/Camera.h"
 
 // 設定画面を開く・閉じる方向に応じた遷移演出を進める。
@@ -21,7 +22,7 @@ void SettingsTransitionState::Update(TitleScene& scene, float deltaTimeSeconds) 
 {
     scene.animationTime_ += deltaTimeSeconds;
     const float progress = Easing::Clamp01(
-        scene.animationTime_ / TitleTransitionSettings::kSettingsDurationSeconds);
+        scene.animationTime_ / GetTitleSettingsConfig().transitions.settingsDurationSeconds);
     float settingsAmount = 1.0f - Easing::SmoothStep(progress);
     float whipDirection = 1.0f;
     if (isOpening_) {

@@ -1,6 +1,6 @@
 // 戦闘行動の切り替えと、共通の座標・弾生成・描画処理。
 #include "FearWormBattleState.h"
-#include "App/Game/Boss/Common/BossSettingsConfig.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "State/FearWormTiming.h"
 #include "../FearWormEnemy.h"

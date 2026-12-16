@@ -1,4 +1,5 @@
 #include "App/Game/Stage/StageFloor.h"
+#include "App/Game/Config/GimmickSettingsConfig.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include "App/Game/Stage/StageRail.h"
 #include "Engine/3D/ModelManager.h"
@@ -14,22 +15,7 @@
 #include <random>
 
 namespace {
-constexpr float kStage01OceanSideMargin = 250.0f;
-constexpr float kOceanForwardMargin = 1000.0f;
-constexpr float kOpenOceanRadiusMultiplier = 2.0f;
-constexpr float kOpenOceanWidthPadding = 2000.0f;
-constexpr float kOpenOceanWaveAmplitude = 0.65f;
-constexpr float kPlaneWidth = 1000.0f;
-constexpr float kPlaneRoughness = 0.90f;
-constexpr float kPlaneSpecularStrength = 0.10f;
-constexpr float kIceRoughness = 0.18f;
-constexpr float kIceSpecularStrength = 0.65f;
-constexpr Vector4 kIceColor = { 0.54f, 0.73f, 0.86f, 1.0f };
-
 constexpr size_t kBossSceneryClusterCount = 20;
-constexpr float kBossSceneryClusterSpacing = 245.0f;
-constexpr float kBossSceneryDrawDistanceAhead = 1120.0f;
-constexpr float kBossSceneryDrawDistanceBehind = 160.0f;
 constexpr const char* kReefClusterModel = "Environment/Ocean/reef_cluster.obj";
 constexpr const char* kCoralGardenModel = "Environment/Ocean/coral_garden.obj";
 constexpr const char* kRockArchModel = "Environment/Ocean/rock_arch.obj";
@@ -98,7 +84,7 @@ std::array<BossSceneryPlacement, kBossSceneryClusterCount> GenerateBossSceneryPl
             sideSign = -sideSign;
         }
         placements[index] = {
-            firstDistance + static_cast<float>(index) * kBossSceneryClusterSpacing + distanceJitter(randomEngine),
+            firstDistance + static_cast<float>(index) * GetGimmickSettingsConfig().stageFloor.bossSceneryClusterSpacing + distanceJitter(randomEngine),
             sideSign * sideDistance(randomEngine),
             heightOffset(randomEngine),
             yaw(randomEngine),
@@ -129,15 +115,16 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
         return;
     }
 
+    const auto& cfg = GetGimmickSettingsConfig().stageFloor;
     if (stageId == "stage01" || settings.allRangeMode) {
         oceanSurface_ = std::make_unique<OceanSurface>();
         const float farClip = camera.GetFarClip();
-        float width = 2.0f * (farClip + kStage01OceanSideMargin);
+        float width = 2.0f * (farClip + cfg.stage01OceanSideMargin);
         // 描画距離より先まで海を用意し、レール終端を見せない。
         float startZ = -farClip;
-        float length = (std::max)(settings.railLength, rail.GetTotalLength()) + farClip + kOceanForwardMargin - startZ;
+        float length = (std::max)(settings.railLength, rail.GetTotalLength()) + farClip + cfg.oceanForwardMargin - startZ;
         if (settings.allRangeMode) {
-            width = settings.flightAreaRadius * kOpenOceanRadiusMultiplier + kOpenOceanWidthPadding;
+            width = settings.flightAreaRadius * cfg.openOceanRadiusMultiplier + cfg.openOceanWidthPadding;
             length = width;
             startZ = -length * 0.5f;
         }
@@ -146,7 +133,7 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
         oceanSurface_->SetFrustumCullingEnabled(stageId == "stage01" && isOceanFrustumCullingEnabled);
         oceanSurface_->SetFineWaveLodEnabled(stageId == "stage01" && isOceanFineWaveLodEnabled);
         if (settings.allRangeMode) {
-            oceanSurface_->SetWaveAmplitude(kOpenOceanWaveAmplitude);
+            oceanSurface_->SetWaveAmplitude(cfg.openOceanWaveAmplitude);
         }
         if (stageId == "stage01" && !settings.allRangeMode && settings.bossType == "FearWorm") {
             InitializeBossScenery(rail, settings.bossSpawnDistance);
@@ -158,7 +145,7 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
     plane_ = std::make_unique<Object3d>();
     plane_->Initialize(Object3dManager::GetInstance());
     plane_->SetModel(model);
-    plane_->SetSurfaceProperties(kPlaneRoughness, 0.0f, kPlaneSpecularStrength);
+    plane_->SetSurfaceProperties(cfg.planeRoughness, 0.0f, cfg.planeSpecularStrength);
     plane_->SetRotate({ std::numbers::pi_v<float> * 0.5f, 0.0f, 0.0f });
     ResizePlane(settings.railLength);
     if (settings.shadows.enabled) {
@@ -166,10 +153,10 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
         plane_->SetReceiveShadow(true);
     }
     if (stageId == "stage03") {
-        plane_->SetColor(kIceColor);
+        plane_->SetColor(cfg.iceColor);
         plane_->SetShadingMode(MaterialShadingMode::Ice);
         plane_->SetMaterial("resources/Shaders/3D/Object3D/StageIceFloor");
-        plane_->SetSurfaceProperties(kIceRoughness, 0.0f, kIceSpecularStrength);
+        plane_->SetSurfaceProperties(cfg.iceRoughness, 0.0f, cfg.iceSpecularStrength);
         plane_->SetShininess(0.0f);
         plane_->SetEnableEnvironmentMap(false);
         plane_->SetEnvironmentMapStrength(0.0f);
@@ -231,7 +218,7 @@ void StageFloor::InitializeBossScenery(const StageRail& rail, float bossSpawnDis
 void StageFloor::ExtendToRailLength(float railLength, float cameraFarClip)
 {
     if (oceanSurface_) {
-        oceanSurface_->SetLength(railLength + cameraFarClip + kOceanForwardMargin - oceanSurface_->GetStartZ());
+        oceanSurface_->SetLength(railLength + cameraFarClip + GetGimmickSettingsConfig().stageFloor.oceanForwardMargin - oceanSurface_->GetStartZ());
     }
     if (plane_) {
         ResizePlane(railLength);
@@ -242,7 +229,7 @@ void StageFloor::ExtendToRailLength(float railLength, float cameraFarClip)
 void StageFloor::ResizePlane(float length)
 {
     plane_->SetTranslate({ 0.0f, floorHeight_, length * 0.5f });
-    plane_->SetScale({ kPlaneWidth, length, 1.0f });
+    plane_->SetScale({ GetGimmickSettingsConfig().stageFloor.planeWidth, length, 1.0f });
 }
 
 // 平面を更新する。
@@ -282,11 +269,12 @@ void StageFloor::DrawPlane()
 // ボス背景を描画する。
 void StageFloor::DrawBossScenery(const Camera& camera, float railDistance)
 {
-    const float maxDrawDistanceAhead = (std::max)(kBossSceneryDrawDistanceAhead, camera.GetFarClip() + 120.0f);
+    const auto& cfg = GetGimmickSettingsConfig().stageFloor;
+    const float maxDrawDistanceAhead = (std::max)(cfg.bossSceneryDrawDistanceAhead, camera.GetFarClip() + 120.0f);
     for (const BossSceneryCluster& cluster : bossScenery_) {
         const float distanceAhead = cluster.railDistance - railDistance;
         if (distanceAhead > maxDrawDistanceAhead) { break; }
-        if (distanceAhead < -kBossSceneryDrawDistanceBehind) { continue; }
+        if (distanceAhead < -cfg.bossSceneryDrawDistanceBehind) { continue; }
         for (const auto& object : cluster.objects) {
             if (object && object->IsVisible(camera)) {
                 object->Draw();

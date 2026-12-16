@@ -2,7 +2,7 @@
 #include "Engine/Math/Easing.h"
 #include "IceJellyfishIceSpearAttack.h"
 #include "../../IceJellyfish.h"
-#include "App/Game/Boss/Common/BossSettingsConfig.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "Engine/Effect/EffectManager.h"

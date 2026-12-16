@@ -2,6 +2,7 @@
 
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/UI/HudFrame.h"
+#include "App/Game/Config/UiSettingsConfig.h"
 #include "App/Scene/Common/PageTransition.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
@@ -22,19 +23,8 @@
 
 namespace {
 constexpr const char* kResultFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
-constexpr float kCameraMoveSeconds = 1.1f;
-constexpr float kTitleRevealSeconds = 0.75f;
-constexpr float kScoreRevealSeconds = 1.30f;
-constexpr float kDefeatedRevealSeconds = 1.65f;
-constexpr float kContinueRevealSeconds = 2.05f;
-constexpr float kMinimumFlightSpeedUnitsPerSecond = 7.0f;
-constexpr float kExitFadeSeconds = 0.45f;
-constexpr Vector2 kResultPosition { 48.0f, 158.0f };
-constexpr Vector2 kResultSize { 408.0f, 354.0f };
 constexpr Vector2 kLeftAnchor { 0.0f, 0.5f };
 constexpr Vector2 kRightAnchor { 1.0f, 0.5f };
-constexpr Vector4 kResultWhite { 0.92f, 0.97f, 1.0f, 1.0f };
-constexpr Vector4 kFadeColor { 0.0f, 0.0f, 0.0f, 1.0f };
 
 // 結果テキストを作成する。
 std::unique_ptr<Text> CreateResultText(const std::string& label, const Vector2& position,
@@ -55,6 +45,7 @@ std::unique_ptr<Text> CreateResultText(const std::string& label, const Vector2& 
 // ステージを描画したまま機体へ回り込み、リザルトを重ねる。
 void GamePlayScene::BeginClearPresentation()
 {
+    const auto& cfg = GetUiSettingsConfig().clearResult;
     hasStartedClearPresentation_ = true;
     clearFlightStartPosition_ = player_->GetTranslate();
     const Vector3 flightForward = player_->GetFlightForward();
@@ -69,7 +60,7 @@ void GamePlayScene::BeginClearPresentation()
         const Vector3 velocity = player_->GetAutomaticWorldVelocity();
         flightSpeedPerStep = std::hypot(velocity.x, velocity.z);
     }
-    clearFlightSpeedUnitsPerSecond_ = (std::max)(kMinimumFlightSpeedUnitsPerSecond,
+    clearFlightSpeedUnitsPerSecond_ = (std::max)(cfg.minimumFlightSpeedUnitsPerSecond,
         flightSpeedPerStep * GameTiming::CalculateReferenceStep(1.0f));
     clearCameraStartPosition_ = camera_->GetTranslate();
     const auto& world = camera_->GetWorldMatrix();
@@ -87,19 +78,19 @@ void GamePlayScene::BeginClearPresentation()
     enemyBulletManager_.Clear();
     SoundManager::GetInstance()->Play("StageClear");
 
-    HudFrame::Initialize(clearResultFrame_, kResultPosition, kResultSize, {}, HudFrame::kPlayerActionCyan);
-    clearTitleText_ = CreateResultText("STAGE CLEAR", { 72.0f, 208.0f }, kLeftAnchor, 38.0f, HudFrame::kPlayerActionCyan);
+    HudFrame::Initialize(clearResultFrame_, cfg.resultPosition, cfg.resultSize, {}, HudFrame::kPlayerActionCyan);
+    clearTitleText_ = CreateResultText(cfg.titleText, { 72.0f, 208.0f }, kLeftAnchor, 38.0f, HudFrame::kPlayerActionCyan);
     const std::string* stageName = &stageSettings_.name;
     if (stageName->empty()) { stageName = &stageId_; }
-    clearStageText_ = CreateResultText(*stageName, { 74.0f, 259.0f }, kLeftAnchor, 20.0f, kResultWhite);
-    clearScoreLabel_ = CreateResultText("SCORE", { 74.0f, 325.0f }, kLeftAnchor, 20.0f, HudFrame::kPlayerActionCyan);
+    clearStageText_ = CreateResultText(*stageName, { 74.0f, 259.0f }, kLeftAnchor, 20.0f, cfg.resultWhite);
+    clearScoreLabel_ = CreateResultText(cfg.scoreLabel, { 74.0f, 325.0f }, kLeftAnchor, 20.0f, HudFrame::kPlayerActionCyan);
     clearScoreValue_ = CreateResultText(std::to_string(scoreHud_.GetScore()),
-        { 428.0f, 325.0f }, kRightAnchor, 32.0f, kResultWhite);
-    clearDefeatedLabel_ = CreateResultText("撃破数", { 74.0f, 390.0f }, kLeftAnchor, 20.0f, HudFrame::kPlayerActionCyan);
+        { 428.0f, 325.0f }, kRightAnchor, 32.0f, cfg.resultWhite);
+    clearDefeatedLabel_ = CreateResultText(cfg.defeatedLabel, { 74.0f, 390.0f }, kLeftAnchor, 20.0f, HudFrame::kPlayerActionCyan);
     clearDefeatedValue_ = CreateResultText(std::to_string(defeatedTargetCount_),
-        { 428.0f, 390.0f }, kRightAnchor, 27.0f, kResultWhite);
-    clearReturnText_ = CreateResultText("タイトルへ戻る [ENTER / SPACE]",
-        { 74.0f, 467.0f }, kLeftAnchor, 18.0f, kResultWhite);
+        { 428.0f, 390.0f }, kRightAnchor, 27.0f, cfg.resultWhite);
+    clearReturnText_ = CreateResultText(cfg.returnPromptKeyboard,
+        { 74.0f, 467.0f }, kLeftAnchor, 18.0f, cfg.resultWhite);
 
     clearFadeSprite_ = std::make_unique<Sprite>();
     clearFadeSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
@@ -120,30 +111,30 @@ void GamePlayScene::UpdateClearPresentation()
         ocean->UpdatePlayerWake(player_->GetTranslate(), clearFlightDirection_, true, deltaTimeSeconds);
     }
 
+    const auto& cfg = GetUiSettingsConfig().clearResult;
     const Input* input = Input::GetInstance();
     if (clearExitSeconds_ >= 0.0f) {
-        if (clearExitSeconds_ >= kExitFadeSeconds) { return; }
+        if (clearExitSeconds_ >= cfg.exitFadeSeconds) { return; }
         clearExitSeconds_ += deltaTimeSeconds;
-        const float opacity = std::clamp(clearExitSeconds_ / kExitFadeSeconds, 0.0f, 1.0f);
-        clearFadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, opacity });
-        if (clearExitSeconds_ >= kExitFadeSeconds) {
-            PageTransition::RequestReveal(kFadeColor, kExitFadeSeconds);
+        const float opacity = std::clamp(clearExitSeconds_ / cfg.exitFadeSeconds, 0.0f, 1.0f);
+        clearFadeSprite_->SetColor({ cfg.fadeColor.x, cfg.fadeColor.y, cfg.fadeColor.z, opacity });
+        if (clearExitSeconds_ >= cfg.exitFadeSeconds) {
+            PageTransition::RequestReveal(cfg.fadeColor, cfg.exitFadeSeconds);
             SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>(TitleScene::Entry::AfterClear));
         }
         return;
     }
 
     const bool isUsingGamepad = input && input->IsUsingGamepad();
-    const char* returnMessage = "タイトルへ戻る [ENTER / SPACE]";
-    if (isUsingGamepad) { returnMessage = "タイトルへ戻る [A / B]"; }
+    const std::string& returnMessage = isUsingGamepad ? cfg.returnPromptGamepad : cfg.returnPromptKeyboard;
     clearReturnText_->SetText(returnMessage);
     clearReturnText_->Update();
     const bool shouldConfirm = input && (input->IsKeyTrigger(DIK_SPACE) || input->IsKeyTrigger(DIK_RETURN) ||
         input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_A) || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_B));
     if (shouldConfirm) {
-        if (hasSkippedClearResults_ || clearPresentationSeconds_ >= kContinueRevealSeconds) {
+        if (hasSkippedClearResults_ || clearPresentationSeconds_ >= cfg.continueRevealSeconds) {
             clearExitSeconds_ = 0.0f;
-            clearFadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
+            clearFadeSprite_->SetColor({ cfg.fadeColor.x, cfg.fadeColor.y, cfg.fadeColor.z, 0.0f });
         } else {
             hasSkippedClearResults_ = true;
         }
@@ -153,9 +144,10 @@ void GamePlayScene::UpdateClearPresentation()
 // クリアカメラを更新する。
 void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
 {
-    constexpr float kPresentationFov = 0.6f;
+    const auto& cfg = GetUiSettingsConfig().clearResult;
+    const float presentationFov = cfg.presentationFov;
     constexpr float kPi = std::numbers::pi_v<float>;
-    const float progress = std::clamp(clearPresentationSeconds_ / kCameraMoveSeconds, 0.0f, 1.0f);
+    const float progress = std::clamp(clearPresentationSeconds_ / cfg.cameraMoveSeconds, 0.0f, 1.0f);
     const float blend = progress * progress * (3.0f - 2.0f * progress);
 
     const Vector3& forward = clearFlightDirection_;
@@ -177,8 +169,8 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
     const Vector3 scale = player_->GetScale();
     const float radius = (std::max)(4.5f, clearPlayerBoundsRadius_ *
         (std::max)({ std::abs(scale.x), std::abs(scale.y), std::abs(scale.z) }));
-    const float halfFov = (std::min)(kPresentationFov * 0.5f,
-        std::atan(std::tan(kPresentationFov * 0.5f) * camera_->GetAspectRatio()));
+    const float halfFov = (std::min)(presentationFov * 0.5f,
+        std::atan(std::tan(presentationFov * 0.5f) * camera_->GetAspectRatio()));
     const float distance = radius * 1.45f / std::sin(halfFov);
     const float horizontalDistance = std::lerp(std::hypot(startRight, startForward), distance, blend);
     const float height = std::lerp(Dot(startOffset, up), distance * 0.18f, blend);
@@ -186,7 +178,7 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
         up * height;
     const Vector3 screenRight = Normalize(Cross(Vector3 { 0.0f, 1.0f, 0.0f }, center - cameraPosition));
     const Vector3 resultTarget = center - screenRight * (distance * 0.20f);
-    camera_->SetFovY(std::lerp(clearCameraStartFov_, kPresentationFov, blend));
+    camera_->SetFovY(std::lerp(clearCameraStartFov_, presentationFov, blend));
     camera_->LookAt(cameraPosition, Lerp(clearCameraStartTarget_ + flightOffset, resultTarget, blend));
     camera_->Update();
     player_->UpdateClearFlight(playerPosition, forward, deltaTimeSeconds);
@@ -196,20 +188,21 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
 // クリア演出を描画する。
 void GamePlayScene::DrawClearPresentation() const
 {
-    if (hasSkippedClearResults_ || clearPresentationSeconds_ >= kTitleRevealSeconds) {
+    const auto& cfg = GetUiSettingsConfig().clearResult;
+    if (hasSkippedClearResults_ || clearPresentationSeconds_ >= cfg.titleRevealSeconds) {
         HudFrame::Draw(clearResultFrame_);
         TextRenderer::GetInstance()->PreDraw();
         clearTitleText_->Draw();
         clearStageText_->Draw();
-        if (hasSkippedClearResults_ || clearPresentationSeconds_ >= kScoreRevealSeconds) {
+        if (hasSkippedClearResults_ || clearPresentationSeconds_ >= cfg.scoreRevealSeconds) {
             clearScoreLabel_->Draw();
             clearScoreValue_->Draw();
         }
-        if (hasSkippedClearResults_ || clearPresentationSeconds_ >= kDefeatedRevealSeconds) {
+        if (hasSkippedClearResults_ || clearPresentationSeconds_ >= cfg.defeatedRevealSeconds) {
             clearDefeatedLabel_->Draw();
             clearDefeatedValue_->Draw();
         }
-        if (hasSkippedClearResults_ || clearPresentationSeconds_ >= kContinueRevealSeconds) {
+        if (hasSkippedClearResults_ || clearPresentationSeconds_ >= cfg.continueRevealSeconds) {
             clearReturnText_->Draw();
         }
     }

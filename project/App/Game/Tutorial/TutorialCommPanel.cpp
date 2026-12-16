@@ -1,6 +1,7 @@
 // チュートリアルのメッセージ・操作ボタン・達成状況をパネルとして描画する。
 #include <numbers>
 #include "TutorialCommPanel.h"
+#include "App/Game/Config/TutorialSettingsConfig.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/TextRenderer.h"
 #include "Engine/Winapp/WinApp.h"
@@ -9,14 +10,7 @@
 
 namespace {
 constexpr Vector4 kCyan { 0.24f, 0.90f, 1.0f, 1.0f };
-constexpr Vector4 kHeaderBadgeText { 0.008f, 0.015f, 0.030f, 1.0f };
-constexpr Vector4 kSuccessTint { 0.07f, 0.30f, 0.42f, 0.52f };
-constexpr Vector4 kSuccessAccent { 0.46f, 0.96f, 1.0f, 1.0f };
 constexpr const char* kFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
-constexpr float kNormalFrameWidth = 660.0f;
-constexpr float kNormalFrameHeight = 192.0f;
-constexpr float kCompactFrameWidth = 620.0f;
-constexpr float kCompactFrameHeight = 84.0f;
 }
 
 // パネルの文字と図形を準備し、表示を開始できる状態にする。
@@ -55,11 +49,12 @@ void TutorialCommPanel::Initialize()
         buttonLabels_.push_back(CreateText());
         buttonLabels_.back()->SetAnchorPoint({ 0.5f, 0.5f });
     }
+    const auto& cfg = GetTutorialSettingsConfig().commPanel;
     header_->SetAnchorPoint({ 0.5f, 0.5f });
-    header_->SetText("TRAINING AI");
+    header_->SetText(cfg.headerLabel);
     header_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.0f });
     status_->SetAnchorPoint({ 0.5f, 0.5f });
-    status_->SetText("練習中");
+    status_->SetText(cfg.statusInProgress);
     holdProgress_.reset();
     isVisible_ = false;
     isCompact_ = false;
@@ -71,16 +66,17 @@ void TutorialCommPanel::Initialize()
 void TutorialCommPanel::ShowMessage(const std::string& message, const std::string& operation,
     const std::vector<std::string>& buttons, std::optional<float> holdProgress)
 {
+    const auto& cfg = GetTutorialSettingsConfig().commPanel;
     message_->SetText(message);
     operation_->SetText(operation);
-    isPracticeComplete_ = operation == "練習クリア";
+    isPracticeComplete_ = operation == cfg.practiceClearTrigger;
     buttons_ = buttons;
     holdProgress_ = holdProgress;
     if (buttons_.size() > buttonLabels_.size()) buttons_.resize(buttonLabels_.size());
     if (isPracticeComplete_) {
-        status_->SetText("完了");
+        status_->SetText(cfg.statusComplete);
     } else {
-        status_->SetText("練習中");
+        status_->SetText(cfg.statusInProgress);
     }
     isVisible_ = true;
 }
@@ -96,10 +92,11 @@ void TutorialCommPanel::SetProgress(int completed, int total)
 void TutorialCommPanel::Update(float deltaTime)
 {
     if (!header_) return;
+    const auto& cfg = GetTutorialSettingsConfig().commPanel;
     float dt = 0.0f;
     if (std::isfinite(deltaTime)) dt = (std::max)(0.0f, deltaTime);
     elapsed_ += dt;
-    const float follow = 1.0f - std::exp(-10.0f * dt);
+    const float follow = 1.0f - std::exp(-cfg.fadeSpeed * dt);
     float targetAlpha = 0.0f;
     if (isVisible_) targetAlpha = 1.0f;
     alpha_ += (targetAlpha - alpha_) * follow;
@@ -107,14 +104,14 @@ void TutorialCommPanel::Update(float deltaTime)
     const float screenWidth = static_cast<float>(WinApp::kClientWidth);
     const float screenHeight = static_cast<float>(WinApp::kClientHeight);
     const float scale = (std::max)(0.1f, (std::min)(screenWidth / 1280.0f, screenHeight / 720.0f));
-    float frameWidth = kNormalFrameWidth;
-    float frameHeight = kNormalFrameHeight;
+    float frameWidth = cfg.normalWidth;
+    float frameHeight = cfg.normalHeight;
     if (isCompact_) {
-        frameWidth = kCompactFrameWidth;
-        frameHeight = kCompactFrameHeight;
+        frameWidth = cfg.compactWidth;
+        frameHeight = cfg.compactHeight;
     }
     panelPosition_ = { (screenWidth - frameWidth * scale) * 0.5f,
-        screenHeight - (20.0f + frameHeight - 10.0f * (1.0f - alpha_)) * scale };
+        screenHeight - (cfg.bottomMargin + frameHeight - 10.0f * (1.0f - alpha_)) * scale };
     panelScale_ = scale;
     activePartCount_ = 0;
 
@@ -136,26 +133,26 @@ void TutorialCommPanel::Update(float deltaTime)
         const float waveHeights[] = { 6.0f, 12.0f, 22.0f, 16.0f, 34.0f, 44.0f, 28.0f, 38.0f, 20.0f, 12.0f, 6.0f };
         for (int i = 0; i < 11; ++i) {
             const float pulse = 0.78f + 0.22f * std::sin(elapsed_ * 5.6f + static_cast<float>(i) * 0.65f);
-            AddRectangle(96.0f + static_cast<float>(i) * 5.8f, 76.0f, 2.6f, waveHeights[i] * pulse, kCyan);
+            AddRectangle(96.0f + static_cast<float>(i) * 5.8f, 76.0f, 2.6f, waveHeights[i] * pulse, cfg.cyan);
         }
     }
 
     // 3. ホールドゲージ（必要な課題のみ）
-    constexpr float kMessageLeft = 172.0f;
-    float messageY = 76.0f;
+    const float messageLeft = cfg.messageLeft;
+    float messageY = cfg.messageY;
     if (!isCompact_ && holdProgress_) {
-        constexpr float kGaugeHeight = 7.0f;
-        constexpr float kGaugeWidth = 394.0f;
-        constexpr float kGaugeY = 104.0f;
-        const float fillWidth = kGaugeWidth * (*holdProgress_);
-        AddRectangle(kMessageLeft + kGaugeWidth * 0.5f, kGaugeY, kGaugeWidth, kGaugeHeight,
-            { 0.08f, 0.20f, 0.30f, 1.0f });
+        const float gaugeHeight = cfg.gaugeHeight;
+        const float gaugeWidth = cfg.gaugeWidth;
+        const float gaugeY = cfg.gaugeY;
+        const float fillWidth = gaugeWidth * (*holdProgress_);
+        AddRectangle(messageLeft + gaugeWidth * 0.5f, gaugeY, gaugeWidth, gaugeHeight,
+            cfg.gaugeBackground);
         if (fillWidth > 0.0f) {
-            Vector4 fillColor = kCyan;
-            if (*holdProgress_ >= 1.0f) fillColor = kSuccessAccent;
-            AddRectangle(kMessageLeft + fillWidth * 0.5f, kGaugeY, fillWidth, kGaugeHeight, fillColor);
+            Vector4 fillColor = cfg.cyan;
+            if (*holdProgress_ >= 1.0f) fillColor = cfg.successAccent;
+            AddRectangle(messageLeft + fillWidth * 0.5f, gaugeY, fillWidth, gaugeHeight, fillColor);
         }
-        messageY = 66.0f;
+        messageY = cfg.messageWithGaugeY;
     }
 
     // 4. 下部サブトレイ内のアクセント・ボタン・羽ステップ
@@ -174,10 +171,10 @@ void TutorialCommPanel::Update(float deltaTime)
         pipRightX = 540.0f;
     }
 
-    Vector4 accent = kCyan;
+    Vector4 accent = cfg.cyan;
     if (isPracticeComplete_) {
-        accent = kSuccessAccent;
-        AddRectangle(trayLeft + trayWidth * 0.5f, operationY, trayWidth, trayHeight - 2.0f, kSuccessTint);
+        accent = cfg.successAccent;
+        AddRectangle(trayLeft + trayWidth * 0.5f, operationY, trayWidth, trayHeight - 2.0f, cfg.successTint);
     }
     AddRectangle(trayLeft, operationY, 3.5f, trayHeight, accent);
 
@@ -230,7 +227,7 @@ void TutorialCommPanel::Update(float deltaTime)
     }
 
     // 5. 右下の羽型ステップインジケーター
-    constexpr float kPipStepX = 14.5f;
+    const float pipStepX = cfg.pipStepX;
     for (int i = 0; i < static_cast<int>(progressFeatherSprites_.size()); ++i) {
         auto& feather = *progressFeatherSprites_[i];
         if (i >= total_) {
@@ -238,7 +235,7 @@ void TutorialCommPanel::Update(float deltaTime)
             feather.Update();
             continue;
         }
-        const float px = pipRightX - static_cast<float>(total_ - 1 - i) * kPipStepX;
+        const float px = pipRightX - static_cast<float>(total_ - 1 - i) * pipStepX;
         Vector4 color { 0.24f, 0.34f, 0.46f, 0.55f * alpha_ };
         if (i < completed_) {
             color = { 0.95f, 0.99f, 1.0f, alpha_ };
@@ -247,36 +244,36 @@ void TutorialCommPanel::Update(float deltaTime)
             color = { 0.32f, 0.88f, 1.0f, glow * alpha_ };
         }
         feather.SetPosition({ panelPosition_.x + px * scale, panelPosition_.y + operationY * scale });
-        feather.SetSize({ 13.0f * scale, 19.5f * scale });
+        feather.SetSize({ cfg.pipWidth * scale, cfg.pipHeight * scale });
         feather.SetColor(color);
         feather.Update();
     }
 
     // 6. テキスト配置
     if (!isCompact_) {
-        UpdateText(*header_, 170.0f, 23.0f, 12.5f, kHeaderBadgeText);
-        Vector4 statusColor { 0.96f, 0.99f, 1.0f, 1.0f };
-        if (isPracticeComplete_) statusColor = kSuccessAccent;
-        UpdateText(*status_, 319.0f, 23.0f, 13.5f, statusColor);
+        UpdateText(*header_, cfg.headerX, cfg.headerY, cfg.headerFontSize, cfg.headerBadgeText);
+        Vector4 statusColor = cfg.statusNormal;
+        if (isPracticeComplete_) statusColor = cfg.successAccent;
+        UpdateText(*status_, cfg.statusX, cfg.statusY, cfg.statusFontSize, statusColor);
     }
 
-    message_->SetMaxWidth(398.0f * scale);
-    message_->SetLineSpacing(4.0f * scale);
-    Vector4 messageColor { 0.95f, 0.98f, 1.0f, 1.0f };
+    message_->SetMaxWidth(cfg.messageMaxWidth * scale);
+    message_->SetLineSpacing(cfg.messageLineSpacing * scale);
+    Vector4 messageColor = cfg.messageText;
     if (isCompact_) messageColor.w = 0.0f;
-    UpdateText(*message_, kMessageLeft, messageY, 19.0f, messageColor);
+    UpdateText(*message_, messageLeft, messageY, cfg.messageFontSize, messageColor);
 
     float operationX = trayLeft + 14.0f;
-    float operationFontSize = 16.0f;
-    Vector4 operationColor { 0.94f, 0.98f, 1.0f, 1.0f };
+    float operationFontSize = cfg.operationFontSize;
+    Vector4 operationColor = cfg.operationText;
     if (isPracticeComplete_) {
         operationX = buttonBaseX + 26.0f;
-        operationFontSize = 19.0f;
+        operationFontSize = cfg.operationCompleteFontSize;
         operationColor = accent;
     } else if (!buttons_.empty()) {
         operationX = buttonBaseX + 22.0f + static_cast<float>(buttons_.size() - 1) * 40.0f;
     }
-    const float pipLeftEdge = pipRightX - static_cast<float>(total_) * kPipStepX - 10.0f;
+    const float pipLeftEdge = pipRightX - static_cast<float>(total_) * pipStepX - 10.0f;
     operation_->SetMaxWidth((std::max)(80.0f, pipLeftEdge - operationX) * scale);
     operation_->SetLineSpacing(2.0f * scale);
     UpdateText(*operation_, operationX, operationY, operationFontSize, operationColor);

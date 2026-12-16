@@ -1,14 +1,10 @@
 #include "LoopEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 
 #include "App/Game/Player/Player.h"
 #include "Engine/Logger/Logger.h"
 #include "Engine/Time/TimeManager.h"
 #include <cmath>
-
-namespace {
-constexpr float kPassedDistance = 30.0f;
-constexpr float kTeleportDistance = 240.0f;
-}
 
 // 周回敵を初期化する。
 void LoopEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
@@ -16,16 +12,17 @@ void LoopEnemy::Initialize(Model* model, Model* bulletModel, const Player* playe
     transform_ = {};
     NormalEnemy::Initialize(model, bulletModel, player);
     SetRadialShotEnabled(false);
+    const auto& loopCfg = GetEnemySettingsConfig().loop;
     elapsedSeconds_ = 0.0f;
     spawnDelaySeconds_ = 0.0f;
-    activationDistance_ = 120.0f;
+    activationDistance_ = loopCfg.defaultActivationDistance;
     isEnteringFromLeft_ = false;
     hasTriggeredFlight_ = false;
     hasStartedFlight_ = false;
     hasEscaped_ = false;
-    transform_.scale = { 2.4f, 1.8f, 4.2f };
+    transform_.scale = loopCfg.scale;
     object_->SetScale(transform_.scale);
-    object_->SetColor({ 1.0f, 0.48f, 0.12f, 1.0f });
+    object_->SetColor(loopCfg.color);
     object_->SetNormalMapStrength(0.0f);
 }
 
@@ -71,10 +68,11 @@ void LoopEnemy::Update()
     if (IsDead() || player == nullptr || player->IsDead()) { return; }
     const Vector3 previousRailOrigin = railOrigin_;
     UpdateRailFrame();
+    const auto& loopCfg = GetEnemySettingsConfig().loop;
     if (!hasTriggeredFlight_) {
         const Vector3 offset = anchorPosition_ - railOrigin_;
         const float forwardDistance = Dot(offset, railForward_);
-        if (forwardDistance < -kPassedDistance) {
+        if (forwardDistance < -loopCfg.passedDistance) {
             hasEscaped_ = true;
             SetDead(true);
             return;
@@ -82,7 +80,7 @@ void LoopEnemy::Update()
         if (forwardDistance > activationDistance_) { return; }
         centerOffset_ = { Dot(offset, railRight_), Dot(offset, railUp_), forwardDistance };
         hasTriggeredFlight_ = true;
-    } else if (Vector3Length(railOrigin_ - previousRailOrigin) > kTeleportDistance) {
+    } else if (Vector3Length(railOrigin_ - previousRailOrigin) > loopCfg.teleportDistance) {
         // ワープやレベル再読み込み時に、離れた敵を自機の前へ連れ戻さない。
         hasEscaped_ = true;
         SetDead(true);

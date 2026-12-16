@@ -1,0 +1,60 @@
+{
+  "_comment": "導入QTE（シールド防御・ホーミングミサイル練習）のタイミング・スロー倍率・編隊バランス・UIカラー設定。",
+  "_field_comments": {
+    "ShieldQte.EntrySeconds": "シールドQTE開始から敵弾発射までの導入時間（秒）。",
+    "ShieldQte.SpawnDistance": "練習用の敵弾が出現するプレイヤー前方距離。",
+    "ShieldQte.SlowDistance": "敵弾がこの距離以内に入るとスローモーションを開始する。",
+    "ShieldQte.BulletSpeed": "練習用敵弾の移動速度。",
+    "ShieldQte.SlowTimeScale": "防御入力待ち中のスローモーション倍率（小さいほどゆっくり）。",
+    "ShieldQte.HoldTimeScale": "シールド展開・ホールド中の時間倍率。",
+    "ShieldQte.ReleaseSlowTimeScale": "シールド解除指示中の時間倍率。",
+    "ShieldQte.ReleaseTimeoutSeconds": "解除指示の最大待機時間（秒）。",
+    "ShieldQte.HitstopSeconds": "ジャスト防御成功時のヒットストップ時間（秒）。",
+    "ShieldQte.HitstopTimeScale": "ヒットストップ中の時間倍率。",
+    "ShieldQte.SuccessSeconds": "防御成功チェックマーク表示時間（秒）。",
+    "ShieldQte.VignetteStrength": "シールドQTE中の画面ビネット演出強度。",
+    "HomingQte.DelaySeconds": "シールドQTE完了からホーミングQTE開始までの間（秒）。",
+    "HomingQte.EntrySeconds": "4機編隊が画面外から侵入して整列するまでの時間（秒）。",
+    "HomingQte.EntryMaxStaggerSeconds": "編隊各機の侵入タイミングの最大ずらし時間（秒）。",
+    "HomingQte.SlowTimeScale": "武器切替・ロックオン待ち中のスロー倍率。",
+    "HomingQte.VignetteStrength": "ホーミングQTE中の画面ビネット強度。",
+    "HomingQte.BarrageTimeoutSeconds": "一斉発射後に自動で次へ進む安全タイムアウト（秒）。",
+    "HomingQte.ClearSeconds": "全機撃破後のクリア演出時間（秒）。",
+    "HomingQte.FormationForwardDistance": "編隊がプレイヤー前方に整列する距離。",
+    "HomingQte.FormationEnemyHp": "編隊ドローン1機あたりのHP。",
+    "Colors": "QTEリング・アイコン・文字のRGBAカラー（0.0〜1.0）。"
+  },
+  "ShieldQte": {
+    "EntrySeconds": 1.65,
+    "SpawnDistance": 108.0,
+    "SlowDistance": 46.0,
+    "BulletSpeed": 76.0,
+    "SlowTimeScale": 0.18,
+    "HoldTimeScale": 0.58,
+    "ReleaseSlowTimeScale": 0.35,
+    "ReleaseTimeoutSeconds": 6.0,
+    "HitstopSeconds": 0.085,
+    "HitstopTimeScale": 0.03,
+    "SuccessSeconds": 0.55,
+    "VignetteStrength": 0.34
+  },
+  "HomingQte": {
+    "DelaySeconds": 0.35,
+    "EntrySeconds": 1.75,
+    "EntryMaxStaggerSeconds": 0.28,
+    "SlowTimeScale": 0.22,
+    "VignetteStrength": 0.28,
+    "BarrageTimeoutSeconds": 3.2,
+    "ClearSeconds": 0.75,
+    "FormationForwardDistance": 90.0,
+    "FormationEnemyHp": 10.0
+  },
+  "Colors": {
+    "Danger": [1.00, 0.35, 0.24, 1.0],
+    "Cyan": [0.325, 0.90, 0.96, 1.0],
+    "Homing": [0.52, 0.72, 1.00, 1.0],
+    "Gold": [1.00, 0.88, 0.36, 1.0],
+    "Text": [0.95, 0.99, 1.00, 1.0],
+    "TextOutline": [0.02, 0.05, 0.10, 1.0]
+  }
+}

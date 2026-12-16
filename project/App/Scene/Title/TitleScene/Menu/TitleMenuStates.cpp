@@ -1,6 +1,7 @@
 #include "Engine/Math/Easing.h"
 #include "App/Scene/Title/TitleScene/Menu/TitleMenuStates.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
+#include "App/Game/Config/TitleSettingsConfig.h"
 #include "Engine/Input/Input.h"
 #include "Engine/audio/SoundManager.h"
 #include "App/Scene/Common/SceneManager.h"
@@ -49,7 +50,7 @@ void TutorialStartState::Update(TitleScene& scene, float deltaTimeSeconds) const
 {
     scene.animationTime_ += deltaTimeSeconds;
     const float progress = Easing::Clamp01(
-        scene.animationTime_ / TitleTransitionSettings::kTutorialStartDurationSeconds);
+        scene.animationTime_ / GetTitleSettingsConfig().transitions.tutorialStartDurationSeconds);
     scene.UpdateTutorialStartPresentation(progress);
     if (progress >= 1.0f && !scene.stageTransitionQueued_) {
         scene.stageTransitionQueued_ = true;

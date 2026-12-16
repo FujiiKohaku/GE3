@@ -17,8 +17,6 @@ public:
 
 private:
     float elapsedSeconds_ = 0.0f;
-    static constexpr int32_t kNormalBurstShotCount = 3;
-    static constexpr float kNormalBurstShotIntervalSeconds = 0.12f;
 
     // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();

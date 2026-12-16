@@ -71,7 +71,6 @@ private:
     // 戦闘専用の設定値。
     static constexpr Vector3 kDefaultHeadAimDirection = { 0.0f, 0.0f, -1.0f };
     static constexpr float kMissileAttackInterval = 18.0f;  // ミサイル攻撃の間隔（秒）
-    static constexpr float kHeadMuzzleOffset = 4.2f;
     static constexpr float kPi = std::numbers::pi_v<float>;
 
     enum class FearWormMovementType { Orbit, Coil, Weave, Drift, Line, Spiral };
@@ -147,8 +146,6 @@ private:
     // 戦闘移動の周回角と、通常行動の継続時間設定。
     float orbitAngle_ = 0.0f;
     float movementPatternDuration_ = 3.40f;
-    static constexpr float kMovementTransitionSeconds = 0.22f;
-    static constexpr float kActionRecoverySeconds = 1.6f; // 攻撃と攻撃の間のインターバル（秒）
     Vector3 headVelocity_ {};
     Vector3 transitionStartVelocity_ {};
     float movementTransitionRemainingSeconds_ = 0.0f;

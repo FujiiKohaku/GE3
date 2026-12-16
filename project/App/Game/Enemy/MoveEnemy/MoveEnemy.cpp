@@ -1,5 +1,6 @@
 // 移動パターンに沿って位置を変えながら、プレイヤーに向けて射撃する敵を扱う。
 #include "MoveEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Common/GameTiming.h"
 
@@ -12,18 +13,20 @@
 // 移動の開始位置とパターン、射撃用のモデルやプレイヤー参照を準備する。
 void MoveEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
 {
+    const auto& cfg = GetEnemySettingsConfig().move;
     BaseEnemy::Initialize(model);
-    SetHealth(4.0f);
+    SetHealth(cfg.hp);
 
     bulletModel_ = bulletModel;
     SetPlayer(player);
     fireElapsedSeconds_ = 0.0f;
+    bulletSpeed_ = cfg.bulletSpeed;
 
     // デフォルトパラメータの設定 (三項演算子、auto、ラムダ式は使用禁止)
     SetMovePattern(MovePattern::LeftRight);
-    moveSpeed_ = 2.0f;
-    amplitude_ = 5.0f;
-    frequency_ = 2.0f;
+    moveSpeed_ = cfg.moveSpeed;
+    amplitude_ = cfg.amplitude;
+    frequency_ = cfg.frequency;
     moveTime_ = 0.0f;
     isStartPositionInitialized_ = false;
     startPosition_ = transform_.translate;
@@ -93,7 +96,7 @@ void MoveEnemy::Attack()
 
     if (distance <= kEnemyShootingRange) {
         const int32_t shotCount = GameTiming::AdvanceInterval(fireElapsedSeconds_,
-            kFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
+            GetEnemySettingsConfig().move.fireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
         for (int32_t shotIndex = 0; shotIndex < shotCount; shotIndex++) {
             FireBullet();
         }

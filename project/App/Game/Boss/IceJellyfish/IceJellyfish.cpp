@@ -1,6 +1,6 @@
 // 頭・触手・氷柱で構成するボス。攻撃パターン、部位ごとのHPと当たり判定を扱う。
 #include "IceJellyfish.h"
-#include "App/Game/Boss/Common/BossSettingsConfig.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 
 #include "App/Game/Player/Player.h"

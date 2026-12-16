@@ -27,13 +27,13 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <ItemGroup>
-    <ClInclude Include="$(projectRootPath)App\Game\SavePoint\SavePoint.h" />
-    <ClCompile Include="$(projectRootPath)App\Game\SavePoint\SavePoint.cpp" />
-    <ClInclude Include="$(projectRootPath)App\Game\Item\RecoveryItems.h" />
-    <ClCompile Include="$(projectRootPath)App\Game\Item\RecoveryItems.cpp" />
-    <ClInclude Include="$(projectRootPath)App\Game\Hazard\ElectricGate.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Hazard\ElectricGateCycleSettings.h" />
-    <ClCompile Include="$(projectRootPath)App\Game\Hazard\ElectricGate.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Gimmick\SavePoint.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Gimmick\SavePoint.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Gimmick\RecoveryItems.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Gimmick\RecoveryItems.cpp" />
+    <ClInclude Include="$(projectRootPath)App\Game\Gimmick\ElectricGate.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Gimmick\ElectricGateCycleSettings.h" />
+    <ClCompile Include="$(projectRootPath)App\Game\Gimmick\ElectricGate.cpp" />
   </ItemGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
@@ -184,6 +184,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Game\Tutorial\TutorialCommPanel.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Tutorial\TutorialController.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Result\ClearScene.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\EnemySettingsConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\GimmickSettingsConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\GameplaySettingsConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\SettingsHotReloader.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\BaseEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\Debug\EnemyDebugViews.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\Bullet\Common\EnemyBullet.cpp" />
@@ -312,6 +316,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\SrvManager\SrvManager.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\StringUtility\StringUtility.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\TextureManager\TextureManager.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\TitleSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\TitleScene.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Title\Base\BaseTitleState.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\Menu\TitleMenuStates.cpp" />
@@ -333,7 +338,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\Winapp\WinApp.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\Player.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerShield.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerSettingsConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\PlayerSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerWeaponController.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\NormalBullet.cpp" />
@@ -341,7 +346,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Game\Player\Aim\PlayerAim.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerHud.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerMovement.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Hazard\WaterPillars.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Gimmick\WaterPillars.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\PostEffect\OffscreenRenderer.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoardMesh.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoxMesh.cpp" />
@@ -363,6 +368,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\SwarmEnemy\SwarmEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\EnemySpawner.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Enemy\EnemyFactory.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\MoveEnemy\MoveEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\TutorialTarget\TutorialTarget.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\LoopEnemy\LoopEnemy.cpp" />
@@ -375,9 +381,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\DashEnemy\DashEnemyMotion.h" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\StrafeEnemy\StrafeEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\PaintEnemy\PaintShooterEnemy.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Assets\AssetCatalogConfig.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Audio\AudioSettingsConfig.cpp" />
-    <ClCompile Include="$(projectRootPath)App\Game\Boss\Common\BossSettingsConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\TutorialSettingsConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\AssetCatalogConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\AudioSettingsConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\BossSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\FearWormEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Wait\FearWormWaitState.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Boss\FearWormEnemy\Entry\FearWormEntryState.cpp" />
@@ -408,8 +415,13 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClInclude Include="$(projectRootPath)App\Game\Collision\GameplayCollisionSystem.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Collision\PlayerBulletMesh.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Hazard\WaterPillars.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Gimmick\WaterPillars.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Result\ClearScene.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\JsonReadHelper.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\SettingsHotReloader.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\GimmickSettingsConfig.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\GameplaySettingsConfig.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\EnemySettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\BaseEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\Debug\BaseEnemyDebugView.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\Bullet\Common\EnemyBullet.h" />
@@ -532,6 +544,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\SrvManager\SrvManager.h" />
     <ClInclude Include="$(projectRootPath)Engine\StringUtility\StringUtility.h" />
     <ClInclude Include="$(projectRootPath)Engine\TextureManager\TextureManager.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\TitleSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\TitleScene.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Title\Base\BaseTitleState.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\Menu\TitleMenuStates.h" />
@@ -549,7 +562,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\Time\TimeManager.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\Player.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerShield.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerSettingsConfig.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\PlayerSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerWeaponController.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerBullet\NormalBullet.h" />
@@ -559,21 +572,24 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\UI\BossHpHud.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\CircuitVisorHud.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\ScoreHud.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\UiSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.h" />
     <ClInclude Include="$(projectRootPath)App\Game\UI\RailBranchHud.h" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\StageObjectiveBanner.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\BossHpHud.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\CircuitVisorHud.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\ScoreHud.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\UiSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\UI\RailBranchHud.cpp" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerHud.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerMovement.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerState.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BaseBoss.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BossPartHitScale.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Assets\AssetCatalogConfig.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Audio\AudioSettingsConfig.h" />
-    <ClInclude Include="$(projectRootPath)App\Game\Boss\Common\BossSettingsConfig.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\TutorialSettingsConfig.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\AssetCatalogConfig.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\AudioSettingsConfig.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\BossSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\OffscreenRenderer.h" />
     <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoardMesh.h" />
     <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleBoxMesh.h" />
@@ -595,6 +611,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\SwarmEnemy\SwarmEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\EnemySpawner.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\EnemyFactory.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\MoveEnemy\MoveEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\TutorialTarget\TutorialTarget.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\LoopEnemy\LoopEnemy.h" />
@@ -801,7 +818,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ImportGroup>
   <ItemGroup>
     <None Include="$(projectRootPath)resources\Shaders\Atmosphere\Scattering.hlsli" />
-    <ClInclude Include="$(projectRootPath)App\Game\VisualPresetLibrary.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\VisualPresetLibrary.h" />
     <ClInclude Include="$(projectRootPath)Engine\Shadow\ShadowMaterialSettings.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\PostEffectSettings.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\Exposure\AutoExposureRenderer.h" />

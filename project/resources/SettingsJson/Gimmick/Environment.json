@@ -1,0 +1,50 @@
+{
+  "_comment": "ステージ環境演出3種（StageFloor / FishSchool / Seabirds）の海面・氷床・ボス背景・環境生物パラメータ。",
+  "_field_comments": {
+    "StageFloor": "海面メッシュの余白・波振幅、平面/氷床の質感、ボス背景クラスタの間隔と描画距離。",
+    "FishSchool": "海面を飛び跳ねて横切る魚群の数・サイズ・横断時間・跳躍高さ・再出現クールダウン。",
+    "Seabirds": "上空を飛ぶ海鳥の数・サイズ・色・高度帯・上下揺れ・バンク演出。"
+  },
+  "StageFloor": {
+    "Stage01OceanSideMargin": 250.0,
+    "OceanForwardMargin": 1000.0,
+    "OpenOceanRadiusMultiplier": 2.0,
+    "OpenOceanWidthPadding": 2000.0,
+    "OpenOceanWaveAmplitude": 0.65,
+    "PlaneWidth": 1000.0,
+    "PlaneRoughness": 0.90,
+    "PlaneSpecularStrength": 0.10,
+    "IceRoughness": 0.18,
+    "IceSpecularStrength": 0.65,
+    "IceColor": [0.54, 0.73, 0.86, 1.0],
+    "BossSceneryClusterSpacing": 245.0,
+    "BossSceneryDrawDistanceAhead": 1120.0,
+    "BossSceneryDrawDistanceBehind": 160.0
+  },
+  "FishSchool": {
+    "FishCount": 18,
+    "Scale": [0.22, 0.22, 0.22],
+    "CrossingDurationSeconds": 5.5,
+    "HeightOffset": 0.45,
+    "JumpHeight": 2.4,
+    "DepthBandCount": 3,
+    "DepthBandSpacing": 0.18,
+    "PitchAmplitude": 0.32,
+    "CooldownBaseSeconds": 12.0,
+    "CooldownVariationFrequency": 1.73,
+    "CooldownVariationSeconds": 10.0,
+    "CrossingHalfWidth": 52.0
+  },
+  "Seabirds": {
+    "BirdCount": 10,
+    "Scale": [1.8, 0.12, 0.45],
+    "Color": [0.92, 0.96, 1.0, 1.0],
+    "HeightAboveSea": 30.0,
+    "HeightBandCount": 4,
+    "HeightBandSpacing": 6.0,
+    "BobbingFrequency": 1.7,
+    "BobbingAmplitude": 2.0,
+    "BankingFrequency": 3.2,
+    "BankingAmplitude": 0.18
+  }
+}

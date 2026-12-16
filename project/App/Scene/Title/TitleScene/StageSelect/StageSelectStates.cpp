@@ -1,6 +1,7 @@
 #include "Engine/Math/Easing.h"
 #include "App/Scene/Title/TitleScene/StageSelect/StageSelectStates.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
+#include "App/Game/Config/TitleSettingsConfig.h"
 #include "Engine/Input/Input.h"
 #include "Engine/audio/SoundManager.h"
 #include "App/Scene/Common/SceneManager.h"
@@ -64,9 +65,10 @@ void StageSelectTransitionState::Enter(TitleScene& scene) const
 void StageSelectTransitionState::Update(TitleScene& scene, float deltaTimeSeconds) const
 {
     scene.animationTime_ += deltaTimeSeconds;
-    float durationSeconds = TitleTransitionSettings::kStageReturnDurationSeconds;
+    const auto& trans = GetTitleSettingsConfig().transitions;
+    float durationSeconds = trans.stageReturnDurationSeconds;
     if (isEntering_) {
-        durationSeconds = TitleTransitionSettings::kStageEnterDurationSeconds;
+        durationSeconds = trans.stageEnterDurationSeconds;
     }
     const float progress = Easing::Clamp01(scene.animationTime_ / durationSeconds);
     float distanceProgress = 1.0f - Easing::SmoothStep(progress);
@@ -99,7 +101,7 @@ void StageConfirmState::Update(TitleScene& scene, float deltaTimeSeconds) const
 {
     scene.animationTime_ += deltaTimeSeconds;
     const float progress = Easing::Clamp01(
-        scene.animationTime_ / TitleTransitionSettings::kStageConfirmDurationSeconds);
+        scene.animationTime_ / GetTitleSettingsConfig().transitions.stageConfirmDurationSeconds);
     scene.UpdateStageConfirmationCamera(progress);
     if (progress >= 1.0f && !scene.stageTransitionQueued_) {
         scene.stageTransitionQueued_ = true;

@@ -49,11 +49,6 @@ private:
     CombatTarget* target_ = nullptr;
     int32_t targetPartIndex_ = 0;
     std::weak_ptr<const std::vector<CombatTarget*>> activeTargets_;
-    static constexpr float kHomingStrength = 0.08f;
     int targetPassCount_ = 0;
 
-    static constexpr float kCloseHomingDistance = 50.0f;
-    static constexpr float kCloseHomingStrength = 0.32f;
-    static constexpr float kTargetSnapDistance = 10.0f;
-    static constexpr int kMaxTargetPassCount = 2;
 };

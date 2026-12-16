@@ -343,7 +343,6 @@ private:
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     bool isInvincibleMode_ = false;
 #endif
-    static constexpr float kInvincibleDurationSeconds = 1.0f;
 
     ControlMode controlMode_ = ControlMode::Controller;
     // ステージのレールを返す。

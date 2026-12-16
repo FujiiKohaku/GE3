@@ -1,6 +1,6 @@
 #include "App/Game/Player/PlayerMovement.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Player/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/WinApp/WinApp.h"
 #include <algorithm>

@@ -1,0 +1,28 @@
+{
+  "_comment": "ゲームプレイ中の被弾フィードバック・低HP警告・遺跡突入/ボス戦/チュートリアル進行のタイミング設定。",
+  "_field_comments": {
+    "DamageAndFeedback": "被弾時のカメラシェイク・ビネット脈動・電撃ショック秒数・撃破後遷移待機・低HP警告しきい値・バイザーHUD有効フラグ。",
+    "RuinsAndStageFlow": "大遺跡突入演出の距離範囲、ボスワープ先行距離、チュートリアル導入演出の切替秒数。"
+  },
+  "DamageAndFeedback": {
+    "CameraShakeTimeSeconds": 0.45,
+    "CameraShakeDurationSeconds": 0.45,
+    "PlayerDeathAfterExplosionDelaySeconds": 0.80,
+    "DamageVignetteBaseStrength": 0.45,
+    "DamageVignettePulseOffset": 0.25,
+    "DamageVignettePulseFrequency": 8.5,
+    "ElectricGateShockDurationSeconds": 0.30,
+    "LowHpWarningThreshold": 3,
+    "EnableCircuitVisorHud": false
+  },
+  "RuinsAndStageFlow": {
+    "RuinsEntryCameraStartDistance": 5980.0,
+    "RuinsEntryStartDistance": 6058.0,
+    "RuinsEntryEndDistance": 6198.0,
+    "BossWarpLeadDistance": 60.0,
+    "TutorialInitializingEndSeconds": 1.50,
+    "TutorialStartTitleEndSeconds": 2.30,
+    "TutorialControlsEnableSeconds": 1.50,
+    "TutorialIntroDurationSeconds": 1.50
+  }
+}

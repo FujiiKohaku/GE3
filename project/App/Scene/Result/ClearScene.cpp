@@ -1,7 +1,7 @@
 // クリア時の表示と入力を扱い、次の画面へ移るまでの結果画面を構成する。
 #include "App/Scene/Result/ClearScene.h"
-#include "App/Game/Assets/AssetCatalogConfig.h"
-#include "App/Game/Audio/AudioSettingsConfig.h"
+#include "App/Game/Config/AssetCatalogConfig.h"
+#include "App/Game/Config/AudioSettingsConfig.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"

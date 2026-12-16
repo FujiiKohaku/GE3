@@ -69,60 +69,70 @@ void Object3d::Initialize(Object3dManager* object3DManager)
 
 void Object3d::Update()
 {
-    // ギミックの更新
+    // ギミックの更新（姿勢が変わったフレームのみ Dirty を立てる）
     if (gimmick_.exists) {
-        float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
-        if (gimmick_.type == "ROTATION") {
-            transform.rotate.x += gimmick_.axis.x * gimmick_.speed * deltaTime;
-            transform.rotate.y += gimmick_.axis.y * gimmick_.speed * deltaTime;
-            transform.rotate.z += gimmick_.axis.z * gimmick_.speed * deltaTime;
+        const float deltaTime = TimeManager::GetInstance()->GetDeltaTime();
+        if (deltaTime != 0.0f) {
+            if (gimmick_.type == "ROTATION") {
+                transform.rotate.x += gimmick_.axis.x * gimmick_.speed * deltaTime;
+                transform.rotate.y += gimmick_.axis.y * gimmick_.speed * deltaTime;
+                transform.rotate.z += gimmick_.axis.z * gimmick_.speed * deltaTime;
+                isWorldUpdatePending_ = true;
+            }
+            else if (gimmick_.type == "MOVE") {
+                gimmickTime_ += gimmick_.speed * deltaTime;
+                const float factor = std::sin(gimmickTime_);
+                transform.translate.x = baseTranslate_.x + gimmick_.range.x * factor;
+                transform.translate.y = baseTranslate_.y + gimmick_.range.y * factor;
+                transform.translate.z = baseTranslate_.z + gimmick_.range.z * factor;
+                isWorldUpdatePending_ = true;
+            }
         }
-        else if (gimmick_.type == "MOVE") {
-            gimmickTime_ += gimmick_.speed * deltaTime;
-            float factor = std::sin(gimmickTime_);
-            transform.translate.x = baseTranslate_.x + gimmick_.range.x * factor;
-            transform.translate.y = baseTranslate_.y + gimmick_.range.y * factor;
-            transform.translate.z = baseTranslate_.z + gimmick_.range.z * factor;
+    }
+
+    // アニメーション中はローカル行列が毎フレーム変化するため Dirty 扱いとする。
+    if (animation_ != nullptr && model_ != nullptr) {
+        isWorldUpdatePending_ = true;
+    }
+
+    // Dirty Flag：姿勢・モデル・アニメーションに変更があったフレームだけワールド行列と逆転置行列・コライダーを再計算する。
+    if (isWorldUpdatePending_) {
+        UpdateColliders();
+
+        Matrix4x4 localMatrix = MatrixMath::MakeIdentity4x4();
+        if (model_) {
+            localMatrix = model_->GetModelData().rootNode.localMatrix;
         }
-    }
+        if (animation_ && model_) {
+            localMatrix = animation_->GetLocalMatrix(model_->GetModelData().rootNode.name);
+        }
 
-    UpdateColliders();
+        if (useCustomWorldMatrix_) {
+            worldMatrix_ = customWorldMatrix_;
+        } else if (useQuaternionRotation_) {
+            worldMatrix_ = MatrixMath::Multiply(localMatrix, MatrixMath::MakeAffineMatrix(transform.scale, quaternionRotation_, transform.translate));
+        } else {
+            worldMatrix_ = MatrixMath::Multiply(localMatrix, MatrixMath::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate));
+        }
 
-    Matrix4x4 localMatrix = MatrixMath::MakeIdentity4x4();
+        if (transformationMatrixData) {
+            transformationMatrixData->World = worldMatrix_;
+            const Matrix4x4 invWorld = MatrixMath::Inverse(worldMatrix_);
+            transformationMatrixData->WorldInverseTranspose = MatrixMath::Transpose(invWorld);
+        }
 
-    if (model_) {
-        localMatrix = model_->GetModelData().rootNode.localMatrix;
-    }
-
-    if (animation_ && model_) {
-        localMatrix = animation_->GetLocalMatrix(model_->GetModelData().rootNode.name);
-    }
-
-    if (useCustomWorldMatrix_) {
-        worldMatrix_ = customWorldMatrix_;
-    } else if (useQuaternionRotation_) {
-        worldMatrix_ = MatrixMath::Multiply(localMatrix, MatrixMath::MakeAffineMatrix(transform.scale, quaternionRotation_, transform.translate));
+        isWorldUpdatePending_ = false;
+        ++worldUpdateRecalculatedCount_;
     } else {
-        worldMatrix_ = MatrixMath::Multiply(localMatrix, MatrixMath::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate));
+        ++worldUpdateSkippedCount_;
     }
 
-    Matrix4x4 worldViewProjectionMatrix;
-
-    if (camera_) {
-        worldViewProjectionMatrix = MatrixMath::Multiply(worldMatrix_, camera_->GetViewProjectionMatrix());
-    } else {
-        worldViewProjectionMatrix = worldMatrix_;
+    // WVP はカメラ移動に追従させるため、キャッシュ済みの worldMatrix_ を使って軽量に更新する。
+    if (transformationMatrixData) {
+        transformationMatrixData->WVP = camera_
+            ? MatrixMath::Multiply(worldMatrix_, camera_->GetViewProjectionMatrix())
+            : worldMatrix_;
     }
-
-    transformationMatrixData->WVP = worldViewProjectionMatrix;
-    transformationMatrixData->World = worldMatrix_;
-
-    /*  Matrix4x4 inv = MatrixMath::Inverse(worldViewProjectionMatrix);
-      transformationMatrixData->WorldInverseTranspose = MatrixMath::Transpose(inv);*/
-
-    Matrix4x4 invWorld = MatrixMath::Inverse(worldMatrix_);
-    transformationMatrixData->WorldInverseTranspose = MatrixMath::Transpose(invWorld);
-    isWorldUpdatePending_ = false;
 }
 #pragma endregion
 #pragma region

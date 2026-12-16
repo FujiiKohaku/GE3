@@ -1,4 +1,4 @@
-#include "App/Game/SavePoint/SavePoint.h"
+#include "App/Game/Gimmick/SavePoint.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include <cassert>
 #include <numbers>

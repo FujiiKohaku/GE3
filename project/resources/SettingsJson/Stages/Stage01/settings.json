@@ -25,7 +25,7 @@
   "name": "FIRST FLIGHT",
   "objective": "敵の攻撃を突破し、フィアワームを撃破せよ",
   "description": "海上と海底の古代遺跡を駆け抜け、巨大な脅威「フィアワーム」を撃破せよ。",
-  "layout": "resources/SettingsJson/Scenes/stage01.json",
+  "layout": "resources/SettingsJson/Stages/Stage01/Layout.json",
   "opening": {
     "boss_spawn_distance": 65.0,
     "shield_practice_distance": 65.0,
@@ -375,7 +375,7 @@
   },
   "environment": {
     "skybox": "resources/Textures/skybox.dds",
-    "bgm": "resources/Sounds/BGM.wav",
+    "bgm": "resources/Audio/Bgm/gameplay.bgm",
     "floor_texture": "resources/Textures/floor_dirt_gemini.jpg",
     "floor_height": -30.0
   },

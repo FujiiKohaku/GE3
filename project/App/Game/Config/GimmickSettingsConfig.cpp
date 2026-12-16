@@ -1,0 +1,151 @@
+// ステージギミック・ハザード・アイテム・環境生物の設定を SettingsJson/Gimmick/ から読み込む設定ローダー。
+#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/JsonReadHelper.h"
+
+namespace {
+using namespace JsonReadHelper;
+constexpr const char* kHazardsAndItemsPath = "resources/SettingsJson/Gimmick/HazardsAndItems.json";
+constexpr const char* kEnvironmentPath = "resources/SettingsJson/Gimmick/Environment.json";
+
+GimmickSettingsConfig gGimmickSettings;
+bool gIsGimmickSettingsLoaded = false;
+
+void LoadHazardsAndItems(GimmickSettingsConfig& dst)
+{
+    nlohmann::json root;
+    if (!LoadJsonObject(kHazardsAndItemsPath, root, "GimmickSettingsConfig")) {
+        return;
+    }
+
+    if (const auto it = root.find("SavePoint"); it != root.end() && it->is_object()) {
+        const auto& s = *it;
+        ReadFloat(s, "BoundaryHalfWidth", dst.savePoint.boundaryHalfWidth, 0.1f);
+        ReadFloat(s, "BoundaryHeight", dst.savePoint.boundaryHeight, 0.1f);
+        ReadFloat(s, "BoundaryCenterHeight", dst.savePoint.boundaryCenterHeight);
+        ReadFloat(s, "BoundaryOpacity", dst.savePoint.boundaryOpacity, 0.0f);
+        ReadFloat(s, "BoundaryOpacityAmplitude", dst.savePoint.boundaryOpacityAmplitude, 0.0f);
+        ReadFloat(s, "ArrivalDurationSeconds", dst.savePoint.arrivalDurationSeconds, 0.1f);
+        ReadFloat(s, "ArrivalFadeSeconds", dst.savePoint.arrivalFadeSeconds, 0.01f);
+        ReadFloat(s, "BoundaryFadeSeconds", dst.savePoint.boundaryFadeSeconds, 0.01f);
+        ReadFloat(s, "PreviewDistance", dst.savePoint.previewDistance, 10.0f);
+        ReadFloat(s, "BehindDistance", dst.savePoint.behindDistance, 0.0f);
+        ReadFloat(s, "MinTriggerHalfWidth", dst.savePoint.minTriggerHalfWidth, 0.1f);
+        ReadFloat(s, "MinTriggerHalfHeight", dst.savePoint.minTriggerHalfHeight, 0.1f);
+        ReadString(s, "ArrivalText", dst.savePoint.arrivalText);
+    }
+
+    if (const auto it = root.find("ElectricGate"); it != root.end() && it->is_object()) {
+        const auto& e = *it;
+        ReadFloat(e, "ShapeIntervalSeconds", dst.electricGate.shapeIntervalSeconds, 0.005f);
+        ReadFloat(e, "LowerArcHeight", dst.electricGate.lowerArcHeight);
+        ReadFloat(e, "ArcHeightInterval", dst.electricGate.arcHeightInterval, 0.05f);
+        ReadFloat(e, "ArcHalfWidth", dst.electricGate.arcHalfWidth, 0.1f);
+        ReadFloat(e, "ArcJitterHeight", dst.electricGate.arcJitterHeight, 0.0f);
+        ReadFloat(e, "ArcVisualWidth", dst.electricGate.arcVisualWidth, 0.01f);
+        ReadFloat(e, "VisibleDistance", dst.electricGate.visibleDistance, 10.0f);
+        ReadFloat(e, "BehindVisibleDistance", dst.electricGate.behindVisibleDistance, 0.0f);
+        ReadVec3(e, "DischargeColor", dst.electricGate.dischargeColor);
+    }
+
+    if (const auto it = root.find("WaterPillars"); it != root.end() && it->is_object()) {
+        const auto& w = *it;
+        ReadIntMin(w, "ContactDamage", dst.waterPillars.contactDamage, 0);
+        ReadFloat(w, "WarningDurationSeconds", dst.waterPillars.warningDurationSeconds, 0.05f);
+        ReadFloat(w, "WarningLeadDistance", dst.waterPillars.warningLeadDistance, 0.0f);
+        ReadFloat(w, "RisingDurationSeconds", dst.waterPillars.risingDurationSeconds, 0.05f);
+        ReadFloat(w, "ActiveDurationSeconds", dst.waterPillars.activeDurationSeconds, 0.05f);
+        ReadFloat(w, "FadingDurationSeconds", dst.waterPillars.fadingDurationSeconds, 0.05f);
+        ReadFloat(w, "PreviewHeightRatio", dst.waterPillars.previewHeightRatio, 0.0f);
+        ReadFloat(w, "CollisionHeightRatio", dst.waterPillars.collisionHeightRatio, 0.0f);
+        ReadFloat(w, "PillarHeight", dst.waterPillars.pillarHeight, 1.0f);
+        ReadFloat(w, "PillarRadius", dst.waterPillars.pillarRadius, 0.1f);
+        ReadVec4(w, "PillarColor", dst.waterPillars.pillarColor);
+    }
+
+    if (const auto it = root.find("RecoveryItems"); it != root.end() && it->is_object()) {
+        const auto& r = *it;
+        ReadVec3(r, "Scale", dst.recoveryItems.scale);
+        ReadVec4(r, "Color", dst.recoveryItems.color);
+        ReadFloat(r, "CollisionRadius", dst.recoveryItems.collisionRadius, 0.1f);
+        ReadFloat(r, "RotationSpeed", dst.recoveryItems.rotationSpeed);
+        ReadFloat(r, "RotationXMultiplier", dst.recoveryItems.rotationXMultiplier);
+        ReadFloat(r, "BobSpeed", dst.recoveryItems.bobSpeed);
+        ReadFloat(r, "BobHeight", dst.recoveryItems.bobHeight, 0.0f);
+        ReadIntMin(r, "HealAmount", dst.recoveryItems.healAmount, 0);
+        ReadString(r, "PickupEffectName", dst.recoveryItems.pickupEffectName);
+    }
+}
+
+void LoadEnvironment(GimmickSettingsConfig& dst)
+{
+    nlohmann::json root;
+    if (!LoadJsonObject(kEnvironmentPath, root, "GimmickSettingsConfig")) {
+        return;
+    }
+
+    if (const auto it = root.find("StageFloor"); it != root.end() && it->is_object()) {
+        const auto& f = *it;
+        ReadFloat(f, "Stage01OceanSideMargin", dst.stageFloor.stage01OceanSideMargin, 0.0f);
+        ReadFloat(f, "OceanForwardMargin", dst.stageFloor.oceanForwardMargin, 0.0f);
+        ReadFloat(f, "OpenOceanRadiusMultiplier", dst.stageFloor.openOceanRadiusMultiplier, 0.1f);
+        ReadFloat(f, "OpenOceanWidthPadding", dst.stageFloor.openOceanWidthPadding, 0.0f);
+        ReadFloat(f, "OpenOceanWaveAmplitude", dst.stageFloor.openOceanWaveAmplitude, 0.0f);
+        ReadFloat(f, "PlaneWidth", dst.stageFloor.planeWidth, 10.0f);
+        ReadFloat(f, "PlaneRoughness", dst.stageFloor.planeRoughness, 0.0f);
+        ReadFloat(f, "PlaneSpecularStrength", dst.stageFloor.planeSpecularStrength, 0.0f);
+        ReadFloat(f, "IceRoughness", dst.stageFloor.iceRoughness, 0.0f);
+        ReadFloat(f, "IceSpecularStrength", dst.stageFloor.iceSpecularStrength, 0.0f);
+        ReadVec4(f, "IceColor", dst.stageFloor.iceColor);
+        ReadFloat(f, "BossSceneryClusterSpacing", dst.stageFloor.bossSceneryClusterSpacing, 1.0f);
+        ReadFloat(f, "BossSceneryDrawDistanceAhead", dst.stageFloor.bossSceneryDrawDistanceAhead, 10.0f);
+        ReadFloat(f, "BossSceneryDrawDistanceBehind", dst.stageFloor.bossSceneryDrawDistanceBehind, 0.0f);
+    }
+
+    if (const auto it = root.find("FishSchool"); it != root.end() && it->is_object()) {
+        const auto& f = *it;
+        ReadIntMin(f, "FishCount", dst.fishSchool.fishCount, 0);
+        ReadVec3(f, "Scale", dst.fishSchool.scale);
+        ReadFloat(f, "CrossingDurationSeconds", dst.fishSchool.crossingDurationSeconds, 0.1f);
+        ReadFloat(f, "HeightOffset", dst.fishSchool.heightOffset);
+        ReadFloat(f, "JumpHeight", dst.fishSchool.jumpHeight, 0.0f);
+        ReadIntMin(f, "DepthBandCount", dst.fishSchool.depthBandCount, 1);
+        ReadFloat(f, "DepthBandSpacing", dst.fishSchool.depthBandSpacing);
+        ReadFloat(f, "PitchAmplitude", dst.fishSchool.pitchAmplitude, 0.0f);
+        ReadFloat(f, "CooldownBaseSeconds", dst.fishSchool.cooldownBaseSeconds, 0.0f);
+        ReadFloat(f, "CooldownVariationFrequency", dst.fishSchool.cooldownVariationFrequency, 0.0f);
+        ReadFloat(f, "CooldownVariationSeconds", dst.fishSchool.cooldownVariationSeconds, 0.01f);
+        ReadFloat(f, "CrossingHalfWidth", dst.fishSchool.crossingHalfWidth, 1.0f);
+    }
+
+    if (const auto it = root.find("Seabirds"); it != root.end() && it->is_object()) {
+        const auto& b = *it;
+        ReadIntMin(b, "BirdCount", dst.seabirds.birdCount, 0);
+        ReadVec3(b, "Scale", dst.seabirds.scale);
+        ReadVec4(b, "Color", dst.seabirds.color);
+        ReadFloat(b, "HeightAboveSea", dst.seabirds.heightAboveSea);
+        ReadIntMin(b, "HeightBandCount", dst.seabirds.heightBandCount, 1);
+        ReadFloat(b, "HeightBandSpacing", dst.seabirds.heightBandSpacing);
+        ReadFloat(b, "BobbingFrequency", dst.seabirds.bobbingFrequency, 0.0f);
+        ReadFloat(b, "BobbingAmplitude", dst.seabirds.bobbingAmplitude, 0.0f);
+        ReadFloat(b, "BankingFrequency", dst.seabirds.bankingFrequency, 0.0f);
+        ReadFloat(b, "BankingAmplitude", dst.seabirds.bankingAmplitude, 0.0f);
+    }
+}
+} // namespace
+
+const GimmickSettingsConfig& GetGimmickSettingsConfig()
+{
+    if (!gIsGimmickSettingsLoaded) {
+        ReloadGimmickSettingsConfig();
+    }
+    return gGimmickSettings;
+}
+
+void ReloadGimmickSettingsConfig()
+{
+    GimmickSettingsConfig loaded {};
+    LoadHazardsAndItems(loaded);
+    LoadEnvironment(loaded);
+    gGimmickSettings = std::move(loaded);
+    gIsGimmickSettingsLoaded = true;
+}

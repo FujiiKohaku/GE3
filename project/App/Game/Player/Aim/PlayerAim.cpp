@@ -1,5 +1,5 @@
 #include "App/Game/Player/Aim/PlayerAim.h"
-#include "App/Game/Player/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Input/Input.h"

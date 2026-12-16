@@ -12,7 +12,7 @@
 #include "App/Game/Enemy/Bullet/EnemyBulletManager.h"
 #include "App/Game/Enemy/Bullet/EnemyBulletTrailRenderer.h"
 #include "App/Game/Enemy/EnemySpawner.h"
-#include "App/Game/Item/RecoveryItems.h"
+#include "App/Game/Gimmick/RecoveryItems.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Player/PlayerHud.h"
 #include "App/Game/Stage/FishSchool.h"

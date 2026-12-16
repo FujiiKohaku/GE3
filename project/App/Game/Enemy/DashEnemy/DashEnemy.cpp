@@ -1,4 +1,5 @@
 #include "DashEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Time/TimeManager.h"
@@ -83,7 +84,7 @@ void DashEnemy::Update()
     const Vector3 offset = player->GetRailOffset();
     target.origin = target.position - target.right * offset.x - target.up * offset.y - target.forward * offset.z;
     if (player->IsAllRangeMode()) { target.origin = target.position; }
-    if (hasPreviousOrigin_ && Vector3Length(target.origin - previousOrigin_) > 300.0f) { SetDead(true); return; }
+    if (hasPreviousOrigin_ && Vector3Length(target.origin - previousOrigin_) > GetEnemySettingsConfig().dash.teleportDespawnDistance) { SetDead(true); return; }
     previousOrigin_ = target.origin;
     hasPreviousOrigin_ = true;
     const DashPhase previous = motion_.phase;
@@ -102,9 +103,10 @@ void DashEnemy::UpdateVisuals()
 {
     transform_.translate = motion_.position;
     if (!object_) { return; }
-    Vector4 color { 0.70f, 0.78f, 0.88f, 1 };
-    if (motion_.phase == DashPhase::Locked) { color = { 1, 0.20f, 0.16f, 1 }; }
-    if (motion_.phase == DashPhase::Dash) { color = { 1, 0.04f, 0.02f, 1 }; }
+    const auto& dashCfg = GetEnemySettingsConfig().dash;
+    Vector4 color = dashCfg.idleColor;
+    if (motion_.phase == DashPhase::Locked) { color = dashCfg.lockedColor; }
+    if (motion_.phase == DashPhase::Dash) { color = dashCfg.dashColor; }
     object_->SetColor(color);
     object_->SetTranslate(motion_.position);
     const Vector3& facing = motion_.direction;

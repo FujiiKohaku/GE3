@@ -1,0 +1,55 @@
+{
+  "_comment": "ステージ選択画面で各ステージを紹介する背景部屋の3Dプロップ定義。Roomsに新しいステージIDを追記するだけで部屋を追加できる。",
+  "_field_comments": {
+    "Rooms.<stageId>": "ステージID（catalog.json の id と一致）に対応するプロップ配列。",
+    "Model": "モデルパス（または assets/models.json に登録した PascalCase ID）。",
+    "Position": "基準位置 [x, y, z]。",
+    "Scale": "拡大率 [x, y, z]（省略時は [1, 1, 1]）。",
+    "Rotation": "回転ラジアン [x, y, z]（省略時は [0, 0, 0]）。",
+    "MotionScale": "部屋切替アニメーション時のスライド移動倍率。",
+    "Delay": "部屋切替アニメーション開始の遅延量。",
+    "EnableLighting": "ライティング有効化（誘導灯など発光物は false）。",
+    "Color": "上書きカラー [r, g, b, a]（省略時はモデル標準色）。",
+    "UseVisualPresetIce": "true の場合 VisualPresetLibrary の氷マテリアル・光沢を適用し環境マップを無効化する。"
+  },
+  "Rooms": {
+    "stage01": [
+      { "Model": "Characters/Player/AirPlane/AirPlane.obj", "Position": [0.0, 3.0, -37.0], "Scale": [0.90, 0.90, 0.90], "Rotation": [0.0, 3.1415927, 0.0], "MotionScale": 0.72, "Delay": 0.00, "_comment": "中央の訓練機" },
+      { "Model": "Environment/LaunchBase/fuel_station.obj", "Position": [23.0, 0.0, -43.0], "Scale": [0.72, 0.72, 0.72], "Rotation": [0.0, -0.50, 0.0], "MotionScale": 0.45, "Delay": 0.04, "_comment": "給油設備" },
+      { "Model": "Environment/LaunchBase/service_ladder.obj", "Position": [-13.0, 7.0, -37.0], "Scale": [0.90, 0.90, 0.90], "Rotation": [0.0, 0.12, 0.0], "MotionScale": 0.88, "Delay": 0.08, "_comment": "整備用タラップ" },
+      { "Model": "Environment/LaunchBase/tool_crate.obj", "Position": [-23.0, 0.0, -27.0], "Scale": [1.0, 1.0, 1.0], "Rotation": [0.0, -0.35, 0.0], "MotionScale": 1.05, "Delay": 0.00, "_comment": "ツールクレート1" },
+      { "Model": "Environment/LaunchBase/tool_crate.obj", "Position": [21.0, 0.0, -29.0], "Scale": [1.0, 1.0, 1.0], "Rotation": [0.0, 0.07, 0.0], "MotionScale": 1.05, "Delay": 0.05, "_comment": "ツールクレート2" },
+      { "Model": "Environment/LaunchBase/tool_crate.obj", "Position": [-20.0, 0.0, -46.0], "Scale": [0.78, 0.78, 0.78], "Rotation": [0.0, 0.49, 0.0], "MotionScale": 1.05, "Delay": 0.10, "_comment": "ツールクレート3" },
+      { "Model": "Environment/LaunchBase/guidance_sign.obj", "Position": [-23.0, 0.0, -22.0], "Scale": [0.90, 0.90, 0.90], "Rotation": [0.0, 0.20, 0.0], "MotionScale": 1.12, "Delay": 0.10, "EnableLighting": false, "_comment": "左誘導サイン" },
+      { "Model": "Environment/LaunchBase/guidance_sign.obj", "Position": [23.0, 0.0, -22.0], "Scale": [0.90, 0.90, 0.90], "Rotation": [0.0, -0.20, 0.0], "MotionScale": 1.12, "Delay": 0.10, "EnableLighting": false, "_comment": "右誘導サイン" },
+      { "Model": "Environment/LaunchBase/safety_rail.obj", "Position": [0.0, 12.5, -48.0], "Scale": [2.30, 1.0, 1.0], "MotionScale": 0.56, "Delay": 0.02, "_comment": "訓練用ゲート上部" },
+      { "Model": "Environment/LaunchBase/safety_rail.obj", "Position": [-21.0, 0.0, -48.0], "Scale": [1.0, 6.0, 1.0], "MotionScale": 0.56, "Delay": 0.06, "_comment": "訓練用ゲート左柱" },
+      { "Model": "Environment/LaunchBase/safety_rail.obj", "Position": [21.0, 0.0, -48.0], "Scale": [1.0, 6.0, 1.0], "MotionScale": 0.56, "Delay": 0.10, "_comment": "訓練用ゲート右柱" },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [-10.5, 0.0, -23.0], "Scale": [0.72, 0.72, 0.72], "MotionScale": 1.25, "Delay": 0.165, "EnableLighting": false },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [10.5, 0.0, -23.0], "Scale": [0.72, 0.72, 0.72], "MotionScale": 1.25, "Delay": 0.180, "EnableLighting": false },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [-10.5, 0.0, -32.0], "Scale": [0.72, 0.72, 0.72], "MotionScale": 1.25, "Delay": 0.195, "EnableLighting": false },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [10.5, 0.0, -32.0], "Scale": [0.72, 0.72, 0.72], "MotionScale": 1.25, "Delay": 0.210, "EnableLighting": false },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [-10.5, 0.0, -41.0], "Scale": [0.72, 0.72, 0.72], "MotionScale": 1.25, "Delay": 0.225, "EnableLighting": false },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [10.5, 0.0, -41.0], "Scale": [0.72, 0.72, 0.72], "MotionScale": 1.25, "Delay": 0.240, "EnableLighting": false },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [-10.5, 0.0, -49.0], "Scale": [0.72, 0.72, 0.72], "MotionScale": 1.25, "Delay": 0.255, "EnableLighting": false },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [10.5, 0.0, -49.0], "Scale": [0.72, 0.72, 0.72], "MotionScale": 1.25, "Delay": 0.270, "EnableLighting": false }
+    ],
+    "stage03": [
+      { "Model": "Environment/Ice/ice_arch.obj", "Position": [0.0, 0.0, -47.0], "Scale": [20.0, 14.0, 8.0], "MotionScale": 0.72, "Delay": 0.000, "Color": [0.68, 0.88, 1.0, 1.0], "UseVisualPresetIce": true, "_comment": "奥の氷アーチ" },
+      { "Model": "Environment/Ice/ice_boulder.obj", "Position": [-22.0, 0.0, -29.0], "Scale": [10.0, 8.0, 9.0], "Rotation": [0.0, 0.35, 0.0], "MotionScale": 0.92, "Delay": 0.025, "Color": [0.68, 0.88, 1.0, 1.0], "UseVisualPresetIce": true, "_comment": "左氷塊" },
+      { "Model": "Environment/Ice/ice_boulder.obj", "Position": [23.0, 0.0, -39.0], "Scale": [9.0, 11.0, 8.0], "Rotation": [0.0, -0.52, 0.0], "MotionScale": 1.12, "Delay": 0.050, "Color": [0.68, 0.88, 1.0, 1.0], "UseVisualPresetIce": true, "_comment": "右氷塊" },
+      { "Model": "Environment/Ice/ice_slab.obj", "Position": [-17.0, 0.0, -45.0], "Scale": [12.0, 4.5, 10.0], "Rotation": [0.0, -0.25, 0.0], "MotionScale": 0.72, "Delay": 0.075, "Color": [0.68, 0.88, 1.0, 1.0], "UseVisualPresetIce": true, "_comment": "左氷床" },
+      { "Model": "Environment/Ice/ice_slab.obj", "Position": [18.0, 0.0, -25.0], "Scale": [10.0, 3.5, 8.0], "Rotation": [0.0, 0.48, 0.0], "MotionScale": 0.92, "Delay": 0.100, "Color": [0.68, 0.88, 1.0, 1.0], "UseVisualPresetIce": true, "_comment": "右氷床" },
+      { "Model": "Environment/Ice/crystal.obj", "Position": [-28.0, 0.0, -39.0], "Scale": [5.0, 13.0, 5.0], "Rotation": [0.0, 0.20, -0.08], "MotionScale": 1.12, "Delay": 0.125, "Color": [0.68, 0.88, 1.0, 1.0], "UseVisualPresetIce": true, "_comment": "左クリスタル" },
+      { "Model": "Environment/Ice/crystal.obj", "Position": [27.0, 0.0, -29.0], "Scale": [4.0, 10.0, 4.0], "Rotation": [0.0, -0.40, 0.06], "MotionScale": 0.72, "Delay": 0.150, "Color": [0.68, 0.88, 1.0, 1.0], "UseVisualPresetIce": true, "_comment": "右クリスタル" },
+      { "Model": "Environment/LaunchBase/fuel_station.obj", "Position": [-24.0, 0.0, -44.0], "Scale": [0.68, 0.68, 0.68], "Rotation": [0.0, 0.35, 0.0], "MotionScale": 0.48, "Delay": 0.10, "Color": [0.58, 0.82, 1.0, 1.0], "_comment": "左冷却タンク" },
+      { "Model": "Environment/LaunchBase/fuel_station.obj", "Position": [18.0, 0.0, -44.0], "Scale": [0.68, 0.68, 0.68], "Rotation": [0.0, -0.55, 0.0], "MotionScale": 0.48, "Delay": 0.10, "Color": [0.58, 0.82, 1.0, 1.0], "_comment": "右冷却タンク" },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [-11.0, 0.0, -24.0], "Scale": [0.82, 0.82, 0.82], "MotionScale": 1.20, "Delay": 0.18, "EnableLighting": false, "Color": [0.18, 0.72, 1.0, 1.0] },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [11.0, 0.0, -24.0], "Scale": [0.82, 0.82, 0.82], "MotionScale": 1.20, "Delay": 0.20, "EnableLighting": false, "Color": [0.18, 0.72, 1.0, 1.0] },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [-11.0, 0.0, -35.0], "Scale": [0.82, 0.82, 0.82], "MotionScale": 1.20, "Delay": 0.22, "EnableLighting": false, "Color": [0.18, 0.72, 1.0, 1.0] },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [11.0, 0.0, -35.0], "Scale": [0.82, 0.82, 0.82], "MotionScale": 1.20, "Delay": 0.24, "EnableLighting": false, "Color": [0.18, 0.72, 1.0, 1.0] },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [-11.0, 0.0, -46.0], "Scale": [0.82, 0.82, 0.82], "MotionScale": 1.20, "Delay": 0.26, "EnableLighting": false, "Color": [0.18, 0.72, 1.0, 1.0] },
+      { "Model": "Environment/LaunchBase/runway_light.obj", "Position": [11.0, 0.0, -46.0], "Scale": [0.82, 0.82, 0.82], "MotionScale": 1.20, "Delay": 0.28, "EnableLighting": false, "Color": [0.18, 0.72, 1.0, 1.0] }
+    ]
+  }
+}

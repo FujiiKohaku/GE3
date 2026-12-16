@@ -1,14 +1,11 @@
 #include "App/Game/Player/Player.h"
 // チュートリアルの項目順・達成判定・説明文を管理する。画面表示はTutorialCommPanelへ任せる。
 #include "TutorialController.h"
+#include "App/Game/Config/TutorialSettingsConfig.h"
 #include "Engine/Input/Input.h"
 #include "Engine/audio/SoundManager.h"
 #include <algorithm>
 #include <cmath>
-
-namespace {
-constexpr float kRequiredHoldSeconds = 1.5f;
-}
 
 // 先頭の項目へ戻し、プレイヤーの現在状態を使って訓練を開始する。
 void TutorialController::Initialize()
@@ -94,14 +91,15 @@ void TutorialController::Update(const Input& input, const Player& player, float 
         return;
     }
     UpdateStep(ReadStepInput(input, player), deltaTimeSeconds);
+    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
     const StepData* currentStep = GetCurrentStep();
-    bool isReadyToConfirm = stepTimeSeconds_ >= 6.0f;
+    bool isReadyToConfirm = stepTimeSeconds_ >= flow.minStepDurationSeconds;
     if (currentStep != nullptr && currentStep->type == StepType::Pause) {
         isReadyToConfirm = true;
     }
     // 素早く達成しても、説明を読むための最低時間を過ぎてから成功を表示する（ポーズ課題は戻った直後に即完了）。
     if (hasAchievedStep_ && isReadyToConfirm) {
-        successTimeSeconds_ = 3.0f;
+        successTimeSeconds_ = flow.successDisplaySeconds;
         SoundManager::GetInstance()->Play("TutorialConfirm");
     }
 }
@@ -118,10 +116,12 @@ void TutorialController::UpdateStep(const StepInput& input, float deltaTimeSecon
     case StepType::DefeatTargets:
         hasAchievedStep_ = hasAchievedStep_ || input.defeatedTargets >= step->requiredKills;
         break;
-    case StepType::Heat:
-        hasHeatRaised_ = hasHeatRaised_ || input.heat >= 0.3f;
-        hasAchievedStep_ = hasAchievedStep_ || (hasHeatRaised_ && input.heat <= 0.05f && !input.isOverheated);
+    case StepType::Heat: {
+        const auto& flow = GetTutorialSettingsConfig().trainingFlow;
+        hasHeatRaised_ = hasHeatRaised_ || input.heat >= flow.heatRaiseThreshold;
+        hasAchievedStep_ = hasAchievedStep_ || (hasHeatRaised_ && input.heat <= flow.heatCoolThreshold && !input.isOverheated);
         break;
+    }
     case StepType::Pause:
         hasAchievedStep_ = hasAchievedStep_ || hasPauseOpened_;
         break;
@@ -131,15 +131,16 @@ void TutorialController::UpdateStep(const StepInput& input, float deltaTimeSecon
 // 左右・上下の各方向を十分に入力したかを記録し、四方向が揃ったら達成にする。
 void TutorialController::UpdateMoveStep(const StepInput& input, float deltaTimeSeconds)
 {
+    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
     const float values[] = { -input.moveX, input.moveX, input.moveY, -input.moveY };
     float threshold = 0.0f;
-    if (input.isUsingGamepad) { threshold = 0.35f; }
+    if (input.isUsingGamepad) { threshold = flow.gamepadMoveThreshold; }
     for (int directionIndex = 0; directionIndex < 4; ++directionIndex) {
         if (values[directionIndex] > threshold) {
             float directionTimeSeconds = values[directionIndex] / 150.0f;
             if (input.isUsingGamepad) { directionTimeSeconds = deltaTimeSeconds; }
             directionTimeSeconds_[directionIndex] += directionTimeSeconds;
-            if (directionTimeSeconds_[directionIndex] >= 0.15f) {
+            if (directionTimeSeconds_[directionIndex] >= flow.moveDirectionHoldSeconds) {
                 completedDirections_ |= 1u << directionIndex;
             }
         }
@@ -177,7 +178,7 @@ float TutorialController::LimitRailDistance(float distance) const
 std::string TutorialController::GetTitle() const
 {
     const StepData* step = GetCurrentStep();
-    if (step == nullptr) { return "トレーニング完了 // ゲート開放"; }
+    if (step == nullptr) { return GetTutorialSettingsConfig().trainingFlow.completeTitle; }
     return "トレーニング " + std::to_string(stepIndex_ + 1) + " / " + std::to_string(kStepCount) + "　" + step->title;
 }
 
@@ -185,7 +186,7 @@ std::string TutorialController::GetTitle() const
 std::string TutorialController::GetInstructionText(const Input& input) const
 {
     const StepData* step = GetCurrentStep();
-    if (step == nullptr) { return "前方のゲートへ進もう。"; }
+    if (step == nullptr) { return GetTutorialSettingsConfig().trainingFlow.completeInstruction; }
     if (successTimeSeconds_ > 0.0f) { return {}; }
     if (input.IsGamepadConnected()) { return step->gamepadInstruction; }
     return step->keyboardInstruction;
@@ -194,37 +195,39 @@ std::string TutorialController::GetInstructionText(const Input& input) const
 // 操作を返す。
 std::string TutorialController::GetOperation(const Input& input, const Player& player) const
 {
-    if (IsComplete()) { return "前方のゲートへ進む"; }
-    if (successTimeSeconds_ > 0.0f) { return "練習クリア"; }
+    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
+    if (IsComplete()) { return flow.completeOperation; }
+    if (successTimeSeconds_ > 0.0f) { return flow.practiceClearLabel; }
     return GetStepOperation(ReadStepInput(input, player));
 }
 
 // 進捗や入力機器に合わせて、現在行う操作を説明する文章を作る。
 std::string TutorialController::GetStepOperation(const StepInput& input) const
 {
+    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
     const StepData* step = GetCurrentStep();
-    if (step == nullptr) { return "前方のゲートへ進む"; }
+    if (step == nullptr) { return flow.completeOperation; }
     switch (step->type) {
     case StepType::Move: {
         int count = 0;
         for (int directionIndex = 0; directionIndex < 4; ++directionIndex) {
             if (completedDirections_ & (1u << directionIndex)) { ++count; }
         }
-        std::string operation = "マウス 4方向 ";
-        if (input.isGamepadConnected) { operation = "スティックを4方向 "; }
+        std::string operation = flow.moveOperationKeyboard;
+        if (input.isGamepadConnected) { operation = flow.moveOperationGamepad; }
         operation += std::to_string(count) + "/4";
-        if (input.isGamepadConnected && input.isPitchInverted) { operation += " [上下反転ON]"; }
+        if (input.isGamepadConnected && input.isPitchInverted) { operation += flow.pitchInvertedSuffix; }
         return operation;
     }
     case StepType::DefeatTargets: {
-        std::string operation = "左クリック 射撃・撃破 ";
-        if (input.isGamepadConnected) { operation = "どちらかで射撃・撃破 "; }
+        std::string operation = flow.defeatOperationKeyboard;
+        if (input.isGamepadConnected) { operation = flow.defeatOperationGamepad; }
         return operation + std::to_string(input.defeatedTargets) + "/" + std::to_string(step->requiredKills);
     }
     case StepType::Heat:
-        if (hasHeatRaised_) { return "射撃を離して冷ます"; }
-        if (input.isGamepadConnected) { return "LB / RBでアサルト → 射撃長押し"; }
-        return "1でアサルト → 左クリックを長押し";
+        if (hasHeatRaised_) { return flow.heatCoolOperation; }
+        if (input.isGamepadConnected) { return flow.heatRaiseGamepad; }
+        return flow.heatRaiseKeyboard;
     default:
         if (input.isGamepadConnected) { return step->gamepadOperation; }
         return step->keyboardOperation;
@@ -279,14 +282,29 @@ std::string TutorialController::GetGlyphText()
     return glyphText;
 }
 
-// 全項目の設定を一か所にまとめる。説明文や標的数を変更するときはこの表を編集する。
+// 全項目の設定を TrainingFlow.json から反映して返す。
 const std::array<TutorialController::StepData, TutorialController::kStepCount>& TutorialController::GetSteps()
 {
-    static const std::array<StepData, kStepCount> steps = {{
-        StepData { StepType::Move, "移動", "マウスを上下左右に動かそう。", "左スティックを上下左右に倒そう。", "", "", { "LS" }, 0, false, 180.0f, false },
-        StepData { StepType::DefeatTargets, "射撃", "左クリック長押しで敵を3体倒そう。", "AかRTを長押しして敵を3体倒そう。", "", "", { "A", "RT" }, 3, true, 450.0f, false },
-        StepData { StepType::Heat, "オーバーヒート", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "アサルトを連射して熱をためよう。\n射撃を離すと冷める。", "", "", { "A", "RT" }, 0, false, 450.0f, true },
-        StepData { StepType::Pause, "ポーズ", "TABでポーズし、もう一度TABで戻ろう。", "メニューボタンでポーズし、Bで戻ろう。", "TABでポーズ", "ポーズ", { "MENU" }, 0, false, 2400.0f, false },
-    }};
+    static std::array<StepData, kStepCount> steps {};
+    const auto& flowSteps = GetTutorialSettingsConfig().trainingFlow.steps;
+    constexpr std::array<StepType, kStepCount> kTypes = {
+        StepType::Move, StepType::DefeatTargets, StepType::Heat, StepType::Pause
+    };
+    for (size_t i = 0; i < kStepCount; ++i) {
+        const auto& src = flowSteps[i];
+        steps[i] = StepData {
+            kTypes[i],
+            src.title,
+            src.keyboardInstruction,
+            src.gamepadInstruction,
+            src.keyboardOperation,
+            src.gamepadOperation,
+            src.buttonHints,
+            src.requiredKills,
+            src.hasMovingTargets,
+            src.checkpointDistance,
+            src.shouldHoldRail
+        };
+    }
     return steps;
 }

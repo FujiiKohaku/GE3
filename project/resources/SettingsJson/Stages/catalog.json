@@ -1,22 +1,22 @@
 {
   "stages": [
     {
-      "settings": "resources/SettingsJson/Stages/Stage01/settings.json"
+      "settings": "resources/SettingsJson/Stages/Stage01/Settings.json"
     },
     {
-      "settings": "resources/SettingsJson/Stages/Stage02/settings.json"
+      "settings": "resources/SettingsJson/Stages/Stage02/Settings.json"
     },
     {
-      "settings": "resources/SettingsJson/Stages/Stage03/settings.json"
+      "settings": "resources/SettingsJson/Stages/Stage03/Settings.json"
     },
     {
-      "settings": "resources/SettingsJson/Stages/Stage04/settings.json"
+      "settings": "resources/SettingsJson/Stages/Stage04/Settings.json"
     },
     {
-      "settings": "resources/SettingsJson/Stages/GimmickTest/settings.json"
+      "settings": "resources/SettingsJson/Stages/GimmickTest/Settings.json"
     },
     {
-      "settings": "resources/SettingsJson/Stages/Tutorial/settings.json"
+      "settings": "resources/SettingsJson/Stages/Tutorial/Settings.json"
     }
   ]
 }

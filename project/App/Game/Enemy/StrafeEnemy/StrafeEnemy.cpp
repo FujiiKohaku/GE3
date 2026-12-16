@@ -1,14 +1,10 @@
 #include "StrafeEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Logger/Logger.h"
-
-namespace {
-constexpr float kPassedDistance = 30.0f;
-constexpr float kTeleportDistance = 240.0f;
-}
 
 // 横移動敵を初期化する。
 void StrafeEnemy::Initialize(Model* model, Model* bulletModel, const Player* player, const NormalEnemySettings& settings)
@@ -22,9 +18,10 @@ void StrafeEnemy::Initialize(Model* model, Model* bulletModel, const Player* pla
     SetPlayer(player);
     bulletModel_ = bulletModel;
     settings_ = {};
-    transform_.scale = { 4.0f, 2.5f, 4.0f };
+    const auto& strafeCfg = GetEnemySettingsConfig().strafe;
+    transform_.scale = strafeCfg.scale;
     object_->SetScale(transform_.scale);
-    object_->SetColor({ 1.0f, 0.65f, 0.08f, 1.0f });
+    object_->SetColor(strafeCfg.color);
     object_->SetNormalMapStrength(0.0f);
     elapsedSeconds_ = 0.0f;
     scheduledShotsConsumed_ = 0;
@@ -73,15 +70,16 @@ void StrafeEnemy::Update()
     if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) { return; }
     const Vector3 previousRailOrigin = railOrigin_;
     UpdateRailFrame();
+    const auto& strafeCfg = GetEnemySettingsConfig().strafe;
     if (!hasStartedFlight_) {
         const float forwardDistance = Dot(anchorPosition_ - railOrigin_, railForward_);
-        if (forwardDistance < -kPassedDistance) { SetDead(true); return; }
+        if (forwardDistance < -strafeCfg.passedDistance) { SetDead(true); return; }
         if (forwardDistance > settings_.activationDistance) { return; }
         hasStartedFlight_ = true;
         std::string entrySide = "right";
         if (settings_.isEnteringFromLeft) { entrySide = "left"; }
         Logger::Log("[StrafeEnemy] Flight started: entrySide=" + entrySide);
-    } else if (Vector3Length(railOrigin_ - previousRailOrigin) > kTeleportDistance) {
+    } else if (Vector3Length(railOrigin_ - previousRailOrigin) > strafeCfg.teleportDistance) {
         SetDead(true);
         return;
     }

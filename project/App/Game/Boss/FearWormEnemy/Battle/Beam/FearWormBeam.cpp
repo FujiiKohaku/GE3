@@ -1,5 +1,5 @@
 #include "FearWormBeam.h"
-#include "App/Game/Boss/Common/BossSettingsConfig.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3d.h"

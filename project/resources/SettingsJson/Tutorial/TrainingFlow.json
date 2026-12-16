@@ -1,0 +1,105 @@
+{
+  "_comment": "チュートリアル訓練空間のレール・ゲート演出、各課題の達成条件、および案内メッセージ（セリフ）設定。",
+  "_field_comments": {
+    "Space": "接続訓練空間の距離・移動速度・ゲート開放演出のタイミング設定。",
+    "Timing.MinStepDurationSeconds": "説明を読む時間を確保するための最小待機秒数（ポーズ課題以外）。",
+    "Timing.SuccessDisplaySeconds": "各課題クリア後に「練習クリア」を表示し続ける秒数。",
+    "Timing.MoveDirectionHoldSeconds": "移動課題で1方向あたり達成とみなす入力蓄積秒数。",
+    "Timing.GamepadMoveThreshold": "ゲームパッド左スティックの入力判定しきい値。",
+    "Timing.HeatRaiseThreshold": "オーバーヒート課題で「熱が上がった」とみなす熱量割合（0.0〜1.0）。",
+    "Timing.HeatCoolThreshold": "オーバーヒート課題で「冷めた」とみなす熱量割合（0.0〜1.0）。",
+    "Messages": "チュートリアル共通で使うタイトル・操作案内・スキップ案内文言。",
+    "Steps": "4つの訓練課題（移動・射撃・オーバーヒート・ポーズ）の文言・必要撃破数・チェックポイント距離。"
+  },
+  "Space": {
+    "TrainingRailLength": 940.0,
+    "TrainingRoomRise": 112.0,
+    "TrainingDescentHorizontalLength": 1050.0,
+    "TrainingCruiseSpeed": 0.5,
+    "GateApproachSpeed": 5.0,
+    "GateApproachEaseDistance": 140.0,
+    "GateViewingDistance": 215.0,
+    "GateOpeningDurationSeconds": 3.25,
+    "GateOpenHoldSeconds": 0.35,
+    "GateFlyThroughSpeed": 1.35,
+    "RetireGeometryDistance": 130.0
+  },
+  "Timing": {
+    "MinStepDurationSeconds": 6.0,
+    "SuccessDisplaySeconds": 3.0,
+    "MoveDirectionHoldSeconds": 0.15,
+    "GamepadMoveThreshold": 0.35,
+    "HeatRaiseThreshold": 0.30,
+    "HeatCoolThreshold": 0.05
+  },
+  "Messages": {
+    "CompleteTitle": "トレーニング完了 // ゲート開放",
+    "CompleteInstruction": "前方のゲートへ進もう。",
+    "CompleteOperation": "前方のゲートへ進む",
+    "PracticeClearLabel": "練習クリア",
+    "SkipTextKeyboard": "SKIP → STAGE 1 [ENTER]",
+    "SkipTextGamepad": "SKIP → STAGE 1 [BACK / VIEW]",
+    "MoveOperationKeyboard": "マウス 4方向 ",
+    "MoveOperationGamepad": "スティックを4方向 ",
+    "PitchInvertedSuffix": " [上下反転ON]",
+    "DefeatOperationKeyboard": "左クリック 射撃・撃破 ",
+    "DefeatOperationGamepad": "どちらかで射撃・撃破 ",
+    "HeatCoolOperation": "射撃を離して冷ます",
+    "HeatRaiseKeyboard": "1でアサルト → 左クリックを長押し",
+    "HeatRaiseGamepad": "LB / RBでアサルト → 射撃長押し"
+  },
+  "Steps": [
+    {
+      "Title": "移動",
+      "KeyboardInstruction": "マウスを上下左右に動かそう。",
+      "GamepadInstruction": "左スティックを上下左右に倒そう。",
+      "KeyboardOperation": "",
+      "GamepadOperation": "",
+      "ButtonHints": ["LS"],
+      "RequiredKills": 0,
+      "HasMovingTargets": false,
+      "CheckpointDistance": 180.0,
+      "ShouldHoldRail": false,
+      "_comment": "ステップ1：4方向への操舵練習"
+    },
+    {
+      "Title": "射撃",
+      "KeyboardInstruction": "左クリック長押しで敵を3体倒そう。",
+      "GamepadInstruction": "AかRTを長押しして敵を3体倒そう。",
+      "KeyboardOperation": "",
+      "GamepadOperation": "",
+      "ButtonHints": ["A", "RT"],
+      "RequiredKills": 3,
+      "HasMovingTargets": true,
+      "CheckpointDistance": 450.0,
+      "ShouldHoldRail": false,
+      "_comment": "ステップ2：移動標的の射撃・撃破練習"
+    },
+    {
+      "Title": "オーバーヒート",
+      "KeyboardInstruction": "アサルトを連射して熱をためよう。\n射撃を離すと冷める。",
+      "GamepadInstruction": "アサルトを連射して熱をためよう。\n射撃を離すと冷める。",
+      "KeyboardOperation": "",
+      "GamepadOperation": "",
+      "ButtonHints": ["A", "RT"],
+      "RequiredKills": 0,
+      "HasMovingTargets": false,
+      "CheckpointDistance": 450.0,
+      "ShouldHoldRail": true,
+      "_comment": "ステップ3：武器の発熱と冷却の練習"
+    },
+    {
+      "Title": "ポーズ",
+      "KeyboardInstruction": "TABでポーズし、もう一度TABで戻ろう。",
+      "GamepadInstruction": "メニューボタンでポーズし、Bで戻ろう。",
+      "KeyboardOperation": "TABでポーズ",
+      "GamepadOperation": "ポーズ",
+      "ButtonHints": ["MENU"],
+      "RequiredKills": 0,
+      "HasMovingTargets": false,
+      "CheckpointDistance": 2400.0,
+      "ShouldHoldRail": false,
+      "_comment": "ステップ4：ポーズメニュー開閉の確認"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 // 敵のHP・移動・攻撃・外見と部位の当たり判定をまとめる基底クラス。
 #include "App/Game/Enemy/BaseEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Common/EnemyBulletService.h"
 #include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
@@ -72,11 +73,7 @@ void BaseEnemy::Initialize(Model* model)
     object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", 0.2f);
     object_->SetCastShadow(true);
     object_->SetReceiveShadow(true);
-    transform_.scale = {
-        2.0f,
-        2.0f,
-        2.0f
-    };
+    transform_.scale = GetEnemySettingsConfig().common.defaultScale;
     object_->SetModel(model);
     object_->SetSurfaceProperties(0.38f, 0.60f, 0.75f);
 
@@ -246,14 +243,15 @@ void BaseEnemy::UpdateFallOut(const Camera* camera)
         return;
     }
 
-    constexpr float kFallGravity = 42.0f;
-    constexpr float kMaxFallDurationSeconds = 4.0f;
-    constexpr float kFallSmokeIntervalSeconds = 0.09f;
-    constexpr float kOffscreenMarginPixels = 160.0f;
+    const auto& fallOut = GetEnemySettingsConfig().common.fallOut;
+    const float fallGravity = fallOut.gravity;
+    const float maxFallDurationSeconds = fallOut.maxDurationSeconds;
+    const float fallSmokeIntervalSeconds = fallOut.smokeIntervalSeconds;
+    const float offscreenMarginPixels = fallOut.offscreenMarginPixels;
 
     const float deltaSeconds = (std::max)(0.0f, TimeManager::GetInstance()->GetDeltaTime());
     fallElapsedSeconds_ += deltaSeconds;
-    fallVelocity_.y -= kFallGravity * deltaSeconds;
+    fallVelocity_.y -= fallGravity * deltaSeconds;
     transform_.translate.x += fallVelocity_.x * deltaSeconds;
     transform_.translate.y += fallVelocity_.y * deltaSeconds;
     transform_.translate.z += fallVelocity_.z * deltaSeconds;
@@ -262,8 +260,8 @@ void BaseEnemy::UpdateFallOut(const Camera* camera)
     transform_.rotate.z += fallAngularVelocity_.z * deltaSeconds;
 
     fallSmokeTimerSeconds_ += deltaSeconds;
-    if (fallSmokeTimerSeconds_ >= kFallSmokeIntervalSeconds) {
-        fallSmokeTimerSeconds_ = std::fmod(fallSmokeTimerSeconds_, kFallSmokeIntervalSeconds);
+    if (fallSmokeTimerSeconds_ >= fallSmokeIntervalSeconds) {
+        fallSmokeTimerSeconds_ = std::fmod(fallSmokeTimerSeconds_, fallSmokeIntervalSeconds);
         EffectManager::GetInstance()->PlayEffect("ExplosionSmoke", transform_.translate);
     }
 
@@ -271,7 +269,7 @@ void BaseEnemy::UpdateFallOut(const Camera* camera)
         UpdateRenderTransform(1.0f, deltaSeconds);
     }
 
-    if (fallElapsedSeconds_ >= kMaxFallDurationSeconds) {
+    if (fallElapsedSeconds_ >= maxFallDurationSeconds) {
         isFallingOut_ = false;
         return;
     }
@@ -290,10 +288,10 @@ void BaseEnemy::UpdateFallOut(const Camera* camera)
     const float screenWidth = static_cast<float>(WinApp::GetInstance()->GetClientWidth());
     const float screenHeight = static_cast<float>(WinApp::GetInstance()->GetClientHeight());
     const bool isOutOfScreen = !std::isfinite(screenPosition.x) || !std::isfinite(screenPosition.y)
-        || screenPosition.x < -kOffscreenMarginPixels
-        || screenPosition.x > screenWidth + kOffscreenMarginPixels
-        || screenPosition.y < -kOffscreenMarginPixels
-        || screenPosition.y > screenHeight + kOffscreenMarginPixels;
+        || screenPosition.x < -offscreenMarginPixels
+        || screenPosition.x > screenWidth + offscreenMarginPixels
+        || screenPosition.y < -offscreenMarginPixels
+        || screenPosition.y > screenHeight + offscreenMarginPixels;
     if (isOutOfScreen) {
         isFallingOut_ = false;
     }
@@ -439,7 +437,7 @@ void BaseEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     EnemyCollisionPart part {};
     part.position = GetPosition();
-    part.radius = 3.0f;
+    part.radius = GetEnemySettingsConfig().common.defaultCollisionRadius;
     part.partIndex = 0;
 
     parts.push_back(part);
@@ -483,9 +481,10 @@ void BaseEnemy::OnDeath()
     isFallingOut_ = true;
     fallElapsedSeconds_ = 0.0f;
     fallSmokeTimerSeconds_ = 0.0f;
+    const auto& fallOut = GetEnemySettingsConfig().common.fallOut;
     const float sideSign = (std::sin(transform_.translate.x * 1.7f + transform_.translate.z * 0.9f) >= 0.0f) ? 1.0f : -1.0f;
-    fallVelocity_ = { sideSign * 6.0f, 5.0f, 3.0f };
-    fallAngularVelocity_ = { 3.2f, sideSign * 4.5f, sideSign * 5.2f };
+    fallVelocity_ = { sideSign * fallOut.initialVelocity.x, fallOut.initialVelocity.y, fallOut.initialVelocity.z };
+    fallAngularVelocity_ = { fallOut.initialAngularVelocity.x, sideSign * fallOut.initialAngularVelocity.y, sideSign * fallOut.initialAngularVelocity.z };
 }
 
 // 敵の最大HPと現在HPを設定する。

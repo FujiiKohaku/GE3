@@ -13,7 +13,7 @@
   "name": "OPEN OCEAN",
   "objective": "周囲を警戒し、海域を自由に探索せよ",
   "description": "All-range flight. Explore the islands, reefs and shipwrecks. Mouse to steer; right click to boost.",
-  "layout": "resources/SettingsJson/Scenes/stage04.json",
+  "layout": "resources/SettingsJson/Stages/Stage04/Layout.json",
   "flight": {
     "mode": "all_range",
     "area_radius": 600.0,
@@ -24,7 +24,7 @@
   "boss": { "type": "None", "spawn_distance": 0.0 },
   "environment": {
     "skybox": "resources/Textures/skybox.dds",
-    "bgm": "resources/Sounds/BGM.wav",
+    "bgm": "resources/Audio/Bgm/gameplay.bgm",
     "floor_enabled": true,
     "floor_height": 0.0
   }

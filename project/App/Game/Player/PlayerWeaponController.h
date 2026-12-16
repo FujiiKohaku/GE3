@@ -21,8 +21,6 @@ class Player;
 
 class PlayerWeaponController {
 public:
-    static constexpr size_t kMaxLockCount = 6;
-    static constexpr float kHomingFireIntervalSeconds = 16.0f;
     // 機体の姿勢と状態を参照する。参照先のPlayerは、この管理クラスより長く生存する必要がある。
     explicit PlayerWeaponController(const Player& player);
     // 前回の戦闘状態をリセットし、弾モデルを読み込む。設定済みのカメラは維持する。
@@ -161,18 +159,7 @@ private:
     bool isOverheated_ = false;
     //熱量が満タンになってから、オーバーヒートするまでの残り猶予時間
     float graceRemainingSeconds_ = 0.0f;
-    static constexpr float kGraceDurationSeconds = 30.0f / GameTiming::kReferenceFramesPerSecond;
-    static constexpr float kAssaultShotHeat = 0.0075f;
-    static constexpr float kCoolingPerSecond = 0.3f;
-    static constexpr float kOverheatCoolingPerSecond = 0.35f;
-    static constexpr float kMaxForwardDistance = 250.0f;
-    static constexpr float kBulletSpawnOffsetY = 0.3f;
-    static constexpr float kBulletSpawnOffsetZ = 4.0f;
-    static constexpr float kAssaultBulletSpeed = 5.8f;
     int currentWeapon_ = kWeaponAssault;
-    static constexpr float kAssaultFireIntervalSeconds = 3.0f / GameTiming::kReferenceFramesPerSecond;
-    static constexpr int kAssaultBaseDamage = 1;
-    static constexpr float kOverheatDamageMultiplier = 2.0f;
     float assaultCooldownSeconds_ = 0.0f;
     bool isNextAssaultShotLeft_ = true;
     double homingCooldownRemainingSeconds_ = 0.0;

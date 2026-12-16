@@ -1,0 +1,135 @@
+#include "App/Game/Gimmick/WaterPillars.h"
+#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Player/Player.h"
+#include "Engine/Math/Easing.h"
+#include <algorithm>
+
+// 水柱のインスタンスを作る。
+WaterPillars::WaterPillars(Camera& camera)
+{
+    renderer_.Initialize(&camera);
+}
+
+// 水柱を追加する。
+void WaterPillars::Add(const Vector3& position, float triggerDistance, float delaySeconds)
+{
+    pillars_.emplace_back(position, triggerDistance, delaySeconds);
+}
+
+// 水柱を更新し、プレイヤーのHPにダメージが入ったかを返す。
+bool WaterPillars::Update(float railDistance, float deltaTimeSeconds, Player& player)
+{
+    const auto& cfg = GetGimmickSettingsConfig().waterPillars;
+    renderer_.Update(deltaTimeSeconds);
+    bool hasDamagedPlayer = false;
+    for (Pillar& pillar : pillars_) {
+        pillar.Update(railDistance, deltaTimeSeconds);
+        if (pillar.CheckCollision(player.GetTranslate()) && player.ApplyDamage(cfg.contactDamage)) {
+            hasDamagedPlayer = true;
+        }
+    }
+    return hasDamagedPlayer;
+}
+
+// 水柱を描画する。
+void WaterPillars::Draw()
+{
+    renderer_.PreDraw();
+    for (const Pillar& pillar : pillars_) {
+        pillar.Draw(renderer_);
+    }
+}
+
+// 柱のインスタンスを作る。
+WaterPillars::Pillar::Pillar(const Vector3& position, float triggerDistance, float delaySeconds)
+    : position_(position),
+      warningDistance_((std::max)(0.0f, triggerDistance - GetGimmickSettingsConfig().waterPillars.warningLeadDistance)),
+      delaySeconds_(delaySeconds),
+      scale_ { GetGimmickSettingsConfig().waterPillars.pillarRadius, 0.0f, GetGimmickSettingsConfig().waterPillars.pillarRadius }
+{
+}
+
+// 出現距離に到達してから、予告・上昇・維持・消失の順に状態を進める。
+void WaterPillars::Pillar::Update(float railDistance, float deltaTimeSeconds)
+{
+    const auto& cfg = GetGimmickSettingsConfig().waterPillars;
+    if (state_ == State::Waiting) {
+        if (railDistance >= warningDistance_) {
+            elapsedSeconds_ += deltaTimeSeconds;
+            if (elapsedSeconds_ >= delaySeconds_) {
+                state_ = State::Warning;
+                elapsedSeconds_ = 0.0f;
+                warningEffect_ = EffectManager::GetInstance()->PlayLoopEffect(
+                    "WaterPillarWarning", { position_.x, position_.y + 0.1f, position_.z });
+            }
+        }
+    } else if (state_ != State::Finished) {
+        elapsedSeconds_ += deltaTimeSeconds;
+        if (state_ == State::Warning && elapsedSeconds_ >= cfg.warningDurationSeconds) {
+            if (warningEffect_ != kInvalidEffectHandle) {
+                EffectManager::GetInstance()->StopEffect(warningEffect_);
+                warningEffect_ = kInvalidEffectHandle;
+            }
+            state_ = State::Rising;
+            elapsedSeconds_ = 0.0f;
+        } else if (state_ == State::Rising && elapsedSeconds_ >= cfg.risingDurationSeconds) {
+            state_ = State::Active;
+            elapsedSeconds_ = 0.0f;
+        } else if (state_ == State::Active && elapsedSeconds_ >= cfg.activeDurationSeconds) {
+            state_ = State::Fading;
+            elapsedSeconds_ = 0.0f;
+        } else if (state_ == State::Fading && elapsedSeconds_ >= cfg.fadingDurationSeconds) {
+            state_ = State::Finished;
+            elapsedSeconds_ = 0.0f;
+        }
+    }
+
+    UpdateScale();
+}
+
+// 倍率を更新する。
+void WaterPillars::Pillar::UpdateScale()
+{
+    const auto& cfg = GetGimmickSettingsConfig().waterPillars;
+    float heightRatio = 0.0f;
+    if (state_ == State::Warning) {
+        const float previewProgress = Easing::SmoothStep((elapsedSeconds_ / cfg.warningDurationSeconds - 0.42f) / 0.58f);
+        heightRatio = previewProgress * cfg.previewHeightRatio;
+    } else if (state_ == State::Rising) {
+        // 6乗のイーズインで、噴き上がる終盤に加速を集中させる。
+        const float easedProgress = Easing::EaseInCubic(elapsedSeconds_ / cfg.risingDurationSeconds);
+        const float riseProgress = easedProgress * easedProgress;
+        heightRatio = cfg.previewHeightRatio + (1.0f - cfg.previewHeightRatio) * riseProgress;
+    } else if (state_ == State::Active) {
+        heightRatio = 1.0f;
+    } else if (state_ == State::Fading) {
+        const float fadeProgress = Easing::EaseInCubic(elapsedSeconds_ / cfg.fadingDurationSeconds);
+        heightRatio = 1.0f - fadeProgress;
+    }
+
+    scale_.y = cfg.pillarHeight * heightRatio;
+}
+
+// 当たり判定を確認する。
+bool WaterPillars::Pillar::CheckCollision(const Vector3& playerPosition) const
+{
+    const auto& cfg = GetGimmickSettingsConfig().waterPillars;
+    const bool isTallEnoughWhileRising =
+        state_ == State::Rising && scale_.y >= cfg.pillarHeight * cfg.collisionHeightRatio;
+    if (state_ != State::Active && !isTallEnoughWhileRising) {
+        return false;
+    }
+
+    const float offsetX = playerPosition.x - position_.x;
+    const float offsetZ = playerPosition.z - position_.z;
+    const bool isInsideRadius = offsetX * offsetX + offsetZ * offsetZ <= cfg.pillarRadius * cfg.pillarRadius;
+    return isInsideRadius && playerPosition.y >= position_.y && playerPosition.y <= position_.y + scale_.y;
+}
+
+// 柱を描画する。
+void WaterPillars::Pillar::Draw(WaterPillarRenderer& renderer) const
+{
+    if (state_ != State::Waiting && state_ != State::Finished) {
+        renderer.Draw(position_, scale_, GetGimmickSettingsConfig().waterPillars.pillarColor);
+    }
+}

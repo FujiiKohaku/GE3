@@ -5,6 +5,7 @@
 #include "App/Game/Common/GameTiming.h"
 #include "Engine/Time/TimeManager.h"
 #include "App/Game/Enemy/NormalEnemy/NormalEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 
@@ -14,30 +15,27 @@
 #include <cmath>
 #include <typeinfo>
 
-namespace {
-constexpr Vector3 kNormalEnemyRenderScale { 3.0f, 3.0f, 3.0f };
-}
-
 // 通常敵の初期HP・弾速・発射間隔と、射撃に使う参照を設定する。
 void NormalEnemy::Initialize(
     Model* model,
     Model* bulletModel,
     const Player* player)
 {
+    const auto& cfg = GetEnemySettingsConfig().normal;
     BaseEnemy::Initialize(model);
     if (typeid(*this) == typeid(NormalEnemy)) {
-        transform_.scale = kNormalEnemyRenderScale;
+        transform_.scale = cfg.scale;
         object_->SetScale(transform_.scale);
     }
-    SetHealth(4.0f);
+    SetHealth(cfg.hp);
 
     bulletModel_ = bulletModel;
 
     SetPlayer(player);
-    fireIntervalSeconds_ = 2.0f;
+    fireIntervalSeconds_ = cfg.fireIntervalSeconds;
     fireElapsedSeconds_ = 0.0f;
-    bulletSpeed_ = 0.48f;
-    isRadialShotEnabled_ = true;
+    bulletSpeed_ = cfg.bulletSpeed;
+    isRadialShotEnabled_ = cfg.radialShotEnabled;
 }
 
 // 基底クラスの移動・攻撃・外見更新を使って、通常敵を一フレーム進める。
@@ -125,16 +123,17 @@ void NormalEnemy::FireBullet()
 
     // 弾の到達時間からPlayerの自動前進位置を予測する。
     // 65%先読みし、補正量を現在の距離より短く抑えて狙いの反転を防ぐ。
-    constexpr float kPredictionRatio = 0.65f;
-    constexpr float kMaxLeadDistanceRatio = 0.75f;
+    const auto& cfg = GetEnemySettingsConfig().normal;
+    const float predictionRatio = cfg.leadPredictionRatio;
+    const float maxLeadDistanceRatio = cfg.maxLeadDistanceRatio;
     Vector3 aimDirection = directAim * (1.0f / distance);
     if (bulletSpeed_ > 0.0f) {
         const float flightFrames = distance / bulletSpeed_;
         const Vector3 lead = player->GetAutomaticWorldVelocity() *
-            (flightFrames * kPredictionRatio);
+            (flightFrames * predictionRatio);
         const float leadDistance = Vector3Length(lead);
         if (std::isfinite(leadDistance) && leadDistance > kMinimumAimDistance) {
-            const float leadScale = (std::min)(1.0f, distance * kMaxLeadDistanceRatio / leadDistance);
+            const float leadScale = (std::min)(1.0f, distance * maxLeadDistanceRatio / leadDistance);
             aimDirection = Normalize(directAim + lead * leadScale);
         }
     }

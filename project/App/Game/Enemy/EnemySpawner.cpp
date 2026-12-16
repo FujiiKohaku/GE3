@@ -1,14 +1,7 @@
 #include "EnemySpawner.h"
 
-#include "App/Game/Enemy/ArmoredEnemy/ArmoredEnemy.h"
-#include "App/Game/Enemy/DashEnemy/DashEnemy.h"
-#include "App/Game/Enemy/LoopEnemy/LoopEnemy.h"
-#include "App/Game/Enemy/MoveEnemy/MoveEnemy.h"
-#include "App/Game/Enemy/PaceEnemy/PaceEnemy.h"
 #include "App/Game/Enemy/PaintEnemy/PaintShooterEnemy.h"
-#include "App/Game/Enemy/StrafeEnemy/StrafeEnemy.h"
 #include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
-#include "App/Game/Enemy/TurretEnemy/TurretEnemy.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Stage/EnemyAppearanceParts.h"
 #include "App/Game/Stage/EnemyAppearanceTable.h"
@@ -20,8 +13,6 @@
 namespace {
 constexpr float kSwarmRailHeightOffset = 2.0f;
 constexpr float kSwarmFallbackHeight = 2.0f;
-constexpr float kFallbackEnemySwayAmplitude = 8.0f;
-constexpr float kFallbackEnemyMoveSpeed = 2.0f;
 constexpr SwarmFormationType kSwarmFormations[] = {
     SwarmFormationType::Spiral,
     SwarmFormationType::Wall,
@@ -43,66 +34,18 @@ void EnemySpawner::Initialize(const std::string& stageId, Model* enemyModel, Mod
     normalEnemyLevels_.Load();
 }
 
-// レベル敵を出現させる。
+// レベル敵を出現させる（具象生成は EnemyFactory へ委譲）。
 void EnemySpawner::SpawnLevelEnemy(const LevelData::ObjectData& placement, EnemyList& enemies) const
 {
-    if (placement.fileName == "LoopEnemy") {
-        SpawnLoopEnemies(placement.translation, placement.rotation, placement.loopEnemy, enemies);
-    } else if (placement.fileName == "PaceEnemy") {
-        SpawnPaceEnemy(placement.translation, placement.rotation, placement.paceEnemy, placement.enemyLevel, enemies);
-    } else if (placement.fileName == "TurretEnemy") {
-        SpawnTurretEnemy(placement.translation, placement.rotation, placement.enemyLevel, enemies);
-    } else if (placement.fileName == "DASHENEMY") {
-        SpawnDashEnemy(placement.translation, placement.dashEnemy, enemies);
-    } else if (placement.fileName == "StrafeEnemy") {
-        SpawnStrafeEnemy(placement.translation, placement.rotation, placement.strafeEnemy, placement.enemyLevel, enemies);
-    } else if (placement.fileName == "MoveEnemy") {
-        std::unique_ptr<MoveEnemy> enemy = std::make_unique<MoveEnemy>();
-        enemy->Initialize(enemyModel_, enemyBulletModel_, player_);
-        enemy->SetPosition(placement.translation);
-        enemy->SetRotate(placement.rotation);
-
-        enemy->SetMovePattern(MovePattern::LeftRight);
-        enemy->SetAmplitude(kFallbackEnemySwayAmplitude);
-        enemy->SetMoveSpeed(kFallbackEnemyMoveSpeed);
-
-        if (placement.patrolRoute.exists) {
-            enemy->SetPatrolWaypoints(placement.patrolRoute.waypoints);
-        }
-
-        ConfigureEnemyAppearance(*enemy);
-        enemies.push_back(std::move(enemy));
-    } else if (placement.fileName == "ArmoredEnemy") {
-        std::unique_ptr<ArmoredEnemy> enemy =
-            std::make_unique<ArmoredEnemy>();
-        enemy->Initialize(
-            enemyModel_,
-            enemyBulletModel_,
-            player_);
-        enemy->SetPosition(placement.translation);
-        enemy->SetRotate(placement.rotation);
-
-        if (placement.patrolRoute.exists) {
-            enemy->SetPatrolWaypoints(
-                placement.patrolRoute.waypoints);
-        }
-
-        ConfigureEnemyAppearance(*enemy);
-        enemies.push_back(std::move(enemy));
-    } else {
-        std::unique_ptr<NormalEnemy> enemy = std::make_unique<NormalEnemy>();
-        enemy->Initialize(enemyModel_, enemyBulletModel_, player_);
-        enemy->ApplySettings(normalEnemyLevels_.GetSettings(placement.enemyLevel));
-        enemy->SetPosition(placement.translation);
-        enemy->SetRotate(placement.rotation);
-
-        if (placement.patrolRoute.exists) {
-            enemy->SetPatrolWaypoints(placement.patrolRoute.waypoints);
-        }
-
-        ConfigureEnemyAppearance(*enemy);
-        enemies.push_back(std::move(enemy));
-    }
+    const EnemySpawnContext context {
+        stageId_,
+        enemyModel_,
+        enemyBulletModel_,
+        player_,
+        normalEnemyLevels_,
+        [this](BaseEnemy& enemy) { ConfigureEnemyAppearance(enemy); },
+    };
+    factory_.Create(placement.fileName, context, placement, enemies);
 }
 
 // ペイント敵を出現させる。
@@ -171,84 +114,10 @@ void EnemySpawner::SpawnSwarmWave(SwarmFormationType formationType, int32_t trav
     }
 }
 
-// 一つの配置点から、同じ軌道を時間差で飛ぶ編隊を生成する。
-void EnemySpawner::SpawnLoopEnemies(const Vector3& position, const Vector3& rotation,
-    const LevelData::LoopEnemySpawnData& settings, EnemyList& enemies) const
-{
-    Model* model = ModelManager::GetInstance()->Load(stageId_ == "stage03"
-        ? "Enemy/Frozen/SwarmEnemy.obj" : "Enemy/Ruins/SwarmEnemy.obj");
-    for (int enemyIndex = 0; enemyIndex < settings.count; ++enemyIndex) {
-        std::unique_ptr<LoopEnemy> enemy = std::make_unique<LoopEnemy>();
-        enemy->Initialize(model, enemyBulletModel_, player_);
-        enemy->SetPosition(position);
-        enemy->SetRotate(rotation);
-        enemy->ConfigureFlight(settings.isEnteringFromLeft,
-            settings.spawnIntervalSeconds * static_cast<float>(enemyIndex), settings.activationDistance, settings);
-        enemies.push_back(std::move(enemy));
-    }
-}
-
-// 往復敵を出現させる。
-void EnemySpawner::SpawnPaceEnemy(const Vector3& position, const Vector3& rotation,
-    const LevelData::PaceEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const
-{
-    Model* model = ModelManager::GetInstance()->Load(stageId_ == "stage03"
-        ? "Enemy/Frozen/NormalEnemy.obj" : "Enemy/Ruins/NormalEnemy.obj");
-    std::unique_ptr<PaceEnemy> enemy = std::make_unique<PaceEnemy>();
-    enemy->Initialize(model, enemyBulletModel_, player_);
-    enemy->ApplySettings(normalEnemyLevels_.GetSettings(enemyLevel));
-    enemy->SetRadialShotEnabled(false);
-    enemy->SetPosition(position);
-    enemy->SetRotate(rotation);
-    enemy->ConfigureFlight(settings);
-    enemies.push_back(std::move(enemy));
-}
-
-// 砲台敵を出現させる。
-void EnemySpawner::SpawnTurretEnemy(const Vector3& position, const Vector3& rotation, int enemyLevel, EnemyList& enemies) const
-{
-    ModelManager* modelManager = ModelManager::GetInstance();
-    Model* baseModel = modelManager->Load(kTurretModelPaths[0]);
-    Model* yawModel = modelManager->Load(kTurretModelPaths[1]);
-    Model* barrelModel = modelManager->Load(kTurretModelPaths[2]);
-    std::unique_ptr<TurretEnemy> enemy = std::make_unique<TurretEnemy>();
-    enemy->Initialize(baseModel, yawModel, barrelModel, enemyBulletModel_, player_,
-        normalEnemyLevels_.GetSettings(enemyLevel));
-    enemy->SetPosition(position);
-    enemy->SetRotate(rotation);
-    enemies.push_back(std::move(enemy));
-}
-
-// 突進敵を出現させる。
-void EnemySpawner::SpawnDashEnemy(const Vector3& position, const LevelData::DashEnemySpawnData& settings, EnemyList& enemies) const
-{
-    auto enemy = std::make_unique<DashEnemy>();
-    auto* models = ModelManager::GetInstance();
-    const char* bodyPath = "Enemy/Ruins/ArmoredEnemy.obj";
-    if (stageId_ == "stage01") { bodyPath = "Boss/FearWorm/Head/FearWormHead_0.obj"; }
-    if (stageId_ == "stage03") { bodyPath = "Enemy/Frozen/ArmoredEnemy.obj"; }
-    enemy->Initialize(models->Load(bodyPath), models->CreateCube("resources/Textures/white.png"), player_, settings);
-    enemy->SetPosition(position);
-    enemies.push_back(std::move(enemy));
-}
-
 // 横移動モデルの経路を返す。
 const char* EnemySpawner::GetStrafeModelPath(const std::string& stageId)
 {
-    return stageId == "stage03" ? "Enemy/Frozen/MoveEnemy.obj" : "Enemy/Ruins/MoveEnemy.obj";
-}
-
-// 横移動敵を出現させる。
-void EnemySpawner::SpawnStrafeEnemy(const Vector3& position, const Vector3& rotation,
-    const LevelData::StrafeEnemySpawnData& settings, int enemyLevel, EnemyList& enemies) const
-{
-    Model* model = ModelManager::GetInstance()->Load(GetStrafeModelPath(stageId_));
-    std::unique_ptr<StrafeEnemy> enemy = std::make_unique<StrafeEnemy>();
-    enemy->Initialize(model, enemyBulletModel_, player_, normalEnemyLevels_.GetSettings(enemyLevel));
-    enemy->SetPosition(position);
-    enemy->SetRotate(rotation);
-    enemy->ConfigureFlight(settings);
-    enemies.push_back(std::move(enemy));
+    return EnemyFactory::GetStrafeModelPath(stageId);
 }
 
 // ステージごとの外見と描画設定を適用する。

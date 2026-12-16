@@ -3,6 +3,7 @@
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "Engine/Time/TimeManager.h"
 #include "PaintShooterEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Enemy/Bullet/Types/PaintBullet.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/math/MathStruct.h"
@@ -10,11 +11,13 @@
 // 共通の敵を初期化し、ペイント弾の発射に使うモデルと狙う相手を設定する。
 void PaintShooterEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
 {
+    const auto& cfg = GetEnemySettingsConfig().paintShooter;
     BaseEnemy::Initialize(model);
     bulletModel_ = bulletModel;
     SetPlayer(player);
     fireElapsedSeconds_ = 0.0f;
-    SetHealth(7.0f);
+    bulletSpeed_ = cfg.bulletSpeed;
+    SetHealth(cfg.hp);
 }
 
 // 共通の更新経路から移動とペイント射撃を進める。
@@ -42,7 +45,7 @@ void PaintShooterEnemy::Attack()
 
     if (distance <= kEnemyShootingRange) {
         const int32_t shotCount = GameTiming::AdvanceInterval(fireElapsedSeconds_,
-            kFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
+            GetEnemySettingsConfig().paintShooter.fireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
         for (int32_t shotIndex = 0; shotIndex < shotCount; shotIndex++) {
             FirePaintBullet();
         }

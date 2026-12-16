@@ -22,17 +22,8 @@ public:
     void Exit(FearWormBattleState& battle, FearWormEnemy& boss) override;
 
 private:
-    static constexpr float kHeadChargeDurationSeconds = 0.95f;
-    static constexpr float kHeadChargeShotIntervalSeconds = 0.22f;
     static constexpr float kHeadChargeEffectIntervalSeconds = 0.14f;
-    static constexpr float kChargedBulletSpeed = 1.40f;
-    static constexpr float kChargedBulletScale = 0.88f;
-    static constexpr float kChargedBulletCollisionRadius = 2.75f;
-    static constexpr int32_t kHeadChargeShotMax = 3;
-    static constexpr int32_t kChargedBulletDamage = 3;
-    static constexpr float kHeadAimFollowRate = 0.18f;
     static constexpr Vector4 kChargedBulletColor = { 1.0f, 0.0f, 0.0f, 1.0f };
-    static constexpr float kChargedBulletLifeTimeSeconds = 20.0f;
     static constexpr Vector4 kChargingHeadColor = { 1.0f, 0.48f, 0.08f, 1.0f };
     static constexpr Vector4 kFiringHeadColor = { 1.0f, 0.08f, 0.02f, 1.0f };
     static constexpr float kChargePulseAdd = 0.12f;

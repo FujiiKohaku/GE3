@@ -1,0 +1,23 @@
+{
+  "_comment": "全通常敵に共通する基本サイズ・当たり判定半径・撃破後のきりもみ落下演出パラメータ。",
+  "_field_comments": {
+    "DefaultScale": "BaseEnemy 初期化時の標準モデルスケール（X, Y, Z）。",
+    "DefaultCollisionRadius": "部位指定がない通常敵の標準当たり判定球の半径。",
+    "FallOut.Gravity": "撃破後の落下演出にかかる下向き重力加速度。",
+    "FallOut.MaxDurationSeconds": "画面内に残っていても落下演出を強制終了する最大秒数。",
+    "FallOut.SmokeIntervalSeconds": "落下中に黒煙エフェクトを発生させる間隔（秒）。",
+    "FallOut.OffscreenMarginPixels": "画面外へ抜けたと判定する余白ピクセル数。",
+    "FallOut.InitialVelocity": "撃破直後の吹き飛び初速（Xは左右ランダム符号が乗算される）。",
+    "FallOut.InitialAngularVelocity": "撃破直後のきりもみ回転角速度（Y, Zは左右符号が乗算される）。"
+  },
+  "DefaultScale": [2.0, 2.0, 2.0],
+  "DefaultCollisionRadius": 3.0,
+  "FallOut": {
+    "Gravity": 42.0,
+    "MaxDurationSeconds": 4.0,
+    "SmokeIntervalSeconds": 0.09,
+    "OffscreenMarginPixels": 160.0,
+    "InitialVelocity": [6.0, 5.0, 3.0],
+    "InitialAngularVelocity": [3.2, 4.5, 5.2]
+  }
+}

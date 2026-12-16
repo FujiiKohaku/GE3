@@ -1,6 +1,7 @@
 #include "App/Game/UI/CircuitVisorHud.h"
 
 #include "App/Game/Player/Player.h"
+#include "App/Game/Config/UiSettingsConfig.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/Winapp/WinApp.h"
 #include <algorithm>
@@ -10,13 +11,7 @@ namespace {
 constexpr const char* kLeftWingTexturePath = "resources/Textures/UI/HudCircuitWingLeft.png";
 constexpr const char* kRightWingTexturePath = "resources/Textures/UI/HudCircuitWingRight.png";
 constexpr const char* kNodeGlowTexturePath = "resources/Textures/UI/HudCircuitNodeGlow.png";
-
-constexpr float kTextureWidth = 256.0f;
-constexpr float kWingDrawWidth = 216.0f;
 constexpr float kWingDrawHeight = static_cast<float>(WinApp::kClientHeight);
-constexpr float kWingEdgeInset = -12.0f;
-constexpr float kNodeBaseSize = 36.0f;
-constexpr float kDamageFlashDuration = 0.28f;
 
 // 256x720 テクスチャ上の左翼ノード中心座標（上・中・下）。
 constexpr std::array<Vector2, 3> kLeftNodeTexCoords {{
@@ -24,12 +19,6 @@ constexpr std::array<Vector2, 3> kLeftNodeTexCoords {{
     { 145.0f, 360.0f },
     { 163.0f, 490.0f },
 }};
-
-constexpr Vector3 kNormalCyan { 0.34f, 0.88f, 1.00f };
-constexpr Vector3 kShieldWhiteCyan { 0.72f, 0.96f, 1.00f };
-constexpr Vector3 kOverheatOrange { 1.00f, 0.44f, 0.12f };
-constexpr Vector3 kDamageRed { 1.00f, 0.20f, 0.18f };
-constexpr Vector3 kHomingLockColor { 0.82f, 0.56f, 1.00f };
 
 Vector3 LerpColor(const Vector3& a, const Vector3& b, float t)
 {
@@ -44,26 +33,27 @@ Vector3 LerpColor(const Vector3& a, const Vector3& b, float t)
 
 void CircuitVisorHud::Initialize()
 {
+    const auto& cfg = GetUiSettingsConfig().circuitVisorHud;
     leftWingSprite_ = std::make_unique<Sprite>();
     leftWingSprite_->Initialize(SpriteManager::GetInstance(), kLeftWingTexturePath);
     leftWingSprite_->SetAnchorPoint({ 0.0f, 0.0f });
-    leftWingSprite_->SetSize({ kWingDrawWidth, kWingDrawHeight });
-    leftWingSprite_->SetColor({ kNormalCyan.x, kNormalCyan.y, kNormalCyan.z, 0.42f });
+    leftWingSprite_->SetSize({ cfg.wingDrawWidth, kWingDrawHeight });
+    leftWingSprite_->SetColor({ cfg.normalCyan.x, cfg.normalCyan.y, cfg.normalCyan.z, 0.42f });
     leftWingSprite_->Update();
 
     rightWingSprite_ = std::make_unique<Sprite>();
     rightWingSprite_->Initialize(SpriteManager::GetInstance(), kRightWingTexturePath);
     rightWingSprite_->SetAnchorPoint({ 0.0f, 0.0f });
-    rightWingSprite_->SetSize({ kWingDrawWidth, kWingDrawHeight });
-    rightWingSprite_->SetColor({ kNormalCyan.x, kNormalCyan.y, kNormalCyan.z, 0.42f });
+    rightWingSprite_->SetSize({ cfg.wingDrawWidth, kWingDrawHeight });
+    rightWingSprite_->SetColor({ cfg.normalCyan.x, cfg.normalCyan.y, cfg.normalCyan.z, 0.42f });
     rightWingSprite_->Update();
 
     for (auto& node : nodeSprites_) {
         node = std::make_unique<Sprite>();
         node->Initialize(SpriteManager::GetInstance(), kNodeGlowTexturePath);
         node->SetAnchorPoint({ 0.5f, 0.5f });
-        node->SetSize({ kNodeBaseSize, kNodeBaseSize });
-        node->SetColor({ kNormalCyan.x, kNormalCyan.y, kNormalCyan.z, 0.45f });
+        node->SetSize({ cfg.nodeBaseSize, cfg.nodeBaseSize });
+        node->SetColor({ cfg.normalCyan.x, cfg.normalCyan.y, cfg.normalCyan.z, 0.45f });
         node->Update();
     }
 
@@ -76,13 +66,14 @@ void CircuitVisorHud::Initialize()
 
 void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
 {
+    const auto& cfg = GetUiSettingsConfig().circuitVisorHud;
     const float dt = (std::max)(0.0f, deltaTimeSeconds);
     elapsedSeconds_ += dt;
 
     // 被弾検知
     const int currentHp = player.GetCurrentHp();
     if (previousHp_ >= 0 && currentHp < previousHp_) {
-        damageFlashSeconds_ = kDamageFlashDuration;
+        damageFlashSeconds_ = cfg.damageFlashDurationSeconds;
     }
     previousHp_ = currentHp;
     damageFlashSeconds_ = (std::max)(0.0f, damageFlashSeconds_ - dt);
@@ -105,24 +96,24 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
     // 熱量・シールド・被弾を合成したバイザーカラー
     const float heatRatio = player.IsOverheated() ? 1.0f : std::clamp(player.GetHeatRatio(), 0.0f, 1.0f);
     const float heatBlend = std::clamp((heatRatio - 0.35f) / 0.65f, 0.0f, 1.0f);
-    const float damageRatio = damageFlashSeconds_ / kDamageFlashDuration;
+    const float damageRatio = damageFlashSeconds_ / cfg.damageFlashDurationSeconds;
     const float breath = 0.5f + 0.5f * std::sin(elapsedSeconds_ * 2.2f);
     const float overheatPulse = player.IsOverheated()
         ? (0.5f + 0.5f * std::sin(elapsedSeconds_ * 14.0f))
         : 0.0f;
 
-    Vector3 visorColor = LerpColor(kNormalCyan, kOverheatOrange, heatBlend);
-    visorColor = LerpColor(visorColor, kShieldWhiteCyan, shieldGlow_ * 0.75f);
-    visorColor = LerpColor(visorColor, kDamageRed, damageRatio * 0.85f);
+    Vector3 visorColor = LerpColor(cfg.normalCyan, cfg.overheatOrange, heatBlend);
+    visorColor = LerpColor(visorColor, cfg.shieldWhiteCyan, shieldGlow_ * 0.75f);
+    visorColor = LerpColor(visorColor, cfg.damageRed, damageRatio * 0.85f);
 
     const float baseAlpha = 0.36f + 0.05f * breath + 0.16f * heatBlend
         + 0.12f * overheatPulse + 0.24f * shieldGlow_ + 0.22f * damageRatio;
     const float clampedAlpha = std::clamp(baseAlpha, 0.0f, 0.82f);
 
     const float shieldExpand = shieldGlow_ * 6.0f;
-    const float leftX = kWingEdgeInset + smoothedParallax_.x - shieldExpand;
-    const float rightX = static_cast<float>(WinApp::kClientWidth) - kWingDrawWidth
-        - kWingEdgeInset + smoothedParallax_.x + shieldExpand;
+    const float leftX = cfg.wingEdgeInset + smoothedParallax_.x - shieldExpand;
+    const float rightX = static_cast<float>(WinApp::kClientWidth) - cfg.wingDrawWidth
+        - cfg.wingEdgeInset + smoothedParallax_.x + shieldExpand;
     const float wingY = smoothedParallax_.y;
 
     leftWingSprite_->SetPosition({ leftX, wingY });
@@ -140,14 +131,14 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         player.GetHomingLockPositions(scratchLockPositions_);
     }
     const size_t lockCount = scratchLockPositions_.size();
-    const float scaleX = kWingDrawWidth / kTextureWidth;
+    const float scaleX = cfg.wingDrawWidth / cfg.textureWidth;
 
     for (size_t i = 0; i < kNodeCount; ++i) {
         const bool isRight = (i % 2) == 1;
         const size_t slot = i / 2; // 0:上, 1:中, 2:下（左右交互に点灯）
         const Vector2 texCoord = kLeftNodeTexCoords[slot];
         const float nodeX = isRight
-            ? (rightX + (kTextureWidth - texCoord.x) * scaleX)
+            ? (rightX + (cfg.textureWidth - texCoord.x) * scaleX)
             : (leftX + texCoord.x * scaleX);
         const float nodeY = wingY + texCoord.y;
 
@@ -158,14 +149,14 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         float nodeAlpha = clampedAlpha * (0.65f + 0.35f * streamWave);
         float nodeScale = 0.82f + 0.14f * streamWave + 0.15f * shieldGlow_;
         if (isLockedNode) {
-            nodeColor = LerpColor(kHomingLockColor, { 1.0f, 1.0f, 1.0f }, 0.45f);
+            nodeColor = LerpColor(cfg.homingLockColor, { 1.0f, 1.0f, 1.0f }, 0.45f);
             nodeAlpha = 0.96f;
             nodeScale = 1.24f + 0.10f * std::sin(elapsedSeconds_ * 12.0f + static_cast<float>(i));
         }
 
         auto& node = *nodeSprites_[i];
         node.SetPosition({ nodeX, nodeY });
-        node.SetSize({ kNodeBaseSize * nodeScale, kNodeBaseSize * nodeScale });
+        node.SetSize({ cfg.nodeBaseSize * nodeScale, cfg.nodeBaseSize * nodeScale });
         node.SetColor({ nodeColor.x, nodeColor.y, nodeColor.z, std::clamp(nodeAlpha, 0.0f, 1.0f) });
         node.Update();
     }

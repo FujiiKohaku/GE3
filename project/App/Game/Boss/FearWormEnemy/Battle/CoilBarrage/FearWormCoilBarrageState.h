@@ -37,18 +37,10 @@ public:
 private:
     float elapsedSeconds_ = 0.0f;
     static constexpr float kCoilAngleRate = 2.35f;
-    static constexpr float kCoilBaseRadius = 7.0f;
-    static constexpr float kCoilHeight = 15.0f;
     static constexpr float kCoilSegmentAngleRadians = 0.65f;
     static constexpr float kCoilSegmentHeightRate = 0.46f;
-    static constexpr float kCoilFormationDurationSeconds = 1.1f;
-    static constexpr float kCoilAttackDurationSeconds = 2.4f;
-    static constexpr float kCoilReleaseDurationSeconds = 0.8f;
-    static constexpr float kCoilBarrageFireIntervalSeconds = 0.6f;
-    static constexpr int32_t kCoilBarrageBulletCount = 3;
     static constexpr float kCoilBarrageSegmentAngleRadians = 0.17f;
     static constexpr float kCoilBarrageAngularSpeedRadiansPerSecond = 0.35f;
-    static constexpr float kCoilBarrageSpreadRatio = 0.35f;
 
     // フィアワーム移動テストを実行する。
     friend bool RunFearWormMovementTests();

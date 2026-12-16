@@ -1,0 +1,63 @@
+{
+  "_comment": "ゲームプレイ中のカメラ追従・水中フォグ/ライティング・ステージ照明とフォグの設定。",
+  "_field_comments": {
+    "Camera": "レール移動・全方位飛行・撃破追従・遺跡突入時のカメラ追従率とFOV設定。",
+    "Underwater": "カメラが水面下へ潜った際のフォグ密度・色・ノイズ・ライティング補間パラメータ。",
+    "StageLightingAndFog": "Stage01の水上フォグ/クリップ距離、氷結ステージのフォグ、ボス戦用スポット/ポイントライト設定。"
+  },
+  "Camera": {
+    "RailFovFollowRate": 0.10,
+    "RailPositionFollowRate": 0.20,
+    "RailForwardFollowRate": 0.20,
+    "HorizontalFollowFactor": 0.20,
+    "LookHorizontalFactor": 0.35,
+    "AllRangeFovFollowRate": 8.0,
+    "AllRangePositionFollowRate": 9.0,
+    "AllRangeLookAheadDistance": 60.0,
+    "DeathFollowRate": 0.15,
+    "RuinsCameraPullbackEnd": 6080.0,
+    "RuinsCameraReturnStart": 6148.0,
+    "RuinsEntryFovYRadians": 0.76
+  },
+  "Underwater": {
+    "BlendDepth": 12.0,
+    "FogColor": [0.012, 0.105, 0.145],
+    "FogDensity": 0.0065,
+    "HeightFalloff": 0.018,
+    "NoiseScale": 0.018,
+    "NoiseVelocity": [0.10, 0.0, 0.04],
+    "LightIntensity": 0.55,
+    "FogDistance": 380.0,
+    "Anisotropy": 0.48,
+    "DirectionalColor": [0.52, 0.86, 0.92],
+    "DirectionalDirection": [0.38, -0.82, 0.43],
+    "DirectionalIntensity": 0.82,
+    "AmbientColor": [0.12, 0.27, 0.34],
+    "AmbientIntensity": 0.22,
+    "HemisphereSkyColor": [0.22, 0.48, 0.58],
+    "HemisphereGroundColor": [0.035, 0.10, 0.14]
+  },
+  "StageLightingAndFog": {
+    "Stage01FogEnabled": true,
+    "Stage01OceanCloudsEnabled": true,
+    "Stage01SurfaceFogColor": [0.42, 0.68, 0.88],
+    "Stage01SurfaceVolumetricFogDensity": 0.00045,
+    "Stage01SurfaceVolumetricFogMaxDistance": 320.0,
+    "Stage01CameraNearClip": 0.5,
+    "Stage01CameraFarClip": 5000.0,
+    "FrozenFogColor": [0.68, 0.82, 0.94],
+    "FrozenFogNoiseVelocity": [0.8, 0.0, 0.3],
+    "BossSpotLightColor": [0.72, 0.86, 1.0, 1.0],
+    "BossSpotLightOffset": [-55.0, 100.0, -45.0],
+    "BossSpotLightDirection": [0.4, -0.8, 0.3],
+    "BossSpotLightIntensity": 0.65,
+    "BossSpotLightDistance": 240.0,
+    "BossSpotLightDecay": 2.0,
+    "BossSpotLightCosAngle": 0.72,
+    "BossPointLightColor": [0.48, 0.32, 1.0, 1.0],
+    "BossPointLightOffset": [45.0, 20.0, -35.0],
+    "BossPointLightIntensity": 0.45,
+    "BossPointLightRadius": 180.0,
+    "BossPointLightDecay": 2.0
+  }
+}

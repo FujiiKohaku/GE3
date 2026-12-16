@@ -1,0 +1,45 @@
+{
+  "_comment": "ローディング画面とゲームオーバー画面のレイアウト・配色・Tips一覧・案内文言設定。",
+  "_field_comments": {
+    "LoadingScene": "羽リングの中心座標/半径/サイズ、進捗バー補間速度、状態文言、Tips一覧（自由に追加・編集可能）。",
+    "GameOverScene": "背景色・アクセント色・テキスト配色・選択肢Y座標・見出しと操作ガイド文言。"
+  },
+  "LoadingScene": {
+    "RingCenter": [640.0, 325.0],
+    "RingBaseRadius": 144.0,
+    "RingLitExpand": 14.0,
+    "FeatherBaseWidth": 36.0,
+    "FeatherBaseHeight": 72.0,
+    "ProgressPerSecond": 1.20,
+    "MaxPresentationDeltaSeconds": 0.05,
+    "AssetProgressEnd": 0.90,
+    "DlaaProgressEnd": 0.93,
+    "EntryProgressEnd": 0.96,
+    "LoadingText": "読み込み中…",
+    "TrainingBootText": "トレーニング準備中…",
+    "DeployReadyText": "出撃準備中…",
+    "Tips": [
+      "TIP: アサルトは熱量が高いほど威力が上昇する（最大2倍）",
+      "TIP: オーバーヒート中でも射撃可能。射撃を止めると即座に冷却する",
+      "TIP: フィアワームは胴体をすべて破壊すると頭が弱点になる",
+      "TIP: ホーミングミサイルは長押しで最大6体まで同時ロックオンできる",
+      "TIP: 分岐ポイントでは機体の上下移動で海上・海底ルートを選べる"
+    ]
+  },
+  "GameOverScene": {
+    "BackdropColor": [0.012, 0.022, 0.042, 1.0],
+    "SlashAccentColor": [0.045, 0.145, 0.215, 0.55],
+    "CleanWhite": [0.95, 0.98, 1.0, 1.0],
+    "DimWhite": [0.72, 0.80, 0.88, 0.90],
+    "SelectedDark": [0.015, 0.035, 0.065, 1.0],
+    "RetryOptionY": 492.0,
+    "TitleOptionY": 558.0,
+    "TitleText": "GAME OVER",
+    "ScoreLabel": "SCORE",
+    "ProgressLabel": "到達率",
+    "RetryOptionText": "リトライ",
+    "TitleOptionText": "タイトルに戻る",
+    "GuideKeyboard": "↑↓ 選択  /  ENTER・SPACE 決定  /  R リトライ  /  T タイトル",
+    "GuideGamepad": "十字キー上下 選択  /  A 決定  /  B タイトルに戻る"
+  }
+}

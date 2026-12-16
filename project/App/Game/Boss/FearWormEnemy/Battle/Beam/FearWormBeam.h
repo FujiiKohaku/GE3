@@ -55,8 +55,6 @@ public:
 private:
     static constexpr float kUvScrollSpeed = -6.5f;
     static constexpr float kMinimumDrawLength = 0.001f;
-    static constexpr float kPlayerCollisionRadius = 1.0f;
-    static constexpr int32_t kDamage = 1;
     static constexpr float kHitEffectIntervalSeconds = 0.05f;
     static constexpr size_t kChargeStreamCount = 10;
 

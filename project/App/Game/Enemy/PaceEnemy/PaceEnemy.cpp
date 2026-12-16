@@ -1,20 +1,16 @@
 #include "PaceEnemy.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Logger/Logger.h"
-
-namespace {
-constexpr float kPassedDistance = 30.0f;
-constexpr float kTeleportDistance = 240.0f;
-}
 
 // 往復敵を初期化する。
 void PaceEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
 {
     transform_ = {};
     NormalEnemy::Initialize(model, bulletModel, player);
-    constexpr float kDisplayScale = 4.0f;
-    transform_.scale = { kDisplayScale, kDisplayScale, kDisplayScale };
+    const float displayScale = GetEnemySettingsConfig().pace.displayScale;
+    transform_.scale = { displayScale, displayScale, displayScale };
     object_->SetScale(transform_.scale);
     SetRadialShotEnabled(false);
     settings_ = {};
@@ -67,12 +63,13 @@ void PaceEnemy::Update()
     if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) { return; }
     const Vector3 previousRailOrigin = railOrigin_;
     UpdateRailFrame();
+    const auto& paceCfg = GetEnemySettingsConfig().pace;
     if (!hasStartedFlight_) {
         const float forwardDistance = Dot(anchorPosition_ - railOrigin_, railForward_);
-        if (forwardDistance < -kPassedDistance) { SetDead(true); return; }
+        if (forwardDistance < -paceCfg.passedDistance) { SetDead(true); return; }
         if (forwardDistance > settings_.activationDistance) { return; }
         hasStartedFlight_ = true;
-    } else if (Vector3Length(railOrigin_ - previousRailOrigin) > kTeleportDistance) {
+    } else if (Vector3Length(railOrigin_ - previousRailOrigin) > paceCfg.teleportDistance) {
         SetDead(true);
         return;
     }

@@ -1,0 +1,126 @@
+{
+  "_comment": "タイトル画面の背景基地・海面・自機・遠景プロップの汎用3D配置データ。Props配列やRepeaters配列を自由に増減・差し替えできる。",
+  "_field_comments": {
+    "Ocean": "タイトル背景の海面サイズ・開始位置・波の揺れ・色設定。",
+    "Aircraft": "タイトル中央に展示する自機モデルのパス・位置・スケール・マテリアル。",
+    "GridRepeaters": "X/Z方向に格子状配置する汎用ジェネレーター（デッキタイル等）。",
+    "Props": "任意の3Dオブジェクト配列。Scale/Rotation/EnableLighting/Color/Materialは省略可能。"
+  },
+  "Ocean": {
+    "Width": 3200.0,
+    "Depth": 3200.0,
+    "Height": -8.0,
+    "StartZ": -1600.0,
+    "WaveAmplitude": 0.24,
+    "WaveFrequency": 0.14,
+    "DeepColor": [0.006, 0.05, 0.16, 1.0],
+    "ShallowColor": [0.05, 0.36, 0.55, 1.0]
+  },
+  "Aircraft": {
+    "Model": "Characters/Player/AirPlane/AirPlane.obj",
+    "Position": [0.0, 3.0, -5.0],
+    "Scale": [1.45, 1.45, 1.45],
+    "Rotation": [0.0, 0.0, 0.0],
+    "Material": "resources/Shaders/3D/Object3D/ShadowToon",
+    "EnableLighting": true,
+    "_comment": "中央に配置する展示用自機"
+  },
+  "GridRepeaters": [
+    {
+      "Model": "Environment/LaunchBase/deck_tile.obj",
+      "StartXIndex": -2,
+      "EndXIndex": 2,
+      "StartZIndex": -2,
+      "EndZIndex": 1,
+      "StepX": 20.0,
+      "StepZ": 20.0,
+      "BasePosition": [0.0, -0.5, -20.0],
+      "_comment": "格納庫・甲板の床タイル群（5x4）"
+    }
+  ],
+  "LineRepeaters": [
+    {
+      "Model": "Environment/LaunchBase/runway_segment.obj",
+      "Count": 7,
+      "StartPosition": [0.0, 0.0, 30.0],
+      "Step": [0.0, 0.0, 40.0],
+      "_comment": "滑走路メインセグメント"
+    },
+    {
+      "Model": "Environment/LaunchBase/underdeck_beam.obj",
+      "Count": 7,
+      "StartPosition": [-5.8, 0.0, 30.0],
+      "Step": [0.0, 0.0, 40.0],
+      "_comment": "滑走路下の左梁"
+    },
+    {
+      "Model": "Environment/LaunchBase/underdeck_beam.obj",
+      "Count": 7,
+      "StartPosition": [5.8, 0.0, 30.0],
+      "Step": [0.0, 0.0, 40.0],
+      "_comment": "滑走路下の右梁"
+    },
+    {
+      "Model": "Environment/LaunchBase/support_pylon.obj",
+      "Count": 4,
+      "StartPosition": [-7.4, 0.0, 30.0],
+      "Step": [0.0, 0.0, 80.0],
+      "_comment": "滑走路の左支柱（1つおき）"
+    },
+    {
+      "Model": "Environment/LaunchBase/support_pylon.obj",
+      "Count": 4,
+      "StartPosition": [7.4, 0.0, 30.0],
+      "Step": [0.0, 0.0, 80.0],
+      "_comment": "滑走路の右支柱（1つおき）"
+    },
+    {
+      "Model": "Environment/LaunchBase/cross_brace.obj",
+      "Count": 4,
+      "StartPosition": [0.0, 0.0, 30.0],
+      "Step": [0.0, 0.0, 80.0],
+      "_comment": "滑走路下のクロスブレース"
+    },
+    {
+      "Model": "Environment/LaunchBase/runway_light.obj",
+      "Count": 7,
+      "StartPosition": [-11.5, 0.0, 30.0],
+      "Step": [0.0, 0.0, 40.0],
+      "EnableLighting": false,
+      "_comment": "滑走路左端の誘導灯"
+    },
+    {
+      "Model": "Environment/LaunchBase/runway_light.obj",
+      "Count": 7,
+      "StartPosition": [11.5, 0.0, 30.0],
+      "Step": [0.0, 0.0, 40.0],
+      "EnableLighting": false,
+      "_comment": "滑走路右端の誘導灯"
+    }
+  ],
+  "Props": [
+    { "Model": "Environment/LaunchBase/hangar_frame.obj", "Position": [0.0, 0.0, -30.0], "_comment": "格納庫フレーム" },
+    { "Model": "Environment/LaunchBase/launch_pad.obj", "Position": [0.0, 0.0, -5.0], "_comment": "発進カタパルト台" },
+    { "Model": "Environment/LaunchBase/control_tower.obj", "Position": [-43.0, 0.0, -18.0], "_comment": "管制塔" },
+    { "Model": "Environment/LaunchBase/fuel_station.obj", "Position": [-42.0, 0.0, -8.0], "Rotation": [0.0, 0.35, 0.0], "_comment": "給油設備" },
+    { "Model": "Environment/LaunchBase/cargo_container.obj", "Position": [-36.0, 0.0, 5.0], "Rotation": [0.0, 0.28, 0.0], "_comment": "左コンテナ" },
+    { "Model": "Environment/LaunchBase/cargo_container.obj", "Position": [38.0, 0.0, -7.0], "Rotation": [0.0, -0.45, 0.0], "_comment": "右コンテナ" },
+    { "Model": "Environment/LaunchBase/fire_station.obj", "Position": [43.0, 0.0, -4.0], "_comment": "消防設備" },
+    { "Model": "Environment/LaunchBase/windsock.obj", "Position": [-48.0, 0.0, 1.0], "_comment": "吹き流し" },
+
+    { "Model": "Environment/Ocean/palm_islet.obj", "Position": [-88.0, -7.0, -108.0], "Scale": [1.25, 1.25, 1.25], "Rotation": [0.0, 0.38, 0.0], "_comment": "近景：ヤシの小島" },
+    { "Model": "Environment/Ocean/reef_cluster.obj", "Position": [-64.0, -9.0, -76.0], "Scale": [1.15, 1.15, 1.15], "Rotation": [0.0, -0.25, 0.0], "_comment": "近景：岩礁" },
+    { "Model": "Environment/Ocean/coral_garden.obj", "Position": [68.0, -9.0, -82.0], "Scale": [1.0, 1.0, 1.0], "Rotation": [0.0, 0.52, 0.0], "_comment": "近景：サンゴ群" },
+
+    { "Model": "Environment/Ocean/rock_arch.obj", "Position": [238.0, -7.0, -165.0], "Scale": [1.55, 1.55, 1.55], "Rotation": [0.0, -0.42, 0.0], "_comment": "中景：右岩アーチ" },
+    { "Model": "Environment/Ocean/sea_stack.obj", "Position": [-205.0, -7.0, -178.0], "Scale": [1.35, 1.35, 1.35], "Rotation": [0.0, 0.31, 0.0], "_comment": "中景：左海食柱" },
+    { "Model": "Environment/Ocean/shipwreck.obj", "Position": [158.0, -10.0, -248.0], "Scale": [1.25, 1.25, 1.25], "Rotation": [0.0, -0.72, 0.0], "_comment": "中景：難破船" },
+    { "Model": "Environment/Ocean/rock_arch.obj", "Position": [-268.0, -7.0, -275.0], "Scale": [1.35, 1.35, 1.35], "Rotation": [0.0, 0.65, 0.0], "_comment": "中景：左岩アーチ" },
+
+    { "Model": "Environment/Ocean/tropical_island.obj", "Position": [-185.0, -8.0, -345.0], "Scale": [2.15, 2.15, 2.15], "Rotation": [0.0, 0.22, 0.0], "_comment": "遠景：左の島" },
+    { "Model": "Environment/Ocean/tropical_island.obj", "Position": [310.0, -8.0, -315.0], "Scale": [2.75, 2.75, 2.75], "Rotation": [0.0, -0.48, 0.0], "_comment": "遠景：右の島" },
+    { "Model": "Environment/Ocean/tropical_island.obj", "Position": [-355.0, -8.0, -535.0], "Scale": [3.2, 3.2, 3.2], "Rotation": [0.0, 0.74, 0.0], "_comment": "遠景：最奥の島" },
+    { "Model": "Environment/Ocean/sea_stack.obj", "Position": [270.0, -7.0, -475.0], "Scale": [1.75, 1.75, 1.75], "Rotation": [0.0, -0.16, 0.0], "_comment": "遠景：右海食柱" },
+    { "Model": "Environment/Ocean/sea_stack.obj", "Position": [-245.0, -7.0, -440.0], "Scale": [1.5, 1.5, 1.5], "Rotation": [0.0, 0.44, 0.0], "_comment": "遠景：左海食柱" }
+  ]
+}

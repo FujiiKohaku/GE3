@@ -8,7 +8,7 @@
 #include "RailBranchRoute.h"
 #include "RuinsBranchRoute.h"
 #include "RailHeightRange.h"
-#include "App/Game/Hazard/ElectricGateCycleSettings.h"
+#include "App/Game/Gimmick/ElectricGateCycleSettings.h"
 #include "App/Game/Camera/CameraRail.h"
 
 struct StageOpeningSettings {
@@ -28,7 +28,7 @@ struct StageSettings {
     std::string settingsFile;
     std::string layoutFile;
     std::string skybox = "resources/Textures/skybox.dds";
-    std::string bgm = "resources/Sounds/BGM.wav";
+    std::string bgm = "resources/Audio/Bgm/gameplay.bgm";
     std::string floorTexture = "resources/Textures/floor_dirt_gemini.jpg";
     bool floorEnabled = true;
     float floorHeight = -30.0f;
@@ -68,7 +68,7 @@ public:
 
     // 一覧JSONから各設定を読み込み、IDの重複や読み込み失敗を検出する。
     bool Load(const std::string& catalogPath =
-        "resources/SettingsJson/Stages/catalog.json");
+        "resources/SettingsJson/Stages/Catalog.json");
     // ステージを返す。
     const std::vector<StageSettings>& GetStages() const { return stages_; }
     // ステージIDに一致する設定を探す。見つからない場合はnullptrを返す。

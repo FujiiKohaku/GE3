@@ -602,6 +602,9 @@
     <ClCompile Include="App\Game\Enemy\EnemySpawner.cpp">
       <Filter>App\Game\Enemy</Filter>
     </ClCompile>
+    <ClCompile Include="App\Game\Enemy\EnemyFactory.cpp">
+      <Filter>App\Game\Enemy</Filter>
+    </ClCompile>
     <ClCompile Include="App\Game\Enemy\SwarmEnemy\SwarmEnemy.cpp">
       <Filter>App\Game\Enemy\SwarmEnemy</Filter>
     </ClCompile>
@@ -875,6 +878,7 @@
     <ClInclude Include="App\Game\UI\BossHpHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\CircuitVisorHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\ScoreHud.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\Config\UiSettingsConfig.h"><Filter>App\Game\Config</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\RailBranchHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\StageObjectiveBanner.h"><Filter>UI</Filter></ClInclude>
     <ClCompile Include="App\Game\UI\RailBranchHud.cpp"><Filter>UI</Filter></ClCompile>
@@ -882,6 +886,7 @@
     <ClCompile Include="App\Game\UI\BossHpHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\CircuitVisorHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\ScoreHud.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\Config\UiSettingsConfig.cpp"><Filter>App\Game\Config</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\PlayerHud.h"><Filter>Player</Filter></ClInclude>
     <ClInclude Include="App\Game\Player\PlayerMovement.h"><Filter>Player</Filter></ClInclude>
     <ClInclude Include="App\Game\Player\PlayerState.h"><Filter>Player</Filter></ClInclude>
@@ -897,32 +902,71 @@
     <ClCompile Include="App\Game\Player\PlayerShield.cpp">
       <Filter>Player</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Player\PlayerSettingsConfig.h">
-      <Filter>Player</Filter>
+    <ClInclude Include="App\Game\Config\PlayerSettingsConfig.h">
+      <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Player\PlayerSettingsConfig.cpp">
-      <Filter>Player</Filter>
+    <ClCompile Include="App\Game\Config\PlayerSettingsConfig.cpp">
+      <Filter>App\Game\Config</Filter>
     </ClCompile>
     <ClInclude Include="App\Game\Boss\Common\BaseBoss.h">
       <Filter>App\Game\Boss\Common</Filter>
     </ClInclude>
-    <ClInclude Include="App\Game\Assets\AssetCatalogConfig.h">
-      <Filter>App\Game</Filter>
+    <ClInclude Include="App\Game\Config\TitleSettingsConfig.h">
+      <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Assets\AssetCatalogConfig.cpp">
-      <Filter>App\Game</Filter>
+    <ClCompile Include="App\Game\Config\TitleSettingsConfig.cpp">
+      <Filter>App\Game\Config</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Audio\AudioSettingsConfig.h">
-      <Filter>App\Game</Filter>
+    <ClInclude Include="App\Game\Config\JsonReadHelper.h">
+      <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Audio\AudioSettingsConfig.cpp">
-      <Filter>App\Game</Filter>
+    <ClInclude Include="App\Game\Config\SettingsHotReloader.h">
+      <Filter>App\Game\Config</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Config\GimmickSettingsConfig.h">
+      <Filter>App\Game\Config</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Config\GameplaySettingsConfig.h">
+      <Filter>App\Game\Config</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Config\EnemySettingsConfig.h">
+      <Filter>App\Game\Config</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Config\EnemySettingsConfig.cpp">
+      <Filter>App\Game\Config</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Boss\Common\BossSettingsConfig.h">
-      <Filter>App\Game\Boss\Common</Filter>
+    <ClCompile Include="App\Game\Config\GimmickSettingsConfig.cpp">
+      <Filter>App\Game\Config</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Config\GameplaySettingsConfig.cpp">
+      <Filter>App\Game\Config</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Config\SettingsHotReloader.cpp">
+      <Filter>App\Game\Config</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Config\TutorialSettingsConfig.h">
+      <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Boss\Common\BossSettingsConfig.cpp">
-      <Filter>App\Game\Boss\Common</Filter>
+    <ClCompile Include="App\Game\Config\TutorialSettingsConfig.cpp">
+      <Filter>App\Game\Config</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Config\AssetCatalogConfig.h">
+      <Filter>App\Game\Config</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Config\AssetCatalogConfig.cpp">
+      <Filter>App\Game\Config</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Config\AudioSettingsConfig.h">
+      <Filter>App\Game\Config</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Config\AudioSettingsConfig.cpp">
+      <Filter>App\Game\Config</Filter>
+    </ClCompile>
+    <ClInclude Include="App\Game\Config\BossSettingsConfig.h">
+      <Filter>App\Game\Config</Filter>
+    </ClInclude>
+    <ClCompile Include="App\Game\Config\BossSettingsConfig.cpp">
+      <Filter>App\Game\Config</Filter>
     </ClCompile>
     <ClInclude Include="App\Game\Boss\Common\BossPartHitScale.h">
       <Filter>App\Game\Boss\Common</Filter>
@@ -1032,6 +1076,9 @@
     <ClInclude Include="App\Game\Enemy\EnemySpawner.h">
       <Filter>App\Game\Enemy</Filter>
     </ClInclude>
+    <ClInclude Include="App\Game\Enemy\EnemyFactory.h">
+      <Filter>App\Game\Enemy</Filter>
+    </ClInclude>
     <ClInclude Include="App\Game\Enemy\SwarmEnemy\SwarmEnemy.h">
       <Filter>App\Game\Enemy\SwarmEnemy</Filter>
     </ClInclude>
@@ -1119,6 +1166,12 @@
     </Filter>
     <Filter Include="App\Game">
       <UniqueIdentifier>{ee291e8c-2038-5ca2-a7e6-7280bd8a7904}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Gimmick">
+      <UniqueIdentifier>{e7a9c3d2-4f1b-4c8e-9a21-5d6f8b3c2e10}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="App\Game\Config">
+      <UniqueIdentifier>{d4f8a2c1-7b3e-4e9a-8c12-6f5e9a0b3c4d}</UniqueIdentifier>
     </Filter>
     <Filter Include="App\Game\Common">
       <UniqueIdentifier>{9cc21f9a-b87d-4ded-998e-ec4d50ee5002}</UniqueIdentifier>
@@ -1422,18 +1475,18 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="App\Game\Hazard\ElectricGate.cpp" />
-    <ClInclude Include="App\Game\Hazard\ElectricGate.h" />
-    <ClCompile Include="App\Game\Hazard\WaterPillars.cpp" />
-    <ClInclude Include="App\Game\Hazard\WaterPillars.h" />
+    <ClCompile Include="App\Game\Gimmick\ElectricGate.cpp" />
+    <ClInclude Include="App\Game\Gimmick\ElectricGate.h" />
+    <ClCompile Include="App\Game\Gimmick\WaterPillars.cpp" />
+    <ClInclude Include="App\Game\Gimmick\WaterPillars.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="App\Game\Item" />
-    <ClCompile Include="App\Game\Item\RecoveryItems.cpp">
-      <Filter>App\Game\Item</Filter>
+    <ClCompile Include="App\Game\Gimmick\RecoveryItems.cpp">
+      <Filter>App\Game\Gimmick</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Item\RecoveryItems.h">
-      <Filter>App\Game\Item</Filter>
+    <ClInclude Include="App\Game\Gimmick\RecoveryItems.h">
+      <Filter>App\Game\Gimmick</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -5,8 +5,8 @@
 #include "App/Game/Enemy/TurretEnemy/TurretEnemyAim.h"
 #include "App/Game/Enemy/TurretEnemy/TurretShotFeedback.h"
 #include "App/Game/Enemy/Bullet/Types/TurretEnemyBullet.h"
-#include "App/Game/Hazard/WaterPillars.h"
-#include "App/Game/Hazard/ElectricGate.h"
+#include "App/Game/Gimmick/WaterPillars.h"
+#include "App/Game/Gimmick/ElectricGate.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include "Tests/PlayerTestAccess.h"
 #include "App/Game/Player/Player.h"
@@ -49,7 +49,7 @@ bool RunElectricGateConfigurationTests()
     for (size_t caseIndex = 0; caseIndex < std::size(cycleValues); ++caseIndex) {
         {
             std::ofstream stageFile(stagePath);
-            stageFile << "{\"id\":\"electric_gate_test\",\"layout\":\"resources/SettingsJson/Scenes/stage01.json\",\"electric_gate_cycle\":"
+            stageFile << "{\"id\":\"electric_gate_test\",\"layout\":\"resources/SettingsJson/Stages/Stage01/Layout.json\",\"electric_gate_cycle\":"
                 << cycleValues[caseIndex] << "}";
         }
         const bool hasLoaded = catalog->Load(catalogPath.string());
@@ -209,7 +209,7 @@ bool RunUnderwaterColliderTests()
     if (Vector3Length(rotating.GetCenter() - Vector3 { 10.0f, 0.0f, 22.0f }) > 0.0001f ||
         Vector3Length(fixed.GetCenter() - Vector3 { 10.0f, 0.0f, 23.0f }) > 0.0001f) { return false; }
     LevelDataLoader loader;
-    std::string path = "resources/SettingsJson/Scenes/stage01.json";
+    std::string path = "resources/SettingsJson/Stages/Stage01/Layout.json";
     if (!std::filesystem::exists(path)) { path = "project/" + path; }
     const LevelData level = loader.Load(path);
     int underwaterCount = 0;

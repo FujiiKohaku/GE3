@@ -2,6 +2,7 @@
 
 #include "App/Game/Enemy/BaseEnemy.h"
 #include "App/Game/Tutorial/TutorialCommPanel.h"
+#include "App/Game/Config/TutorialSettingsConfig.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/Text.h"
@@ -28,18 +29,8 @@
 
 namespace {
 constexpr float kTrainingRailLength = 940.0f;
-constexpr float kTrainingRoomRise = 112.0f;
-constexpr float kTrainingDescentHorizontalLength = 1050.0f;
 constexpr float kTrainingReferenceRailLength = 2550.0f;
 constexpr float kTrainingCheckpointScale = kTrainingRailLength / kTrainingReferenceRailLength;
-constexpr float kTrainingCruiseSpeed = 0.5f;
-constexpr float kGateApproachSpeed = 5.0f;
-constexpr float kGateApproachEaseDistance = 140.0f;
-constexpr float kGateViewingDistance = 215.0f;
-constexpr float kGateOpeningDurationSeconds = 3.25f;
-constexpr float kGateOpenHoldSeconds = 0.35f;
-constexpr float kGateFlyThroughSpeed = 1.35f;
-constexpr float kRetireGeometryDistance = 130.0f;
 constexpr float kTrainingRoomRearDepth = 100.0f;
 constexpr float kTrainingRoomHalfWidth = 270.0f;
 constexpr float kTrainingRoomHalfHeight = 150.0f;
@@ -60,27 +51,6 @@ constexpr const char* kQteFontPath = "resources/Fonts/KurobaraGothic/kurobara-go
 constexpr const char* kQteWingFeatherTexture = "resources/Textures/UI/SettingsFeather.png";
 constexpr const char* kQteAccentFeatherTexture = "resources/Textures/UI/HudFeatherPip.png";
 
-constexpr float kShieldQteEntrySeconds = 1.65f;
-constexpr float kShieldQteSpawnDistance = 108.0f;
-constexpr float kShieldQteSlowDistance = 46.0f;
-constexpr float kShieldQteBulletSpeed = 76.0f;
-constexpr float kShieldQteSlowTimeScale = 0.18f;
-constexpr float kShieldQteHoldTimeScale = 0.58f;
-constexpr float kShieldQteReleaseSlowTimeScale = 0.35f;
-constexpr float kShieldQteReleaseTimeoutSeconds = 6.0f;
-constexpr float kShieldQteHitstopSeconds = 0.085f;
-constexpr float kShieldQteHitstopTimeScale = 0.03f;
-constexpr float kShieldQteSuccessSeconds = 0.55f;
-constexpr float kShieldQteVignetteStrength = 0.34f;
-constexpr float kHomingQteDelaySeconds = 0.35f;
-constexpr float kHomingQteEntrySeconds = 1.75f;
-constexpr float kHomingQteEntryMaxStaggerSeconds = 0.28f;
-constexpr float kHomingQteSlowTimeScale = 0.22f;
-constexpr float kHomingQteVignetteStrength = 0.28f;
-constexpr float kHomingQteBarrageTimeoutSeconds = 3.2f;
-constexpr float kHomingQteClearSeconds = 0.75f;
-constexpr float kQteFormationForwardDistance = 90.0f;
-constexpr float kQteFormationEnemyHp = 10.0f;
 constexpr size_t kHomingQteFormationCount = 4;
 
 constexpr float kQteActionPress = 0.0f;
@@ -96,12 +66,6 @@ constexpr float kQteShapeMouseLeftClick = 3.0f;
 constexpr float kQteShapeGamepadBumper = 4.0f;
 constexpr float kQteShapeGamepadTrigger = 5.0f;
 
-constexpr Vector4 kQteDangerColor { 1.00f, 0.35f, 0.24f, 1.0f };
-constexpr Vector4 kQteCyanColor { 0.325f, 0.90f, 0.96f, 1.0f };
-constexpr Vector4 kQteHomingColor { 0.52f, 0.72f, 1.00f, 1.0f };
-constexpr Vector4 kQteGoldColor { 1.00f, 0.88f, 0.36f, 1.0f };
-constexpr Vector4 kQteTextColor { 0.95f, 0.99f, 1.00f, 1.0f };
-constexpr Vector4 kQteTextOutlineColor { 0.02f, 0.05f, 0.10f, 1.0f };
 
 // 導入QTE専用の並走ドローン。画面外から弧を描いて侵入し、レールの前方で編隊を組んで飛ぶ。
 class OpeningQteEnemy final : public BaseEnemy {
@@ -125,7 +89,7 @@ public:
     {
         BaseEnemy::Initialize(model);
         transform_.scale = { 2.2f, 2.2f, 2.2f };
-        InitializeHealth(kQteFormationEnemyHp);
+        InitializeHealth(GetTutorialSettingsConfig().openingQte.homing.formationEnemyHp);
         ApplyPoseAtTime(0.0f);
         BaseEnemy::Update();
     }
@@ -261,12 +225,14 @@ void GamePlayScene::QueueConnectedTrainingAssets()
 // 接続済み訓練を開始する。
 void GamePlayScene::BeginConnectedTraining()
 {
-    stageRail_->SetTrainingDescent(kTrainingRoomRise, kTrainingDescentHorizontalLength);
+    ReloadTutorialSettingsConfig();
+    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
+    stageRail_->SetTrainingDescent(flow.trainingRoomRise, flow.trainingDescentHorizontalLength);
     const StageRailPose gatePose = stageRail_->GetPose(stageRail_->GetMarkerDistance(StageRailMarker::TutorialGate));
     trainingGatePose_ = gatePose;
     constexpr int kTrainingRailSegmentCount = 8;
     std::array<Vector3, kTrainingRailSegmentCount + 1> trainingPoints{};
-    const Vector3 trainingStart = gatePose.position - gatePose.forward * kTrainingRailLength;
+    const Vector3 trainingStart = gatePose.position - gatePose.forward * flow.trainingRailLength;
     for (int pointIndex = 0; pointIndex <= kTrainingRailSegmentCount; ++pointIndex) {
         const float progress = static_cast<float>(pointIndex) / kTrainingRailSegmentCount;
         trainingPoints[pointIndex] = Lerp(trainingStart, gatePose.position, progress);
@@ -378,14 +344,15 @@ void GamePlayScene::UpdateConnectedTrainingPresentation(const Input& input)
         gameplayCollisionSystem_->SyncRaycastTargets(enemies_, nullptr);
     }
 
+    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetUnscaledDeltaTime();
     if (isConnectedTrainingExiting_) {
-        const float viewingStartDistance = stageRail_->GetMarkerDistance(StageRailMarker::TutorialGate) - kGateViewingDistance;
+        const float viewingStartDistance = stageRail_->GetMarkerDistance(StageRailMarker::TutorialGate) - flow.gateViewingDistance;
         if (railDistance_ >= viewingStartDistance) {
             trainingRiftOpeningSeconds_ = (std::min)(
-                trainingRiftOpeningSeconds_ + deltaTimeSeconds, kGateOpeningDurationSeconds + kGateOpenHoldSeconds);
-            const float animationSeconds = (std::min)(trainingRiftOpeningSeconds_, kGateOpeningDurationSeconds);
-            const float openingProgress = animationSeconds / kGateOpeningDurationSeconds;
+                trainingRiftOpeningSeconds_ + deltaTimeSeconds, flow.gateOpeningDurationSeconds + flow.gateOpenHoldSeconds);
+            const float animationSeconds = (std::min)(trainingRiftOpeningSeconds_, flow.gateOpeningDurationSeconds);
+            const float openingProgress = animationSeconds / flow.gateOpeningDurationSeconds;
             trainingRift_->SetVertexShaderParameters(
                 { openingProgress, animationSeconds, kTrainingRiftHalfWidth, kTrainingRiftHalfHeight });
         }
@@ -393,10 +360,7 @@ void GamePlayScene::UpdateConnectedTrainingPresentation(const Input& input)
     }
 
     tutorialTitleText_->SetText(tutorialController_.GetTitle());
-    const char* skipText = "SKIP → STAGE 1 [ENTER]";
-    if (input.IsUsingGamepad()) {
-        skipText = "SKIP → STAGE 1 [BACK / VIEW]";
-    }
+    const std::string& skipText = input.IsUsingGamepad() ? flow.skipTextGamepad : flow.skipTextKeyboard;
     tutorialSkipText_->SetText(skipText);
     tutorialCommPanel_->ShowMessage(tutorialController_.GetInstructionText(input),
         tutorialController_.GetOperation(input, *player_), tutorialController_.GetButtonHints(input));
@@ -410,23 +374,24 @@ void GamePlayScene::UpdateConnectedTrainingPresentation(const Input& input)
 // 接続済み訓練の距離を進める。
 float GamePlayScene::AdvanceConnectedTrainingDistance(float frameScale) const
 {
+    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
     const float gateDistance = stageRail_->GetMarkerDistance(StageRailMarker::TutorialGate);
-    const float viewingStartDistance = gateDistance - kGateViewingDistance;
+    const float viewingStartDistance = gateDistance - flow.gateViewingDistance;
     if (isConnectedTrainingExiting_) {
-        if (trainingRiftOpeningSeconds_ < kGateOpeningDurationSeconds + kGateOpenHoldSeconds) {
+        if (trainingRiftOpeningSeconds_ < flow.gateOpeningDurationSeconds + flow.gateOpenHoldSeconds) {
             const float distanceToView = (std::max)(0.0f, viewingStartDistance - railDistance_);
-            const float approach = std::clamp(distanceToView / kGateApproachEaseDistance, 0.0f, 1.0f);
-            const float speed = std::lerp(railSpeed_, kGateApproachSpeed, approach);
+            const float approach = std::clamp(distanceToView / flow.gateApproachEaseDistance, 0.0f, 1.0f);
+            const float speed = std::lerp(railSpeed_, flow.gateApproachSpeed, approach);
             return (std::max)(railDistance_, (std::min)(viewingStartDistance, railDistance_ + speed * frameScale));
         }
 
         const float remainingDistance = gateDistance - railDistance_;
-        const float approach = std::clamp(remainingDistance / kGateApproachEaseDistance, 0.0f, 1.0f);
-        const float speed = std::lerp(railSpeed_, kGateFlyThroughSpeed, approach);
+        const float approach = std::clamp(remainingDistance / flow.gateApproachEaseDistance, 0.0f, 1.0f);
+        const float speed = std::lerp(railSpeed_, flow.gateFlyThroughSpeed, approach);
         return (std::min)(gateDistance, railDistance_ + speed * frameScale);
     }
 
-    const float nextDistance = (std::min)(viewingStartDistance, railDistance_ + kTrainingCruiseSpeed * frameScale);
+    const float nextDistance = (std::min)(viewingStartDistance, railDistance_ + flow.trainingCruiseSpeed * frameScale);
     const float startDistance = stageRail_->GetStartDistance();
     const float referenceDistance = (nextDistance - startDistance) / kTrainingCheckpointScale;
     return (std::max)(railDistance_, startDistance + tutorialController_.LimitRailDistance(referenceDistance) * kTrainingCheckpointScale);
@@ -465,6 +430,7 @@ void GamePlayScene::FinishConnectedTraining()
 
 void GamePlayScene::ResetOpeningQteState()
 {
+    ReloadTutorialSettingsConfig();
     openingQtePhase_ = OpeningQtePhase::Inactive;
     shieldPracticeBullet_.reset();
     openingQteFormationEnemies_.clear();
@@ -580,21 +546,27 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                 openingQteTargetGuides_[i] = CreateQteSprite(3.0f, { 68.0f, 68.0f });
             }
         }
+        const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
         if (!openingQtePromptText_) {
             openingQtePromptText_ = std::make_unique<Text>();
             openingQtePromptText_->Initialize(kQteFontPath);
             openingQtePromptText_->SetAnchorPoint({ 0.5f, 0.5f });
-            openingQtePromptText_->SetOutlineColor(kQteTextOutlineColor);
+            openingQtePromptText_->SetOutlineColor(qteCfg.colors.textOutline);
             openingQtePromptText_->SetOutlineWidth(2.4f);
         }
         if (!openingQteSubText_) {
             openingQteSubText_ = std::make_unique<Text>();
             openingQteSubText_->Initialize(kQteFontPath);
             openingQteSubText_->SetAnchorPoint({ 0.5f, 0.5f });
-            openingQteSubText_->SetOutlineColor(kQteTextOutlineColor);
+            openingQteSubText_->SetOutlineColor(qteCfg.colors.textOutline);
             openingQteSubText_->SetOutlineWidth(2.0f);
         }
     };
+
+    const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
+    const auto& shieldCfg = qteCfg.shield;
+    const auto& homingCfg = qteCfg.homing;
+    const auto& qteColors = qteCfg.colors;
 
     auto spawnShieldOrb = [&](float spawnDistance) {
         const StageRailPose pose = stageRail_->GetPose(railDistance_);
@@ -603,7 +575,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         shieldPracticeBullet_ = enemyBulletManager_.AcquireNormalBullet(enemyBulletModel_);
         shieldPracticeBullet_->SetCamera(camera_.get());
         shieldPracticeBullet_->SetScale({ 2.3f, 2.3f, 2.3f });
-        shieldPracticeBullet_->SetColor(kQteDangerColor);
+        shieldPracticeBullet_->SetColor(qteColors.danger);
         shieldPracticeBullet_->SetTranslate(player_->GetTranslate() + shieldPracticeDirection_ * shieldPracticeDistance_);
         openingQteJustChimePlayed_ = false;
         SoundManager::GetInstance()->Play("EnemyShot");
@@ -631,7 +603,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         if (!isCheckIcon) {
             if (!keyLabel.empty()) {
                 openingQtePromptText_->SetFontSize(inputShape >= 0.5f && inputShape < 1.5f ? 32.0f : 29.0f);
-                openingQtePromptText_->SetColor(kQteTextColor);
+                openingQtePromptText_->SetColor(qteColors.text);
                 openingQtePromptText_->SetText(keyLabel);
                 openingQtePromptText_->Update();
                 const float labelWidth = openingQtePromptText_->Measure().x;
@@ -754,7 +726,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                 stageRail_.get(), &railDistance_,
                 Vector3{ 165.0f, 72.0f, 128.0f },
                 Vector3{ 0.0f, 3.5f, 114.0f },
-                0.0f, 0.0f, kShieldQteEntrySeconds);
+                0.0f, 0.0f, shieldCfg.entrySeconds);
             shooter->Initialize(enemyModel_);
             enemySpawner_.ConfigureEnemyAppearance(*shooter);
             openingQteFormationEnemies_.clear();
@@ -768,8 +740,8 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         }
     } else if (openingQtePhase_ == OpeningQtePhase::ShieldEntry) {
         clearPromptText();
-        if (openingQtePhaseSeconds_ >= kShieldQteEntrySeconds) {
-            spawnShieldOrb(kShieldQteSpawnDistance);
+        if (openingQtePhaseSeconds_ >= shieldCfg.entrySeconds) {
+            spawnShieldOrb(shieldCfg.spawnDistance);
             openingQtePhase_ = OpeningQtePhase::ShieldIncoming;
             openingQtePhaseSeconds_ = 0.0f;
             player_->BlockFireUntilRelease();
@@ -777,19 +749,19 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         }
     } else if (openingQtePhase_ == OpeningQtePhase::ShieldIncoming) {
         if (!shieldPracticeBullet_) {
-            spawnShieldOrb(kShieldQteSpawnDistance);
+            spawnShieldOrb(shieldCfg.spawnDistance);
         }
 
-        const bool isInSlowZone = shieldPracticeDistance_ <= kShieldQteSlowDistance;
+        const bool isInSlowZone = shieldPracticeDistance_ <= shieldCfg.slowDistance;
         const bool isHoldingShield = player_->IsShieldActive();
         if (isInSlowZone) {
             // 押している間はスローを緩めて弾を一気にシールドへ到達させ、「押し続けて受ける」を体感で伝える。
-            targetTimeScale = isHoldingShield ? kShieldQteHoldTimeScale : kShieldQteSlowTimeScale;
-            targetVignette = isHoldingShield ? kShieldQteVignetteStrength * 0.55f : kShieldQteVignetteStrength;
+            targetTimeScale = isHoldingShield ? shieldCfg.holdTimeScale : shieldCfg.slowTimeScale;
+            targetVignette = isHoldingShield ? shieldCfg.vignetteStrength * 0.55f : shieldCfg.vignetteStrength;
         }
 
         const Vector3 previousPos = shieldPracticeBullet_->GetPosition();
-        shieldPracticeDistance_ -= kShieldQteBulletSpeed * scaledDt;
+        shieldPracticeDistance_ -= shieldCfg.bulletSpeed * scaledDt;
         const Vector3 nextPos = player_->GetTranslate() + shieldPracticeDirection_ * shieldPracticeDistance_;
         const Vector3 movement = nextPos - previousPos;
         const Sphere bulletSphere{ previousPos, shieldPracticeBullet_->GetCollisionRadius() * 0.55f };
@@ -806,7 +778,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             openingQteFormationEnemies_.clear();
 
             // ヒットストップ＋シェイク＋閃光演出 → 離して回復するステップへ
-            openingQteHitstopSeconds_ = kShieldQteHitstopSeconds;
+            openingQteHitstopSeconds_ = shieldCfg.hitstopSeconds;
             cameraShakeTime_ = 0.18f;
             cameraShakeDuration_ = 0.18f;
             cameraShakeStrength_ = 0.0055f;
@@ -818,11 +790,11 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         } else if (shieldPracticeDistance_ <= -2.0f) {
             // 失敗時はダメージを与えず、即座に次の弾を撃ち直して成功体験へ繋ぐ。
             openingQteMissFlashSeconds_ = 0.55f;
-            spawnShieldOrb(kShieldQteSpawnDistance * 0.82f);
+            spawnShieldOrb(shieldCfg.spawnDistance * 0.82f);
         } else {
             shieldPracticeBullet_->SetTranslate(nextPos);
             const float ringProgress = std::clamp(
-                1.0f - (shieldPracticeDistance_ - 4.0f) / (kShieldQteSlowDistance - 4.0f), 0.0f, 1.0f);
+                1.0f - (shieldPracticeDistance_ - 4.0f) / (shieldCfg.slowDistance - 4.0f), 0.0f, 1.0f);
             if (isInSlowZone && ringProgress >= 0.62f && !openingQteJustChimePlayed_) {
                 openingQteJustChimePlayed_ = true;
                 SoundManager::GetInstance()->Play("HomingLock");
@@ -850,8 +822,8 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                     const float shape = useGamepad ? kQteShapeGamepadCircle : kQteShapeKeycap;
                     const float actionMode = isHoldingShield ? kQteActionHold : kQteActionPress;
                     const Vector4 accent = isHoldingShield
-                        ? kQteGoldColor
-                        : (openingQteMissFlashSeconds_ > 0.0f ? kQteDangerColor : kQteCyanColor);
+                        ? qteColors.gold
+                        : (openingQteMissFlashSeconds_ > 0.0f ? qteColors.danger : qteColors.cyan);
                     // ボタン本体は画面中央下の見やすい定位置に大きく固定表示する。
                     showKeycap(kPrimeQteCenter, keyLabel, "", actionMode, shape, accent);
                 } else {
@@ -862,10 +834,10 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
     } else if (openingQtePhase_ == OpeningQtePhase::ShieldRelease) {
         if (openingQteHitstopSeconds_ > 0.0f) {
             openingQteHitstopSeconds_ = (std::max)(0.0f, openingQteHitstopSeconds_ - unscaledDt);
-            targetTimeScale = kShieldQteHitstopTimeScale;
+            targetTimeScale = shieldCfg.hitstopTimeScale;
             openingQteShieldHighlight_ = 1.0f;
-            showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, kQteGoldColor);
-        } else if (!player_->IsShieldActive() || openingQtePhaseSeconds_ >= kShieldQteReleaseTimeoutSeconds) {
+            showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
+        } else if (!player_->IsShieldActive() || openingQtePhaseSeconds_ >= shieldCfg.releaseTimeoutSeconds) {
             SoundManager::GetInstance()->Play("HealPickup");
             triggerQteRumble(0.15f, 0.30f, 0.08f);
             openingQteShieldHighlight_ = 1.0f;
@@ -874,20 +846,20 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             Logger::Log("[OpeningQTE] Shield released -> recovery confirmed");
         } else {
             // 視線を動かさず同じ中央下位置でボタンが上へ離れる▲アニメーションを出す。
-            targetTimeScale = kShieldQteReleaseSlowTimeScale;
+            targetTimeScale = shieldCfg.releaseSlowTimeScale;
             targetVignette = 0.18f;
             openingQteShieldHighlight_ = 0.55f + 0.45f * std::cos(openingQtePhaseSeconds_ * 14.0f);
             const bool useGamepad = input.IsUsingGamepad();
             const std::string keyLabel = useGamepad ? "X" : "SHIFT";
             const float shape = useGamepad ? kQteShapeGamepadCircle : kQteShapeKeycap;
-            showKeycap(kPrimeQteCenter, keyLabel, "", kQteActionRelease, shape, kQteCyanColor);
+            showKeycap(kPrimeQteCenter, keyLabel, "", kQteActionRelease, shape, qteColors.cyan);
         }
     } else if (openingQtePhase_ == OpeningQtePhase::ShieldSuccess) {
-        const float fade = std::clamp(1.0f - openingQtePhaseSeconds_ / kShieldQteSuccessSeconds, 0.0f, 1.0f);
+        const float fade = std::clamp(1.0f - openingQtePhaseSeconds_ / shieldCfg.successSeconds, 0.0f, 1.0f);
         openingQteShieldHighlight_ = fade;
-        showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, kQteGoldColor);
+        showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
 
-        if (openingQtePhaseSeconds_ >= kShieldQteSuccessSeconds) {
+        if (openingQtePhaseSeconds_ >= shieldCfg.successSeconds) {
             openingQtePhase_ = OpeningQtePhase::HomingPending;
             openingQtePhaseSeconds_ = 0.0f;
             clearPromptText();
@@ -898,7 +870,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
     // ---------------------------------------------------------
     else if (openingQtePhase_ == OpeningQtePhase::HomingPending) {
         clearPromptText();
-        if (openingQtePhaseSeconds_ >= kHomingQteDelaySeconds) {
+        if (openingQtePhaseSeconds_ >= homingCfg.delaySeconds) {
             openingQteFormationEnemies_.clear();
             constexpr std::array<Vector3, kHomingQteFormationCount> kEntryOffsets {{
                 { -165.0f, 62.0f, 98.0f },
@@ -906,21 +878,21 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                 {  155.0f, 34.0f, 72.0f },
                 {  165.0f, 62.0f, 98.0f },
             }};
-            constexpr std::array<Vector3, kHomingQteFormationCount> kFormationOffsets {{
-                { -26.0f,  6.5f, kQteFormationForwardDistance },
-                {  -9.0f, -2.5f, kQteFormationForwardDistance - 5.0f },
-                {   9.0f, -2.5f, kQteFormationForwardDistance - 5.0f },
-                {  26.0f,  6.5f, kQteFormationForwardDistance },
+            const std::array<Vector3, kHomingQteFormationCount> formationOffsets {{
+                { -26.0f,  6.5f, homingCfg.formationForwardDistance },
+                {  -9.0f, -2.5f, homingCfg.formationForwardDistance - 5.0f },
+                {   9.0f, -2.5f, homingCfg.formationForwardDistance - 5.0f },
+                {  26.0f,  6.5f, homingCfg.formationForwardDistance },
             }};
-            constexpr std::array<float, kHomingQteFormationCount> kEntryDelays {{
-                0.00f, 0.14f, 0.14f, kHomingQteEntryMaxStaggerSeconds
+            const std::array<float, kHomingQteFormationCount> entryDelays {{
+                0.00f, 0.14f, 0.14f, homingCfg.entryMaxStaggerSeconds
             }};
             for (size_t i = 0; i < kHomingQteFormationCount; ++i) {
                 auto enemy = std::make_unique<OpeningQteEnemy>(
                     stageRail_.get(), &railDistance_,
-                    kEntryOffsets[i], kFormationOffsets[i],
+                    kEntryOffsets[i], formationOffsets[i],
                     static_cast<float>(i) * 1.3f,
-                    kEntryDelays[i], kHomingQteEntrySeconds);
+                    entryDelays[i], homingCfg.entrySeconds);
                 enemy->Initialize(enemyModel_);
                 enemySpawner_.ConfigureEnemyAppearance(*enemy);
                 openingQteFormationEnemies_.push_back(enemy.get());
@@ -939,7 +911,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         if (openingQteFormationEnemies_.empty()) {
             openingQtePhase_ = OpeningQtePhase::HomingClear;
             openingQtePhaseSeconds_ = 0.0f;
-        } else if (openingQtePhaseSeconds_ >= kHomingQteEntrySeconds + kHomingQteEntryMaxStaggerSeconds) {
+        } else if (openingQtePhaseSeconds_ >= homingCfg.entrySeconds + homingCfg.entryMaxStaggerSeconds) {
             player_->ResetHomingCooldown();
             openingQteFullLockChimePlayed_ = false;
             openingQtePreviousLockCount_ = 0;
@@ -962,8 +934,8 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             openingQtePhaseSeconds_ = 0.0f;
         } else {
             player_->ResetHomingCooldown();
-            targetTimeScale = kHomingQteSlowTimeScale;
-            targetVignette = kHomingQteVignetteStrength;
+            targetTimeScale = homingCfg.slowTimeScale;
+            targetVignette = homingCfg.vignetteStrength;
 
             const Vector2 aimUi = ClampUiPoint(
                 WinApp::GetInstance()->ClientToUi(player_->GetAimScreenPosition()), 88.0f, 88.0f);
@@ -982,7 +954,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                 if (const auto enemyUi = ProjectWorldToUi(enemyPos, *camera_)) {
                     openingQteTargetGuides_[i]->SetEffectStrength(3.0f);
                     openingQteTargetGuides_[i]->SetPosition(*enemyUi);
-                    openingQteTargetGuides_[i]->SetColor(kQteHomingColor);
+                    openingQteTargetGuides_[i]->SetColor(qteColors.homing);
                     openingQteTargetGuides_[i]->Update();
                     openingQteTargetGuideVisible_[i] = true;
                 }
@@ -1016,7 +988,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                     openingQteSwitchPlateSprite_->SetEffectStrength(4.0f);
                     openingQteSwitchPlateSprite_->SetSize({ plateWidth, plateHeight });
                     openingQteSwitchPlateSprite_->SetPosition(plateCenter);
-                    openingQteSwitchPlateSprite_->SetColor(kQteHomingColor);
+                    openingQteSwitchPlateSprite_->SetColor(qteColors.homing);
                     openingQteSwitchPlateSprite_->Update();
 
                     // ワイドプレートの両脇に大きな羽根を対称配置。
@@ -1038,10 +1010,10 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                     // 中央の操作アイコン（コントローラー：RBバンパー、PC：マウスホイール図形）
                     if (useGamepad) {
                         showKeycap({ plateCenter.x, plateCenter.y - 14.0f }, "RB", "",
-                            kQteActionSwitch, kQteShapeGamepadBumper, kQteCyanColor, false);
+                            kQteActionSwitch, kQteShapeGamepadBumper, qteColors.cyan, false);
                     } else {
                         showKeycap({ plateCenter.x, plateCenter.y - 4.0f }, "", "",
-                            kQteActionSwitch, kQteShapeMouseWheel, kQteCyanColor, false);
+                            kQteActionSwitch, kQteShapeMouseWheel, qteColors.cyan, false);
                     }
 
                     // 左：現在のアサルト（控えめ） → 右：切替先のホーミング（大きく発光＆脈動）
@@ -1118,10 +1090,10 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                         const float shape = useGamepad ? kQteShapeGamepadTrigger : kQteShapeMouseLeftClick;
                         const std::string counter = std::format("{}/{}", lockedCount, targetCount);
                         if (isFullLock) {
-                            showKeycap(kPrimeQteCenter, keyLabel, counter, kQteActionRelease, shape, kQteGoldColor);
+                            showKeycap(kPrimeQteCenter, keyLabel, counter, kQteActionRelease, shape, qteColors.gold);
                         } else {
                             const float actionMode = isFireHeld ? kQteActionHold : kQteActionPress;
-                            showKeycap(kPrimeQteCenter, keyLabel, counter, actionMode, shape, kQteCyanColor);
+                            showKeycap(kPrimeQteCenter, keyLabel, counter, actionMode, shape, qteColors.cyan);
                         }
                     }
                 }
@@ -1132,7 +1104,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             return ptr == nullptr || ptr->IsDead() ||
                 std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; });
         });
-        if (openingQteFormationEnemies_.empty() || openingQtePhaseSeconds_ >= kHomingQteBarrageTimeoutSeconds) {
+        if (openingQteFormationEnemies_.empty() || openingQtePhaseSeconds_ >= homingCfg.barrageTimeoutSeconds) {
             for (BaseEnemy* remaining : openingQteFormationEnemies_) {
                 if (remaining && !remaining->IsDead()) { remaining->SetDead(true); }
             }
@@ -1142,8 +1114,8 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             Logger::Log("[OpeningQTE] Homing Missile QTE cleared");
         }
     } else if (openingQtePhase_ == OpeningQtePhase::HomingClear) {
-        showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, kQteGoldColor);
-        if (openingQtePhaseSeconds_ >= kHomingQteClearSeconds) {
+        showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
+        if (openingQtePhaseSeconds_ >= homingCfg.clearSeconds) {
             openingQtePhase_ = OpeningQtePhase::Completed;
             openingQtePhaseSeconds_ = 0.0f;
             clearPromptText();
@@ -1164,7 +1136,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
     // タイムスケールとビネットを滑らかに追従させる。
     const float currentScale = TimeManager::GetInstance()->GetTimeScale();
     const float scaleRate = targetTimeScale < currentScale ? 18.0f : 12.0f;
-    const float nextScale = targetTimeScale == kShieldQteHitstopTimeScale
+    const float nextScale = targetTimeScale == shieldCfg.hitstopTimeScale
         ? targetTimeScale
         : currentScale + (targetTimeScale - currentScale) * std::clamp(unscaledDt * scaleRate, 0.0f, 1.0f);
     TimeManager::GetInstance()->SetTimeScale(nextScale);
@@ -1223,7 +1195,7 @@ bool GamePlayScene::ShouldDrawLevelObject(const Object3d& object) const
 void GamePlayScene::DrawConnectedTrainingGeometry()
 {
     // 通過後も、追従カメラが出口の外へ出るまで訓練室を描画する。
-    if (!IsConnectedTrainingActive() && railDistance_ >= kRetireGeometryDistance) {
+    if (!IsConnectedTrainingActive() && railDistance_ >= GetTutorialSettingsConfig().trainingFlow.retireGeometryDistance) {
         return;
     }
     for (const auto& object : connectedTrainingObjects_) {

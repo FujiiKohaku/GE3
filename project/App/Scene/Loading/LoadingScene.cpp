@@ -1,6 +1,7 @@
 // 次のステージのリソースや文字を準備し、読み込みが完了したらプレイ画面へ切り替える。
 #include "App/Scene/Loading/LoadingScene.h"
 
+#include "App/Game/Config/UiSettingsConfig.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/Text.h"
@@ -36,23 +37,6 @@ constexpr const char* kLoadingBackdropPath = "resources/Textures/UI/Loading/Feat
 constexpr const char* kLoadingFeatherPath = "resources/Textures/UI/Loading/LoadingFeatherBlade.png";
 constexpr const char* kWhiteTexturePath = "resources/Textures/white.png";
 constexpr const char* kLoadingFontPath = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
-constexpr Vector2 kRingCenter { 640.0f, 325.0f };
-constexpr float kRingBaseRadius = 144.0f;
-constexpr float kRingLitExpand = 14.0f;
-constexpr float kFeatherBaseWidth = 36.0f;
-constexpr float kFeatherBaseHeight = 72.0f;
-constexpr const char* kLoadingTips[] = {
-    "TIP: アサルトは熱量が高いほど威力が上昇する（最大2倍）",
-    "TIP: オーバーヒート中でも射撃可能。射撃を止めると即座に冷却する",
-    "TIP: フィアワームは胴体をすべて破壊すると頭が弱点になる",
-    "TIP: ホーミングミサイルは長押しで最大6体まで同時ロックオンできる",
-    "TIP: 分岐ポイントでは機体の上下移動で海上・海底ルートを選べる",
-};
-constexpr float kProgressPerSecond = 1.20f;
-constexpr float kMaxPresentationDeltaSeconds = 0.05f;
-constexpr float kAssetProgressEnd = 0.90f;
-constexpr float kDlaaProgressEnd = 0.93f;
-constexpr float kEntryProgressEnd = 0.96f;
 constexpr auto kShaderWarmUpBudget = std::chrono::milliseconds(2);
 constexpr float kShaderWarmUpProgressWeight = 0.15f;
 constexpr float kAssetWarmUpProgressWeight = 0.50f;
@@ -171,10 +155,11 @@ void LoadingScene::Initialize()
     tipAccentSprite_->SetColor({ 0.24f, 0.90f, 1.0f, 0.95f });
     tipAccentSprite_->Update();
 
+    const auto& cfg = GetUiSettingsConfig().loadingScene;
     progressPercentText_ = std::make_unique<Text>();
     progressPercentText_->Initialize(kLoadingFontPath);
     progressPercentText_->SetAnchorPoint({ 0.5f, 0.5f });
-    progressPercentText_->SetPosition({ kRingCenter.x, kRingCenter.y - 10.0f });
+    progressPercentText_->SetPosition({ cfg.ringCenter.x, cfg.ringCenter.y - 10.0f });
     progressPercentText_->SetFontSize(48.0f);
     progressPercentText_->SetLetterSpacing(1.5f);
     progressPercentText_->SetColor({ 0.96f, 0.99f, 1.0f, 1.0f });
@@ -183,20 +168,18 @@ void LoadingScene::Initialize()
 
     loadingText_ = std::make_unique<Text>();
     loadingText_->Initialize(kLoadingFontPath);
-    if (simulationBoot_) {
-        loadingText_->SetText("トレーニング準備中…");
-    } else {
-        loadingText_->SetText("読み込み中…");
-    }
+    loadingText_->SetText(simulationBoot_ ? cfg.trainingBootText : cfg.loadingText);
     loadingText_->SetAnchorPoint({ 0.5f, 0.5f });
-    loadingText_->SetPosition({ kRingCenter.x, kRingCenter.y + 34.0f });
+    loadingText_->SetPosition({ cfg.ringCenter.x, cfg.ringCenter.y + 34.0f });
     loadingText_->SetFontSize(15.5f);
     loadingText_->SetLetterSpacing(2.0f);
     loadingText_->SetColor({ 0.45f, 0.88f, 0.98f, 0.95f });
     loadingText_->Update();
 
     static std::size_t sNextTipIndex = 0;
-    const char* selectedTip = kLoadingTips[sNextTipIndex % std::size(kLoadingTips)];
+    const std::string selectedTip = cfg.tips.empty()
+        ? std::string {}
+        : cfg.tips[sNextTipIndex % cfg.tips.size()];
     ++sNextTipIndex;
     tipText_ = std::make_unique<Text>();
     tipText_->Initialize(kLoadingFontPath);
@@ -298,9 +281,10 @@ void LoadingScene::Update()
         }
 
         // 最後にステージの初期化と初回描画があるため、表示は満タンにしない。
-        loadingText_->SetText("出撃準備中…");
+        const auto& cfg = GetUiSettingsConfig().loadingScene;
+        loadingText_->SetText(cfg.deployReadyText);
         loadingText_->Update();
-        UpdateFeatherRingVisual(kAssetProgressEnd, elapsedPresentationSeconds_);
+        UpdateFeatherRingVisual(cfg.assetProgressEnd, elapsedPresentationSeconds_);
         entryStep_ = EntryStep::WarmUpDlaa;
         return;
     }
@@ -310,30 +294,32 @@ void LoadingScene::Update()
 // シーン登場を更新する。
 void LoadingScene::UpdateSceneEntry(GamePlayScene& gamePlayScene)
 {
+    const auto& cfg = GetUiSettingsConfig().loadingScene;
     if (entryStep_ == EntryStep::WarmUpDlaa) {
         FpsScope scope("Loading.Entry.DLAA");
         Renderer* renderer = SceneManager::GetInstance()->GetRenderer();
         if (renderer != nullptr) { renderer->WarmUpDlaa(); }
-        UpdateFeatherRingVisual(kDlaaProgressEnd, elapsedPresentationSeconds_);
+        UpdateFeatherRingVisual(cfg.dlaaProgressEnd, elapsedPresentationSeconds_);
         entryStep_ = EntryStep::PrepareBulletTrails;
         return;
     }
 
     FpsScope scope("Loading.Entry.BulletTrails");
     gamePlayScene.PrepareEnemyBulletTrails();
-    UpdateFeatherRingVisual(kEntryProgressEnd, elapsedPresentationSeconds_);
+    UpdateFeatherRingVisual(cfg.entryProgressEnd, elapsedPresentationSeconds_);
     SceneManager::GetInstance()->SetNextScene(std::move(nextScene_));
 }
 
 // 演出を更新する。
 void LoadingScene::UpdatePresentation(float progress, std::chrono::steady_clock::time_point now)
 {
+    const auto& cfg = GetUiSettingsConfig().loadingScene;
     using Seconds = std::chrono::duration<float>;
-    const float deltaSeconds = std::min(Seconds(now - previousPresentationUpdate_).count(), kMaxPresentationDeltaSeconds);
+    const float deltaSeconds = std::min(Seconds(now - previousPresentationUpdate_).count(), cfg.maxPresentationDeltaSeconds);
     elapsedPresentationSeconds_ += deltaSeconds;
-    const float targetProgress = Easing::Clamp01(progress) * kAssetProgressEnd;
+    const float targetProgress = Easing::Clamp01(progress) * cfg.assetProgressEnd;
     displayedProgress_ = std::clamp(targetProgress, displayedProgress_,
-        displayedProgress_ + kProgressPerSecond * deltaSeconds);
+        displayedProgress_ + cfg.progressPerSecond * deltaSeconds);
     previousPresentationUpdate_ = now;
     UpdateFeatherRingVisual(displayedProgress_, elapsedPresentationSeconds_);
 }
@@ -341,6 +327,7 @@ void LoadingScene::UpdatePresentation(float progress, std::chrono::steady_clock:
 // 16枚の羽リングと中央パーセント表示を更新する。
 void LoadingScene::UpdateFeatherRingVisual(float progress, float elapsedSeconds)
 {
+    const auto& cfg = GetUiSettingsConfig().loadingScene;
     const float clamped = std::clamp(progress, 0.0f, 1.0f);
     const float litCount = clamped * static_cast<float>(kFeatherRingCount);
     constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
@@ -352,11 +339,11 @@ void LoadingScene::UpdateFeatherRingVisual(float progress, float elapsedSeconds)
         const bool isLeading = lit > 0.0f && lit < 1.0f;
         const float pulse = isLeading ? (0.5f + 0.5f * std::sin(elapsedSeconds * 10.0f)) : 0.0f;
 
-        const float radius = kRingBaseRadius + kRingLitExpand * easedLit + 4.0f * pulse;
+        const float radius = cfg.ringBaseRadius + cfg.ringLitExpand * easedLit + 4.0f * pulse;
         const float scale = 0.88f + 0.16f * easedLit + 0.05f * pulse;
         const Vector2 position {
-            kRingCenter.x + std::sin(angle) * radius,
-            kRingCenter.y - std::cos(angle) * radius
+            cfg.ringCenter.x + std::sin(angle) * radius,
+            cfg.ringCenter.y - std::cos(angle) * radius
         };
 
         // 未点灯の暗いスレートブルーから純白〜シアン発光へ補間する。
@@ -369,7 +356,7 @@ void LoadingScene::UpdateFeatherRingVisual(float progress, float elapsedSeconds)
 
         auto& feather = *featherRingSprites_[i];
         feather.SetPosition(position);
-        feather.SetSize({ kFeatherBaseWidth * scale, kFeatherBaseHeight * scale });
+        feather.SetSize({ cfg.featherBaseWidth * scale, cfg.featherBaseHeight * scale });
         feather.SetRotation(-angle);
         feather.SetColor(color);
         feather.Update();

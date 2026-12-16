@@ -1,6 +1,7 @@
 #include "Engine/Debug/Profiler/StartupTiming.h"
 // エンジン機能とシーンを起動し、毎フレームの入力・更新・描画と終了時の解放を統括する。
 #include "App/Scene/Application/Game.h"
+#include "App/Game/Config/SettingsHotReloader.h"
 #include "Engine/Debug/Profiler/Profiler.h"
 #include "Engine/Debug/Profiler/BootProfiler.h"
 #include "Engine/Debug/Profiler/ProfilerScope.h"
@@ -116,7 +117,10 @@ void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
     Logger::Log("Game Initialize Start");
     auto& fpsMonitor = FpsMonitor::GetInstance();
     fpsMonitor.Initialize(FpsMonitor::Config {});
-    fpsMonitor.LoadConfig("resources/SettingsJson/Config/FpsMonitor.json");
+    fpsMonitor.LoadConfig("resources/SettingsJson/Debug/FpsMonitor.json");
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    SettingsHotReloader::GetInstance().Initialize();
+#endif
     Logger::Log(std::format("[FpsMonitor] enabled={} threshold={:.1f}fps lowDuration={:.1f}s cooldown={:.1f}s",
         fpsMonitor.IsEnabled(), fpsMonitor.GetConfig().thresholdFps,
         fpsMonitor.GetConfig().lowFpsSeconds, fpsMonitor.GetConfig().cooldownSeconds));
@@ -336,6 +340,11 @@ void Game::Update()
 
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     DevelopmentWebPanel::GetInstance().Poll();
+#endif
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (Input::GetInstance()->IsKeyTrigger(DIK_F5)) {
+        SettingsHotReloader::GetInstance().ReloadAll();
+    }
 #endif
 
     /* カーソル表示とデバッグUIの確認用入力を無効化。

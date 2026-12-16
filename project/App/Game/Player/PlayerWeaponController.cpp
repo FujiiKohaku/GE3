@@ -1,7 +1,7 @@
 #include "App/Game/Player/PlayerWeaponController.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Animation/AnimationActor.h"
-#include "App/Game/Player/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerSettingsConfig.h"
 #include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
 #include "App/Game/Player/PlayerBullet/NormalBullet.h"
 #include <cmath>

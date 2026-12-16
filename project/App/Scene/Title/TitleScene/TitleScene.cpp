@@ -4,7 +4,8 @@
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 // タイトルの基地背景・ステージ選択・設定画面と、各画面をつなぐカメラ演出を扱う。
 #include "App/Scene/Title/TitleScene/TitleScene.h"
-#include "App/Game/Audio/AudioSettingsConfig.h"
+#include "App/Game/Config/TitleSettingsConfig.h"
+#include "App/Game/Config/AudioSettingsConfig.h"
 
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
@@ -22,7 +23,7 @@
 #include "Engine/Time/TimeManager.h"
 #include "Engine/audio/SoundManager.h"
 #include "App/Game/Stage/StageCatalog.h"
-#include "App/Game/VisualPresetLibrary.h"
+#include "App/Game/Config/VisualPresetLibrary.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
 #include "App/Scene/Loading/LoadingScene.h"
 #include "App/Scene/Common/SceneManager.h"
@@ -34,11 +35,6 @@
 
 namespace {
 // Named tuning values; keep literals and their types unchanged.
-constexpr Vector3 kInitializeLaunchBaseAircraftTranslate = { 0.0f, 3.0f, -5.0f };
-constexpr Vector3 kInitializeLaunchBaseAircraftScale = { 1.45f, 1.45f, 1.45f };
-constexpr Vector4 kInitializeStageRoomSetsIceColor = { 0.68f, 0.88f, 1.0f, 1.0f };
-constexpr Vector4 kInitializeStageRoomSetsCoolerColor = { 0.58f, 0.82f, 1.0f, 1.0f };
-constexpr Vector4 kInitializeStageRoomSetsLightColor = { 0.18f, 0.72f, 1.0f, 1.0f };
 constexpr Vector4 kInitializeInterfaceAtmosphereTintColor = { 0.02f, 0.055f, 0.12f, 0.18f };
 constexpr Vector2 kInitializeInterfaceLogoTextPosition = { 84.0f, 92.0f };
 constexpr Vector4 kInitializeInterfaceLogoTextColor = { 0.88f, 0.97f, 1.0f, 1.0f };
@@ -54,9 +50,6 @@ constexpr Vector4 kInitializeStageSelectionStageControlsTextColor = { 0.70f, 0.8
 constexpr Vector2 kInitializeTutorialAnimationSimulationTextPosition = { 640.0f, 560.0f };
 constexpr Vector3 kInitializeFogPresetParametersColor = { 0.68f, 0.60f, 0.50f };
 constexpr Vector4 kTitleClearColor = { 0.16f, 0.29f, 0.46f, 1.0f };
-constexpr Vector4 kOceanDeepColor = { 0.006f, 0.05f, 0.16f, 1.0f };
-constexpr Vector4 kOceanShallowColor = { 0.05f, 0.36f, 0.55f, 1.0f };
-constexpr Vector3 kInitializeStageRoomSetscrateScale = { 0.78f, 0.78f, 0.78f };
 constexpr Vector3 kHangarFogColor = Vector3 { 0.68f, 0.60f, 0.50f };
 constexpr Vector3 kFrozenFogColor = Vector3 { 0.58f, 0.80f, 0.96f };
 constexpr Vector3 kHangarSunDirection = { -0.55f, -0.70f, 0.45f };
@@ -73,15 +66,6 @@ constexpr float kInitializeFogPresetParametersNoiseScaleDefault = 0.025f;
 constexpr float kDistanceFogStart = 300.0f;
 constexpr float kDistanceFogEnd = 1100.0f;
 constexpr float kDistanceFogPower = 1.4f;
-constexpr float kOceanWaveAmplitude = 0.55f;
-constexpr float kOceanWaveFrequency = 0.08f;
-constexpr float kCrateBaseYawMagnitude = 0.35f;
-constexpr float kCrateYawStep = 0.42f;
-constexpr float kCrateMotionScale = 1.05f;
-constexpr float kCrateMotionDelayStep = 0.05f;
-constexpr float kIceMotionBaseScale = 0.72f;
-constexpr float kIceMotionScaleStep = 0.20f;
-constexpr float kIceMotionDelayStep = 0.025f;
 constexpr float kLogoOutlineWidth = 2.0f;
 
 constexpr float kStageNameMaxWidth = 640.0f;
@@ -154,7 +138,6 @@ constexpr float kUpdateSceneLightingLightsSpotLightColorGreen = 0.72f;
 constexpr float kHangarWindowLightGreen = 0.86f;
 constexpr float kFrozenWindowLightGreen = 0.88f;
 constexpr float kHangarWindowLightBlue = 0.65f;
-constexpr int kIceMotionScaleBandCount = 3;
 }
 
 namespace {
@@ -163,7 +146,6 @@ constexpr const char* kDefaultFont =
     "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
 constexpr const char* kLaunchBase = "Environment/LaunchBase/";
 constexpr const char* kOceanEnvironment = "Environment/Ocean/";
-constexpr const char* kIceEnvironment = "Environment/Ice/";
 constexpr const char* kAircraftModel =
     "Characters/Player/AirPlane/AirPlane.obj";
 
@@ -284,6 +266,7 @@ TitleScene::~TitleScene() = default;
 void TitleScene::Initialize()
 {
     StartupTimingScope startupScope("Title.Total");
+    ReloadTitleSettingsConfig();
     Renderer* renderer = SceneManager::GetInstance()->GetRenderer();
     if (renderer != nullptr) {
         renderer->SetTemporalAntiAliasing(true, false);
@@ -437,174 +420,81 @@ Object3d* TitleScene::AddStageRoomObject(
     return result;
 }
 
-// タイトル背景の基地を構成する建物や小物を配置する。
+// タイトル背景の基地を構成する建物や小物を、LaunchBase.json から汎用ループで配置する。
 void TitleScene::InitializeLaunchBase()
 {
     StartupTimingScope startupScope("Title.LaunchBase");
+    const auto& launchBase = GetTitleSettingsConfig().launchBase;
+    const auto& ocean = launchBase.ocean;
+
     oceanSurface_ = std::make_unique<OceanSurface>();
     {
         StartupTimingScope oceanScope("Title.OceanSurface");
-        oceanSurface_->Initialize(camera_.get(), 3200.0f, 3200.0f, -8.0f);
+        oceanSurface_->Initialize(camera_.get(), ocean.width, ocean.depth, ocean.height);
     }
     // OceanSurfaceは既定でZ=0から前方へ伸びるため、タイトルでは
     // 格納庫背後も覆うよう海面をマイナスZ側へ移す。
-    oceanSurface_->SetStartZ(-1600.0f);
-    oceanSurface_->SetWaveAmplitude(kOceanWaveAmplitude);
-    oceanSurface_->SetWaveFrequency(kOceanWaveFrequency);
-    oceanSurface_->SetColors(
-        kOceanDeepColor,
-        kOceanShallowColor);
+    oceanSurface_->SetStartZ(ocean.startZ);
+    oceanSurface_->SetWaveAmplitude(ocean.waveAmplitude);
+    oceanSurface_->SetWaveFrequency(ocean.waveFrequency);
+    oceanSurface_->SetColors(ocean.deepColor, ocean.shallowColor);
 
-    for (int xIndex = -2; xIndex <= 2; ++xIndex) {
-        for (int zIndex = -2; zIndex <= 1; ++zIndex) {
-            AddBaseObject(
-                std::string(kLaunchBase) + "deck_tile.obj",
-                { static_cast<float>(xIndex) * 20.0f, -0.5f,
-                  static_cast<float>(zIndex) * 20.0f - 20.0f });
+    auto applyOptionalBaseOverrides = [](Object3d* obj, bool enableLighting, const std::optional<Vector4>& color, const std::string& material = {}) {
+        if (obj == nullptr) { return; }
+        if (!enableLighting) { obj->SetEnableLighting(false); }
+        if (color.has_value()) { obj->SetColor(*color); }
+        if (!material.empty()) { obj->SetMaterial(material); }
+    };
+
+    for (const auto& grid : launchBase.gridRepeaters) {
+        for (int xIndex = grid.startXIndex; xIndex <= grid.endXIndex; ++xIndex) {
+            for (int zIndex = grid.startZIndex; zIndex <= grid.endZIndex; ++zIndex) {
+                const Vector3 pos {
+                    grid.basePosition.x + static_cast<float>(xIndex) * grid.stepX,
+                    grid.basePosition.y,
+                    grid.basePosition.z + static_cast<float>(zIndex) * grid.stepZ
+                };
+                Object3d* obj = AddBaseObject(grid.model, pos, grid.scale, grid.rotation);
+                applyOptionalBaseOverrides(obj, grid.enableLighting, grid.color);
+            }
         }
     }
 
-    AddBaseObject(
-        std::string(kLaunchBase) + "hangar_frame.obj",
-        { 0.0f, 0.0f, -30.0f });
-    AddBaseObject(
-        std::string(kLaunchBase) + "launch_pad.obj",
-        { 0.0f, 0.0f, -5.0f });
-
-    for (int index = 0; index < 7; ++index) {
-        const float z = 30.0f + static_cast<float>(index) * 40.0f;
-        AddBaseObject(
-            std::string(kLaunchBase) + "runway_segment.obj",
-            { 0.0f, 0.0f, z });
-        AddBaseObject(
-            std::string(kLaunchBase) + "underdeck_beam.obj",
-            { -5.8f, 0.0f, z });
-        AddBaseObject(
-            std::string(kLaunchBase) + "underdeck_beam.obj",
-            { 5.8f, 0.0f, z });
-
-        if (index % 2 == 0) {
-            AddBaseObject(
-                std::string(kLaunchBase) + "support_pylon.obj",
-                { -7.4f, 0.0f, z });
-            AddBaseObject(
-                std::string(kLaunchBase) + "support_pylon.obj",
-                { 7.4f, 0.0f, z });
-            AddBaseObject(
-                std::string(kLaunchBase) + "cross_brace.obj",
-                { 0.0f, 0.0f, z });
-        }
-
-        for (float x : { -11.5f, 11.5f }) {
-            Object3d* light = AddBaseObject(
-                std::string(kLaunchBase) + "runway_light.obj",
-                { x, 0.0f, z });
-            light->SetEnableLighting(false);
+    for (const auto& line : launchBase.lineRepeaters) {
+        for (int index = 0; index < line.count; ++index) {
+            const float fIndex = static_cast<float>(index);
+            const Vector3 pos {
+                line.startPosition.x + line.step.x * fIndex,
+                line.startPosition.y + line.step.y * fIndex,
+                line.startPosition.z + line.step.z * fIndex
+            };
+            Object3d* obj = AddBaseObject(line.model, pos, line.scale, line.rotation);
+            applyOptionalBaseOverrides(obj, line.enableLighting, line.color);
         }
     }
 
-    AddBaseObject(
-        std::string(kLaunchBase) + "control_tower.obj",
-        { -43.0f, 0.0f, -18.0f });
-    AddBaseObject(
-        std::string(kLaunchBase) + "fuel_station.obj",
-        { -42.0f, 0.0f, -8.0f },
-        { 1.0f, 1.0f, 1.0f },
-        { 0.0f, 0.35f, 0.0f });
-    AddBaseObject(
-        std::string(kLaunchBase) + "cargo_container.obj",
-        { -36.0f, 0.0f, 5.0f },
-        { 1.0f, 1.0f, 1.0f },
-        { 0.0f, 0.28f, 0.0f });
-    AddBaseObject(
-        std::string(kLaunchBase) + "cargo_container.obj",
-        { 38.0f, 0.0f, -7.0f },
-        { 1.0f, 1.0f, 1.0f },
-        { 0.0f, -0.45f, 0.0f });
-    AddBaseObject(
-        std::string(kLaunchBase) + "fire_station.obj",
-        { 43.0f, 0.0f, -4.0f });
-    AddBaseObject(
-        std::string(kLaunchBase) + "windsock.obj",
-        { -48.0f, 0.0f, 1.0f });
-
-    // タイトル俯瞰で見える格納庫の背後。カメラ開始位置の周囲は空け、
-    // 海面に近い小物で格納庫から海へつながる距離感を作る。
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "palm_islet.obj",
-        { -88.0f, -7.0f, -108.0f },
-        { 1.25f, 1.25f, 1.25f },
-        { 0.0f, 0.38f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "reef_cluster.obj",
-        { -64.0f, -9.0f, -76.0f },
-        { 1.15f, 1.15f, 1.15f },
-        { 0.0f, -0.25f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "coral_garden.obj",
-        { 68.0f, -9.0f, -82.0f },
-        { 1.0f, 1.0f, 1.0f },
-        { 0.0f, 0.52f, 0.0f });
-
-    // 背後の中景。旋回経路のさらに外側へ置き、横方向の視差を出す。
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "rock_arch.obj",
-        { 238.0f, -7.0f, -165.0f },
-        { 1.55f, 1.55f, 1.55f },
-        { 0.0f, -0.42f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "sea_stack.obj",
-        { -205.0f, -7.0f, -178.0f },
-        { 1.35f, 1.35f, 1.35f },
-        { 0.0f, 0.31f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "shipwreck.obj",
-        { 158.0f, -10.0f, -248.0f },
-        { 1.25f, 1.25f, 1.25f },
-        { 0.0f, -0.72f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "rock_arch.obj",
-        { -268.0f, -7.0f, -275.0f },
-        { 1.35f, 1.35f, 1.35f },
-        { 0.0f, 0.65f, 0.0f });
-
-    // 格納庫背後の遠景。水平線が空になりすぎないようシルエットを置く。
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "tropical_island.obj",
-        { -185.0f, -8.0f, -345.0f },
-        { 2.15f, 2.15f, 2.15f },
-        { 0.0f, 0.22f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "tropical_island.obj",
-        { 310.0f, -8.0f, -315.0f },
-        { 2.75f, 2.75f, 2.75f },
-        { 0.0f, -0.48f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "tropical_island.obj",
-        { -355.0f, -8.0f, -535.0f },
-        { 3.2f, 3.2f, 3.2f },
-        { 0.0f, 0.74f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "sea_stack.obj",
-        { 270.0f, -7.0f, -475.0f },
-        { 1.75f, 1.75f, 1.75f },
-        { 0.0f, -0.16f, 0.0f });
-    AddBaseObject(
-        std::string(kOceanEnvironment) + "sea_stack.obj",
-        { -245.0f, -7.0f, -440.0f },
-        { 1.5f, 1.5f, 1.5f },
-        { 0.0f, 0.44f, 0.0f });
+    for (const auto& prop : launchBase.props) {
+        Object3d* obj = AddBaseObject(prop.model, prop.position, prop.scale, prop.rotation);
+        applyOptionalBaseOverrides(obj, prop.enableLighting, prop.color, prop.material);
+    }
 
     {
         StartupTimingScope aircraftScope("Title.Aircraft");
+        const auto& aircraftCfg = launchBase.aircraft;
         aircraft_ = std::make_unique<Object3d>();
         aircraft_->Initialize(Object3dManager::GetInstance());
-        aircraft_->SetModel(ModelManager::GetInstance()->Load(kAircraftModel));
+        aircraft_->SetModel(ModelManager::GetInstance()->Load(aircraftCfg.model));
         aircraft_->SetCamera(camera_.get());
-        aircraft_->SetTranslate(kInitializeLaunchBaseAircraftTranslate);
-        aircraft_->SetScale(kInitializeLaunchBaseAircraftScale);
-        aircraft_->SetEnableLighting(true);
-        aircraft_->SetMaterial("resources/Shaders/3D/Object3D/ShadowToon");
+        aircraft_->SetTranslate(aircraftCfg.position);
+        aircraft_->SetScale(aircraftCfg.scale);
+        aircraft_->SetRotate(aircraftCfg.rotation);
+        aircraft_->SetEnableLighting(aircraftCfg.enableLighting);
+        if (!aircraftCfg.material.empty()) {
+            aircraft_->SetMaterial(aircraftCfg.material);
+        }
+        if (aircraftCfg.color.has_value()) {
+            aircraft_->SetColor(*aircraftCfg.color);
+        }
         aircraft_->SetCastShadow(true);
         aircraft_->SetReceiveShadow(true);
         aircraft_->Update();
@@ -613,156 +503,30 @@ void TitleScene::InitializeLaunchBase()
     InitializeStageRoomSets();
 }
 
-// 各ステージを紹介する部屋ごとに、背景モデルの組み合わせを作る。
+// 各ステージを紹介する部屋ごとに、StageRooms.json の辞書から背景モデルを生成する。
 void TitleScene::InitializeStageRoomSets()
 {
     StartupTimingScope startupScope("Title.StageRoomSets");
-    firstFlightRoomObjects_.clear();
-    frozenPassageRoomObjects_.clear();
+    stageRooms_.clear();
 
-    // FIRST FLIGHT: 中央の訓練機と、その周囲を囲む整備・誘導設備。
-    AddStageRoomObject(
-        firstFlightRoomObjects_, kAircraftModel,
-        { 0.0f, 3.0f, -37.0f },
-        { 0.90f, 0.90f, 0.90f },
-        { 0.0f, std::numbers::pi_v<float>, 0.0f }, 0.72f, 0.00f);
-    AddStageRoomObject(
-        firstFlightRoomObjects_,
-        std::string(kLaunchBase) + "fuel_station.obj",
-        { 23.0f, 0.0f, -43.0f },
-        { 0.72f, 0.72f, 0.72f },
-        { 0.0f, -0.50f, 0.0f }, 0.45f, 0.04f);
-    AddStageRoomObject(
-        firstFlightRoomObjects_,
-        std::string(kLaunchBase) + "service_ladder.obj",
-        { -13.0f, 7.0f, -37.0f },
-        { 0.90f, 0.90f, 0.90f },
-        { 0.0f, 0.12f, 0.0f }, 0.88f, 0.08f);
-
-    const Vector3 cratePositions[] = {
-        { -23.0f, 0.0f, -27.0f },
-        { 21.0f, 0.0f, -29.0f },
-        { -20.0f, 0.0f, -46.0f },
-    };
-    for (size_t index = 0; index < std::size(cratePositions); ++index) {
-        Vector3 crateScale = { 1.0f, 1.0f, 1.0f };
-        if (index == 2) {
-            crateScale = kInitializeStageRoomSetscrateScale;
-        }
-        AddStageRoomObject(
-            firstFlightRoomObjects_,
-            std::string(kLaunchBase) + "tool_crate.obj",
-            cratePositions[index],
-            crateScale,
-            { 0.0f, -kCrateBaseYawMagnitude + static_cast<float>(index) * kCrateYawStep, 0.0f },
-            kCrateMotionScale, kCrateMotionDelayStep * static_cast<float>(index));
-    }
-
-    for (float x : { -23.0f, 23.0f }) {
-        float signRotationY = -0.20f;
-        if (x < 0.0f) {
-            signRotationY = 0.20f;
-        }
-        Object3d* sign = AddStageRoomObject(
-            firstFlightRoomObjects_,
-            std::string(kLaunchBase) + "guidance_sign.obj",
-            { x, 0.0f, -22.0f },
-            { 0.90f, 0.90f, 0.90f },
-            { 0.0f, signRotationY, 0.0f }, 1.12f, 0.10f);
-        sign->SetEnableLighting(false);
-    }
-
-    // 安全柵を組み合わせた訓練用ゲート。
-    AddStageRoomObject(
-        firstFlightRoomObjects_,
-        std::string(kLaunchBase) + "safety_rail.obj",
-        { 0.0f, 12.5f, -48.0f },
-        { 2.30f, 1.0f, 1.0f }, {}, 0.56f, 0.02f);
-    AddStageRoomObject(
-        firstFlightRoomObjects_,
-        std::string(kLaunchBase) + "safety_rail.obj",
-        { -21.0f, 0.0f, -48.0f },
-        { 1.0f, 6.0f, 1.0f }, {}, 0.56f, 0.06f);
-    AddStageRoomObject(
-        firstFlightRoomObjects_,
-        std::string(kLaunchBase) + "safety_rail.obj",
-        { 21.0f, 0.0f, -48.0f },
-        { 1.0f, 6.0f, 1.0f }, {}, 0.56f, 0.10f);
-
-    for (float z : { -23.0f, -32.0f, -41.0f, -49.0f }) {
-        for (float x : { -10.5f, 10.5f }) {
-            Object3d* light = AddStageRoomObject(
-                firstFlightRoomObjects_,
-                std::string(kLaunchBase) + "runway_light.obj",
-                { x, 0.0f, z },
-                { 0.72f, 0.72f, 0.72f }, {}, 1.25f,
-                0.015f * static_cast<float>(firstFlightRoomObjects_.size()));
-            light->SetEnableLighting(false);
-        }
-    }
-
-    // FROZEN PASSAGE: 氷塊・冷却設備・青い誘導灯で格納庫全体を冷却区画化。
-    const struct {
-        const char* model;
-        Vector3 position;
-        Vector3 scale;
-        Vector3 rotation;
-    } iceProps[] = {
-        { "ice_arch.obj", { 0.0f, 0.0f, -47.0f },
-          { 20.0f, 14.0f, 8.0f }, { 0.0f, 0.0f, 0.0f } },
-        { "ice_boulder.obj", { -22.0f, 0.0f, -29.0f },
-          { 10.0f, 8.0f, 9.0f }, { 0.0f, 0.35f, 0.0f } },
-        { "ice_boulder.obj", { 23.0f, 0.0f, -39.0f },
-          { 9.0f, 11.0f, 8.0f }, { 0.0f, -0.52f, 0.0f } },
-        { "ice_slab.obj", { -17.0f, 0.0f, -45.0f },
-          { 12.0f, 4.5f, 10.0f }, { 0.0f, -0.25f, 0.0f } },
-        { "ice_slab.obj", { 18.0f, 0.0f, -25.0f },
-          { 10.0f, 3.5f, 8.0f }, { 0.0f, 0.48f, 0.0f } },
-        { "crystal.obj", { -28.0f, 0.0f, -39.0f },
-          { 5.0f, 13.0f, 5.0f }, { 0.0f, 0.20f, -0.08f } },
-        { "crystal.obj", { 27.0f, 0.0f, -29.0f },
-          { 4.0f, 10.0f, 4.0f }, { 0.0f, -0.40f, 0.06f } },
-    };
-    for (size_t index = 0; index < std::size(iceProps); ++index) {
-        Object3d* ice = AddStageRoomObject(
-            frozenPassageRoomObjects_,
-            std::string(kIceEnvironment) + iceProps[index].model,
-            iceProps[index].position,
-            iceProps[index].scale,
-            iceProps[index].rotation,
-            kIceMotionBaseScale + static_cast<float>(index % kIceMotionScaleBandCount) * kIceMotionScaleStep,
-            static_cast<float>(index) * kIceMotionDelayStep);
-        ice->SetColor(kInitializeStageRoomSetsIceColor);
-        const std::string modelPath = std::string(kIceEnvironment) + iceProps[index].model;
-        ice->SetMaterial(VisualPresetLibrary::GetInstance().GetMaterial(modelPath));
-        ice->SetShininess(VisualPresetLibrary::GetInstance().GetShininess("ice"));
-        ice->SetEnableEnvironmentMap(false);
-        ice->SetEnvironmentMapStrength(0.0f);
-    }
-
-    for (float x : { -24.0f, 18.0f }) {
-        float coolerRotationY = -0.55f;
-        if (x < 0.0f) {
-            coolerRotationY = 0.35f;
-        }
-        Object3d* cooler = AddStageRoomObject(
-            frozenPassageRoomObjects_,
-            std::string(kLaunchBase) + "fuel_station.obj",
-            { x, 0.0f, -44.0f },
-            { 0.68f, 0.68f, 0.68f },
-            { 0.0f, coolerRotationY, 0.0f }, 0.48f, 0.10f);
-        cooler->SetColor(kInitializeStageRoomSetsCoolerColor);
-    }
-    for (float z : { -24.0f, -35.0f, -46.0f }) {
-        for (float x : { -11.0f, 11.0f }) {
-            Object3d* light = AddStageRoomObject(
-                frozenPassageRoomObjects_,
-                std::string(kLaunchBase) + "runway_light.obj",
-                { x, 0.0f, z },
-                { 0.82f, 0.82f, 0.82f }, {}, 1.20f,
-                0.02f * static_cast<float>(frozenPassageRoomObjects_.size()));
-            light->SetEnableLighting(false);
-            light->SetColor(kInitializeStageRoomSetsLightColor);
+    for (const auto& [stageId, props] : GetTitleSettingsConfig().stageRooms) {
+        auto& roomObjects = stageRooms_[stageId];
+        roomObjects.reserve(props.size());
+        for (const auto& prop : props) {
+            Object3d* obj = AddStageRoomObject(
+                roomObjects, prop.model, prop.position, prop.scale, prop.rotation,
+                prop.motionScale, prop.delay);
+            if (obj == nullptr) { continue; }
+            if (!prop.enableLighting) { obj->SetEnableLighting(false); }
+            if (prop.color.has_value()) { obj->SetColor(*prop.color); }
+            if (prop.useVisualPresetIce) {
+                obj->SetMaterial(VisualPresetLibrary::GetInstance().GetMaterial(prop.model));
+                obj->SetShininess(VisualPresetLibrary::GetInstance().GetShininess("ice"));
+                obj->SetEnableEnvironmentMap(false);
+                obj->SetEnvironmentMapStrength(0.0f);
+            } else if (!prop.material.empty()) {
+                obj->SetMaterial(prop.material);
+            }
         }
     }
 }
@@ -893,11 +657,8 @@ void TitleScene::RefreshStageSelectionText()
 std::vector<TitleScene::StageRoomObject>*
 TitleScene::FindStageRoomObjects(const std::string& stageId)
 {
-    if (stageId == "stage01") {
-        return &firstFlightRoomObjects_;
-    }
-    if (stageId == "stage03") {
-        return &frozenPassageRoomObjects_;
+    if (auto it = stageRooms_.find(stageId); it != stageRooms_.end()) {
+        return &it->second;
     }
     return nullptr;
 }
@@ -906,11 +667,8 @@ TitleScene::FindStageRoomObjects(const std::string& stageId)
 const std::vector<TitleScene::StageRoomObject>*
 TitleScene::FindStageRoomObjects(const std::string& stageId) const
 {
-    if (stageId == "stage01") {
-        return &firstFlightRoomObjects_;
-    }
-    if (stageId == "stage03") {
-        return &frozenPassageRoomObjects_;
+    if (auto it = stageRooms_.find(stageId); it != stageRooms_.end()) {
+        return &it->second;
     }
     return nullptr;
 }
@@ -977,8 +735,9 @@ void TitleScene::UpdateStageRoomTransition(float deltaTime)
     }
 
     if (!stageRoomTransitionActive_) {
-        UpdateStageRoomObjectGroup(firstFlightRoomObjects_, 0.0f, 1.0f, 0.0f);
-        UpdateStageRoomObjectGroup(frozenPassageRoomObjects_, 0.0f, 1.0f, 0.0f);
+        for (auto& [roomId, roomObjects] : stageRooms_) {
+            UpdateStageRoomObjectGroup(roomObjects, 0.0f, 1.0f, 0.0f);
+        }
         if (stages_[currentStageIndex_].id == "stage03") {
             frozenRoomAmount_ = 1.0f;
         } else {
@@ -989,15 +748,16 @@ void TitleScene::UpdateStageRoomTransition(float deltaTime)
 
     stageRoomTransitionTime_ += deltaTime;
     const float progress = Easing::Clamp01(
-        stageRoomTransitionTime_ / kStageRoomTransitionDuration);
+        stageRoomTransitionTime_ / GetTitleSettingsConfig().transitions.stageRoomTransitionDurationSeconds);
     const float outgoingProgress = Easing::SmoothStep(progress / 0.46f);
     const float incomingProgress = Easing::Clamp01((progress - 0.32f) / 0.52f);
     const float incomingEase = Easing::SmoothStep(incomingProgress);
     const float direction = static_cast<float>(stageRoomTransitionDirection_);
 
     // 前回の遷移で残った座標を先に戻し、今回描く2セットだけ動かす。
-    UpdateStageRoomObjectGroup(firstFlightRoomObjects_, 0.0f, 1.0f, 0.0f);
-    UpdateStageRoomObjectGroup(frozenPassageRoomObjects_, 0.0f, 1.0f, 0.0f);
+    for (auto& [roomId, roomObjects] : stageRooms_) {
+        UpdateStageRoomObjectGroup(roomObjects, 0.0f, 1.0f, 0.0f);
+    }
 
     if (std::vector<StageRoomObject>* outgoing =
             FindStageRoomObjects(stages_[previousStageIndex_].id)) {
@@ -1286,22 +1046,23 @@ void TitleScene::UpdateInterface(float deltaTime)
     if (viewState_ == ViewState::StartingTutorial) {
         stageTitleExit = Easing::SmoothStep(Easing::Clamp01(animationTime_ / kUpdateInterfaceStageTitleExitDivisor));
     }
+    const auto& trans = GetTitleSettingsConfig().transitions;
     if (viewState_ == ViewState::StageSelect) {
         stageAmount = 1.0f;
         stageTitleExit = 1.0f;
     } else if (viewState_ == ViewState::EnteringStageSelect) {
         const float progress =
-            Easing::Clamp01(animationTime_ / TitleTransitionSettings::kStageEnterDurationSeconds);
+            Easing::Clamp01(animationTime_ / trans.stageEnterDurationSeconds);
         stageAmount = Easing::EaseOutBack((progress - 0.74f) / 0.26f);
         stageTitleExit = Easing::SmoothStep(progress / 0.22f);
     } else if (viewState_ == ViewState::LeavingStageSelect) {
         const float progress =
-            Easing::Clamp01(animationTime_ / TitleTransitionSettings::kStageReturnDurationSeconds);
+            Easing::Clamp01(animationTime_ / trans.stageReturnDurationSeconds);
         stageAmount = 1.0f - Easing::SmoothStep(progress / 0.35f);
         stageTitleExit = 1.0f - Easing::SmoothStep((progress - 0.55f) / 0.45f);
     } else if (viewState_ == ViewState::ConfirmingStage) {
         stageAmount = 1.0f - Easing::SmoothStep(
-            Easing::Clamp01(animationTime_ / TitleTransitionSettings::kStageConfirmDurationSeconds));
+            Easing::Clamp01(animationTime_ / trans.stageConfirmDurationSeconds));
         stageTitleExit = 1.0f;
     }
 
@@ -1310,10 +1071,10 @@ void TitleScene::UpdateInterface(float deltaTime)
         settingsAmount = 1.0f;
     } else if (viewState_ == ViewState::EnteringSettings) {
         settingsAmount = Easing::EaseOutBack(
-            Easing::Clamp01(animationTime_ / TitleTransitionSettings::kSettingsDurationSeconds));
+            Easing::Clamp01(animationTime_ / trans.settingsDurationSeconds));
     } else if (viewState_ == ViewState::LeavingSettings) {
         settingsAmount = 1.0f - Easing::SmoothStep(
-            Easing::Clamp01(animationTime_ / TitleTransitionSettings::kSettingsDurationSeconds));
+            Easing::Clamp01(animationTime_ / trans.settingsDurationSeconds));
     }
 
     const float titleExit =
@@ -1583,14 +1344,15 @@ ShadowSettings TitleScene::GetShadowSettings() const
 // 表示中の背景とステージに合わせて、照明や霧を更新する。
 void TitleScene::UpdateSceneLighting()
 {
+    const auto& trans = GetTitleSettingsConfig().transitions;
     float roomAmount = 1.0f;
     if (viewState_ == ViewState::Title || viewState_ == ViewState::Settings ||
         viewState_ == ViewState::EnteringSettings || viewState_ == ViewState::LeavingSettings) {
         roomAmount = 0.0f;
     } else if (viewState_ == ViewState::EnteringStageSelect) {
-        roomAmount = Easing::SmoothStep(animationTime_ / TitleTransitionSettings::kStageEnterDurationSeconds);
+        roomAmount = Easing::SmoothStep(animationTime_ / trans.stageEnterDurationSeconds);
     } else if (viewState_ == ViewState::LeavingStageSelect) {
-        roomAmount = 1.0f - Easing::SmoothStep(animationTime_ / TitleTransitionSettings::kStageReturnDurationSeconds);
+        roomAmount = 1.0f - Easing::SmoothStep(animationTime_ / trans.stageReturnDurationSeconds);
     }
     const float frozenAmount = Easing::Clamp01(frozenRoomAmount_) * roomAmount;
     if (FogVolumeManager* fogVolumeManager = SceneManager::GetInstance()->GetFogVolumeManager()) {

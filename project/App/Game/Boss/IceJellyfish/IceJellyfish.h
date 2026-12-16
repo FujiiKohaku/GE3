@@ -142,10 +142,7 @@ private:
     static OBB MakeCollisionBox(const Matrix4x4& world, const Vector3& center, const Vector3& size);
     // 傘衝突形状を組み立てる。
     static void BuildBellColliders(const Matrix4x4& bellWorld, float pulse, std::vector<OBB>& boxes, const Vector4& animation = {});
-    static constexpr float kMadModeHealthThreshold = 0.35f;
     static constexpr float kHoverDistance = 125.0f;
-    static constexpr float kSegmentHp = 9.0f;
-    static constexpr float kTentacleMaxHp = kSegmentHp * static_cast<float>(kSegmentsPerTentacle);
     static constexpr int32_t kCorePart = 0;
     static constexpr int32_t kFirstSegmentPart = 1;
     static constexpr int32_t kBellPart = 100;

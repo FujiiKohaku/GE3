@@ -18,7 +18,7 @@
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/StrafeEnemy/StrafeEnemyPath.h"
-#include "App/Game/VisualPresetLibrary.h"
+#include "App/Game/Config/VisualPresetLibrary.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/math/MatrixMath.h"
@@ -1791,8 +1791,8 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
         player_->SetInvincibleMode(isEnabled);
         return true;
     }
-    if (key == "editorSave") { editorManager_->SaveJson("resources/SettingsJson/Scenes/TestScene.json"); return true; }
-    if (key == "editorLoad") { editorManager_->LoadJson("resources/SettingsJson/Scenes/TestScene.json"); return true; }
+    if (key == "editorSave") { editorManager_->SaveJson("resources/SettingsJson/Debug/TestScene.json"); return true; }
+    if (key == "editorLoad") { editorManager_->LoadJson("resources/SettingsJson/Debug/TestScene.json"); return true; }
     if (key == "objectSelect" || key == "gizmoMode") {
         char* end = nullptr;
         const long index = std::strtol(value.c_str(), &end, 10);

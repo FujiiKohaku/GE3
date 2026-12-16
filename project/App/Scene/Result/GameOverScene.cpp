@@ -1,8 +1,9 @@
 // ゲームオーバー時の表示と入力を扱い、再挑戦やタイトルへの遷移につなげる。
 #include "App/Scene/Result/GameOverScene.h"
-#include "App/Game/Assets/AssetCatalogConfig.h"
-#include "App/Game/Audio/AudioSettingsConfig.h"
+#include "App/Game/Config/AssetCatalogConfig.h"
+#include "App/Game/Config/AudioSettingsConfig.h"
 #include "App/Game/UI/HudFrame.h"
+#include "App/Game/Config/UiSettingsConfig.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
@@ -24,18 +25,9 @@
 
 namespace {
 constexpr const char* kFontPath = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
-constexpr const char* kWhiteTexture = "resources/Textures/white.png";
-constexpr const char* kFeatherTexture = "resources/Textures/UI/SettingsFeather.png";
-constexpr const char* kSelectedFeatherTexture = "resources/Textures/UI/SettingsSelectedFeather.png";
-constexpr Vector4 kBackdropColor { 0.012f, 0.022f, 0.042f, 1.0f };
-constexpr Vector4 kSlashAccentColor { 0.045f, 0.145f, 0.215f, 0.55f };
-constexpr Vector4 kCleanWhite { 0.95f, 0.98f, 1.0f, 1.0f };
-constexpr Vector4 kDimWhite { 0.72f, 0.80f, 0.88f, 0.90f };
-constexpr Vector4 kSelectedDark { 0.015f, 0.035f, 0.065f, 1.0f };
 constexpr Vector2 kCenterAnchor { 0.5f, 0.5f };
 constexpr Vector2 kLeftAnchor { 0.0f, 0.5f };
 constexpr Vector2 kRightAnchor { 1.0f, 0.5f };
-constexpr float kOptionY[2] = { 492.0f, 558.0f };
 
 std::unique_ptr<Text> CreateGameOverText(const std::string& content, const Vector2& position,
     const Vector2& anchor, float fontSize, const Vector4& color)
@@ -79,13 +71,14 @@ void GameOverScene::Initialize()
     TextureManager::GetInstance()->LoadTexture(skyboxPath);
     Object3dManager::GetInstance()->SetEnvironmentTexture(TextureManager::GetInstance()->GetSrvHandleGPU(skyboxPath));
 
+    const auto& cfg = GetUiSettingsConfig().gameOverScene;
     selection_ = 0;
     elapsedSeconds_ = 0.0f;
 
     backdropSprite_ = std::make_unique<Sprite>();
     backdropSprite_->Initialize(SpriteManager::GetInstance(), whiteTexturePath);
     backdropSprite_->SetSize({ 1280.0f, 720.0f });
-    backdropSprite_->SetColor(kBackdropColor);
+    backdropSprite_->SetColor(cfg.backdropColor);
     backdropSprite_->Update();
 
     slashAccentSprite_ = std::make_unique<Sprite>();
@@ -94,7 +87,7 @@ void GameOverScene::Initialize()
     slashAccentSprite_->SetPosition({ 640.0f, 360.0f });
     slashAccentSprite_->SetSize({ 16.0f, 1100.0f });
     slashAccentSprite_->SetRotation(0.28f);
-    slashAccentSprite_->SetColor(kSlashAccentColor);
+    slashAccentSprite_->SetColor(cfg.slashAccentColor);
     slashAccentSprite_->Update();
 
     HudFrame::Initialize(panelFrameSprites_, { 640.0f, 355.0f }, { 640.0f, 470.0f }, kCenterAnchor, HudFrame::kPlayerActionCyan);
@@ -132,27 +125,27 @@ void GameOverScene::Initialize()
     selectedFeatherSprite_ = std::make_unique<Sprite>();
     selectedFeatherSprite_->Initialize(SpriteManager::GetInstance(), selectedFeatherTexturePath);
     selectedFeatherSprite_->SetAnchorPoint(kCenterAnchor);
-    selectedFeatherSprite_->SetPosition({ 640.0f, kOptionY[0] });
+    selectedFeatherSprite_->SetPosition({ 640.0f, cfg.retryOptionY });
     selectedFeatherSprite_->SetSize({ 420.0f, 54.0f });
     selectedFeatherSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.96f });
     selectedFeatherSprite_->Update();
 
-    titleText_ = CreateGameOverText("GAME OVER", { 640.0f, 184.0f }, kCenterAnchor, 54.0f, kCleanWhite);
+    titleText_ = CreateGameOverText(cfg.titleText, { 640.0f, 184.0f }, kCenterAnchor, 54.0f, cfg.cleanWhite);
 
     std::ostringstream scoreStream;
     scoreStream << std::setw(7) << std::setfill('0') << (std::max)(0, score_);
     const int progressInt = static_cast<int>(std::clamp(progressPercent_, 0.0f, 100.0f) + 0.5f);
 
-    scoreLabelText_ = CreateGameOverText("SCORE", { 400.0f, 294.0f }, kLeftAnchor, 22.0f, HudFrame::kPlayerActionCyan);
-    scoreValueText_ = CreateGameOverText(scoreStream.str(), { 880.0f, 294.0f }, kRightAnchor, 34.0f, kCleanWhite);
-    progressLabelText_ = CreateGameOverText("到達率", { 400.0f, 360.0f }, kLeftAnchor, 22.0f, HudFrame::kPlayerActionCyan);
-    progressValueText_ = CreateGameOverText(std::to_string(progressInt) + "%", { 880.0f, 360.0f }, kRightAnchor, 34.0f, kCleanWhite);
+    scoreLabelText_ = CreateGameOverText(cfg.scoreLabel, { 400.0f, 294.0f }, kLeftAnchor, 22.0f, HudFrame::kPlayerActionCyan);
+    scoreValueText_ = CreateGameOverText(scoreStream.str(), { 880.0f, 294.0f }, kRightAnchor, 34.0f, cfg.cleanWhite);
+    progressLabelText_ = CreateGameOverText(cfg.progressLabel, { 400.0f, 360.0f }, kLeftAnchor, 22.0f, HudFrame::kPlayerActionCyan);
+    progressValueText_ = CreateGameOverText(std::to_string(progressInt) + "%", { 880.0f, 360.0f }, kRightAnchor, 34.0f, cfg.cleanWhite);
 
-    optionTexts_[0] = CreateGameOverText("リトライ", { 640.0f, kOptionY[0] }, kCenterAnchor, 26.0f, kSelectedDark);
-    optionTexts_[1] = CreateGameOverText("タイトルに戻る", { 640.0f, kOptionY[1] }, kCenterAnchor, 26.0f, kDimWhite);
+    optionTexts_[0] = CreateGameOverText(cfg.retryOptionText, { 640.0f, cfg.retryOptionY }, kCenterAnchor, 26.0f, cfg.selectedDark);
+    optionTexts_[1] = CreateGameOverText(cfg.titleOptionText, { 640.0f, cfg.titleOptionY }, kCenterAnchor, 26.0f, cfg.dimWhite);
 
-    retryGuideText_ = CreateGameOverText("↑↓ 選択  /  ENTER・SPACE 決定  /  R リトライ  /  T タイトル",
-        { 640.0f, 646.0f }, kCenterAnchor, 18.0f, kDimWhite);
+    retryGuideText_ = CreateGameOverText(cfg.guideKeyboard,
+        { 640.0f, 646.0f }, kCenterAnchor, 18.0f, cfg.dimWhite);
 }
 
 // 再挑戦なら同じステージを開き直し、戻る操作ならタイトルへの遷移を予約する。
@@ -185,20 +178,20 @@ void GameOverScene::Update()
         return;
     }
 
+    const auto& cfg = GetUiSettingsConfig().gameOverScene;
+    const float optionY = (selection_ == 0) ? cfg.retryOptionY : cfg.titleOptionY;
     const float floatY = 1.6f * std::sin(elapsedSeconds_ * 2.4f);
-    selectedFeatherSprite_->SetPosition({ 640.0f, kOptionY[selection_] + floatY });
+    selectedFeatherSprite_->SetPosition({ 640.0f, optionY + floatY });
     selectedFeatherSprite_->Update();
 
     for (size_t i = 0; i < optionTexts_.size(); ++i) {
         const bool isSelected = static_cast<int>(i) == selection_;
-        optionTexts_[i]->SetColor(isSelected ? kSelectedDark : kDimWhite);
+        optionTexts_[i]->SetColor(isSelected ? cfg.selectedDark : cfg.dimWhite);
         optionTexts_[i]->SetOutlineWidth(isSelected ? 0.0f : 1.0f);
         optionTexts_[i]->Update();
     }
 
-    retryGuideText_->SetText(input->IsUsingGamepad()
-        ? "十字キー上下 選択  /  A 決定  /  B タイトルに戻る"
-        : "↑↓ 選択  /  ENTER・SPACE 決定  /  R リトライ  /  T タイトル");
+    retryGuideText_->SetText(input->IsUsingGamepad() ? cfg.guideGamepad : cfg.guideKeyboard);
     retryGuideText_->Update();
 }
 

@@ -1,0 +1,59 @@
+{
+  "_comment": "ステージギミック・ハザード・アイテム4種（SavePoint / ElectricGate / WaterPillars / RecoveryItems）の判定・演出・バランス設定。",
+  "_field_comments": {
+    "SavePoint": "チェックポイントの通過判定サイズ・境界幕の透明度・到達バナーの表示秒数と文言・描画距離。",
+    "ElectricGate": "電撃ゲートの放電アーク形状・更新間隔・当たり判定幅・描画距離・放電色。",
+    "WaterPillars": "水柱ハザードのダメージ・予告/上昇/維持/消失秒数・高さ/半径・色。",
+    "RecoveryItems": "回復アイテムの回復量・当たり判定半径・浮遊/回転アニメ・サイズ/色・エフェクト名。"
+  },
+  "SavePoint": {
+    "BoundaryHalfWidth": 3.75,
+    "BoundaryHeight": 2.75,
+    "BoundaryCenterHeight": 1.42,
+    "BoundaryOpacity": 0.225,
+    "BoundaryOpacityAmplitude": 0.025,
+    "ArrivalDurationSeconds": 1.55,
+    "ArrivalFadeSeconds": 0.35,
+    "BoundaryFadeSeconds": 0.65,
+    "PreviewDistance": 1800.0,
+    "BehindDistance": 140.0,
+    "MinTriggerHalfWidth": 36.0,
+    "MinTriggerHalfHeight": 32.0,
+    "ArrivalText": "チェックポイント到達"
+  },
+  "ElectricGate": {
+    "ShapeIntervalSeconds": 0.06,
+    "LowerArcHeight": 2.20,
+    "ArcHeightInterval": 1.35,
+    "ArcHalfWidth": 2.05,
+    "ArcJitterHeight": 0.16,
+    "ArcVisualWidth": 0.14,
+    "VisibleDistance": 750.0,
+    "BehindVisibleDistance": 100.0,
+    "DischargeColor": [1.0, 0.16, 0.015]
+  },
+  "WaterPillars": {
+    "ContactDamage": 2,
+    "WarningDurationSeconds": 3.0,
+    "WarningLeadDistance": 120.0,
+    "RisingDurationSeconds": 0.35,
+    "ActiveDurationSeconds": 5.5,
+    "FadingDurationSeconds": 0.75,
+    "PreviewHeightRatio": 0.16,
+    "CollisionHeightRatio": 0.62,
+    "PillarHeight": 52.0,
+    "PillarRadius": 2.8,
+    "PillarColor": [0.48, 0.86, 1.0, 1.0]
+  },
+  "RecoveryItems": {
+    "Scale": [0.75, 0.75, 0.75],
+    "Color": [0.475, 0.902, 0.702, 1.0],
+    "CollisionRadius": 3.0,
+    "RotationSpeed": 0.035,
+    "RotationXMultiplier": 0.65,
+    "BobSpeed": 0.045,
+    "BobHeight": 0.65,
+    "HealAmount": 5,
+    "PickupEffectName": "HealPickup"
+  }
+}

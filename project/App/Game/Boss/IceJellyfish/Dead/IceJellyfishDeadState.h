@@ -17,7 +17,5 @@ private:
     // アイスジェリーフィッシュの状態テストを実行する。
     friend bool RunIceJellyfishStateTests();
     static constexpr float kDurationSeconds = 2.0f;
-    static constexpr float kFallSpeedUnitsPerSecond = 9.0f;
-    static constexpr float kForwardSpeedUnitsPerSecond = 5.0f;
     float elapsedSeconds_ = 0.0f;
 };

@@ -1,0 +1,85 @@
+{
+  "_comment": "全通常敵10種（Normal / Armored / Move / Swarm / PaintShooter / Dash / Strafe / Loop / Pace / Turret）の戦闘バランス・通過距離・見た目設定。",
+  "_field_comments": {
+    "NormalEnemy": "標準的な通常敵の既定パラメータ（ステージ設定でレベル上書きされる前の基準値）。",
+    "ArmoredEnemy": "高耐久の装甲敵（放射射撃なし、高速弾・高HP）。",
+    "MoveEnemy": "左右・上下・ジグザグ・サイン波移動を行う移動敵の既定パラメータ。",
+    "SwarmEnemy": "編隊で横切りながらパルス弾を撃つ群れ敵のパラメータ。",
+    "PaintShooterEnemy": "画面にペイントを付着させる特殊弾を撃つ敵のHP・連射間隔・弾速。",
+    "DashEnemy": "警告線を出して突進する敵の段階別カラー（通常 / ロック / 突進）とテレポート解除距離。",
+    "StrafeEnemy": "画面を横切りながら射撃する敵のスケール・カラー・通過/ワープ解除距離。",
+    "LoopEnemy": "宙返り周回軌道で飛ぶ敵のスケール・カラー・既定起動距離・通過/ワープ解除距離。",
+    "PaceEnemy": "前方で往復しながら射撃する敵の表示スケール・通過/ワープ解除距離。",
+    "TurretEnemy": "固定砲台（タレット）の通過解除距離・照準許容角コサイン値。"
+  },
+  "NormalEnemy": {
+    "Hp": 4.0,
+    "Scale": [3.0, 3.0, 3.0],
+    "FireIntervalSeconds": 2.0,
+    "BulletSpeed": 0.48,
+    "RadialShotEnabled": true,
+    "LeadPredictionRatio": 0.65,
+    "MaxLeadDistanceRatio": 0.75
+  },
+  "ArmoredEnemy": {
+    "Hp": 10.0,
+    "Scale": [2.6, 2.6, 2.6],
+    "Color": [0.38, 0.42, 0.50, 1.0],
+    "FireIntervalFrames": 60,
+    "BulletSpeed": 0.80,
+    "RadialShotEnabled": false
+  },
+  "MoveEnemy": {
+    "Hp": 4.0,
+    "MoveSpeed": 2.0,
+    "Amplitude": 5.0,
+    "Frequency": 2.0,
+    "FireIntervalSeconds": 1.0,
+    "BulletSpeed": 0.80
+  },
+  "SwarmEnemy": {
+    "Hp": 1.0,
+    "Scale": [0.58, 0.58, 0.58],
+    "CollisionRadius": 1.15,
+    "ExitX": 40.0,
+    "StartX": 38.0,
+    "BulletSpeed": 1.15,
+    "FadeOutDurationSeconds": 0.70,
+    "AttackIntervalBaseSeconds": 0.90,
+    "InitialAttackDelayBaseSeconds": 0.35,
+    "MaximumShots": 2
+  },
+  "PaintShooterEnemy": {
+    "Hp": 7.0,
+    "FireIntervalSeconds": 1.5,
+    "BulletSpeed": 0.85
+  },
+  "DashEnemy": {
+    "TeleportDespawnDistance": 300.0,
+    "IdleColor": [0.70, 0.78, 0.88, 1.0],
+    "LockedColor": [1.0, 0.20, 0.16, 1.0],
+    "DashColor": [1.0, 0.04, 0.02, 1.0]
+  },
+  "StrafeEnemy": {
+    "Scale": [4.0, 2.5, 4.0],
+    "Color": [1.0, 0.65, 0.08, 1.0],
+    "PassedDistance": 30.0,
+    "TeleportDistance": 240.0
+  },
+  "LoopEnemy": {
+    "Scale": [2.4, 1.8, 4.2],
+    "Color": [1.0, 0.48, 0.12, 1.0],
+    "DefaultActivationDistance": 120.0,
+    "PassedDistance": 30.0,
+    "TeleportDistance": 240.0
+  },
+  "PaceEnemy": {
+    "DisplayScale": 4.0,
+    "PassedDistance": 30.0,
+    "TeleportDistance": 240.0
+  },
+  "TurretEnemy": {
+    "PassedDistance": 40.0,
+    "AimToleranceCosine": 0.9961947
+  }
+}

@@ -20,13 +20,8 @@ public:
 
 private:
     float elapsedSeconds_ = 0.0f;
-    static constexpr float kWeaveAngleRate = 1.35f;
-    static constexpr float kWeaveWidth = 13.0f;
-    static constexpr float kWeaveHeight = 7.0f;
     static constexpr float kWeaveVerticalFrequency = 2.0f;
-    static constexpr float kWeaveVerticalAmplitude = 9.0f;
     static constexpr float kWeaveDepthAmplitude = 2.5f;
-    static constexpr float kNormalSpreadAngleRadians = 0.14f;
 
     // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();

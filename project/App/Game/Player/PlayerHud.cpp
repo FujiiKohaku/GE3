@@ -1,6 +1,6 @@
 #include "PlayerHud.h"
 #include "App/Game/Player/Player.h"
-#include "App/Game/Player/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerSettingsConfig.h"
 #include "App/Game/UI/HudFrame.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/Camera/Camera.h"
