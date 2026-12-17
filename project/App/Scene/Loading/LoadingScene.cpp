@@ -22,7 +22,6 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/SrvManager/SrvManager.h"
 #include "Engine/TextureManager/TextureManager.h"
-#include "App/Scene/Gameplay/GamePlayScene.h"
 #include "App/Scene/Common/SceneManager.h"
 
 #include <algorithm>
@@ -200,9 +199,9 @@ void LoadingScene::Update()
 {
     const auto updateStart = std::chrono::steady_clock::now();
     FpsMonitor::GetInstance().SetContext("Loading");
-    auto* gamePlayScene = dynamic_cast<GamePlayScene*>(nextScene_.get());
-    if (gamePlayScene != nullptr && entryStep_ != EntryStep::LoadResources) {
-        UpdateSceneEntry(*gamePlayScene);
+    BaseScene* loadableScene = (nextScene_ && nextScene_->SupportsProgressiveLoading()) ? nextScene_.get() : nullptr;
+    if (loadableScene != nullptr && entryStep_ != EntryStep::LoadResources) {
+        UpdateSceneEntry(*loadableScene);
         return;
     }
     if (!hasDrawnFirstFrame_) {
@@ -214,10 +213,10 @@ void LoadingScene::Update()
                 kLoadingFontPath);
             fontManager->EnsureGlyphs(fontHandle, TutorialController::GetGlyphText());
         }
-        if (gamePlayScene != nullptr) {
-            gamePlayScene->PrepareLoadingFont();
+        if (loadableScene != nullptr) {
+            loadableScene->PrepareLoadingFont();
             shaderWarmUpCount_ = kStage01ShaderWarmUpCount;
-            gamePlayScene->BeginLoadingResources();
+            loadableScene->BeginLoadingResources();
         }
         // このフレームの描画前にアトラス更新・転送を終えてから、次の準備へ進む。
         hasPreparedSceneFont_ = true;
@@ -239,8 +238,8 @@ void LoadingScene::Update()
         gameResourcesInitialized_ = true;
     } else {
         EffectManager::GetInstance()->UpdateWarmUp();
-        if (gamePlayScene != nullptr && !gamePlayScene->AreLoadingResourcesReady()) {
-            gamePlayScene->UpdateLoadingResources();
+        if (loadableScene != nullptr && !loadableScene->AreLoadingResourcesReady()) {
+            loadableScene->UpdateLoadingResources();
         } else {
             UpdateShaderWarmUp();
         }
@@ -254,9 +253,9 @@ void LoadingScene::Update()
                 static_cast<float>(nextShaderWarmUpIndex_) / static_cast<float>(shaderWarmUpCount_);
             progress = progress * (1.0f - kShaderWarmUpProgressWeight) +
                 shaderProgress * kShaderWarmUpProgressWeight;
-            if (gamePlayScene->HasLoadingAssets()) {
+            if (loadableScene != nullptr && loadableScene->HasLoadingAssets()) {
                 progress = progress * (1.0f - kAssetWarmUpProgressWeight) +
-                    gamePlayScene->GetLoadingResourceProgress() * kAssetWarmUpProgressWeight;
+                    loadableScene->GetLoadingResourceProgress() * kAssetWarmUpProgressWeight;
             }
         }
     }
@@ -268,14 +267,14 @@ void LoadingScene::Update()
     if (gameResourcesInitialized_ &&
         EffectManager::GetInstance()->IsWarmUpComplete() &&
         nextShaderWarmUpIndex_ == shaderWarmUpCount_ &&
-        (gamePlayScene == nullptr || gamePlayScene->AreLoadingResourcesReady())) {
+        (loadableScene == nullptr || loadableScene->AreLoadingResourcesReady())) {
         if (shaderWarmUpCount_ != 0) {
             const double elapsedMs = std::chrono::duration<double, std::milli>(updateEnd - loadingStart_).count();
-            const std::string stageName = (gamePlayScene != nullptr) ? gamePlayScene->GetStageId() : std::string("none");
+            const std::string stageName = (loadableScene != nullptr) ? loadableScene->GetLoadingStageLabel() : std::string("none");
             Logger::Log(std::format("[StageLoading] stage={} elapsedMs={:.3f} maxUpdateMs={:.3f}",
                 stageName, elapsedMs, maxLoadingUpdateMs_));
         }
-        if (gamePlayScene == nullptr) {
+        if (loadableScene == nullptr) {
             SceneManager::GetInstance()->SetNextScene(std::move(nextScene_));
             return;
         }
@@ -292,7 +291,7 @@ void LoadingScene::Update()
 }
 
 // シーン登場を更新する。
-void LoadingScene::UpdateSceneEntry(GamePlayScene& gamePlayScene)
+void LoadingScene::UpdateSceneEntry(BaseScene& loadableScene)
 {
     const auto& cfg = GetUiSettingsConfig().loadingScene;
     if (entryStep_ == EntryStep::WarmUpDlaa) {
@@ -305,7 +304,7 @@ void LoadingScene::UpdateSceneEntry(GamePlayScene& gamePlayScene)
     }
 
     FpsScope scope("Loading.Entry.BulletTrails");
-    gamePlayScene.PrepareEnemyBulletTrails();
+    loadableScene.PrepareEnemyBulletTrails();
     UpdateFeatherRingVisual(cfg.entryProgressEnd, elapsedPresentationSeconds_);
     SceneManager::GetInstance()->SetNextScene(std::move(nextScene_));
 }

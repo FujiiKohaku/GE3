@@ -5,7 +5,6 @@
 #include "App/Game/Config/UiSettingsConfig.h"
 #include "App/Scene/Common/PageTransition.h"
 #include "App/Scene/Common/SceneManager.h"
-#include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
 #include "Engine/2D/Text/TextRenderer.h"
@@ -120,7 +119,7 @@ void GamePlayScene::UpdateClearPresentation()
         clearFadeSprite_->SetColor({ cfg.fadeColor.x, cfg.fadeColor.y, cfg.fadeColor.z, opacity });
         if (clearExitSeconds_ >= cfg.exitFadeSeconds) {
             PageTransition::RequestReveal(cfg.fadeColor, cfg.exitFadeSeconds);
-            SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>(TitleScene::Entry::AfterClear));
+            SceneManager::GetInstance()->RequestTitleScene(true);
         }
         return;
     }

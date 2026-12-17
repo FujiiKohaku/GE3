@@ -236,6 +236,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\Light\LightManager.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MaxSpeed</Optimization>
     </ClCompile>
+    <ClCompile Include="$(projectRootPath)Engine\Debug\CrashDumpHandler.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Debug\DebugRenderer.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Stage\Rail.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Stage\StageRail.cpp" />
@@ -250,6 +251,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\Particle\ParticleData.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleMeshManager.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Particle\ParticleRenderManager.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Common\SceneFactory.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Common\SceneManager.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Common\BaseScene.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\blend\BlendUtil.cpp" />
@@ -267,6 +269,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenuSettings.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenuTransition.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\Development\DevelopmentToolWindow.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\Development\CodexEditorClient.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Application\Game.cpp" />
@@ -319,6 +322,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Game\Config\TitleSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\TitleScene.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Title\Base\BaseTitleState.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Scene\Title\Base\TitleStateFactory.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\Menu\TitleMenuStates.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsState.cpp" />
     <ClCompile Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsUi.cpp" />
@@ -467,6 +471,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\debugcamera\DebugCameraController.h" />
     <ClInclude Include="$(projectRootPath)Engine\math\Light.h" />
     <ClInclude Include="$(projectRootPath)Engine\Light\LightManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Debug\CrashDumpHandler.h" />
     <ClInclude Include="$(projectRootPath)Engine\Debug\DebugRenderer.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\Rail.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\StageRail.h" />
@@ -487,6 +492,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\Particle\ParticleData.h" />
     <ClInclude Include="$(projectRootPath)Engine\Particle\MeshManager\ParticleMeshManager.h" />
     <ClInclude Include="$(projectRootPath)Engine\Particle\ParticleRenderManager.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Common\SceneFactory.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Common\SceneManager.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Common\BaseScene.h" />
     <ClInclude Include="$(projectRootPath)Engine\blend\BlendUtil.h" />
@@ -499,12 +505,15 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenuSettings.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Gameplay\Pause\PauseMenuTransition.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Common\PageTransition.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\EnemyAppearanceParts.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Stage\NormalEnemyLevelTable.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\StageCatalog.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Stage\EnemyAppearanceTable.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Tutorial\TutorialCommPanel.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Tutorial\TutorialController.h" />
     <ClInclude Include="$(projectRootPath)Engine\ImGuiManager\ImGuiManager.h" />
     <ClInclude Include="$(projectRootPath)Engine\Development\DevelopmentWebPanel.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Development\DevelopmentToolWindow.h" />
     <ClInclude Include="$(projectRootPath)Engine\Development\CodexEditorClient.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Application\Game.h" />
     <ClInclude Include="$(projectRootPath)Engine\Debug\Profiler\Profiler.h" />
@@ -547,6 +556,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Config\TitleSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\TitleScene.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Title\Base\BaseTitleState.h" />
+    <ClInclude Include="$(projectRootPath)App\Scene\Title\Base\TitleStateFactory.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\Menu\TitleMenuStates.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsState.h" />
     <ClInclude Include="$(projectRootPath)App\Scene\Title\TitleScene\Settings\SettingsUi.h" />
@@ -611,6 +621,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\ArmoredEnemy\ArmoredEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\SwarmEnemy\SwarmEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\EnemySpawner.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\EnemyAppearanceMotion.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Enemy\EnemyShootingRange.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\EnemyFactory.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\MoveEnemy\MoveEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\TutorialTarget\TutorialTarget.h" />

@@ -13,10 +13,7 @@
 #include "Engine/Time/TimeManager.h"
 #include "Engine/input/Input.h"
 #include "Engine/2D/Text/TextRenderer.h"
-#include "App/Scene/Gameplay/GamePlayScene.h"
-#include "App/Scene/Loading/LoadingScene.h"
 
-#include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/audio/SoundManager.h"
 #include <algorithm>
 #include <cmath>
@@ -168,13 +165,12 @@ void GameOverScene::Update()
     const bool directTitle = input->IsKeyTrigger(DIK_T) || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_B);
 
     if (directRetry || (confirmed && selection_ == 0)) {
-        SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>(
-            stageId_, false, shouldRetryOpening_);
+        SceneManager::GetInstance()->RequestGamePlaySceneWithLoading(stageId_, false, shouldRetryOpening_);
         return;
     }
     if (directTitle || (confirmed && selection_ == 1)) {
-        GamePlayScene::ClearCheckpoint();
-        SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
+        SceneManager::GetInstance()->ClearGameplayCheckpoint();
+        SceneManager::GetInstance()->RequestTitleScene();
         return;
     }
 

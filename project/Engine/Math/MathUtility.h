@@ -2,6 +2,7 @@
 #include "MathStruct.h"
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace MathUtility {
 inline Vector3 CrossVector(const Vector3& first, const Vector3& second)
@@ -186,5 +187,36 @@ inline Vector4 LerpColor(const Vector4& from, const Vector4& to, float weight)
         from.z + (to.z - from.z) * weight,
         from.w + (to.w - from.w) * weight
     };
+}
+
+inline Vector3 LerpVector3Clamped(const Vector3& from, const Vector3& to, float weight)
+{
+    const float k = std::clamp(weight, 0.0f, 1.0f);
+    return {
+        from.x + (to.x - from.x) * k,
+        from.y + (to.y - from.y) * k,
+        from.z + (to.z - from.z) * k
+    };
+}
+
+inline Vector2 Clamp2DWithMargin(
+    const Vector2& pos,
+    float width,
+    float height,
+    float marginX,
+    float marginY)
+{
+    return {
+        std::clamp(pos.x, marginX, (std::max)(marginX, width - marginX)),
+        std::clamp(pos.y, marginY, (std::max)(marginY, height - marginY))
+    };
+}
+
+inline float ApproachAngleRadians(float current, float target, float maxStepRadians)
+{
+    constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+    const float difference = std::remainder(target - current, kTwoPi);
+    const float step = (std::max)(0.0f, maxStepRadians);
+    return std::remainder(current + std::clamp(difference, -step, step), kTwoPi);
 }
 }

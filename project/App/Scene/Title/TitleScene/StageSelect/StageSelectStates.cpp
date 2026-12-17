@@ -5,8 +5,6 @@
 #include "Engine/Input/Input.h"
 #include "Engine/audio/SoundManager.h"
 #include "App/Scene/Common/SceneManager.h"
-#include "App/Scene/Loading/LoadingScene.h"
-#include "App/Scene/Gameplay/GamePlayScene.h"
 
 namespace {
 constexpr float kUpdateDistanceProgressOffset = 0.04f;
@@ -107,10 +105,9 @@ void StageConfirmState::Update(TitleScene& scene, float deltaTimeSeconds) const
         scene.stageTransitionQueued_ = true;
         const auto& stageId = scene.stages_[scene.currentStageIndex_].id;
         if (stageId == "tutorial") {
-            SceneManager::GetInstance()->SetNextScene(std::make_unique<LoadingScene>(
-                GamePlayScene::CreateStage01Training(), true));
+            SceneManager::GetInstance()->RequestStage01TrainingWithLoading(true);
         } else {
-            SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>(stageId);
+            SceneManager::GetInstance()->RequestGamePlaySceneWithLoading(stageId);
         }
     }
 }

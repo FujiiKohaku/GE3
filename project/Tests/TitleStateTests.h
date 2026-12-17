@@ -1,4 +1,5 @@
 #pragma once
+#include "App/Scene/Title/Base/TitleStateFactory.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #include <vector>
 

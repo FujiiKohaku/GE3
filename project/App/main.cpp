@@ -1,3 +1,4 @@
+#include "Engine/Debug/CrashDumpHandler.h"
 #include "Engine/Debug/Profiler/StartupTiming.h"
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 // アプリの入口。終了要求を受けるまでゲームの更新と描画を繰り返す。
@@ -16,6 +17,7 @@
 #include "Engine/Screenshot/ScreenshotManager.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Winapp/WinApp.h"
+#include "Engine/math/Easing.h"
 #include <Windows.h>
 #include <filesystem>
 #include <fstream>
@@ -68,23 +70,16 @@ struct StartupSplashFrame {
     SplashClock::time_point startTime;
 };
 
-// スプラッシュ内のをイージングで補間する。
-float EaseSplashIn(float progress)
-{
-    progress = std::clamp(progress, 0.0f, 1.0f);
-    return progress * progress * (3.0f - 2.0f * progress);
-}
-
 // 起動スプラッシュを描画する。
 void DrawStartupSplash(StartupSplashFrame& frame, HDC deviceContext)
 {
     using namespace Gdiplus;
     const auto elapsed = SplashClock::now() - frame.startTime;
     const float elapsedSeconds = std::chrono::duration<float>(elapsed).count();
-    const float rise = EaseSplashIn(elapsedSeconds / 0.56f);
+    const float rise = Easing::SmoothStep(elapsedSeconds / 0.56f);
     const float settle = std::clamp((elapsedSeconds - 0.42f) / 0.48f, 0.0f, 1.0f);
     const float rockDegrees = std::sin(settle * 6.2831853f) * (1.0f - settle) * 11.0f;
-    const float wordOpacity = EaseSplashIn((elapsedSeconds - 0.22f) / 0.43f);
+    const float wordOpacity = Easing::SmoothStep((elapsedSeconds - 0.22f) / 0.43f);
 
     {
         Graphics graphics(&frame.bitmap);
@@ -278,7 +273,7 @@ private:
                     if (fadeStart == SplashClock::time_point{}) { fadeStart = now; }
                     const float fade = std::chrono::duration<float>(now - fadeStart).count() / kSplashFadeDurationSeconds;
                     if (fade >= 1.0f) { return; }
-                    const BYTE alpha = static_cast<BYTE>((1.0f - EaseSplashIn(fade)) * 255.0f);
+                    const BYTE alpha = static_cast<BYTE>((1.0f - Easing::SmoothStep(fade)) * 255.0f);
                     SetLayeredWindowAttributes(window, 0, alpha, LWA_ALPHA);
                 }
             }
@@ -505,6 +500,7 @@ private:
 // 起動時の準備を行い、入力・更新・描画を繰り返した後にゲームを終了する。
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
 {
+    CrashDumpHandler::Install();
 // デバッグ用の検証指定がある場合は、通常のゲーム起動より先に実行する。
 #ifdef _DEBUG
     if (std::strstr(commandLine, "--verify-camera-initialization")) {

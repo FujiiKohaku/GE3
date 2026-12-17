@@ -1,6 +1,7 @@
 // タイトル・ゲームプレイなどのシーンが共通して持つ、初期化・更新・描画・終了の窓口。
 #pragma once
 #include "Engine/Shadow/ShadowSettings.h"
+#include <string>
 class ShadowMapRenderer;
 class DxrRenderer;
 
@@ -32,6 +33,16 @@ public:
     // ImGuiの編集・確認用UIを描画する。
     virtual void DrawImGui() = 0;
     virtual bool WantsMouseCursor() const { return false; }
+    // 段階的リソース読み込みに対応するシーン向けインターフェース。
+    virtual bool SupportsProgressiveLoading() const { return false; }
+    virtual void PrepareLoadingFont() const {}
+    virtual void BeginLoadingResources() {}
+    virtual void PrepareEnemyBulletTrails() {}
+    virtual void UpdateLoadingResources() {}
+    virtual float GetLoadingResourceProgress() const { return 1.0f; }
+    virtual bool AreLoadingResourcesReady() const { return true; }
+    virtual bool HasLoadingAssets() const { return false; }
+    virtual std::string GetLoadingStageLabel() const { return "none"; }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発カーソルが必要かを返す。
     virtual bool WantsDevelopmentCursor() const { return false; }

@@ -87,20 +87,22 @@ public:
     // ステージ01訓練を作成する。
     static std::unique_ptr<GamePlayScene> CreateStage01Training();
 
+    bool SupportsProgressiveLoading() const override { return true; }
     // 分岐案内の文字をロード画面で準備する。シーン初期化前に呼び出せる。
-    void PrepareLoadingFont() const;
+    void PrepareLoadingFont() const override;
     // ロードリソースを開始する。
-    void BeginLoadingResources();
+    void BeginLoadingResources() override;
     // 敵弾軌跡を準備する。
-    void PrepareEnemyBulletTrails();
+    void PrepareEnemyBulletTrails() override;
     // ロードリソースを更新する。
-    void UpdateLoadingResources();
+    void UpdateLoadingResources() override;
     // ロードリソースの進行度を返す。
-    float GetLoadingResourceProgress() const;
+    float GetLoadingResourceProgress() const override;
     // ロードリソースの準備ができているかを返す。
-    bool AreLoadingResourcesReady() const;
+    bool AreLoadingResourcesReady() const override;
     // ロードアセットがあるかを返す。
-    bool HasLoadingAssets() const { return !loadingAssets_.empty(); }
+    bool HasLoadingAssets() const override { return !loadingAssets_.empty(); }
+    std::string GetLoadingStageLabel() const override { return stageId_; }
     // ステージのIDを返す。
     const std::string& GetStageId() const { return stageId_; }
     // リソース先読みの有効・無効を設定する。
@@ -146,6 +148,12 @@ public:
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発カーソルが必要かを返す。
     bool WantsDevelopmentCursor() const override { return enemyPlacementOpen_ || enemyPlacementToolbarHovered_; }
+#endif
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    // F2 開発ツールウィンドウへスプライン・ワープマップのデータ供給とワープ処理を登録する。
+    void RegisterSplineWarpTool();
+    // 開発ツールから指定したレール距離へ安全にワープする。
+    void WarpToRailDistanceForDev(float targetDistance);
 #endif
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発用パネルへこのシーンを登録し、内部状態の確認や設定変更を受け付ける。
@@ -572,6 +580,28 @@ private:
     };
     void ResetOpeningQteState();
     void UpdateOpeningQte(const Input& input);
+    void EnsureOpeningQteUi();
+    void ShowOpeningQteKeycap(
+        const Vector2& center,
+        const std::string& keyLabel,
+        const std::string& counterText,
+        float actionMode,
+        float inputShape,
+        const Vector4& accentColor,
+        bool attachWings = true);
+    void ClearOpeningQtePromptText();
+    void UpdateOpeningQteRingFeather(const Vector2& ringCenter, float offsetRadius, const Vector4& tint);
+    void TriggerOpeningQteRumble(const Input& input, float leftMotor, float rightMotor, float durationSeconds);
+    void UpdateOpeningQteShieldPhase(
+        const Input& input,
+        float unscaledDt,
+        float scaledDt,
+        float& targetTimeScale,
+        float& targetVignette);
+    void UpdateOpeningQteHomingPhase(
+        const Input& input,
+        float& targetTimeScale,
+        float& targetVignette);
     void DrawOpeningQteSprites() const;
     void DrawOpeningQteText() const;
     bool IsOpeningQteRunning() const {

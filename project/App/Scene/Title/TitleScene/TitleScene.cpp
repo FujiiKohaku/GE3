@@ -4,6 +4,7 @@
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 // タイトルの基地背景・ステージ選択・設定画面と、各画面をつなぐカメラ演出を扱う。
 #include "App/Scene/Title/TitleScene/TitleScene.h"
+#include "App/Scene/Title/Base/TitleStateFactory.h"
 #include "App/Game/Config/TitleSettingsConfig.h"
 #include "App/Game/Config/AudioSettingsConfig.h"
 
@@ -24,8 +25,6 @@
 #include "Engine/audio/SoundManager.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include "App/Game/Config/VisualPresetLibrary.h"
-#include "App/Scene/Gameplay/GamePlayScene.h"
-#include "App/Scene/Loading/LoadingScene.h"
 #include "App/Scene/Common/SceneManager.h"
 #include <algorithm>
 #include <cmath>
@@ -210,7 +209,7 @@ Vector3 EvaluateHangarTargetPath(float pathTime)
     }
     float localTime = std::clamp(
         (pathTime - kHangarTargetBlendStart) / kHangarTargetBlendDuration, 0.0f, 1.0f);
-    localTime = localTime * localTime * (3.0f - 2.0f * localTime);
+    localTime = Easing::SmoothStep(localTime);
     return Lerp(kHangarFocusTarget, kStageEntryTarget, localTime);
 }
 
@@ -1411,6 +1410,7 @@ void TitleScene::ChangeState(const BaseTitleState& state)
 {
     if (currentState_ == &state) return;
     if (currentState_) currentState_->Exit(*this);
+    animationTime_ = 0.0f;
     currentState_ = &state;
     viewState_ = state.GetType();
     currentState_->Enter(*this);

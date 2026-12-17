@@ -62,14 +62,12 @@
 #include "Engine/LevelEditor/LevelDataLoader.h"
 #include "Engine/CollisionManager/BoxCollider.h"
 
-#include "App/Scene/Result/GameOverScene.h"
-#include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/Debug/DebugRenderer.h"
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 #include "Engine/Logger/Logger.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Time/TimeManager.h"
-#include "App/Scene/Loading/LoadingScene.h"
+#include "Engine/Development/DevelopmentToolWindow.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
 #include <algorithm>
 #include <chrono>
@@ -829,6 +827,9 @@ void GamePlayScene::Initialize()
             std::chrono::steady_clock::now() - initializationStart).count();
         Logger::Log(std::format("[StageInitialize] stage={} cpuWallMs={:.3f}", stageId_, elapsedMs));
     }
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    RegisterSplineWarpTool();
+#endif
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     RegisterDevelopmentPanel();
 #endif
@@ -970,8 +971,7 @@ void GamePlayScene::Update()
                 const float progressPercent = totalLength > 0.0f
                     ? std::clamp(railDistance_ / totalLength * 100.0f, 0.0f, 100.0f)
                     : 0.0f;
-                SceneManager::GetInstance()->SetNextScene(
-                    std::make_unique<GameOverScene>(stageId_, scoreHud_.GetScore(), progressPercent, isStageOpeningActive_));
+                SceneManager::GetInstance()->RequestGameOverScene(stageId_, scoreHud_.GetScore(), progressPercent, isStageOpeningActive_);
                 return;
             }
         }
@@ -2162,7 +2162,7 @@ bool GamePlayScene::UpdateTutorialPresentation()
     if (progress >= 1.0f && !tutorialExitQueued_) {
         tutorialExitQueued_ = true;
         ResetGameplayPostEffects();
-        SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>("stage01", false, true);
+        SceneManager::GetInstance()->RequestGamePlaySceneWithLoading("stage01", false, true);
     }
     return true;
 }
@@ -2206,14 +2206,14 @@ void GamePlayScene::HandlePauseMenuAction(PauseMenuAction action)
     case PauseMenuAction::Retry:
         SetPaused(false);
         ResetGameplayPostEffects();
-        SceneManager::GetInstance()->SetNextSceneWithLoading<LoadingScene, GamePlayScene>(
+        SceneManager::GetInstance()->RequestGamePlaySceneWithLoading(
             stageId_, IsConnectedTrainingActive(), isStageOpeningActive_);
         return;
     case PauseMenuAction::ReturnToTitle:
         SetPaused(false);
         ResetGameplayPostEffects();
         ClearCheckpoint();
-        SceneManager::GetInstance()->SetNextScene(std::make_unique<TitleScene>());
+        SceneManager::GetInstance()->RequestTitleScene();
         return;
     }
 }
@@ -2430,6 +2430,10 @@ void GamePlayScene::Finalize()
     LightManager::GetInstance()->RemovePointLight(bossPointLightHandle_);
     bossSpotLightHandle_ = kInvalidSpotLightHandle;
     bossPointLightHandle_ = kInvalidPointLightHandle;
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    DevelopmentToolWindow::GetInstance().ClearSplineWarpProvider(this);
+    DevelopmentToolWindow::GetInstance().ClearCombatCallbacks(this);
+#endif
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     DevelopmentWebPanel::GetInstance().UnregisterOwner(this);
 #endif

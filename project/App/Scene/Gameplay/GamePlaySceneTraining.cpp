@@ -19,6 +19,7 @@
 #include "Engine/Time/TimeManager.h"
 #include "Engine/WinApp/WinApp.h"
 #include "Engine/audio/SoundManager.h"
+#include "Engine/math/MathUtility.h"
 #include "Engine/math/MatrixMath.h"
 #include <algorithm>
 #include <cmath>
@@ -163,12 +164,12 @@ std::optional<Vector2> ProjectWorldToUi(const Vector3& worldPosition, const Came
 
 Vector2 ClampUiPoint(const Vector2& pos, float marginX, float marginY)
 {
-    const float uiWidth = static_cast<float>(WinApp::kClientWidth);
-    const float uiHeight = static_cast<float>(WinApp::kClientHeight);
-    return {
-        std::clamp(pos.x, marginX, (std::max)(marginX, uiWidth - marginX)),
-        std::clamp(pos.y, marginY, (std::max)(marginY, uiHeight - marginY))
-    };
+    return MathUtility::Clamp2DWithMargin(
+        pos,
+        static_cast<float>(WinApp::kClientWidth),
+        static_cast<float>(WinApp::kClientHeight),
+        marginX,
+        marginY);
 }
 
 std::unique_ptr<Sprite> CreateQteSprite(float mode, const Vector2& size)
@@ -464,109 +465,233 @@ void GamePlayScene::ResetOpeningQteState()
     TimeManager::GetInstance()->SetTimeScale(1.0f);
 }
 
-void GamePlayScene::UpdateOpeningQte(const Input& input)
+void GamePlayScene::EnsureOpeningQteUi()
 {
-    isOpeningQteRingVisible_ = false;
-    isOpeningQteBadgeVisible_ = false;
-    isOpeningQteFeathersVisible_ = false;
-    isOpeningQteWeaponPreviewVisible_ = false;
-    openingQteTargetGuideVisible_.fill(false);
-    openingQteShieldHighlight_ = 0.0f;
+    if (!openingQteRingSprite_) {
+        openingQteRingSprite_ = CreateQteSprite(0.0f, { 210.0f, 210.0f });
+    }
+    if (!openingQteBadgeSprite_) {
+        openingQteBadgeSprite_ = CreateQteSprite(2.0f, { 180.0f, 122.0f });
+    }
+    if (!openingQteSwitchPlateSprite_) {
+        openingQteSwitchPlateSprite_ = CreateQteSprite(4.0f, { 448.0f, 122.0f });
+    }
+    if (!openingQteLeftFeatherSprite_) {
+        openingQteLeftFeatherSprite_ = std::make_unique<Sprite>();
+        openingQteLeftFeatherSprite_->Initialize(SpriteManager::GetInstance(), kQteWingFeatherTexture);
+        openingQteLeftFeatherSprite_->SetAnchorPoint({ 0.90f, 0.52f });
+        openingQteLeftFeatherSprite_->SetIsFlipX(true);
+        openingQteLeftFeatherSprite_->SetSize({ 84.0f, 42.0f });
+        openingQteLeftFeatherSprite_->Update();
+    }
+    if (!openingQteRightFeatherSprite_) {
+        openingQteRightFeatherSprite_ = std::make_unique<Sprite>();
+        openingQteRightFeatherSprite_->Initialize(SpriteManager::GetInstance(), kQteWingFeatherTexture);
+        openingQteRightFeatherSprite_->SetAnchorPoint({ 0.10f, 0.52f });
+        openingQteRightFeatherSprite_->SetIsFlipX(false);
+        openingQteRightFeatherSprite_->SetSize({ 84.0f, 42.0f });
+        openingQteRightFeatherSprite_->Update();
+    }
+    if (!openingQteRingFeatherSprite_) {
+        openingQteRingFeatherSprite_ = std::make_unique<Sprite>();
+        openingQteRingFeatherSprite_->Initialize(SpriteManager::GetInstance(), kQteAccentFeatherTexture);
+        openingQteRingFeatherSprite_->SetAnchorPoint({ 0.5f, 0.5f });
+        openingQteRingFeatherSprite_->SetSize({ 28.0f, 42.0f });
+        openingQteRingFeatherSprite_->Update();
+    }
+    if (!openingQteAssaultIconSprite_) {
+        openingQteAssaultIconSprite_ = std::make_unique<Sprite>();
+        openingQteAssaultIconSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
+        openingQteAssaultIconSprite_->SetShaderPaths(
+            "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl", kQteWeaponIconPixelShader);
+        openingQteAssaultIconSprite_->SetAnchorPoint({ 0.5f, 0.5f });
+        openingQteAssaultIconSprite_->SetSize({ 38.0f, 38.0f });
+        openingQteAssaultIconSprite_->SetEffectThreshold(0.0f);
+        openingQteAssaultIconSprite_->Update();
+    }
+    if (!openingQteHomingIconSprite_) {
+        openingQteHomingIconSprite_ = std::make_unique<Sprite>();
+        openingQteHomingIconSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
+        openingQteHomingIconSprite_->SetShaderPaths(
+            "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl", kQteWeaponIconPixelShader);
+        openingQteHomingIconSprite_->SetAnchorPoint({ 0.5f, 0.5f });
+        openingQteHomingIconSprite_->SetSize({ 46.0f, 46.0f });
+        openingQteHomingIconSprite_->SetEffectThreshold(2.0f);
+        openingQteHomingIconSprite_->Update();
+    }
+    for (size_t i = 0; i < openingQteTargetGuides_.size(); ++i) {
+        if (!openingQteTargetGuides_[i]) {
+            openingQteTargetGuides_[i] = CreateQteSprite(3.0f, { 68.0f, 68.0f });
+        }
+    }
+    const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
+    if (!openingQtePromptText_) {
+        openingQtePromptText_ = std::make_unique<Text>();
+        openingQtePromptText_->Initialize(kQteFontPath);
+        openingQtePromptText_->SetAnchorPoint({ 0.5f, 0.5f });
+        openingQtePromptText_->SetOutlineColor(qteCfg.colors.textOutline);
+        openingQtePromptText_->SetOutlineWidth(2.4f);
+    }
+    if (!openingQteSubText_) {
+        openingQteSubText_ = std::make_unique<Text>();
+        openingQteSubText_->Initialize(kQteFontPath);
+        openingQteSubText_->SetAnchorPoint({ 0.5f, 0.5f });
+        openingQteSubText_->SetOutlineColor(qteCfg.colors.textOutline);
+        openingQteSubText_->SetOutlineWidth(2.0f);
+    }
+}
 
-    if (!isStageOpeningActive_ || IsConnectedTrainingActive() ||
-        openingQtePhase_ == OpeningQtePhase::Inactive ||
-        openingQtePhase_ == OpeningQtePhase::Completed ||
-        debugCameraController_->GetDebugMode() ||
-        player_ == nullptr || player_->IsDead()) {
-        openingQteVignetteStrength_ = 0.0f;
-        TimeManager::GetInstance()->SetTimeScale(1.0f);
-        return;
+void GamePlayScene::ShowOpeningQteKeycap(
+    const Vector2& center,
+    const std::string& keyLabel,
+    const std::string& counterText,
+    float actionMode,
+    float inputShape,
+    const Vector4& accentColor,
+    bool attachWings)
+{
+    EnsureOpeningQteUi();
+    const auto& qteColors = GetTutorialSettingsConfig().openingQte.colors;
+    const float popScale = 1.0f + 0.14f * std::exp(-openingQtePhaseSeconds_ * 14.0f);
+    const bool isCheckIcon = actionMode >= 3.5f;
+    const bool isMouseShape = inputShape >= 1.5f && inputShape < 3.5f;
+    const bool isCompactShape = (inputShape >= 0.5f && inputShape < 3.5f) || inputShape >= 4.5f;
+    const float baseHeight = isCheckIcon ? 140.0f : (isMouseShape ? 128.0f : 122.0f);
+    float baseWidth = isCheckIcon ? 140.0f : 120.0f;
+    if (!isCheckIcon) {
+        if (!keyLabel.empty()) {
+            openingQtePromptText_->SetFontSize(inputShape >= 0.5f && inputShape < 1.5f ? 32.0f : 29.0f);
+            openingQtePromptText_->SetColor(qteColors.text);
+            openingQtePromptText_->SetText(keyLabel);
+            openingQtePromptText_->Update();
+            const float labelWidth = openingQtePromptText_->Measure().x;
+            baseWidth = isCompactShape
+                ? (std::max)(118.0f, labelWidth + 56.0f)
+                : (std::max)(182.0f, labelWidth + 78.0f);
+        } else {
+            baseWidth = 114.0f;
+        }
+    }
+    const float spriteWidth = baseWidth * popScale;
+    const float spriteHeight = baseHeight * popScale;
+
+    const Vector2 clampedCenter = ClampUiPoint(center, spriteWidth * 0.5f + 72.0f, spriteHeight * 0.5f + 28.0f);
+    openingQteBadgeSprite_->SetEffectStrength(2.0f);
+    openingQteBadgeSprite_->SetSize({ spriteWidth, spriteHeight });
+    openingQteBadgeSprite_->SetPosition(clampedCenter);
+    openingQteBadgeSprite_->SetColor(accentColor);
+    openingQteBadgeSprite_->SetEffectAmplitude(actionMode);
+    openingQteBadgeSprite_->SetEffectSpeed(inputShape);
+    openingQteBadgeSprite_->SetEffectPhase(
+        isCheckIcon ? std::clamp(openingQtePhaseSeconds_ / 0.48f, 0.0f, 1.0f) : 1.0f);
+    openingQteBadgeSprite_->Update();
+    isOpeningQteBadgeVisible_ = true;
+
+    if (attachWings && !isCheckIcon) {
+        const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
+        const float keyAttachX = isCompactShape ? (32.0f * popScale) : (spriteWidth * 0.39f);
+        const float keyAttachY = (inputShape >= 1.5f && inputShape < 2.5f) ? 4.0f
+            : ((actionMode >= 0.5f && actionMode < 1.5f) ? 20.0f : 14.0f);
+        float wingAngle = 0.24f;
+        float wingScale = 1.04f * popScale;
+        if (actionMode < 0.5f) {
+            wingAngle = 0.14f - 0.18f * (0.5f + 0.5f * std::sin(animTime * 7.5f));
+        } else if (actionMode < 1.5f) {
+            wingAngle = 0.38f + 0.04f * std::sin(animTime * 11.0f);
+            wingScale *= 1.08f;
+        } else if (actionMode < 2.5f) {
+            wingAngle = 0.22f + 0.30f * std::sin(animTime * 6.5f);
+            wingScale *= 1.12f;
+        } else {
+            wingAngle = 0.20f + 0.14f * std::sin(animTime * 7.0f);
+        }
+        const Vector4 featherTint {
+            0.92f + 0.08f * accentColor.x,
+            0.96f + 0.04f * accentColor.y,
+            1.0f,
+            0.98f
+        };
+        const Vector2 wingSize { 84.0f * wingScale, 42.0f * wingScale };
+        openingQteLeftFeatherSprite_->SetSize(wingSize);
+        openingQteLeftFeatherSprite_->SetPosition({ clampedCenter.x - keyAttachX, clampedCenter.y + keyAttachY });
+        openingQteLeftFeatherSprite_->SetRotation(wingAngle);
+        openingQteLeftFeatherSprite_->SetColor(featherTint);
+        openingQteLeftFeatherSprite_->Update();
+
+        openingQteRightFeatherSprite_->SetSize(wingSize);
+        openingQteRightFeatherSprite_->SetPosition({ clampedCenter.x + keyAttachX, clampedCenter.y + keyAttachY });
+        openingQteRightFeatherSprite_->SetRotation(-wingAngle);
+        openingQteRightFeatherSprite_->SetColor(featherTint);
+        openingQteRightFeatherSprite_->Update();
+        isOpeningQteFeathersVisible_ = true;
     }
 
-    const float unscaledDt = TimeManager::GetInstance()->GetUnscaledDeltaTime();
-    const float scaledDt = TimeManager::GetInstance()->GetDeltaTime();
-    openingQtePhaseSeconds_ += unscaledDt;
-    openingQteMissFlashSeconds_ = (std::max)(0.0f, openingQteMissFlashSeconds_ - unscaledDt);
+    if (!isCheckIcon && !keyLabel.empty()) {
+        const float labelOffsetY = ((actionMode >= 0.5f && actionMode < 1.5f) ? 20.5f : 14.0f) * popScale;
+        openingQtePromptText_->SetPosition({ clampedCenter.x, clampedCenter.y + labelOffsetY });
+        openingQtePromptText_->Update();
+    } else {
+        openingQtePromptText_->SetText("");
+        openingQtePromptText_->Update();
+    }
 
-    auto ensureUi = [&]() {
-        if (!openingQteRingSprite_) {
-            openingQteRingSprite_ = CreateQteSprite(0.0f, { 210.0f, 210.0f });
-        }
-        if (!openingQteBadgeSprite_) {
-            openingQteBadgeSprite_ = CreateQteSprite(2.0f, { 180.0f, 122.0f });
-        }
-        if (!openingQteSwitchPlateSprite_) {
-            openingQteSwitchPlateSprite_ = CreateQteSprite(4.0f, { 448.0f, 122.0f });
-        }
-        if (!openingQteLeftFeatherSprite_) {
-            openingQteLeftFeatherSprite_ = std::make_unique<Sprite>();
-            openingQteLeftFeatherSprite_->Initialize(SpriteManager::GetInstance(), kQteWingFeatherTexture);
-            openingQteLeftFeatherSprite_->SetAnchorPoint({ 0.90f, 0.52f });
-            openingQteLeftFeatherSprite_->SetIsFlipX(true);
-            openingQteLeftFeatherSprite_->SetSize({ 84.0f, 42.0f });
-            openingQteLeftFeatherSprite_->Update();
-        }
-        if (!openingQteRightFeatherSprite_) {
-            openingQteRightFeatherSprite_ = std::make_unique<Sprite>();
-            openingQteRightFeatherSprite_->Initialize(SpriteManager::GetInstance(), kQteWingFeatherTexture);
-            openingQteRightFeatherSprite_->SetAnchorPoint({ 0.10f, 0.52f });
-            openingQteRightFeatherSprite_->SetIsFlipX(false);
-            openingQteRightFeatherSprite_->SetSize({ 84.0f, 42.0f });
-            openingQteRightFeatherSprite_->Update();
-        }
-        if (!openingQteRingFeatherSprite_) {
-            openingQteRingFeatherSprite_ = std::make_unique<Sprite>();
-            openingQteRingFeatherSprite_->Initialize(SpriteManager::GetInstance(), kQteAccentFeatherTexture);
-            openingQteRingFeatherSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-            openingQteRingFeatherSprite_->SetSize({ 28.0f, 42.0f });
-            openingQteRingFeatherSprite_->Update();
-        }
-        if (!openingQteAssaultIconSprite_) {
-            openingQteAssaultIconSprite_ = std::make_unique<Sprite>();
-            openingQteAssaultIconSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-            openingQteAssaultIconSprite_->SetShaderPaths(
-                "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl", kQteWeaponIconPixelShader);
-            openingQteAssaultIconSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-            openingQteAssaultIconSprite_->SetSize({ 38.0f, 38.0f });
-            openingQteAssaultIconSprite_->SetEffectThreshold(0.0f);
-            openingQteAssaultIconSprite_->Update();
-        }
-        if (!openingQteHomingIconSprite_) {
-            openingQteHomingIconSprite_ = std::make_unique<Sprite>();
-            openingQteHomingIconSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-            openingQteHomingIconSprite_->SetShaderPaths(
-                "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl", kQteWeaponIconPixelShader);
-            openingQteHomingIconSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-            openingQteHomingIconSprite_->SetSize({ 46.0f, 46.0f });
-            openingQteHomingIconSprite_->SetEffectThreshold(2.0f);
-            openingQteHomingIconSprite_->Update();
-        }
-        for (size_t i = 0; i < openingQteTargetGuides_.size(); ++i) {
-            if (!openingQteTargetGuides_[i]) {
-                openingQteTargetGuides_[i] = CreateQteSprite(3.0f, { 68.0f, 68.0f });
-            }
-        }
-        const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
-        if (!openingQtePromptText_) {
-            openingQtePromptText_ = std::make_unique<Text>();
-            openingQtePromptText_->Initialize(kQteFontPath);
-            openingQtePromptText_->SetAnchorPoint({ 0.5f, 0.5f });
-            openingQtePromptText_->SetOutlineColor(qteCfg.colors.textOutline);
-            openingQtePromptText_->SetOutlineWidth(2.4f);
-        }
-        if (!openingQteSubText_) {
-            openingQteSubText_ = std::make_unique<Text>();
-            openingQteSubText_->Initialize(kQteFontPath);
-            openingQteSubText_->SetAnchorPoint({ 0.5f, 0.5f });
-            openingQteSubText_->SetOutlineColor(qteCfg.colors.textOutline);
-            openingQteSubText_->SetOutlineWidth(2.0f);
-        }
-    };
+    if (!counterText.empty()) {
+        openingQteSubText_->SetFontSize(26.0f);
+        openingQteSubText_->SetColor(accentColor);
+        openingQteSubText_->SetText(counterText);
+        openingQteSubText_->SetPosition({ clampedCenter.x, clampedCenter.y + 66.0f });
+        openingQteSubText_->Update();
+    } else {
+        openingQteSubText_->SetText("");
+        openingQteSubText_->Update();
+    }
+}
 
+void GamePlayScene::ClearOpeningQtePromptText()
+{
+    if (openingQtePromptText_) {
+        openingQtePromptText_->SetText("");
+        openingQtePromptText_->Update();
+    }
+    if (openingQteSubText_) {
+        openingQteSubText_->SetText("");
+        openingQteSubText_->Update();
+    }
+}
+
+void GamePlayScene::UpdateOpeningQteRingFeather(const Vector2& ringCenter, float offsetRadius, const Vector4& tint)
+{
+    if (!openingQteRingFeatherSprite_) { return; }
+    const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
+    const float bob = std::sin(animTime * 5.0f) * 2.5f;
+    openingQteRingFeatherSprite_->SetPosition({
+        ringCenter.x - offsetRadius * 0.72f,
+        ringCenter.y - offsetRadius * 0.72f + bob
+    });
+    openingQteRingFeatherSprite_->SetRotation(-0.62f + std::sin(animTime * 4.0f) * 0.08f);
+    openingQteRingFeatherSprite_->SetColor(tint);
+    openingQteRingFeatherSprite_->Update();
+}
+
+void GamePlayScene::TriggerOpeningQteRumble(const Input& input, float leftMotor, float rightMotor, float durationSeconds)
+{
+    if (!input.IsUsingGamepad()) { return; }
+    openingQteRumbleLeft_ = leftMotor;
+    openingQteRumbleRight_ = rightMotor;
+    openingQteRumbleRemainingSeconds_ = (std::max)(openingQteRumbleRemainingSeconds_, durationSeconds);
+}
+
+void GamePlayScene::UpdateOpeningQteShieldPhase(
+    const Input& input,
+    float unscaledDt,
+    float scaledDt,
+    float& targetTimeScale,
+    float& targetVignette)
+{
     const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
     const auto& shieldCfg = qteCfg.shield;
-    const auto& homingCfg = qteCfg.homing;
     const auto& qteColors = qteCfg.colors;
+    const Vector2 kPrimeQteCenter { static_cast<float>(WinApp::kClientWidth) * 0.5f, 540.0f };
 
     auto spawnShieldOrb = [&](float spawnDistance) {
         const StageRailPose pose = stageRail_->GetPose(railDistance_);
@@ -581,147 +706,8 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         SoundManager::GetInstance()->Play("EnemyShot");
     };
 
-    auto triggerQteRumble = [&](float leftMotor, float rightMotor, float durationSeconds) {
-        if (!input.IsUsingGamepad()) { return; }
-        openingQteRumbleLeft_ = leftMotor;
-        openingQteRumbleRight_ = rightMotor;
-        openingQteRumbleRemainingSeconds_ = (std::max)(openingQteRumbleRemainingSeconds_, durationSeconds);
-    };
-
-    const Vector2 kPrimeQteCenter { static_cast<float>(WinApp::kClientWidth) * 0.5f, 540.0f };
-    const float popScale = 1.0f + 0.14f * std::exp(-openingQtePhaseSeconds_ * 14.0f);
-
-    auto showKeycap = [&](const Vector2& center, const std::string& keyLabel,
-        const std::string& counterText, float actionMode, float inputShape, const Vector4& accentColor,
-        bool attachWings = true) {
-        ensureUi();
-        const bool isCheckIcon = actionMode >= 3.5f;
-        const bool isMouseShape = inputShape >= 1.5f && inputShape < 3.5f;
-        const bool isCompactShape = (inputShape >= 0.5f && inputShape < 3.5f) || inputShape >= 4.5f;
-        const float baseHeight = isCheckIcon ? 140.0f : (isMouseShape ? 128.0f : 122.0f);
-        float baseWidth = isCheckIcon ? 140.0f : 120.0f;
-        if (!isCheckIcon) {
-            if (!keyLabel.empty()) {
-                openingQtePromptText_->SetFontSize(inputShape >= 0.5f && inputShape < 1.5f ? 32.0f : 29.0f);
-                openingQtePromptText_->SetColor(qteColors.text);
-                openingQtePromptText_->SetText(keyLabel);
-                openingQtePromptText_->Update();
-                const float labelWidth = openingQtePromptText_->Measure().x;
-                baseWidth = isCompactShape
-                    ? (std::max)(118.0f, labelWidth + 56.0f)
-                    : (std::max)(182.0f, labelWidth + 78.0f);
-            } else {
-                baseWidth = 114.0f;
-            }
-        }
-        const float spriteWidth = baseWidth * popScale;
-        const float spriteHeight = baseHeight * popScale;
-
-        const Vector2 clampedCenter = ClampUiPoint(center, spriteWidth * 0.5f + 72.0f, spriteHeight * 0.5f + 28.0f);
-        openingQteBadgeSprite_->SetEffectStrength(2.0f);
-        openingQteBadgeSprite_->SetSize({ spriteWidth, spriteHeight });
-        openingQteBadgeSprite_->SetPosition(clampedCenter);
-        openingQteBadgeSprite_->SetColor(accentColor);
-        openingQteBadgeSprite_->SetEffectAmplitude(actionMode);
-        openingQteBadgeSprite_->SetEffectSpeed(inputShape);
-        openingQteBadgeSprite_->SetEffectPhase(
-            isCheckIcon ? std::clamp(openingQtePhaseSeconds_ / 0.48f, 0.0f, 1.0f) : 1.0f);
-        openingQteBadgeSprite_->Update();
-        isOpeningQteBadgeVisible_ = true;
-
-        if (attachWings && !isCheckIcon) {
-            const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
-            const float keyAttachX = isCompactShape ? (32.0f * popScale) : (spriteWidth * 0.39f);
-            const float keyAttachY = (inputShape >= 1.5f && inputShape < 2.5f) ? 4.0f
-                : ((actionMode >= 0.5f && actionMode < 1.5f) ? 20.0f : 14.0f);
-            float wingAngle = 0.24f;
-            float wingScale = 1.04f * popScale;
-            if (actionMode < 0.5f) {
-                wingAngle = 0.14f - 0.18f * (0.5f + 0.5f * std::sin(animTime * 7.5f));
-            } else if (actionMode < 1.5f) {
-                wingAngle = 0.38f + 0.04f * std::sin(animTime * 11.0f);
-                wingScale *= 1.08f;
-            } else if (actionMode < 2.5f) {
-                wingAngle = 0.22f + 0.30f * std::sin(animTime * 6.5f);
-                wingScale *= 1.12f;
-            } else {
-                wingAngle = 0.20f + 0.14f * std::sin(animTime * 7.0f);
-            }
-            const Vector4 featherTint {
-                0.92f + 0.08f * accentColor.x,
-                0.96f + 0.04f * accentColor.y,
-                1.0f,
-                0.98f
-            };
-            const Vector2 wingSize { 84.0f * wingScale, 42.0f * wingScale };
-            openingQteLeftFeatherSprite_->SetSize(wingSize);
-            openingQteLeftFeatherSprite_->SetPosition({ clampedCenter.x - keyAttachX, clampedCenter.y + keyAttachY });
-            openingQteLeftFeatherSprite_->SetRotation(wingAngle);
-            openingQteLeftFeatherSprite_->SetColor(featherTint);
-            openingQteLeftFeatherSprite_->Update();
-
-            openingQteRightFeatherSprite_->SetSize(wingSize);
-            openingQteRightFeatherSprite_->SetPosition({ clampedCenter.x + keyAttachX, clampedCenter.y + keyAttachY });
-            openingQteRightFeatherSprite_->SetRotation(-wingAngle);
-            openingQteRightFeatherSprite_->SetColor(featherTint);
-            openingQteRightFeatherSprite_->Update();
-            isOpeningQteFeathersVisible_ = true;
-        }
-
-        if (!isCheckIcon && !keyLabel.empty()) {
-            const float labelOffsetY = ((actionMode >= 0.5f && actionMode < 1.5f) ? 20.5f : 14.0f) * popScale;
-            openingQtePromptText_->SetPosition({ clampedCenter.x, clampedCenter.y + labelOffsetY });
-            openingQtePromptText_->Update();
-        } else {
-            openingQtePromptText_->SetText("");
-            openingQtePromptText_->Update();
-        }
-
-        if (!counterText.empty()) {
-            openingQteSubText_->SetFontSize(26.0f);
-            openingQteSubText_->SetColor(accentColor);
-            openingQteSubText_->SetText(counterText);
-            openingQteSubText_->SetPosition({ clampedCenter.x, clampedCenter.y + 66.0f });
-            openingQteSubText_->Update();
-        } else {
-            openingQteSubText_->SetText("");
-            openingQteSubText_->Update();
-        }
-    };
-
-    auto clearPromptText = [&]() {
-        if (openingQtePromptText_) {
-            openingQtePromptText_->SetText("");
-            openingQtePromptText_->Update();
-        }
-        if (openingQteSubText_) {
-            openingQteSubText_->SetText("");
-            openingQteSubText_->Update();
-        }
-    };
-
-    auto updateRingAccentFeather = [&](const Vector2& ringCenter, float offsetRadius, const Vector4& tint) {
-        if (!openingQteRingFeatherSprite_) { return; }
-        const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
-        const float bob = std::sin(animTime * 5.0f) * 2.5f;
-        openingQteRingFeatherSprite_->SetPosition({
-            ringCenter.x - offsetRadius * 0.72f,
-            ringCenter.y - offsetRadius * 0.72f + bob
-        });
-        openingQteRingFeatherSprite_->SetRotation(-0.62f + std::sin(animTime * 4.0f) * 0.08f);
-        openingQteRingFeatherSprite_->SetColor(tint);
-        openingQteRingFeatherSprite_->Update();
-    };
-
-    float targetTimeScale = 1.0f;
-    float targetVignette = 0.0f;
-
-    // ---------------------------------------------------------
-    // 1. シールド QTE
-    // ---------------------------------------------------------
     if (openingQtePhase_ == OpeningQtePhase::ShieldPending) {
         if (railDistance_ >= stageRail_->GetMarkerDistance(StageRailMarker::ShieldPracticeArm)) {
-            // 砲撃役の前衛ドローンを右上空の画面外から飛来させ、定位置に陣取ってから撃ち込む。
             auto shooter = std::make_unique<OpeningQteEnemy>(
                 stageRail_.get(), &railDistance_,
                 Vector3{ 165.0f, 72.0f, 128.0f },
@@ -735,11 +721,14 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
 
             openingQtePhase_ = OpeningQtePhase::ShieldEntry;
             openingQtePhaseSeconds_ = 0.0f;
-            clearPromptText();
+            ClearOpeningQtePromptText();
             Logger::Log("[OpeningQTE] Shield QTE drone flying in from off-screen");
         }
-    } else if (openingQtePhase_ == OpeningQtePhase::ShieldEntry) {
-        clearPromptText();
+        return;
+    }
+
+    if (openingQtePhase_ == OpeningQtePhase::ShieldEntry) {
+        ClearOpeningQtePromptText();
         if (openingQtePhaseSeconds_ >= shieldCfg.entrySeconds) {
             spawnShieldOrb(shieldCfg.spawnDistance);
             openingQtePhase_ = OpeningQtePhase::ShieldIncoming;
@@ -747,7 +736,10 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             player_->BlockFireUntilRelease();
             Logger::Log("[OpeningQTE] Shield QTE started");
         }
-    } else if (openingQtePhase_ == OpeningQtePhase::ShieldIncoming) {
+        return;
+    }
+
+    if (openingQtePhase_ == OpeningQtePhase::ShieldIncoming) {
         if (!shieldPracticeBullet_) {
             spawnShieldOrb(shieldCfg.spawnDistance);
         }
@@ -755,7 +747,6 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         const bool isInSlowZone = shieldPracticeDistance_ <= shieldCfg.slowDistance;
         const bool isHoldingShield = player_->IsShieldActive();
         if (isInSlowZone) {
-            // 押している間はスローを緩めて弾を一気にシールドへ到達させ、「押し続けて受ける」を体感で伝える。
             targetTimeScale = isHoldingShield ? shieldCfg.holdTimeScale : shieldCfg.slowTimeScale;
             targetVignette = isHoldingShield ? shieldCfg.vignetteStrength * 0.55f : shieldCfg.vignetteStrength;
         }
@@ -777,18 +768,16 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             }
             openingQteFormationEnemies_.clear();
 
-            // ヒットストップ＋シェイク＋閃光演出 → 離して回復するステップへ
             openingQteHitstopSeconds_ = shieldCfg.hitstopSeconds;
             cameraShakeTime_ = 0.18f;
             cameraShakeDuration_ = 0.18f;
             cameraShakeStrength_ = 0.0055f;
-            triggerQteRumble(0.75f, 0.90f, 0.18f);
+            TriggerOpeningQteRumble(input, 0.75f, 0.90f, 0.18f);
             openingQteShieldHighlight_ = 1.0f;
             openingQtePhase_ = OpeningQtePhase::ShieldRelease;
             openingQtePhaseSeconds_ = 0.0f;
             Logger::Log("[OpeningQTE] Shield QTE deflect succeeded");
         } else if (shieldPracticeDistance_ <= -2.0f) {
-            // 失敗時はダメージを与えず、即座に次の弾を撃ち直して成功体験へ繋ぐ。
             openingQteMissFlashSeconds_ = 0.55f;
             spawnShieldOrb(shieldCfg.spawnDistance * 0.82f);
         } else {
@@ -798,11 +787,11 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             if (isInSlowZone && ringProgress >= 0.62f && !openingQteJustChimePlayed_) {
                 openingQteJustChimePlayed_ = true;
                 SoundManager::GetInstance()->Play("HomingLock");
-                triggerQteRumble(0.16f, 0.28f, 0.10f);
+                TriggerOpeningQteRumble(input, 0.16f, 0.28f, 0.10f);
             }
 
             if (const auto bulletUi = ProjectWorldToUi(nextPos, *camera_)) {
-                ensureUi();
+                EnsureOpeningQteUi();
                 const Vector2 ringCenter = ClampUiPoint(*bulletUi, 96.0f, 96.0f);
                 const float highlight = isHoldingShield ? 1.0f : (ringProgress >= 0.62f ? 0.55f : 0.0f);
                 openingQteRingSprite_->SetEffectStrength(0.0f);
@@ -812,7 +801,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                 openingQteRingSprite_->SetEffectPhase(highlight);
                 openingQteRingSprite_->SetColor({ 1.0f, 1.0f, 1.0f, isInSlowZone ? 1.0f : 0.60f });
                 openingQteRingSprite_->Update();
-                updateRingAccentFeather(ringCenter, 64.0f,
+                UpdateOpeningQteRingFeather(ringCenter, 64.0f,
                     isHoldingShield ? Vector4{ 1.0f, 0.94f, 0.70f, 1.0f } : Vector4{ 1.0f, 1.0f, 1.0f, isInSlowZone ? 0.96f : 0.55f });
                 isOpeningQteRingVisible_ = true;
 
@@ -824,52 +813,66 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
                     const Vector4 accent = isHoldingShield
                         ? qteColors.gold
                         : (openingQteMissFlashSeconds_ > 0.0f ? qteColors.danger : qteColors.cyan);
-                    // ボタン本体は画面中央下の見やすい定位置に大きく固定表示する。
-                    showKeycap(kPrimeQteCenter, keyLabel, "", actionMode, shape, accent);
+                    ShowOpeningQteKeycap(kPrimeQteCenter, keyLabel, "", actionMode, shape, accent);
                 } else {
-                    clearPromptText();
+                    ClearOpeningQtePromptText();
                 }
             }
         }
-    } else if (openingQtePhase_ == OpeningQtePhase::ShieldRelease) {
+        return;
+    }
+
+    if (openingQtePhase_ == OpeningQtePhase::ShieldRelease) {
         if (openingQteHitstopSeconds_ > 0.0f) {
             openingQteHitstopSeconds_ = (std::max)(0.0f, openingQteHitstopSeconds_ - unscaledDt);
             targetTimeScale = shieldCfg.hitstopTimeScale;
             openingQteShieldHighlight_ = 1.0f;
-            showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
+            ShowOpeningQteKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
         } else if (!player_->IsShieldActive() || openingQtePhaseSeconds_ >= shieldCfg.releaseTimeoutSeconds) {
             SoundManager::GetInstance()->Play("HealPickup");
-            triggerQteRumble(0.15f, 0.30f, 0.08f);
+            TriggerOpeningQteRumble(input, 0.15f, 0.30f, 0.08f);
             openingQteShieldHighlight_ = 1.0f;
             openingQtePhase_ = OpeningQtePhase::ShieldSuccess;
             openingQtePhaseSeconds_ = 0.0f;
             Logger::Log("[OpeningQTE] Shield released -> recovery confirmed");
         } else {
-            // 視線を動かさず同じ中央下位置でボタンが上へ離れる▲アニメーションを出す。
             targetTimeScale = shieldCfg.releaseSlowTimeScale;
             targetVignette = 0.18f;
             openingQteShieldHighlight_ = 0.55f + 0.45f * std::cos(openingQtePhaseSeconds_ * 14.0f);
             const bool useGamepad = input.IsUsingGamepad();
             const std::string keyLabel = useGamepad ? "X" : "SHIFT";
             const float shape = useGamepad ? kQteShapeGamepadCircle : kQteShapeKeycap;
-            showKeycap(kPrimeQteCenter, keyLabel, "", kQteActionRelease, shape, qteColors.cyan);
+            ShowOpeningQteKeycap(kPrimeQteCenter, keyLabel, "", kQteActionRelease, shape, qteColors.cyan);
         }
-    } else if (openingQtePhase_ == OpeningQtePhase::ShieldSuccess) {
+        return;
+    }
+
+    if (openingQtePhase_ == OpeningQtePhase::ShieldSuccess) {
         const float fade = std::clamp(1.0f - openingQtePhaseSeconds_ / shieldCfg.successSeconds, 0.0f, 1.0f);
         openingQteShieldHighlight_ = fade;
-        showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
+        ShowOpeningQteKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
 
         if (openingQtePhaseSeconds_ >= shieldCfg.successSeconds) {
             openingQtePhase_ = OpeningQtePhase::HomingPending;
             openingQtePhaseSeconds_ = 0.0f;
-            clearPromptText();
+            ClearOpeningQtePromptText();
         }
     }
-    // ---------------------------------------------------------
-    // 2. ホーミングミサイル QTE
-    // ---------------------------------------------------------
-    else if (openingQtePhase_ == OpeningQtePhase::HomingPending) {
-        clearPromptText();
+}
+
+void GamePlayScene::UpdateOpeningQteHomingPhase(
+    const Input& input,
+    float& targetTimeScale,
+    float& targetVignette)
+{
+    const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
+    const auto& homingCfg = qteCfg.homing;
+    const auto& qteColors = qteCfg.colors;
+    const Vector2 kPrimeQteCenter { static_cast<float>(WinApp::kClientWidth) * 0.5f, 540.0f };
+    const float popScale = 1.0f + 0.14f * std::exp(-openingQtePhaseSeconds_ * 14.0f);
+
+    if (openingQtePhase_ == OpeningQtePhase::HomingPending) {
+        ClearOpeningQtePromptText();
         if (openingQtePhaseSeconds_ >= homingCfg.delaySeconds) {
             openingQteFormationEnemies_.clear();
             constexpr std::array<Vector3, kHomingQteFormationCount> kEntryOffsets {{
@@ -902,8 +905,11 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             openingQtePhaseSeconds_ = 0.0f;
             Logger::Log("[OpeningQTE] Homing formation flying in from off-screen");
         }
-    } else if (openingQtePhase_ == OpeningQtePhase::HomingEntry) {
-        clearPromptText();
+        return;
+    }
+
+    if (openingQtePhase_ == OpeningQtePhase::HomingEntry) {
+        ClearOpeningQtePromptText();
         std::erase_if(openingQteFormationEnemies_, [this](BaseEnemy* ptr) {
             return ptr == nullptr || ptr->IsDead() ||
                 std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; });
@@ -922,9 +928,11 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             openingQtePhaseSeconds_ = 0.0f;
             Logger::Log("[OpeningQTE] Homing Missile QTE started");
         }
-    } else if (openingQtePhase_ == OpeningQtePhase::HomingSwitchWeapon ||
-               openingQtePhase_ == OpeningQtePhase::HomingLock) {
-        // 生存している編隊メンバーだけを残す。
+        return;
+    }
+
+    if (openingQtePhase_ == OpeningQtePhase::HomingSwitchWeapon ||
+        openingQtePhase_ == OpeningQtePhase::HomingLock) {
         std::erase_if(openingQteFormationEnemies_, [this](BaseEnemy* ptr) {
             return ptr == nullptr || ptr->IsDead() ||
                 std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; });
@@ -932,174 +940,176 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
         if (openingQteFormationEnemies_.empty()) {
             openingQtePhase_ = OpeningQtePhase::HomingClear;
             openingQtePhaseSeconds_ = 0.0f;
-        } else {
-            player_->ResetHomingCooldown();
-            targetTimeScale = homingCfg.slowTimeScale;
-            targetVignette = homingCfg.vignetteStrength;
+            return;
+        }
 
-            const Vector2 aimUi = ClampUiPoint(
-                WinApp::GetInstance()->ClientToUi(player_->GetAimScreenPosition()), 88.0f, 88.0f);
+        player_->ResetHomingCooldown();
+        targetTimeScale = homingCfg.slowTimeScale;
+        targetVignette = homingCfg.vignetteStrength;
 
-            // 編隊の各機体に未ロック用のガイド菱形マーカーを重ねる。
-            std::vector<Vector3> lockedPositions;
-            player_->GetHomingLockPositions(lockedPositions);
-            ensureUi();
-            for (size_t i = 0; i < openingQteFormationEnemies_.size() && i < openingQteTargetGuides_.size(); ++i) {
-                const Vector3 enemyPos = openingQteFormationEnemies_[i]->GetPosition();
-                const bool alreadyLocked = std::ranges::any_of(lockedPositions, [&](const Vector3& lockedPos) {
-                    const Vector3 diff = lockedPos - enemyPos;
-                    return Dot(diff, diff) < 36.0f;
-                });
-                if (alreadyLocked) { continue; }
-                if (const auto enemyUi = ProjectWorldToUi(enemyPos, *camera_)) {
-                    openingQteTargetGuides_[i]->SetEffectStrength(3.0f);
-                    openingQteTargetGuides_[i]->SetPosition(*enemyUi);
-                    openingQteTargetGuides_[i]->SetColor(qteColors.homing);
-                    openingQteTargetGuides_[i]->Update();
-                    openingQteTargetGuideVisible_[i] = true;
-                }
-            }
+        const Vector2 aimUi = ClampUiPoint(
+            WinApp::GetInstance()->ClientToUi(player_->GetAimScreenPosition()), 88.0f, 88.0f);
 
-            if (openingQtePhase_ == OpeningQtePhase::HomingSwitchWeapon) {
-                if (player_->IsHomingMissileSelected()) {
-                    triggerQteRumble(0.22f, 0.35f, 0.09f);
-                    openingQtePhase_ = OpeningQtePhase::HomingLock;
-                    openingQtePhaseSeconds_ = 0.0f;
-                    openingQteShotsBeforeLock_ = player_->GetShotsFired();
-                } else {
-                    openingQteRingSprite_->SetEffectStrength(1.0f);
-                    openingQteRingSprite_->SetSize({ 166.0f, 166.0f });
-                    openingQteRingSprite_->SetPosition(aimUi);
-                    openingQteRingSprite_->SetEffectThreshold(0.0f);
-                    openingQteRingSprite_->SetEffectAmplitude(static_cast<float>(openingQteFormationEnemies_.size()));
-                    openingQteRingSprite_->SetEffectPhase(0.45f);
-                    openingQteRingSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.90f });
-                    openingQteRingSprite_->Update();
-                    updateRingAccentFeather(aimUi, 60.0f, { 0.86f, 0.94f, 1.0f, 0.95f });
-                    isOpeningQteRingVisible_ = true;
-
-                    // 中央下に一体の「アサルト ❯❯ [RB / ホイール] ❯❯ ホーミング」切替エンブレムを大きく配置する。
-                    const bool useGamepad = input.IsUsingGamepad();
-                    const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
-                    const float pulse = 0.5f + 0.5f * std::sin(animTime * 8.0f);
-                    const Vector2 plateCenter = kPrimeQteCenter;
-                    const float plateWidth = 448.0f * popScale;
-                    const float plateHeight = 122.0f * popScale;
-                    openingQteSwitchPlateSprite_->SetEffectStrength(4.0f);
-                    openingQteSwitchPlateSprite_->SetSize({ plateWidth, plateHeight });
-                    openingQteSwitchPlateSprite_->SetPosition(plateCenter);
-                    openingQteSwitchPlateSprite_->SetColor(qteColors.homing);
-                    openingQteSwitchPlateSprite_->Update();
-
-                    // ワイドプレートの両脇に大きな羽根を対称配置。
-                    const float wingAngle = 0.22f + 0.14f * std::sin(animTime * 6.5f);
-                    const Vector2 wingSize { 88.0f * popScale, 44.0f * popScale };
-                    openingQteLeftFeatherSprite_->SetSize(wingSize);
-                    openingQteLeftFeatherSprite_->SetPosition({ plateCenter.x - plateWidth * 0.47f, plateCenter.y });
-                    openingQteLeftFeatherSprite_->SetRotation(wingAngle);
-                    openingQteLeftFeatherSprite_->SetColor({ 0.94f, 0.98f, 1.0f, 0.98f });
-                    openingQteLeftFeatherSprite_->Update();
-
-                    openingQteRightFeatherSprite_->SetSize(wingSize);
-                    openingQteRightFeatherSprite_->SetPosition({ plateCenter.x + plateWidth * 0.47f, plateCenter.y });
-                    openingQteRightFeatherSprite_->SetRotation(-wingAngle);
-                    openingQteRightFeatherSprite_->SetColor({ 0.94f, 0.98f, 1.0f, 0.98f });
-                    openingQteRightFeatherSprite_->Update();
-                    isOpeningQteFeathersVisible_ = true;
-
-                    // 中央の操作アイコン（コントローラー：RBバンパー、PC：マウスホイール図形）
-                    if (useGamepad) {
-                        showKeycap({ plateCenter.x, plateCenter.y - 14.0f }, "RB", "",
-                            kQteActionSwitch, kQteShapeGamepadBumper, qteColors.cyan, false);
-                    } else {
-                        showKeycap({ plateCenter.x, plateCenter.y - 4.0f }, "", "",
-                            kQteActionSwitch, kQteShapeMouseWheel, qteColors.cyan, false);
-                    }
-
-                    // 左：現在のアサルト（控えめ） → 右：切替先のホーミング（大きく発光＆脈動）
-                    openingQteAssaultIconSprite_->SetSize({ 54.0f * popScale, 54.0f * popScale });
-                    openingQteAssaultIconSprite_->SetPosition({ plateCenter.x - 154.0f * popScale, plateCenter.y });
-                    openingQteAssaultIconSprite_->SetColor({ 0.65f, 0.50f, 0.36f, 0.62f });
-                    openingQteAssaultIconSprite_->Update();
-
-                    const float homingSize = (72.0f + pulse * 8.0f) * popScale;
-                    openingQteHomingIconSprite_->SetSize({ homingSize, homingSize });
-                    openingQteHomingIconSprite_->SetPosition({ plateCenter.x + 154.0f * popScale, plateCenter.y });
-                    openingQteHomingIconSprite_->SetColor({ 0.55f + 0.42f * pulse, 0.85f + 0.15f * pulse, 1.0f, 1.0f });
-                    openingQteHomingIconSprite_->Update();
-                    isOpeningQteWeaponPreviewVisible_ = true;
-                }
-            } else {
-                // HomingLock
-                if (!player_->IsHomingMissileSelected()) {
-                    openingQtePhase_ = OpeningQtePhase::HomingSwitchWeapon;
-                    openingQtePhaseSeconds_ = 0.0f;
-                } else {
-                    const size_t targetCount = openingQteFormationEnemies_.size();
-                    const size_t lockedCount = (std::min)(lockedPositions.size(), targetCount);
-                    const bool isFullLock = targetCount > 0 && lockedCount >= targetCount;
-                    if (lockedCount > openingQtePreviousLockCount_) {
-                        triggerQteRumble(0.18f, 0.42f, 0.07f);
-                    }
-                    if (isFullLock && !openingQteFullLockChimePlayed_) {
-                        openingQteFullLockChimePlayed_ = true;
-                        SoundManager::GetInstance()->Play("HomingLock");
-                        triggerQteRumble(0.35f, 0.58f, 0.14f);
-                    } else if (!isFullLock) {
-                        openingQteFullLockChimePlayed_ = false;
-                    }
-
-                    const uint64_t currentShots = player_->GetShotsFired();
-                    const bool didFireHoming = currentShots > openingQteShotsBeforeLock_;
-                    if (didFireHoming && openingQtePreviousLockCount_ >= 1) {
-                        targetTimeScale = 1.0f;
-                        targetVignette = 0.0f;
-                        cameraShakeTime_ = 0.16f;
-                        cameraShakeDuration_ = 0.16f;
-                        cameraShakeStrength_ = 0.0045f;
-                        triggerQteRumble(0.65f, 0.82f, 0.22f);
-                        openingQtePhase_ = OpeningQtePhase::HomingBarrage;
-                        openingQtePhaseSeconds_ = 0.0f;
-                        clearPromptText();
-                        Logger::Log("[OpeningQTE] Homing barrage launched");
-                    } else {
-                        openingQteShotsBeforeLock_ = currentShots;
-                        openingQtePreviousLockCount_ = lockedCount;
-
-                        const float progress = targetCount > 0
-                            ? static_cast<float>(lockedCount) / static_cast<float>(targetCount)
-                            : 1.0f;
-                        openingQteRingSprite_->SetEffectStrength(1.0f);
-                        openingQteRingSprite_->SetSize({ 172.0f, 172.0f });
-                        openingQteRingSprite_->SetPosition(aimUi);
-                        openingQteRingSprite_->SetEffectThreshold(progress);
-                        openingQteRingSprite_->SetEffectAmplitude(static_cast<float>(targetCount));
-                        openingQteRingSprite_->SetEffectPhase(isFullLock ? 1.0f : 0.0f);
-                        openingQteRingSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-                        openingQteRingSprite_->Update();
-                        updateRingAccentFeather(aimUi, 62.0f,
-                            isFullLock ? Vector4{ 1.0f, 0.95f, 0.72f, 1.0f } : Vector4{ 0.92f, 0.98f, 1.0f, 0.98f });
-                        isOpeningQteRingVisible_ = true;
-
-                        const bool isFireHeld = input.IsKeyPressed(DIK_SPACE)
-                            || input.IsMousePressed(MouseButton::Left)
-                            || input.IsGamepadButtonPressed(XINPUT_GAMEPAD_A)
-                            || input.IsGamepadRightTriggerPressed();
-                        const bool useGamepad = input.IsUsingGamepad();
-                        const std::string keyLabel = useGamepad ? "RT" : "";
-                        const float shape = useGamepad ? kQteShapeGamepadTrigger : kQteShapeMouseLeftClick;
-                        const std::string counter = std::format("{}/{}", lockedCount, targetCount);
-                        if (isFullLock) {
-                            showKeycap(kPrimeQteCenter, keyLabel, counter, kQteActionRelease, shape, qteColors.gold);
-                        } else {
-                            const float actionMode = isFireHeld ? kQteActionHold : kQteActionPress;
-                            showKeycap(kPrimeQteCenter, keyLabel, counter, actionMode, shape, qteColors.cyan);
-                        }
-                    }
-                }
+        std::vector<Vector3> lockedPositions;
+        player_->GetHomingLockPositions(lockedPositions);
+        EnsureOpeningQteUi();
+        for (size_t i = 0; i < openingQteFormationEnemies_.size() && i < openingQteTargetGuides_.size(); ++i) {
+            const Vector3 enemyPos = openingQteFormationEnemies_[i]->GetPosition();
+            const bool alreadyLocked = std::ranges::any_of(lockedPositions, [&](const Vector3& lockedPos) {
+                const Vector3 diff = lockedPos - enemyPos;
+                return Dot(diff, diff) < 36.0f;
+            });
+            if (alreadyLocked) { continue; }
+            if (const auto enemyUi = ProjectWorldToUi(enemyPos, *camera_)) {
+                openingQteTargetGuides_[i]->SetEffectStrength(3.0f);
+                openingQteTargetGuides_[i]->SetPosition(*enemyUi);
+                openingQteTargetGuides_[i]->SetColor(qteColors.homing);
+                openingQteTargetGuides_[i]->Update();
+                openingQteTargetGuideVisible_[i] = true;
             }
         }
-    } else if (openingQtePhase_ == OpeningQtePhase::HomingBarrage) {
+
+        if (openingQtePhase_ == OpeningQtePhase::HomingSwitchWeapon) {
+            if (player_->IsHomingMissileSelected()) {
+                TriggerOpeningQteRumble(input, 0.22f, 0.35f, 0.09f);
+                openingQtePhase_ = OpeningQtePhase::HomingLock;
+                openingQtePhaseSeconds_ = 0.0f;
+                openingQteShotsBeforeLock_ = player_->GetShotsFired();
+            } else {
+                openingQteRingSprite_->SetEffectStrength(1.0f);
+                openingQteRingSprite_->SetSize({ 166.0f, 166.0f });
+                openingQteRingSprite_->SetPosition(aimUi);
+                openingQteRingSprite_->SetEffectThreshold(0.0f);
+                openingQteRingSprite_->SetEffectAmplitude(static_cast<float>(openingQteFormationEnemies_.size()));
+                openingQteRingSprite_->SetEffectPhase(0.45f);
+                openingQteRingSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.90f });
+                openingQteRingSprite_->Update();
+                UpdateOpeningQteRingFeather(aimUi, 60.0f, { 0.86f, 0.94f, 1.0f, 0.95f });
+                isOpeningQteRingVisible_ = true;
+
+                const bool useGamepad = input.IsUsingGamepad();
+                const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
+                const float pulse = 0.5f + 0.5f * std::sin(animTime * 8.0f);
+                const Vector2 plateCenter = kPrimeQteCenter;
+                const float plateWidth = 448.0f * popScale;
+                const float plateHeight = 122.0f * popScale;
+                openingQteSwitchPlateSprite_->SetEffectStrength(4.0f);
+                openingQteSwitchPlateSprite_->SetSize({ plateWidth, plateHeight });
+                openingQteSwitchPlateSprite_->SetPosition(plateCenter);
+                openingQteSwitchPlateSprite_->SetColor(qteColors.homing);
+                openingQteSwitchPlateSprite_->Update();
+
+                const float wingAngle = 0.22f + 0.14f * std::sin(animTime * 6.5f);
+                const Vector2 wingSize { 88.0f * popScale, 44.0f * popScale };
+                openingQteLeftFeatherSprite_->SetSize(wingSize);
+                openingQteLeftFeatherSprite_->SetPosition({ plateCenter.x - plateWidth * 0.47f, plateCenter.y });
+                openingQteLeftFeatherSprite_->SetRotation(wingAngle);
+                openingQteLeftFeatherSprite_->SetColor({ 0.94f, 0.98f, 1.0f, 0.98f });
+                openingQteLeftFeatherSprite_->Update();
+
+                openingQteRightFeatherSprite_->SetSize(wingSize);
+                openingQteRightFeatherSprite_->SetPosition({ plateCenter.x + plateWidth * 0.47f, plateCenter.y });
+                openingQteRightFeatherSprite_->SetRotation(-wingAngle);
+                openingQteRightFeatherSprite_->SetColor({ 0.94f, 0.98f, 1.0f, 0.98f });
+                openingQteRightFeatherSprite_->Update();
+                isOpeningQteFeathersVisible_ = true;
+
+                if (useGamepad) {
+                    ShowOpeningQteKeycap({ plateCenter.x, plateCenter.y - 14.0f }, "RB", "",
+                        kQteActionSwitch, kQteShapeGamepadBumper, qteColors.cyan, false);
+                } else {
+                    ShowOpeningQteKeycap({ plateCenter.x, plateCenter.y - 4.0f }, "", "",
+                        kQteActionSwitch, kQteShapeMouseWheel, qteColors.cyan, false);
+                }
+
+                openingQteAssaultIconSprite_->SetSize({ 54.0f * popScale, 54.0f * popScale });
+                openingQteAssaultIconSprite_->SetPosition({ plateCenter.x - 154.0f * popScale, plateCenter.y });
+                openingQteAssaultIconSprite_->SetColor({ 0.65f, 0.50f, 0.36f, 0.62f });
+                openingQteAssaultIconSprite_->Update();
+
+                const float homingSize = (72.0f + pulse * 8.0f) * popScale;
+                openingQteHomingIconSprite_->SetSize({ homingSize, homingSize });
+                openingQteHomingIconSprite_->SetPosition({ plateCenter.x + 154.0f * popScale, plateCenter.y });
+                openingQteHomingIconSprite_->SetColor({ 0.55f + 0.42f * pulse, 0.85f + 0.15f * pulse, 1.0f, 1.0f });
+                openingQteHomingIconSprite_->Update();
+                isOpeningQteWeaponPreviewVisible_ = true;
+            }
+            return;
+        }
+
+        // HomingLock
+        if (!player_->IsHomingMissileSelected()) {
+            openingQtePhase_ = OpeningQtePhase::HomingSwitchWeapon;
+            openingQtePhaseSeconds_ = 0.0f;
+            return;
+        }
+
+        const size_t targetCount = openingQteFormationEnemies_.size();
+        const size_t lockedCount = (std::min)(lockedPositions.size(), targetCount);
+        const bool isFullLock = targetCount > 0 && lockedCount >= targetCount;
+        if (lockedCount > openingQtePreviousLockCount_) {
+            TriggerOpeningQteRumble(input, 0.18f, 0.42f, 0.07f);
+        }
+        if (isFullLock && !openingQteFullLockChimePlayed_) {
+            openingQteFullLockChimePlayed_ = true;
+            SoundManager::GetInstance()->Play("HomingLock");
+            TriggerOpeningQteRumble(input, 0.35f, 0.58f, 0.14f);
+        } else if (!isFullLock) {
+            openingQteFullLockChimePlayed_ = false;
+        }
+
+        const uint64_t currentShots = player_->GetShotsFired();
+        const bool didFireHoming = currentShots > openingQteShotsBeforeLock_;
+        if (didFireHoming && openingQtePreviousLockCount_ >= 1) {
+            targetTimeScale = 1.0f;
+            targetVignette = 0.0f;
+            cameraShakeTime_ = 0.16f;
+            cameraShakeDuration_ = 0.16f;
+            cameraShakeStrength_ = 0.0045f;
+            TriggerOpeningQteRumble(input, 0.65f, 0.82f, 0.22f);
+            openingQtePhase_ = OpeningQtePhase::HomingBarrage;
+            openingQtePhaseSeconds_ = 0.0f;
+            ClearOpeningQtePromptText();
+            Logger::Log("[OpeningQTE] Homing barrage launched");
+            return;
+        }
+
+        openingQteShotsBeforeLock_ = currentShots;
+        openingQtePreviousLockCount_ = lockedCount;
+
+        const float progress = targetCount > 0
+            ? static_cast<float>(lockedCount) / static_cast<float>(targetCount)
+            : 1.0f;
+        openingQteRingSprite_->SetEffectStrength(1.0f);
+        openingQteRingSprite_->SetSize({ 172.0f, 172.0f });
+        openingQteRingSprite_->SetPosition(aimUi);
+        openingQteRingSprite_->SetEffectThreshold(progress);
+        openingQteRingSprite_->SetEffectAmplitude(static_cast<float>(targetCount));
+        openingQteRingSprite_->SetEffectPhase(isFullLock ? 1.0f : 0.0f);
+        openingQteRingSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+        openingQteRingSprite_->Update();
+        UpdateOpeningQteRingFeather(aimUi, 62.0f,
+            isFullLock ? Vector4{ 1.0f, 0.95f, 0.72f, 1.0f } : Vector4{ 0.92f, 0.98f, 1.0f, 0.98f });
+        isOpeningQteRingVisible_ = true;
+
+        const bool isFireHeld = input.IsKeyPressed(DIK_SPACE)
+            || input.IsMousePressed(MouseButton::Left)
+            || input.IsGamepadButtonPressed(XINPUT_GAMEPAD_A)
+            || input.IsGamepadRightTriggerPressed();
+        const bool useGamepad = input.IsUsingGamepad();
+        const std::string keyLabel = useGamepad ? "RT" : "";
+        const float shape = useGamepad ? kQteShapeGamepadTrigger : kQteShapeMouseLeftClick;
+        const std::string counter = std::format("{}/{}", lockedCount, targetCount);
+        if (isFullLock) {
+            ShowOpeningQteKeycap(kPrimeQteCenter, keyLabel, counter, kQteActionRelease, shape, qteColors.gold);
+        } else {
+            const float actionMode = isFireHeld ? kQteActionHold : kQteActionPress;
+            ShowOpeningQteKeycap(kPrimeQteCenter, keyLabel, counter, actionMode, shape, qteColors.cyan);
+        }
+        return;
+    }
+
+    if (openingQtePhase_ == OpeningQtePhase::HomingBarrage) {
         std::erase_if(openingQteFormationEnemies_, [this](BaseEnemy* ptr) {
             return ptr == nullptr || ptr->IsDead() ||
                 std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; });
@@ -1113,13 +1123,64 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
             openingQtePhaseSeconds_ = 0.0f;
             Logger::Log("[OpeningQTE] Homing Missile QTE cleared");
         }
-    } else if (openingQtePhase_ == OpeningQtePhase::HomingClear) {
-        showKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
+        return;
+    }
+
+    if (openingQtePhase_ == OpeningQtePhase::HomingClear) {
+        ShowOpeningQteKeycap(kPrimeQteCenter, "", "", kQteActionClear, kQteShapeKeycap, qteColors.gold);
         if (openingQtePhaseSeconds_ >= homingCfg.clearSeconds) {
             openingQtePhase_ = OpeningQtePhase::Completed;
             openingQtePhaseSeconds_ = 0.0f;
-            clearPromptText();
+            ClearOpeningQtePromptText();
         }
+    }
+}
+
+void GamePlayScene::UpdateOpeningQte(const Input& input)
+{
+    isOpeningQteRingVisible_ = false;
+    isOpeningQteBadgeVisible_ = false;
+    isOpeningQteFeathersVisible_ = false;
+    isOpeningQteWeaponPreviewVisible_ = false;
+    openingQteTargetGuideVisible_.fill(false);
+    openingQteShieldHighlight_ = 0.0f;
+
+    if (!isStageOpeningActive_ || IsConnectedTrainingActive() ||
+        openingQtePhase_ == OpeningQtePhase::Inactive ||
+        openingQtePhase_ == OpeningQtePhase::Completed ||
+        debugCameraController_->GetDebugMode() ||
+        player_ == nullptr || player_->IsDead()) {
+        openingQteVignetteStrength_ = 0.0f;
+        TimeManager::GetInstance()->SetTimeScale(1.0f);
+        return;
+    }
+
+    const float unscaledDt = TimeManager::GetInstance()->GetUnscaledDeltaTime();
+    const float scaledDt = TimeManager::GetInstance()->GetDeltaTime();
+    openingQtePhaseSeconds_ += unscaledDt;
+    openingQteMissFlashSeconds_ = (std::max)(0.0f, openingQteMissFlashSeconds_ - unscaledDt);
+
+    float targetTimeScale = 1.0f;
+    float targetVignette = 0.0f;
+
+    switch (openingQtePhase_) {
+    case OpeningQtePhase::ShieldPending:
+    case OpeningQtePhase::ShieldEntry:
+    case OpeningQtePhase::ShieldIncoming:
+    case OpeningQtePhase::ShieldRelease:
+    case OpeningQtePhase::ShieldSuccess:
+        UpdateOpeningQteShieldPhase(input, unscaledDt, scaledDt, targetTimeScale, targetVignette);
+        break;
+    case OpeningQtePhase::HomingPending:
+    case OpeningQtePhase::HomingEntry:
+    case OpeningQtePhase::HomingSwitchWeapon:
+    case OpeningQtePhase::HomingLock:
+    case OpeningQtePhase::HomingBarrage:
+    case OpeningQtePhase::HomingClear:
+        UpdateOpeningQteHomingPhase(input, targetTimeScale, targetVignette);
+        break;
+    default:
+        break;
     }
 
     // コントローラー振動の更新（QTEイベント中の触覚フィードバック）。
@@ -1134,6 +1195,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
     }
 
     // タイムスケールとビネットを滑らかに追従させる。
+    const auto& shieldCfg = GetTutorialSettingsConfig().openingQte.shield;
     const float currentScale = TimeManager::GetInstance()->GetTimeScale();
     const float scaleRate = targetTimeScale < currentScale ? 18.0f : 12.0f;
     const float nextScale = targetTimeScale == shieldCfg.hitstopTimeScale

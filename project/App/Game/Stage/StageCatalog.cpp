@@ -1,5 +1,6 @@
 // ステージ一覧と各ステージのJSON設定を読み込み、IDで参照できるようにする。
 #include "StageCatalog.h"
+#include "App/Game/Config/JsonReadHelper.h"
 
 #include "externals/json.hpp"
 #include <cmath>
@@ -20,14 +21,7 @@ RailHeightRangeSettings ReadHeightRange(const nlohmann::json& value, RailHeightR
 // ベクトル3を読み取る。
 Vector3 ReadVector3(const nlohmann::json& value, const Vector3& fallback)
 {
-    if (!value.is_array() || value.size() < 3) {
-        return fallback;
-    }
-    return {
-        value[0].get<float>(),
-        value[1].get<float>(),
-        value[2].get<float>()
-    };
+    return JsonReadHelper::ParseVector3(value, fallback);
 }
 }
 

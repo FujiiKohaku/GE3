@@ -8,7 +8,6 @@
 #include <chrono>
 #include <memory>
 
-class GamePlayScene;
 class Sprite;
 class Text;
 
@@ -45,7 +44,7 @@ private:
     // 羽リングとパーセント表示を更新する。
     void UpdateFeatherRingVisual(float progress, float elapsedSeconds);
     // シーン登場を更新する。
-    void UpdateSceneEntry(GamePlayScene& gamePlayScene);
+    void UpdateSceneEntry(BaseScene& loadableScene);
 
     std::unique_ptr<BaseScene> nextScene_;
     std::unique_ptr<Sprite> loadingScreenSprite_;

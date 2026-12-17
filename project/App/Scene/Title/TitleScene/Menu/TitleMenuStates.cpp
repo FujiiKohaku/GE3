@@ -5,8 +5,6 @@
 #include "Engine/Input/Input.h"
 #include "Engine/audio/SoundManager.h"
 #include "App/Scene/Common/SceneManager.h"
-#include "App/Scene/Loading/LoadingScene.h"
-#include "App/Scene/Gameplay/GamePlayScene.h"
 
 // タイトル待機中の入力とカメラの更新を担当する。
 TitleViewState TitleMenuState::GetType() const
@@ -18,8 +16,7 @@ void TitleMenuState::HandleInput(TitleScene& scene, const Input& input) const
     /* 調整用の OPEN OCEAN 直行入力を無効化。
     if (input.IsKeyTrigger(DIK_O)) {
         SoundManager::GetInstance()->Play("UiConfirm");
-        SceneManager::GetInstance()->SetNextScene(std::make_unique<LoadingScene>(
-            std::make_unique<GamePlayScene>("stage04")));
+        SceneManager::GetInstance()->RequestGamePlaySceneWithLoading("stage04");
     }
     */
     if (input.IsKeyTrigger(DIK_SPACE) || input.IsKeyTrigger(DIK_RETURN) ||
@@ -54,8 +51,7 @@ void TutorialStartState::Update(TitleScene& scene, float deltaTimeSeconds) const
     scene.UpdateTutorialStartPresentation(progress);
     if (progress >= 1.0f && !scene.stageTransitionQueued_) {
         scene.stageTransitionQueued_ = true;
-        SceneManager::GetInstance()->SetNextScene(std::make_unique<LoadingScene>(
-            GamePlayScene::CreateStage01Training(), true));
+        SceneManager::GetInstance()->RequestStage01TrainingWithLoading(true);
     }
 }
 

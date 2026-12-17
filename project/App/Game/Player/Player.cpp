@@ -10,6 +10,7 @@
 #include <cmath>
 #include "App/Game/Common/CombatTarget.h"
 #include "Engine/Time/TimeManager.h"
+#include "Engine/math/Easing.h"
 #include "App/Game/Enemy/BaseEnemy.h"
 #include <algorithm>
 #include "Engine/audio/SoundManager.h"
@@ -35,12 +36,6 @@ constexpr std::array<Vector3, 2> kSettingsWingLandmarks{{
     { 0.853060f, 1.323522f, -0.262118f },
 }};
 constexpr const char* kWhiteWingActionsPath = "Characters/AI_Android/AI_Android_White_Wing_Actions.gltf";
-
-float EasePoseWeight(float amount)
-{
-    const float t = std::clamp(amount, 0.0f, 1.0f);
-    return t * t * (3.0f - 2.0f * t);
-}
 constexpr float kInvincibilityToleranceSeconds = 0.000001f;
 constexpr float kBlinkStepTolerance = 0.00001f;
 
@@ -209,7 +204,7 @@ void Player::Update(bool hasUpdatedFlightActions)
             const auto& clip = flightClips_[DeathFall];
             flightVisual_->Update(0.0f, [this, &clip](Skeleton& skeleton) {
                 const float progress = deadState_.GetFallProgress();
-                ApplyFlightClip(skeleton, clip, progress * clip.duration, EasePoseWeight(progress * 10.0f));
+                ApplyFlightClip(skeleton, clip, progress * clip.duration, Easing::SmoothStep(progress * 10.0f));
             });
         } else {
             AdvanceFlightClips(delta);
@@ -251,7 +246,7 @@ void Player::ApplyCruisePose(Skeleton& skeleton)
         const std::array weights{ -steering, steering, flightVisualVertical_, -flightVisualVertical_ };
         for (size_t i = 0; i < weights.size(); ++i) {
             ApplyFlightClip(skeleton, flightClips_[kCruisePoseClips[i]], flightClipTimes_[kCruisePoseClips[i]],
-                0.75f * EasePoseWeight(weights[i]), true);
+                0.75f * Easing::SmoothStep(weights[i]), true);
         }
     } else {
         UpdateCruiseLimbPose(skeleton, steering);
@@ -260,7 +255,7 @@ void Player::ApplyCruisePose(Skeleton& skeleton)
     if (hitClipTime_ >= 0.0f) {
         const auto& clip = flightClips_[HitReact];
         const float envelope = (std::min)(hitClipTime_ / 0.06f, (clip.duration - hitClipTime_) / 0.18f);
-        ApplyFlightClip(skeleton, clip, hitClipTime_, EasePoseWeight(envelope), true);
+        ApplyFlightClip(skeleton, clip, hitClipTime_, Easing::SmoothStep(envelope), true);
     }
     if (!settingsVisualTransform_ || settingsOpenAnimation_.duration <= 0.0f) {
         return;
@@ -268,7 +263,7 @@ void Player::ApplyCruisePose(Skeleton& skeleton)
 
     const float progress = settingsPresentationProgress_;
     const float time = progress * settingsOpenAnimation_.duration;
-    const float blend = EasePoseWeight(progress / 0.16f);
+    const float blend = Easing::SmoothStep(progress / 0.16f);
     ApplyFlightClip(skeleton, settingsOpenAnimation_, time, blend);
 }
 
@@ -605,7 +600,7 @@ void Player::SetSettingsPresentation(float progress, bool isActive)
     const Vector3 forward = Normalize(MatrixMath::Transform({ 0.0f, 0.0f, 1.0f }, modelWorld) - position);
     const Vector3 angle{ std::atan2(up.z, forward.z), std::asin(std::clamp(right.z, -1.0f, 1.0f)),
         std::atan2(-right.y, right.x) };
-    const float blend = EasePoseWeight(progress / 0.62f);
+    const float blend = Easing::SmoothStep(progress / 0.62f);
     const auto blendAngle = [blend](float from, float to) {
         return from + std::remainder(to - from, 2.0f * std::numbers::pi_v<float>) * blend;
     };

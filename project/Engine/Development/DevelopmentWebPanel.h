@@ -120,6 +120,8 @@ public:
     static DevelopmentWebPanel& GetInstance();
     bool Start();
     void Stop();
+    void StopServer();
+    bool OpenInBrowser();
     void Poll();
     void BeginScene(const void* owner);
     bool UnregisterOwner(const void* owner);

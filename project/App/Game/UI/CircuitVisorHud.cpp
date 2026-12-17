@@ -4,6 +4,7 @@
 #include "App/Game/Config/UiSettingsConfig.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/Winapp/WinApp.h"
+#include "Engine/math/MathUtility.h"
 #include <algorithm>
 #include <cmath>
 
@@ -19,16 +20,6 @@ constexpr std::array<Vector2, 3> kLeftNodeTexCoords {{
     { 145.0f, 360.0f },
     { 163.0f, 490.0f },
 }};
-
-Vector3 LerpColor(const Vector3& a, const Vector3& b, float t)
-{
-    const float k = std::clamp(t, 0.0f, 1.0f);
-    return {
-        a.x + (b.x - a.x) * k,
-        a.y + (b.y - a.y) * k,
-        a.z + (b.z - a.z) * k
-    };
-}
 }
 
 void CircuitVisorHud::Initialize()
@@ -102,9 +93,9 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         ? (0.5f + 0.5f * std::sin(elapsedSeconds_ * 14.0f))
         : 0.0f;
 
-    Vector3 visorColor = LerpColor(cfg.normalCyan, cfg.overheatOrange, heatBlend);
-    visorColor = LerpColor(visorColor, cfg.shieldWhiteCyan, shieldGlow_ * 0.75f);
-    visorColor = LerpColor(visorColor, cfg.damageRed, damageRatio * 0.85f);
+    Vector3 visorColor = MathUtility::LerpVector3Clamped(cfg.normalCyan, cfg.overheatOrange, heatBlend);
+    visorColor = MathUtility::LerpVector3Clamped(visorColor, cfg.shieldWhiteCyan, shieldGlow_ * 0.75f);
+    visorColor = MathUtility::LerpVector3Clamped(visorColor, cfg.damageRed, damageRatio * 0.85f);
 
     const float baseAlpha = 0.36f + 0.05f * breath + 0.16f * heatBlend
         + 0.12f * overheatPulse + 0.24f * shieldGlow_ + 0.22f * damageRatio;
@@ -149,7 +140,7 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         float nodeAlpha = clampedAlpha * (0.65f + 0.35f * streamWave);
         float nodeScale = 0.82f + 0.14f * streamWave + 0.15f * shieldGlow_;
         if (isLockedNode) {
-            nodeColor = LerpColor(cfg.homingLockColor, { 1.0f, 1.0f, 1.0f }, 0.45f);
+            nodeColor = MathUtility::LerpVector3Clamped(cfg.homingLockColor, { 1.0f, 1.0f, 1.0f }, 0.45f);
             nodeAlpha = 0.96f;
             nodeScale = 1.24f + 0.10f * std::sin(elapsedSeconds_ * 12.0f + static_cast<float>(i));
         }

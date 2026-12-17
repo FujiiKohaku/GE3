@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Engine/math/EngineStruct.h"
+#include "Engine/math/MathUtility.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -23,10 +24,10 @@ public:
     // 角度へ近づける。
     static float ApproachAngle(float current, float target, float deltaTimeSeconds)
     {
-        const float difference = std::remainder(target - current, 2.0f * std::numbers::pi_v<float>);
-        const float maximumStep = kTurnSpeedRadiansPerSecond * (std::max)(0.0f, deltaTimeSeconds);
-        return std::remainder(current + std::clamp(difference, -maximumStep, maximumStep),
-            2.0f * std::numbers::pi_v<float>);
+        return MathUtility::ApproachAngleRadians(
+            current,
+            target,
+            kTurnSpeedRadiansPerSecond * (std::max)(0.0f, deltaTimeSeconds));
     }
 
     // 対象角度を計算する。

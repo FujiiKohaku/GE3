@@ -34,4 +34,28 @@ inline float EaseInCubic(float time)
     return time * time * time;
 }
 
+inline float EaseOutCubic(float value)
+{
+    const float clamped = Clamp01(value);
+    const float inv = 1.0f - clamped;
+    return 1.0f - inv * inv * inv;
+}
+
+inline float EaseInOutCubic(float value)
+{
+    const float clamped = Clamp01(value);
+    if (clamped < 0.5f) {
+        return 4.0f * clamped * clamped * clamped;
+    }
+    const float inv = -2.0f * clamped + 2.0f;
+    return 1.0f - (inv * inv * inv) * 0.5f;
+}
+
+inline float EaseOutQuart(float value)
+{
+    const float clamped = Clamp01(value);
+    const float inv = 1.0f - clamped;
+    return 1.0f - inv * inv * inv * inv;
+}
+
 }

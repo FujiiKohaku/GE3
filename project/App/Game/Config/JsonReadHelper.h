@@ -64,12 +64,17 @@ inline Vector2 GetVector2(const nlohmann::json& j, const char* key, const Vector
     return { a[0].get<float>(), a[1].get<float>() };
 }
 
+inline Vector3 ParseVector3(const nlohmann::json& value, const Vector3& fallback)
+{
+    if (!value.is_array() || value.size() < 3) { return fallback; }
+    if (!value[0].is_number() || !value[1].is_number() || !value[2].is_number()) { return fallback; }
+    return { value[0].get<float>(), value[1].get<float>(), value[2].get<float>() };
+}
+
 inline Vector3 GetVector3(const nlohmann::json& j, const char* key, const Vector3& fallback)
 {
-    if (!j.is_object() || !j.contains(key) || !j[key].is_array() || j[key].size() < 3) { return fallback; }
-    const auto& a = j[key];
-    if (!a[0].is_number() || !a[1].is_number() || !a[2].is_number()) { return fallback; }
-    return { a[0].get<float>(), a[1].get<float>(), a[2].get<float>() };
+    if (!j.is_object() || !j.contains(key)) { return fallback; }
+    return ParseVector3(j[key], fallback);
 }
 
 inline Vector4 GetVector4(const nlohmann::json& j, const char* key, const Vector4& fallback)

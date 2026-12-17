@@ -2,13 +2,17 @@
 // エンジン機能とシーンを起動し、毎フレームの入力・更新・描画と終了時の解放を統括する。
 #include "App/Scene/Application/Game.h"
 #include "App/Game/Config/SettingsHotReloader.h"
+#include "App/Game/Stage/StageCatalog.h"
 #include "Engine/Debug/Profiler/Profiler.h"
 #include "Engine/Debug/Profiler/BootProfiler.h"
 #include "Engine/Debug/Profiler/ProfilerScope.h"
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 #include "Engine/CollisionManager/CollisionManager.h"
+#include "Engine/Development/DevelopmentToolWindow.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
+#include "Engine/3D/Object3d.h"
 #include "Engine/PostEffect/PostEffectManager.h"
+#include "App/Scene/Common/SceneFactory.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #if defined(_DEBUG)
@@ -39,6 +43,8 @@
 #include "Engine/Capture/GifRecordingManager.h"
 
 #include <Windows.h>
+#include <shellapi.h>
+#include <filesystem>
 #include <format>
 
 #pragma comment(lib, "d3d12.lib")
@@ -47,6 +53,9 @@
 #pragma comment(lib, "dxcompiler.lib")
 
 namespace {
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+bool gIsWebPanelStarted = false;
+#endif
 // 前回のフレームからの経過時間を計測し、初期化処理の所要時間をログに出力する。
 void CheckInitializeTime(const char* name, std::chrono::steady_clock::time_point& prevTime)
 {
@@ -245,6 +254,7 @@ void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
         StartupTimingScope startupScope("Game.Renderer");
         renderer_->Initialize();
     }
+    SceneManager::GetInstance()->SetSceneFactory(std::make_unique<SceneFactory>());
     SceneManager::GetInstance()->SetRenderer(renderer_.get());
 #if defined(_DEBUG)
     if (std::wstring(GetCommandLineW()).find(L"--verify-object-fog") != std::wstring::npos) {
@@ -280,10 +290,154 @@ void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
         TimeManager::GetInstance()->Initialize();
     }
 
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    // Web開発パネルは起動時に自動起動せず、F2 のツールウィンドウ内ボタンからオンデマンド起動する。
+    DevelopmentToolCallbacks devCallbacks {};
+    devCallbacks.setDebugTimeScale = [](float scale) {
+        TimeManager::GetInstance()->SetDebugTimeScale(scale);
+        Logger::Log(std::format("[DevTool] DebugTimeScale = {:.2f}x", scale));
+    };
+    devCallbacks.cycleDebugTimeScale = []() {
+        const float scale = TimeManager::GetInstance()->CycleDebugTimeScale();
+        Logger::Log(std::format("[DevTool] DebugTimeScale = {:.2f}x", scale));
+    };
+    devCallbacks.toggleDebugPause = []() {
+        const bool paused = TimeManager::GetInstance()->ToggleDebugPaused();
+        Logger::Log(paused ? "[DevTool] Paused" : "[DevTool] Resumed");
+    };
+    devCallbacks.stepOneFrame = []() {
+        TimeManager::GetInstance()->RequestDebugStepFrame(1.0f / 60.0f);
+        Logger::Log("[DevTool] Step 1 frame");
+    };
+    devCallbacks.reloadAllSettings = []() {
+        SettingsHotReloader::GetInstance().ReloadAll();
+    };
+    devCallbacks.toggleDebugUi = [this]() {
+        showDebugUI_ = !showDebugUI_;
+        DebugRenderer::GetInstance()->SetVisible(showDebugUI_);
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
-    if (!DevelopmentWebPanel::GetInstance().Start()) {
-        Logger::Log("Development browser panel failed to start");
-    }
+        DevelopmentWebPanel::GetInstance().SetLegacyUiVisible(showDebugUI_);
+#endif
+        Logger::Log(showDebugUI_ ? "[DevTool] DebugUI = ON" : "[DevTool] DebugUI = OFF");
+    };
+    devCallbacks.changeGifDuration = [](int delta) {
+        GifRecordingManager::GetInstance()->ChangeRecordingDuration(delta);
+    };
+    devCallbacks.toggleGifRecording = []() {
+        GifRecordingManager::GetInstance()->ToggleRecording();
+    };
+    devCallbacks.captureScreenshot = [](bool savePng) {
+        ScreenshotManager::GetInstance()->RequestCapture(savePng);
+    };
+    devCallbacks.openWebPanel = []() -> bool {
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+        if (!gIsWebPanelStarted) {
+            gIsWebPanelStarted = DevelopmentWebPanel::GetInstance().Start();
+            if (!gIsWebPanelStarted) {
+                Logger::Log("[DevTool] Development browser panel failed to start");
+                return false;
+            }
+        }
+        return DevelopmentWebPanel::GetInstance().OpenInBrowser();
+#else
+        Logger::Log("[DevTool] Web panel is available in Development build (ENABLE_DEVELOPMENT_TOOLS)");
+        return false;
+#endif
+    };
+    devCallbacks.openArchitectureMap = []() {
+        std::error_code ec;
+        std::filesystem::path scriptPath = std::filesystem::absolute("../tools/GenerateArchitectureMap.py", ec);
+        std::filesystem::path htmlPath = std::filesystem::absolute("../docs/ArchitectureMap.html", ec);
+        if (!std::filesystem::exists(scriptPath, ec)) {
+            scriptPath = std::filesystem::absolute("tools/GenerateArchitectureMap.py", ec);
+            htmlPath = std::filesystem::absolute("docs/ArchitectureMap.html", ec);
+        }
+        if (std::filesystem::exists(scriptPath, ec)) {
+            std::wstring cmdLine = L"python \"" + scriptPath.wstring() + L"\"";
+            STARTUPINFOW si { sizeof(STARTUPINFOW) };
+            PROCESS_INFORMATION pi {};
+            if (CreateProcessW(nullptr, cmdLine.data(), nullptr, nullptr, FALSE,
+                CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+                WaitForSingleObject(pi.hProcess, 3000);
+                CloseHandle(pi.hProcess);
+                CloseHandle(pi.hThread);
+            }
+        }
+        if (std::filesystem::exists(htmlPath, ec)) {
+            ShellExecuteW(nullptr, L"open", htmlPath.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            Logger::Log("[DevTool] Opened ArchitectureMap.html");
+        } else {
+            Logger::Log("[DevTool] ArchitectureMap.html not found");
+        }
+    };
+    devCallbacks.onClose = [this]() {
+        // 別ウィンドウを閉じたらデバッグ状態をすべて強制終了し、通常プレイへ戻す。
+        TimeManager::GetInstance()->SetDebugTimeScale(1.0f);
+        TimeManager::GetInstance()->SetDebugPaused(false);
+        showDebugUI_ = false;
+        isMouseCursorVisible_ = false;
+        DebugRenderer::GetInstance()->SetVisible(false);
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+        if (gIsWebPanelStarted) {
+            DevelopmentWebPanel::GetInstance().StopServer();
+            gIsWebPanelStarted = false;
+        }
+#endif
+        Logger::Log("[DevTool] Closed -> Debug mode forcibly ended");
+    };
+    devCallbacks.buildStatusText = [this]() -> std::wstring {
+        const auto* tm = TimeManager::GetInstance();
+        const wchar_t* pauseState = tm->IsDebugPaused() ? L"PAUSED" : L"RUN";
+        const uint32_t recalc = Object3d::GetWorldUpdateRecalculatedCount();
+        const uint32_t skipped = Object3d::GetWorldUpdateSkippedCount();
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+        const wchar_t* webState = gIsWebPanelStarted ? L"ON" : L"OFF";
+#else
+        const wchar_t* webState = L"N/A";
+#endif
+        const wchar_t* autoState = DevelopmentToolWindow::GetInstance().IsAutopilotEnabled() ? L"ON" : L"OFF";
+        const wchar_t* debugUiState = showDebugUI_ ? L"ON" : L"OFF";
+        const int gifSeconds = GifRecordingManager::GetInstance()->GetRecordingSeconds();
+        return std::format(
+            L"Time: {:.2f}x ({}) | Auto: {} | GIF: {}s\r\nDirtyFlag: skip={} / calc={}\r\nDebugUI: {} | Web: {} | Reloads: {}",
+            tm->GetDebugTimeScale(), pauseState, autoState, gifSeconds, skipped, recalc,
+            debugUiState, webState, SettingsHotReloader::GetInstance().GetReloadCount());
+    };
+    devCallbacks.getStageOptions = []() -> std::vector<DevelopmentStageOption> {
+        auto* catalog = StageCatalog::GetInstance();
+        if (catalog->GetStages().empty()) {
+            catalog->Load();
+        }
+        std::vector<DevelopmentStageOption> options;
+        for (const auto& st : catalog->GetStages()) {
+            const std::string display = st.name.empty() ? st.id : (st.id + " (" + st.name + ")");
+            std::wstring wide;
+            const int len = MultiByteToWideChar(CP_UTF8, 0, display.c_str(), static_cast<int>(display.size()), nullptr, 0);
+            if (len > 0) {
+                wide.resize(static_cast<size_t>(len));
+                MultiByteToWideChar(CP_UTF8, 0, display.c_str(), static_cast<int>(display.size()), wide.data(), len);
+            }
+            options.push_back({ st.id, std::move(wide) });
+        }
+        return options;
+    };
+    devCallbacks.jumpToStage = [](const std::string& stageId) {
+        auto* sm = SceneManager::GetInstance();
+        sm->ClearGameplayCheckpoint();
+        if (stageId == "tutorial") {
+            sm->RequestStage01TrainingWithLoading(true);
+        } else {
+            sm->RequestGamePlaySceneWithLoading(stageId);
+        }
+        Logger::Log("[DevTool] Jump to stage: " + stageId);
+    };
+    devCallbacks.returnToTitle = []() {
+        auto* sm = SceneManager::GetInstance();
+        sm->ClearGameplayCheckpoint();
+        sm->RequestTitleScene();
+        Logger::Log("[DevTool] Return to TitleScene");
+    };
+    DevelopmentToolWindow::GetInstance().Initialize(WinApp::GetInstance()->GetHwnd(), std::move(devCallbacks));
 #endif
 
     Logger::Log("Game Initialize End");
@@ -339,9 +493,29 @@ void Game::Update()
     }
 
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
-    DevelopmentWebPanel::GetInstance().Poll();
+    if (gIsWebPanelStarted) {
+        DevelopmentWebPanel::GetInstance().Poll();
+    }
 #endif
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (Input::GetInstance()->IsKeyTrigger(DIK_F2)) {
+        auto& toolWindow = DevelopmentToolWindow::GetInstance();
+        if (!toolWindow.IsVisible()) {
+            // フルスクリーン中なら 1280x720 ウィンドウモードへ戻してから横に表示する。
+            WinApp* window = WinApp::GetInstance();
+            if (window->IsBorderlessFullscreen() && renderer_) {
+                renderer_->ToggleFullscreen();
+            }
+            toolWindow.Show();
+        } else {
+            toolWindow.Hide();
+        }
+    }
+    DevelopmentToolWindow::GetInstance().Update(
+        TimeManager::GetInstance()->GetUnscaledDeltaTime(),
+        Object3d::GetWorldUpdateRecalculatedCount(),
+        Object3d::GetWorldUpdateSkippedCount());
+    Object3d::ResetWorldUpdateStats();
     if (Input::GetInstance()->IsKeyTrigger(DIK_F5)) {
         SettingsHotReloader::GetInstance().ReloadAll();
     }
@@ -349,22 +523,14 @@ void Game::Update()
         const float scale = TimeManager::GetInstance()->CycleDebugTimeScale();
         Logger::Log(std::format("[DevTime] DebugTimeScale = {:.2f}x", scale));
     }
-#endif
-
-    /* カーソル表示とデバッグUIの確認用入力を無効化。
-    if (Input::GetInstance()->IsKeyTrigger(DIK_F2)) {
-        isMouseCursorVisible_ = !isMouseCursorVisible_;
-    }
-
     if (Input::GetInstance()->IsKeyTrigger(DIK_F10)) {
         showDebugUI_ = !showDebugUI_;
+        DebugRenderer::GetInstance()->SetVisible(showDebugUI_);
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
         DevelopmentWebPanel::GetInstance().SetLegacyUiVisible(showDebugUI_);
-#else
-        DebugRenderer::GetInstance()->SetVisible(showDebugUI_);
 #endif
     }
-    */
+#endif
 
 #ifdef USE_IMGUI
     ImGuiManager::GetInstance()->Begin();
@@ -394,6 +560,9 @@ void Game::Update()
         sceneManager->WantsMouseCursor();
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     shouldShowCursor = shouldShowCursor || sceneManager->WantsDevelopmentCursor();
+#endif
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    shouldShowCursor = shouldShowCursor || DevelopmentToolWindow::GetInstance().IsVisible();
 #endif
     WinApp* window = WinApp::GetInstance();
     if (shouldShowCursor != window->IsCursorVisible()) { window->SetCursorVisible(shouldShowCursor); }
@@ -440,8 +609,14 @@ void Game::Finalize()
     Logger::Log("Game Finalize Start");
     auto* dxCommon = DirectXCommon::GetInstance();
     dxCommon->LogShutdownGpuStatus("before_scene_finalize");
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    DevelopmentToolWindow::GetInstance().Finalize();
+#endif
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
-    DevelopmentWebPanel::GetInstance().Stop();
+    if (gIsWebPanelStarted) {
+        DevelopmentWebPanel::GetInstance().Stop();
+        gIsWebPanelStarted = false;
+    }
 #endif
    
     SceneManager::GetInstance()->Finalize();

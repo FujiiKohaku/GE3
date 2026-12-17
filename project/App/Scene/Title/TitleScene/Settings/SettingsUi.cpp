@@ -6,6 +6,7 @@
 #include "Engine/Input/Input.h"
 #include "Engine/Winapp/WinApp.h"
 #include "Engine/audio/SoundManager.h"
+#include "Engine/math/Easing.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -75,17 +76,6 @@ constexpr std::array<TitleSelectionBurstSpec, 6> kSelectionBurstFeathers{{
 float CalculateSlashAlignedX(float y)
 {
     return kCenterSlashX + (y - kCenterSlashY) * kCenterSlashSlope + kLayoutOffsetFromSlash;
-}
-
-float EaseSmooth(float t)
-{
-    return t * t * (3.0f - 2.0f * t);
-}
-
-float EaseOutCubic(float t)
-{
-    const float inv = 1.0f - t;
-    return 1.0f - inv * inv * inv;
 }
 
 std::unique_ptr<Sprite> CreateSolidSprite(const char* texturePath, const Vector2& position,
@@ -410,8 +400,8 @@ void SettingsUi::UpdateSelectionBurst(float slideOffsetX, float alpha)
             spec.velocity.x * speedScale * dragTravel;
         const float y = selectionReactOrigin_.y + spec.startOffset.y +
             spec.velocity.y * speedScale * dragTravel + 42.0f * t * t;
-        const float fadeIn = EaseSmooth(std::clamp(t / 0.05f, 0.0f, 1.0f));
-        const float fadeOut = 1.0f - EaseSmooth(std::clamp((ratio - 0.35f) / 0.65f, 0.0f, 1.0f));
+        const float fadeIn = Easing::SmoothStep(t / 0.05f);
+        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - 0.35f) / 0.65f);
         const float rot = spec.baseRotation + spec.spinRate * dragTravel;
         const float width = spec.size * sizeScale * (0.72f + 0.28f * fadeIn);
         sprite.SetPosition({ x, y });
@@ -519,8 +509,8 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
             selectedRowFeatherSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
 
             const float flashRatio = std::clamp(rt / 0.22f, 0.0f, 1.0f);
-            const float flashAlpha = (1.0f - EaseSmooth(flashRatio)) * 0.85f * alpha;
-            const float flashScale = 1.02f + 0.14f * EaseOutCubic(flashRatio);
+            const float flashAlpha = (1.0f - Easing::SmoothStep(flashRatio)) * 0.85f * alpha;
+            const float flashScale = 1.02f + 0.14f * Easing::EaseOutCubic(flashRatio);
             selectedRowFlashSprite_->SetPosition(featherCenter);
             selectedRowFlashSprite_->SetSize({ baseWidth * flashScale, kSelectedFeatherHeight * flashScale });
             selectedRowFlashSprite_->SetRotation(reactTilt + idleTilt);

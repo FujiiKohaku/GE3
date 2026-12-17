@@ -29,7 +29,7 @@ struct Ray;
 struct StageRailPose;
 
 // 自機の状態遷移・共有データ・描画を管理する。
-class Player {
+class Player : public IPlayerWeaponHost {
 public:
     static constexpr float kDirectAimYawRadians = PlayerAim::kDirectAimYawRadians;
     static constexpr float kDirectAimPitchRadians = PlayerAim::kDirectAimPitchRadians;
@@ -120,7 +120,7 @@ public:
     // 敵の照準などに使う前進速度を返す。死亡時は0、レール飛行では通常速度を使う。
     Vector3 GetAutomaticWorldVelocity() const;
     // 使用クラス：GamePlaySceneなど。カメラ配置やエフェクトに使う飛行方向を返す。
-    const Vector3& GetFlightForward() const { return movement_.GetFlightForward(); }
+    const Vector3& GetFlightForward() const override { return movement_.GetFlightForward(); }
     // エンジンエフェクトを開始する。
     void StartEngineEffects();
     // エンジンエフェクトの方向を更新する。
@@ -169,7 +169,7 @@ public:
     const Vector2& GetSteeringInput() const { return movement_.GetSteeringInput(); }
 
     // GamePlaySceneのレティクルとオーバーヒートゲージの配置に使う照準位置を返す。
-    const Vector2& GetAimScreenPosition() const { return aim_.GetAimScreenPosition(); }
+    const Vector2& GetAimScreenPosition() const override { return aim_.GetAimScreenPosition(); }
     // 銃口から遠方の照準へ向かう射線上に、近距離表示用の点を置く。
     Vector3 GetNearAimPoint() const;
     // 操縦・射撃の前と、描画用カメラ更新後にパッド照準の距離を補正する。
@@ -201,7 +201,7 @@ public:
     // 使用クラス：GamePlayScene。回復アイテムの回復量をHPへ反映する。
     bool Heal(int amount);
     // 使用クラス：GamePlaySceneなど。HPが0以下かを返す。死亡演出の完了とは別の判定。
-    bool IsDead() const { return currentHp_ <= 0; }
+    bool IsDead() const override { return currentHp_ <= 0; }
     // 使用クラス：GamePlayScene。落下演出後の爆発・シーン遷移へ進めるかを返す。
     bool IsDeathExplosionReady() const { return state_ == State::Dead && deadState_.IsExplosionReady(); }
     // 落下完了後、初回の爆発再生を要求したときだけ true を返す。
@@ -210,7 +210,7 @@ public:
     int GetCurrentHp() const { return currentHp_; }
     // 使用クラス：GamePlayScene。HP表示の上限を返す。
     int GetMaxHp() const;
-#if defined(ENABLE_DEVELOPMENT_TOOLS)
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     // 開発用の無敵モードを設定する。
     void SetInvincibleMode(bool isEnabled) { isInvincibleMode_ = isEnabled; }
     // 開発用の無敵モードが有効かを返す。
@@ -263,10 +263,11 @@ private:
     void ClampAimScreenPosition() { aim_.ClampAimScreenPosition(); }
     // 照準を更新する。
     void UpdateAim(const Camera& camera) { aim_.UpdateShotPoint(camera); }
+    const EulerTransform& GetWeaponTransform() const override { return transform_; }
     // 照準地点を返す。
-    Vector3 GetAimPoint() const { return aim_.GetAimPoint(); }
+    Vector3 GetAimPoint() const override { return aim_.GetAimPoint(); }
     // 照準レイの基準位置を返す。
-    Vector3 GetAimRayOrigin() const { return aim_.GetAimRayOrigin(); }
+    Vector3 GetAimRayOrigin() const override { return aim_.GetAimRayOrigin(); }
 
     // 入力方式はパッドを優先し、その他は設定された操作方式を使う。
     enum class ControlInputType { Keyboard, Mouse, Gamepad };
@@ -306,7 +307,7 @@ private:
     // 自動移動の速度を返す。
     Vector3 GetAutomaticMovementVelocity() const;
     // ワールド速度を返す。
-    Vector3 GetWorldVelocity() const { return movement_.GetWorldVelocity(); }
+    Vector3 GetWorldVelocity() const override { return movement_.GetWorldVelocity(); }
     // 照準の中心からのずれにデッドゾーンと感度を反映し、操舵入力を滑らかにする。
     void UpdateSteering(const Vector2& aimPosition, const Vector2& screenSizePixels,
         bool isAllRangeMode, float deltaTimeSeconds, bool isGamepad = false);

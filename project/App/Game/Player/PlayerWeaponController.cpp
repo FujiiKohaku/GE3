@@ -1,7 +1,7 @@
 #include "App/Game/Player/PlayerWeaponController.h"
-#include "App/Game/Player/Player.h"
 #include "Engine/Animation/AnimationActor.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
+#include "Engine/Development/DevelopmentToolWindow.h"
 #include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
 #include "App/Game/Player/PlayerBullet/NormalBullet.h"
 #include <cmath>
@@ -83,6 +83,12 @@ void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 // ボタン状態と入力禁止を確認
 PlayerWeaponController::FireInput PlayerWeaponController::ReadFireInput(Input* input)
 {
+	// 開発ウィンドウ操作中やカーソルがゲーム画面外にある間は誤射を防ぐ。
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+	if (DevelopmentToolWindow::GetInstance().ShouldBlockGameMouseInput()) {
+		return {};
+	}
+#endif
 	// 射撃ボタンを押しているか
 	const bool isPhysicalFireHeld = IsPhysicalFireHeld(input);
 	// メニュー操作後は一度離すまで待つ
@@ -185,9 +191,9 @@ int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered,
 	}
 	return requestedShotCount;
 }
-// 機体の姿勢と状態を参照する。参照先のPlayerは、この管理クラスより長く生存する必要がある。
-PlayerWeaponController::PlayerWeaponController(const Player& player)
-	: transform_(player.transform_), player_(player)
+// 機体の姿勢と状態を参照する。参照先のホストは、この管理クラスより長く生存する必要がある。
+PlayerWeaponController::PlayerWeaponController(const IPlayerWeaponHost& player)
+	: transform_(player.GetWeaponTransform()), player_(player)
 {
 }
 

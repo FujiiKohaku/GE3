@@ -2,7 +2,9 @@
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/CollisionManager/CollisionManager.h"
+#include "Engine/Development/DevelopmentToolWindow.h"
 #include "Engine/Input/Input.h"
+#include "Engine/Time/TimeManager.h"
 #include "Engine/Winapp/WinApp.h"
 #include "Engine/math/MatrixMath.h"
 #include <algorithm>
@@ -136,7 +138,27 @@ void PlayerAim::ClampAimScreenPosition()
 // デスクトップ上のマウス位置を、ゲームの描画領域の左上が原点の座標に変換する。
 void PlayerAim::UpdateMouseAim()
 {
-    const HWND windowHandle = WinApp::GetInstance()->GetHwnd();
+    const auto* winApp = WinApp::GetInstance();
+    const float clientWidth = static_cast<float>(winApp->GetClientWidth());
+    const float clientHeight = static_cast<float>(winApp->GetClientHeight());
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    const auto& devTool = DevelopmentToolWindow::GetInstance();
+    if (devTool.IsAutopilotEnabled()) {
+        // 自動操縦ON時：画面中央付近を緩やかな8の字で安定飛行させる。
+        const float t = static_cast<float>(TimeManager::GetInstance()->GetTotalTime());
+        aimScreenPosition_ = {
+            clientWidth * 0.5f + std::sin(t * 1.1f) * 90.0f,
+            clientHeight * 0.5f + std::sin(t * 0.7f) * 45.0f
+        };
+        return;
+    }
+    if (devTool.ShouldBlockGameMouseInput()) {
+        // 開発ウィンドウ操作中やカーソルが画面外のときは中央デッドゾーンへ戻し、右上への暴走を防ぐ。
+        aimScreenPosition_ = { clientWidth * 0.5f, clientHeight * 0.5f };
+        return;
+    }
+#endif
+    const HWND windowHandle = winApp->GetHwnd();
     POINT mousePosition = {};
     GetCursorPos(&mousePosition);
     ScreenToClient(windowHandle, &mousePosition);

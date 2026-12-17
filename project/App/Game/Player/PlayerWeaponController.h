@@ -17,12 +17,24 @@ class CombatTarget;
 class Model;
 class Camera;
 class Input;
-class Player;
+
+// PlayerWeaponController が機体側から参照する最小インターフェース（Player との循環依存を防ぐ）。
+class IPlayerWeaponHost {
+public:
+    virtual ~IPlayerWeaponHost() = default;
+    virtual const EulerTransform& GetWeaponTransform() const = 0;
+    virtual bool IsDead() const = 0;
+    virtual const Vector3& GetFlightForward() const = 0;
+    virtual const Vector2& GetAimScreenPosition() const = 0;
+    virtual Vector3 GetAimPoint() const = 0;
+    virtual Vector3 GetAimRayOrigin() const = 0;
+    virtual Vector3 GetWorldVelocity() const = 0;
+};
 
 class PlayerWeaponController {
 public:
-    // 機体の姿勢と状態を参照する。参照先のPlayerは、この管理クラスより長く生存する必要がある。
-    explicit PlayerWeaponController(const Player& player);
+    // 機体の姿勢と状態を参照する。参照先のホストは、この管理クラスより長く生存する必要がある。
+    explicit PlayerWeaponController(const IPlayerWeaponHost& player);
     // 前回の戦闘状態をリセットし、弾モデルを読み込む。設定済みのカメラは維持する。
     void Initialize();
     // 新しいカメラを記録し、すでに発射済みの弾にも同じカメラを設定する。
@@ -146,7 +158,7 @@ private:
     Vector3 CalculateShotMuzzlePosition() const;
 
     const EulerTransform& transform_;
-    const Player& player_;
+    const IPlayerWeaponHost& player_;
     Model* bulletModel_ = nullptr;
     Camera* camera_ = nullptr;
     std::vector<std::unique_ptr<PlayerBullet>> bullets_;

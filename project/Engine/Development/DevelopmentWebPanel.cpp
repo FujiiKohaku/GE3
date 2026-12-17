@@ -284,7 +284,7 @@ bool DevelopmentWebPanel::Start()
                    (L"KohakuEngine Development | " + url).c_str());
     // 自動テストなどでは環境変数でブラウザの自動起動を抑制できます。
     isBrowserLaunchPending_ = GetEnvironmentVariableW(L"KOH_DEV_PANEL_NO_BROWSER", nullptr, 0) == 0;
-    browserLaunchAt_ = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+    browserLaunchAt_ = std::chrono::steady_clock::now();
     return true;
 }
 
@@ -293,6 +293,32 @@ void DevelopmentWebPanel::Stop()
     StopTransport();
     registrations_.clear();
     sceneOwner_ = nullptr;
+}
+
+void DevelopmentWebPanel::StopServer()
+{
+    // 通信ソケットのみ停止し、現在シーンの登録(registrations_)は保持する。
+    StopTransport();
+}
+
+bool DevelopmentWebPanel::OpenInBrowser()
+{
+    if (listener_ == static_cast<std::uintptr_t>(kInvalidSocket) || port_ == 0) {
+        return false;
+    }
+    if (GetEnvironmentVariableW(L"KOH_DEV_PANEL_NO_BROWSER", nullptr, 0) != 0) {
+        return true;
+    }
+    isBrowserLaunchPending_ = false;
+    const std::wstring url = GetUrl();
+    if (reinterpret_cast<std::intptr_t>(ShellExecuteW(
+            WinApp::GetInstance()->GetHwnd(), L"open", url.c_str(),
+            nullptr, nullptr, SW_SHOWNORMAL)) <= 32) {
+        Logger::Warning(std::string("Could not open the Development panel in a browser: ") +
+                        "http://127.0.0.1:" + std::to_string(port_) + "/");
+        return false;
+    }
+    return true;
 }
 
 void DevelopmentWebPanel::StopTransport()

@@ -23,8 +23,8 @@ public:
     virtual ~BaseTitleState() = default;
     // 種類を返す。
     virtual TitleViewState GetType() const = 0;
-    // 状態へ入るたびに、画面遷移用の経過時間をリセットする。
-    virtual void Enter(TitleScene& scene) const;
+    // 状態へ入った直後の初期化フック（経過時間リセットは TitleScene::ChangeState が担当）。
+    virtual void Enter(TitleScene&) const {}
     // この実装では処理入力を行わない。
     virtual void HandleInput(TitleScene&, const Input&) const {}
     // 基準タイトルの状態を更新する。
@@ -32,6 +32,3 @@ public:
     // この実装では終了を行わない。
     virtual void Exit(TitleScene&) const {}
 };
-
-// 指定状態に対応する共有の振る舞いを返す。状態オブジェクトを毎回作り直さない。
-const BaseTitleState& GetTitleState(TitleViewState type);

@@ -2,10 +2,14 @@
 
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
 #include "App/Game/Boss/Common/BaseBoss.h"
+#include "App/Game/Boss/Encounter/BossEncounterController.h"
 #include "App/Game/Enemy/BaseEnemy.h"
+#include "App/Game/Player/Player.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/CollisionManager/BoxCollider.h"
+#include "Engine/Debug/CrashDumpHandler.h"
 #include "Engine/Debug/DebugRenderer.h"
+#include "Engine/Development/DevelopmentToolWindow.h"
 #include "Engine/EditorManager/EditorManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
@@ -16,6 +20,7 @@
 #endif
 
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
+#include "App/Game/Boss/Encounter/BossEncounterController.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/StrafeEnemy/StrafeEnemyPath.h"
 #include "App/Game/Config/VisualPresetLibrary.h"
@@ -1616,6 +1621,7 @@ nlohmann::json GamePlayScene::GetDevelopmentControls() const
         {{"key", "teleportBoss"}, {"label", "現在のボス付近へ"}, {"type", "action"}, {"group", "操作"}},
         {{"key", "teleportJellyfish"}, {"label", "クラゲ付近へ"}, {"type", "action"}, {"group", "操作"}},
         {{"key", "teleportBossArea"}, {"label", "ボス出現エリアへ"}, {"type", "action"}, {"group", "操作"}},
+        {{"key", "warpRailDistance"}, {"valueKey", "railDistance"}, {"label", "レール進行距離（ワープ）"}, {"type", "number"}, {"minimum", -20000}, {"maximum", 50000}, {"step", 10}, {"group", "操作"}},
         {{"key", "editorSave"}, {"label", "シーンを保存"}, {"type", "action"}, {"group", "操作"}},
         {{"key", "editorLoad"}, {"label", "シーンを読み込む"}, {"type", "action"}, {"group", "操作"}},
         {{"key", "showRail"}, {"label", "レール"}, {"type", "bool"}, {"group", "デバッグ表示"}},
@@ -1998,6 +2004,12 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
         if (end != value.c_str() && *end == '\0' && std::isfinite(distance)) {
             collisionDrawDistance_ = std::clamp(distance, kCollisionDebugMinimumDistance, kCollisionDebugMaximumDistance);
         } else { return false; }
+    } else if (key == "warpRailDistance") {
+        if (!stageRail_ || !player_) { return false; }
+        char* end = nullptr;
+        const float targetDistance = std::strtof(value.c_str(), &end);
+        if (end == value.c_str() || *end != '\0' || !std::isfinite(targetDistance)) { return false; }
+        WarpToRailDistanceForDev(targetDistance);
     } else if (key == "teleportBossArea") {
         railDistance_ = kApplyDevelopmentActionRailDistanceDefault;
     } else if (key == "teleportBoss") {
@@ -2016,6 +2028,155 @@ bool GamePlayScene::ApplyDevelopmentAction(const std::string& key, const std::st
 #endif
 
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+namespace {
+std::wstring Utf8ToWideDev(const std::string& utf8)
+{
+    if (utf8.empty()) { return {}; }
+    const int sizeNeeded = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()), nullptr, 0);
+    if (sizeNeeded <= 0) { return {}; }
+    std::wstring result(static_cast<size_t>(sizeNeeded), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()), result.data(), sizeNeeded);
+    return result;
+}
+} // namespace
+
+void GamePlayScene::WarpToRailDistanceForDev(float targetDistance)
+{
+    if (!stageRail_ || !player_ || !std::isfinite(targetDistance)) {
+        return;
+    }
+    const float startDist = stageRail_->GetStartDistance();
+    const float totalLen = stageRail_->GetTotalLength();
+    const float clampedDistance = std::clamp(targetDistance, startDist, totalLen);
+    if (clampedDistance >= 0.0f) {
+        if (IsConnectedTrainingActive()) { FinishConnectedTraining(); }
+        if (isStageOpeningActive_) { FinishStageOpening(); }
+    }
+    isRuinsEntryActive_ = false;
+    stageRail_->ResetBranches(stageSettings_.railBranch, stageSettings_.ruinsBranch);
+    railDistance_ = clampedDistance;
+    player_->ClearHomingTargets();
+    enemyBulletManager_.Clear();
+    if (bossController_ && bossController_->IsSpawned() && railDistance_ < stageSettings_.bossSpawnDistance) {
+        ConfigureBossEncounter(stageSettings_.bossType, stageSettings_.bossSpawnDistance,
+            stageSettings_.bossPosition, stageSettings_.bossRailAutoExtension);
+        stageRail_->GetMainRail().StopAutoExtension();
+    }
+    const StageRailPose pose = player_->WarpToRail(railDistance_);
+    enemySpawner_.SyncSwarmWavesAfterWarp(railDistance_, swarmWaves_);
+#if defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (debugCameraController_) {
+        debugCameraController_->SetDebugMode(false);
+    }
+#endif
+    gameplayCamera_.ResetFollow();
+    cameraShakeTime_ = cameraShakeDuration_ = cameraShakeStrength_ = 0.0f;
+    UpdateCamera(pose.position, pose.forward, pose.right, pose.up, railDistance_);
+    UpdateRailBranchPresentation(railDistance_);
+}
+
+void GamePlayScene::RegisterSplineWarpTool()
+{
+    DevelopmentToolWindow::GetInstance().SetSplineWarpProvider(
+        this,
+        [this]() -> DevelopmentSplineMapData {
+            DevelopmentSplineMapData data;
+            if (!stageRail_) {
+                return data;
+            }
+            const float startDist = stageRail_->GetStartDistance();
+            const float totalLen = stageRail_->GetTotalLength();
+            const float span = (std::max)(1.0f, totalLen - startDist);
+            data.stageLabel = Utf8ToWideDev(stageSettings_.name.empty() ? stageId_ : stageSettings_.name);
+            data.startDistance = startDist;
+            data.totalLength = totalLen;
+            data.currentDistance = railDistance_;
+            const Vector3 curPos = stageRail_->GetPositionByDistance(std::clamp(railDistance_, startDist, totalLen));
+            data.currentX = curPos.x;
+            data.currentY = curPos.y;
+            data.currentZ = curPos.z;
+            CrashDumpHandler::SetContextInfo(
+                "GamePlayScene stage=" + stageId_ + " railDistance=" + std::to_string(static_cast<int>(railDistance_)) + "m");
+
+            constexpr int kSampleCount = 240;
+            data.points.reserve(kSampleCount + 1);
+            for (int i = 0; i <= kSampleCount; ++i) {
+                const float ratio = static_cast<float>(i) / static_cast<float>(kSampleCount);
+                const float d = startDist + span * ratio;
+                const Vector3 p = stageRail_->GetPositionByDistance(d);
+                data.points.push_back({ d, p.x, p.y, p.z });
+            }
+
+            auto addTag = [&](const std::wstring& label, float distance, COLORREF color) {
+                if (!std::isfinite(distance)) { return; }
+                const float clamped = std::clamp(distance, startDist, totalLen);
+                const Vector3 p = stageRail_->GetPositionByDistance(clamped);
+                data.tags.push_back({ label, clamped, p.x, p.y, p.z, color });
+            };
+
+            if (startDist < -1.0f) {
+                addTag(L"導入開始", startDist, RGB(52, 211, 153));
+            }
+            addTag(L"スタート", 0.0f, RGB(52, 211, 153));
+            for (std::size_t i = 0; i < stageSettings_.savePointDistances.size(); ++i) {
+                addTag(L"セーブ" + std::to_wstring(i + 1), stageSettings_.savePointDistances[i], RGB(74, 222, 128));
+            }
+            if (stageSettings_.railBranch.isEnabled) {
+                addTag(L"下分岐", stageSettings_.railBranch.startDistance, RGB(56, 189, 248));
+                addTag(L"浮上合流", stageSettings_.railBranch.endDistance, RGB(56, 189, 248));
+            }
+            if (stageSettings_.ruinsBranch.isEnabled) {
+                addTag(L"遺跡分岐", stageSettings_.ruinsBranch.startDistance, RGB(56, 189, 248));
+                addTag(L"遺跡合流", stageSettings_.ruinsBranch.endDistance, RGB(56, 189, 248));
+            }
+            for (std::size_t i = 0; i < stageSettings_.swarmWaveDistances.size(); ++i) {
+                addTag(L"ウェーブ" + std::to_wstring(i + 1), stageSettings_.swarmWaveDistances[i], RGB(250, 204, 21));
+            }
+            for (std::size_t i = 0; i < stageSettings_.electricGateDistances.size(); ++i) {
+                addTag(L"ゲート" + std::to_wstring(i + 1), stageSettings_.electricGateDistances[i], RGB(251, 146, 60));
+            }
+            if (stageSettings_.bossSpawnDistance > 0.0f && stageSettings_.bossSpawnDistance <= totalLen) {
+                const float preBoss = (std::max)(0.0f, stageSettings_.bossSpawnDistance - 130.0f);
+                addTag(L"ボス手前", preBoss, RGB(248, 113, 113));
+                addTag(L"ボス", stageSettings_.bossSpawnDistance, RGB(248, 113, 113));
+            }
+            addTag(L"終点", totalLen, RGB(192, 132, 252));
+            return data;
+        },
+        [this](float targetDistance) {
+            WarpToRailDistanceForDev(targetDistance);
+        });
+
+    DevelopmentCombatCallbacks combat {};
+    combat.isInvincible = [this]() -> bool {
+        return player_ != nullptr && player_->IsInvincibleMode();
+    };
+    combat.toggleInvincible = [this]() {
+        if (player_ != nullptr) {
+            player_->SetInvincibleMode(!player_->IsInvincibleMode());
+        }
+    };
+    combat.healPlayerFull = [this]() {
+        if (player_ != nullptr) {
+            player_->Heal(player_->GetMaxHp());
+        }
+    };
+    combat.clearNormalEnemies = [this]() {
+        for (const auto& enemy : enemies_) {
+            if (enemy && !enemy->IsDead()) {
+                enemy->ApplyDamage(99999.0f);
+            }
+        }
+        enemyBulletManager_.Clear();
+    };
+    combat.defeatActiveBoss = [this]() {
+        if (BaseBoss* boss = GetActiveBoss(); boss != nullptr && !boss->IsDead()) {
+            boss->SetDead(true);
+        }
+    };
+    DevelopmentToolWindow::GetInstance().SetCombatCallbacks(this, std::move(combat));
+}
+
 namespace {
 constexpr float kBossCollisionDebugMargin = 100.0f;
 constexpr float kDrawCollisionDebugDebugRendererAddWireSphereMultiplier = 0.5f;

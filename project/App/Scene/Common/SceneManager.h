@@ -32,6 +32,27 @@ class PostEffectManager;
 class VolumetricLightRenderer;
 class FogVolumeManager;
 
+// Abstract Factory: シーン間の循環依存を防ぐため、具象シーン生成を SceneManager から抽象化する。
+class ISceneFactory {
+public:
+    virtual ~ISceneFactory() = default;
+    virtual std::unique_ptr<BaseScene> CreateTitleScene(bool afterClear = false) = 0;
+    virtual std::unique_ptr<BaseScene> CreateGameOverScene(
+        const std::string& stageId,
+        uint32_t score,
+        float progressPercent,
+        bool shouldRetryOpening) = 0;
+    virtual std::unique_ptr<BaseScene> CreateGamePlayScene(
+        const std::string& stageId,
+        bool shouldStartInTraining = false,
+        bool shouldStartInOpening = false) = 0;
+    virtual std::unique_ptr<BaseScene> CreateStage01TrainingScene() = 0;
+    virtual std::unique_ptr<BaseScene> CreateLoadingScene(
+        std::unique_ptr<BaseScene> targetScene,
+        bool simulationBoot = false) = 0;
+    virtual void ClearGameplayCheckpoint() = 0;
+};
+
 class SceneManager {
 public:
     // レンダラーを設定する。
@@ -73,6 +94,42 @@ public:
         auto targetScene = std::make_unique<TTargetScene>(std::forward<Args>(args)...);
         auto loadingScene = std::make_unique<TLoadingScene>(std::move(targetScene));
         SetNextScene(std::move(loadingScene));
+    }
+
+    // シーン生成ファクトリを登録する（Game::Initialize で1回登録）。
+    void SetSceneFactory(std::unique_ptr<ISceneFactory> factory) { sceneFactory_ = std::move(factory); }
+    void RequestTitleScene(bool afterClear = false)
+    {
+        if (sceneFactory_) { SetNextScene(sceneFactory_->CreateTitleScene(afterClear)); }
+    }
+    void RequestGameOverScene(
+        const std::string& stageId, uint32_t score, float progressPercent, bool shouldRetryOpening)
+    {
+        if (sceneFactory_) {
+            SetNextScene(sceneFactory_->CreateGameOverScene(stageId, score, progressPercent, shouldRetryOpening));
+        }
+    }
+    void RequestGamePlaySceneWithLoading(
+        const std::string& stageId,
+        bool shouldStartInTraining = false,
+        bool shouldStartInOpening = false,
+        bool simulationBoot = false)
+    {
+        if (sceneFactory_) {
+            auto target = sceneFactory_->CreateGamePlayScene(stageId, shouldStartInTraining, shouldStartInOpening);
+            SetNextScene(sceneFactory_->CreateLoadingScene(std::move(target), simulationBoot));
+        }
+    }
+    void RequestStage01TrainingWithLoading(bool simulationBoot = true)
+    {
+        if (sceneFactory_) {
+            auto target = sceneFactory_->CreateStage01TrainingScene();
+            SetNextScene(sceneFactory_->CreateLoadingScene(std::move(target), simulationBoot));
+        }
+    }
+    void ClearGameplayCheckpoint()
+    {
+        if (sceneFactory_) { sceneFactory_->ClearGameplayCheckpoint(); }
     }
 
     // 放射状ブラーの設定を検証し、適用できる場合だけ変更する。
@@ -258,6 +315,7 @@ private:
     uint64_t sceneExposureRevision_ = 1;
 
 private:
+    std::unique_ptr<ISceneFactory> sceneFactory_;
     std::unique_ptr<BaseScene> scene_;
     uint64_t sceneRevision_ = 0;
     std::unique_ptr<BaseScene> nextScene_;

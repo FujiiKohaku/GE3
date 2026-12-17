@@ -16,7 +16,13 @@
     <ClCompile Include="Engine\Development\DevelopmentWebPanel.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Development\DevelopmentToolWindow.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClInclude Include="Engine\Development\DevelopmentWebPanel.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Development\DevelopmentToolWindow.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClCompile Include="Engine\Development\CodexEditorClient.cpp">
@@ -287,6 +293,9 @@
     <ClCompile Include="Engine\Light\LightManager.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Debug\CrashDumpHandler.cpp">
+      <Filter>Debug</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Debug\DebugRenderer.cpp">
       <Filter>Debug</Filter>
     </ClCompile>
@@ -424,6 +433,9 @@
     </ClCompile>
     <ClCompile Include="Engine\Light\LightManager.cpp">
       <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Debug\CrashDumpHandler.cpp">
+      <Filter>Debug</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Debug\DebugRenderer.cpp">
       <Filter>Debug</Filter>
@@ -780,6 +792,9 @@
     </ClInclude>
     <ClInclude Include="Engine\Light\LightManager.h">
       <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Debug\CrashDumpHandler.h">
+      <Filter>Debug</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Debug\DebugRenderer.h">
       <Filter>Debug</Filter>
