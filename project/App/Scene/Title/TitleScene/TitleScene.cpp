@@ -833,11 +833,20 @@ void TitleScene::Update()
 void TitleScene::StartGame()
 {
     if (viewState_ != ViewState::Title) return;
-    if (hasStartedTutorial_ && entry_ != Entry::AfterClear) {
+    if (ShouldOpenStageSelect()) {
         StartStageSelectTransition();
         return;
     }
     StartTutorial();
+}
+
+bool TitleScene::ShouldOpenStageSelect() const
+{
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    return hasStartedTutorial_ && entry_ != Entry::AfterClear;
+#else
+    return false;
+#endif
 }
 
 // チュートリアルへ進むための開始演出に切り替える。

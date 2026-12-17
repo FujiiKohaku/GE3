@@ -120,7 +120,7 @@ struct ClearResultSettingsConfig {
     std::string titleText = "STAGE CLEAR";
     std::string scoreLabel = "SCORE";
     std::string defeatedLabel = "撃破数";
-    std::string returnPromptKeyboard = "タイトルへ戻る [ENTER / SPACE]";
+    std::string returnPromptKeyboard = "タイトルへ戻る [→ / ENTER / SPACE]";
     std::string returnPromptGamepad = "タイトルへ戻る [A / B]";
 };
 

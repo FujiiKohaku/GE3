@@ -129,6 +129,7 @@ void GamePlayScene::UpdateClearPresentation()
     clearReturnText_->SetText(returnMessage);
     clearReturnText_->Update();
     const bool shouldConfirm = input && (input->IsKeyTrigger(DIK_SPACE) || input->IsKeyTrigger(DIK_RETURN) ||
+        input->IsKeyTrigger(DIK_RIGHT) ||
         input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_A) || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_B));
     if (shouldConfirm) {
         if (hasSkippedClearResults_ || clearPresentationSeconds_ >= cfg.continueRevealSeconds) {

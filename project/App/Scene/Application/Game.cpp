@@ -472,6 +472,7 @@ void Game::Update()
 
     ScreenshotManager::GetInstance()->Update();
     GifRecordingManager::GetInstance()->Update();
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
     const bool gifShiftHeld = Input::GetInstance()->IsKeyPressed(DIK_LSHIFT) ||
         Input::GetInstance()->IsKeyPressed(DIK_RSHIFT);
     if (!gifShiftHeld && Input::GetInstance()->IsKeyTrigger(DIK_F7)) {
@@ -491,6 +492,7 @@ void Game::Update()
         }
         ScreenshotManager::GetInstance()->RequestCapture(savePng);
     }
+#endif
 
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     if (gIsWebPanelStarted) {

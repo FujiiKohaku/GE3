@@ -120,6 +120,7 @@ private:
     const std::vector<StageRoomObject>* FindStageRoomObjects(const std::string& stageId) const;
     // タイトルからステージ選択へ移る演出を開始する。
     void StartStageSelectTransition();
+    bool ShouldOpenStageSelect() const;
     // チュートリアルの進行状況などに応じて、ゲーム開始後の行き先を決める。
     void StartGame();
     // チュートリアルへ進むための開始演出に切り替える。

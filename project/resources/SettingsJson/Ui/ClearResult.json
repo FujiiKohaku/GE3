@@ -34,6 +34,6 @@
   "TitleText": "STAGE CLEAR",
   "ScoreLabel": "SCORE",
   "DefeatedLabel": "撃破数",
-  "ReturnPromptKeyboard": "タイトルへ戻る [ENTER / SPACE]",
+  "ReturnPromptKeyboard": "タイトルへ戻る [→ / ENTER / SPACE]",
   "ReturnPromptGamepad": "タイトルへ戻る [A / B]"
 }
