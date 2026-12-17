@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 
 class DxrRenderer;
@@ -29,6 +30,7 @@ public:
     virtual Vector3 GetAimPoint() const = 0;
     virtual Vector3 GetAimRayOrigin() const = 0;
     virtual Vector3 GetWorldVelocity() const = 0;
+    virtual std::optional<Vector3> GetAssaultMuzzlePosition(bool) const { return std::nullopt; }
 };
 
 class PlayerWeaponController {

@@ -1,5 +1,4 @@
 #include "App/Game/Player/PlayerWeaponController.h"
-#include "Engine/Animation/AnimationActor.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Development/DevelopmentToolWindow.h"
 #include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
@@ -388,15 +387,9 @@ Vector3 PlayerWeaponController::CalculateMuzzlePosition() const
 // 射撃銃口の位置を計算する。
 Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
 {
-	if (currentWeapon_ == kWeaponAssault && player_.flightVisual_) {
-		// 射撃専用のマーカーで自機の姿勢に追従する。
-		const Skeleton& skeleton = *player_.flightVisual_->GetSkeleton();
-		const char* jointName = isNextAssaultShotLeft_ ? "Assault_Muzzle_L" : "Assault_Muzzle_R";
-		const auto joint = skeleton.GetJointMap().find(jointName);
-		if (joint != skeleton.GetJointMap().end()) {
-			const Vector3 modelPosition = MatrixMath::Transform(
-				Vector3{}, skeleton.GetJoints()[joint->second].GetSkeletonSpaceMatrix());
-			return MatrixMath::Transform(modelPosition, player_.flightVisual_->GetObject()->GetWorldMatrix());
+	if (currentWeapon_ == kWeaponAssault) {
+		if (const auto muzzlePosition = player_.GetAssaultMuzzlePosition(isNextAssaultShotLeft_)) {
+			return *muzzlePosition;
 		}
 	}
 	const auto& assault = GetPlayerSettingsConfig().weapons.assault;

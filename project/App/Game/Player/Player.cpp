@@ -51,6 +51,20 @@ void ApplyJointHingeRotation(Skeleton& skeleton, int32_t jointIndex, const Quate
 
 Player::Player() = default;
 
+std::optional<Vector3> Player::GetAssaultMuzzlePosition(bool isLeft) const
+{
+    if (!flightVisual_) { return std::nullopt; }
+
+    const Skeleton& skeleton = *flightVisual_->GetSkeleton();
+    const char* jointName = isLeft ? "Assault_Muzzle_L" : "Assault_Muzzle_R";
+    const auto joint = skeleton.GetJointMap().find(jointName);
+    if (joint == skeleton.GetJointMap().end()) { return std::nullopt; }
+
+    const Vector3 modelPosition = MatrixMath::Transform(
+        Vector3{}, skeleton.GetJoints()[joint->second].GetSkeletonSpaceMatrix());
+    return MatrixMath::Transform(modelPosition, flightVisual_->GetObject()->GetWorldMatrix());
+}
+
 // 使用クラス：本クラス。保持している位置・回転・拡大率を描画オブジェクトへ渡す。
 float Player::CalculateFlightVisualPitch(float pitchRadians)
 {

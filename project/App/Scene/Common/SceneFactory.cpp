@@ -9,7 +9,7 @@
 std::unique_ptr<BaseScene> SceneFactory::CreateTitleScene(bool afterClear)
 {
     return std::make_unique<TitleScene>(
-        afterClear ? TitleScene::Entry::AfterClear : TitleScene::Entry::Normal);
+        afterClear ? TitleScene::Entry::AfterClear : TitleScene::Entry::Title);
 }
 
 std::unique_ptr<BaseScene> SceneFactory::CreateGameOverScene(

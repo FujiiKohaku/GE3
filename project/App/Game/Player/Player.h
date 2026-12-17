@@ -264,6 +264,7 @@ private:
     // 照準を更新する。
     void UpdateAim(const Camera& camera) { aim_.UpdateShotPoint(camera); }
     const EulerTransform& GetWeaponTransform() const override { return transform_; }
+    std::optional<Vector3> GetAssaultMuzzlePosition(bool isLeft) const override;
     // 照準地点を返す。
     Vector3 GetAimPoint() const override { return aim_.GetAimPoint(); }
     // 照準レイの基準位置を返す。

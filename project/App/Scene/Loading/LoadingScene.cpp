@@ -314,7 +314,7 @@ void LoadingScene::UpdatePresentation(float progress, std::chrono::steady_clock:
 {
     const auto& cfg = GetUiSettingsConfig().loadingScene;
     using Seconds = std::chrono::duration<float>;
-    const float deltaSeconds = std::min(Seconds(now - previousPresentationUpdate_).count(), cfg.maxPresentationDeltaSeconds);
+    const float deltaSeconds = (std::min)(Seconds(now - previousPresentationUpdate_).count(), cfg.maxPresentationDeltaSeconds);
     elapsedPresentationSeconds_ += deltaSeconds;
     const float targetProgress = Easing::Clamp01(progress) * cfg.assetProgressEnd;
     displayedProgress_ = std::clamp(targetProgress, displayedProgress_,

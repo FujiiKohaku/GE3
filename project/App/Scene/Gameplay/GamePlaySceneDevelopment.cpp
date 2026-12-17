@@ -1,7 +1,11 @@
 #include "App/Scene/Gameplay/GamePlayScene.h"
 
-#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS) || defined(USE_IMGUI)
 #include "App/Game/Boss/Common/BaseBoss.h"
+#include "Engine/EditorManager/EditorManager.h"
+#endif
+
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
 #include "App/Game/Boss/Encounter/BossEncounterController.h"
 #include "App/Game/Enemy/BaseEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -10,7 +14,6 @@
 #include "Engine/Debug/CrashDumpHandler.h"
 #include "Engine/Debug/DebugRenderer.h"
 #include "Engine/Development/DevelopmentToolWindow.h"
-#include "Engine/EditorManager/EditorManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/3D/ModelManager.h"

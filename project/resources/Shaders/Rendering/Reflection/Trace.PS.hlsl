@@ -18,7 +18,7 @@ bool FindHierarchicalHit(float2 startUv, float2 uvDelta, float screenFraction, f
     // The tiny probe selects the cell on the forward side of an exact boundary.
     float progressProbe = 0.001f / max(max(abs(pixelDelta.x), abs(pixelDelta.y)), 1);
     for (uint stepIndex = 0; stepIndex < kMaxTraversalSteps && progress < screenFraction; ++stepIndex) {
-        float cellSize = float(1 << mipLevel);
+        float cellSize = float(1u << mipLevel);
         float2 pixel = startPixel + pixelDelta * (progress + progressProbe);
         int2 cell = int2(floor(pixel / cellSize));
         float2 boundary = float2(cell) * cellSize;
