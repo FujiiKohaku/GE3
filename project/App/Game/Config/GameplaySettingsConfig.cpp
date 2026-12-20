@@ -10,11 +10,34 @@ constexpr const char* kCombatFlowPath = "resources/SettingsJson/Gameplay/CombatF
 GameplaySettingsConfig gGameplaySettings;
 bool gIsGameplaySettingsLoaded = false;
 
+void ReadCombatLight(const nlohmann::json& pool, const char* key, CombatLight type, EffectLightPoolSettings& settings)
+{
+    const auto entry = pool.find(key);
+    if (entry == pool.end() || !entry->is_object()) { return; }
+    auto& light = settings.combatLights[static_cast<size_t>(type)];
+    ReadVec4(*entry, "Color", light.color);
+    ReadFloat(*entry, "Intensity", light.intensity, 0.0f);
+    ReadFloat(*entry, "Radius", light.radius, 0.11f);
+    ReadFloat(*entry, "MaxDistance", light.maxDistance, 0.0f);
+    ReadInt(*entry, "Priority", light.priority);
+}
+
 void LoadCameraAndPresentation(GameplaySettingsConfig& dst)
 {
     nlohmann::json root;
     if (!LoadJsonObject(kCameraAndPresentationPath, root, "GameplaySettingsConfig")) {
         return;
+    }
+    if (const auto pool = root.find("EffectLightPool"); pool != root.end() && pool->is_object()) {
+        auto& settings = dst.effectLightPool;
+        ReadBool(*pool, "Enabled", settings.isEnabled);
+        ReadBool(*pool, "EnableMerging", settings.isMergingEnabled);
+        ReadBool(*pool, "EnableShadows", settings.areShadowsEnabled);
+        ReadInt(*pool, "MaxActiveLights", settings.maxActiveLights);
+        ReadInt(*pool, "MaxCandidates", settings.maxCandidates);
+        ReadCombatLight(*pool, "Shield", CombatLight::Shield, settings);
+        ReadCombatLight(*pool, "Muzzle", CombatLight::Muzzle, settings);
+        ReadCombatLight(*pool, "Beam", CombatLight::Beam, settings);
     }
 
     if (const auto it = root.find("Camera"); it != root.end() && it->is_object()) {
@@ -57,6 +80,15 @@ void LoadCameraAndPresentation(GameplaySettingsConfig& dst)
         const auto& l = *it;
         ReadBool(l, "Stage01FogEnabled", dst.lightingAndFog.stage01FogEnabled);
         ReadBool(l, "Stage01OceanCloudsEnabled", dst.lightingAndFog.stage01OceanCloudsEnabled);
+        if (const auto shadow = l.find("Stage01CloudShadow"); shadow != l.end() && shadow->is_object()) {
+            auto& settings = dst.lightingAndFog;
+            ReadBool(*shadow, "Enabled", settings.isCloudShadowEnabled);
+            ReadFloat(*shadow, "Strength", settings.cloudShadowStrength, 0.0f);
+            ReadFloat(*shadow, "Scale", settings.cloudShadowScale, 1.0f);
+            ReadFloat(*shadow, "SpeedPerSecond", settings.cloudShadowSpeedPerSecond, 0.0f);
+            ReadVec2(*shadow, "DirectionXZ", settings.cloudShadowDirectionXz);
+            ReadFloat(*shadow, "Softness", settings.cloudShadowSoftness, 0.001f);
+        }
         ReadVec3(l, "Stage01SurfaceFogColor", dst.lightingAndFog.stage01SurfaceFogColor);
         ReadFloat(l, "Stage01SurfaceVolumetricFogDensity", dst.lightingAndFog.stage01SurfaceVolumetricFogDensity, 0.0f);
         ReadFloat(l, "Stage01SurfaceVolumetricFogMaxDistance", dst.lightingAndFog.stage01SurfaceVolumetricFogMaxDistance, 1.0f);

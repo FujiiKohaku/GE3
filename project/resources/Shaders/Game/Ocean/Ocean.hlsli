@@ -4,6 +4,12 @@ struct OceanWakePoint
     float4 directionSize; // forward XZ (radial: reveal delay, 0), width, kind (0: directional, 1: radial)
 };
 
+struct OceanLight
+{
+    float4 positionRadius;
+    float4 radianceDecay;
+};
+
 struct OceanConstants
 {
     float4x4 viewProjection;
@@ -17,6 +23,9 @@ struct OceanConstants
     float4 sunColor;
     OceanWakePoint wakes[48];
     float4 waveView; // camera XZ, horizontal camera direction XZ
+    float4 cloudShadow; // strength, inverse scale, softness, reserved
+    float4 cloudOffset; // xy: wind displacement, z: effect light count
+    OceanLight effectLights[8];
 };
 
 struct OceanVertexOutput

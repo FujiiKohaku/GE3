@@ -8,6 +8,7 @@
 
 class Camera;
 class DirectXCommon;
+class EffectLightPool;
 
 class OceanSurface {
 public:
@@ -15,7 +16,9 @@ public:
     enum class WakeSource { Player, Boss };
     void Initialize(Camera* camera, float width, float length, float height);
     void Update(float deltaTime);
+    void SetCloudShadow(float strength, float scale, float softness, const Vector2& direction, float speedPerSecond);
     void Draw();
+    void SetEffectLights(const EffectLightPool& pool);
     float GetHeightAt(float worldX, float worldZ) const;
     float GetNaturalHeightAt(float worldX, float worldZ) const;
     bool Contains(float worldX, float worldZ) const;
@@ -61,6 +64,10 @@ private:
     static constexpr uint32_t kTileRows = kMeshRows / kTileCells;
     static constexpr uint32_t kIndicesPerTile = kTileCells * kTileCells * 6;
     struct WakePoint { Vector4 positionTimeStrength; Vector4 directionSize; };
+    struct OceanLight {
+        Vector4 positionRadius;
+        Vector4 radianceDecay;
+    };
     struct OceanConstants {
         Matrix4x4 viewProjection;
         Matrix4x4 world;
@@ -73,6 +80,9 @@ private:
         Vector4 sunColor;
         std::array<WakePoint, kMaxWakePoints> wakes;
         Vector4 waveView;
+        Vector4 cloudShadow;
+        Vector4 cloudOffset;
+        std::array<OceanLight, 8> effectLights;
     };
 
     static Vector3 HorizontalDirection(const Vector3& direction);
@@ -87,6 +97,8 @@ private:
     void CreatePipelineState();
 
     DirectXCommon* dxCommon_ = nullptr;
+    Vector2 cloudVelocity_ {};
+    Vector2 cloudOffset_ {};
     Camera* camera_ = nullptr;
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;

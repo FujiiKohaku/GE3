@@ -57,6 +57,10 @@
     "Duration": 0.55
   },
   "Light": {
+    "Priority": 50,
+    "MaxInstances": 2,
+    "MergeDistance": 8.0,
+    "MaxDistance": 150.0,
     "Enabled": true,
     "Type": "Point",
     "Color": [

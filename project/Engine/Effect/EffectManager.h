@@ -10,6 +10,7 @@
 #include "Engine/math/EngineStruct.h"
 #include "externals/json.hpp"
 #include "EffectParticleLimits.h"
+#include "EffectLightPool.h"
 
 #include <d3d12.h>
 #include <array>
@@ -49,6 +50,7 @@ struct ActiveEffect {
     EffectPositionProvider positionProvider;
     float duration = -1.0f;
     uint32_t pointLightHandle = 0xffffffffu;
+    Vector3 initialLightPosition {};
     float lightBaseIntensity = 0.0f;
     float lightFadeStartAge = 0.0f;
     float lightFadeDuration = 0.0f;
@@ -138,6 +140,11 @@ public:
     // シーンに属する再生中エフェクトだけを停止する。
     // シェーダーやパイプラインなどの共通リソースは保持する。
     void StopAllEffects();
+    void SetGameplayLighting(bool isActive);
+    void ReloadLightSettings();
+    void BeginLightFrame(const EffectLightPoolSettings& settings);
+    void RequestCombatLight(CombatLight type, const Vector3& position, float strength = 1.0f);
+    const EffectLightPool& GetLightPool() const { return lightPool_; }
     bool IsEffectAlive(EffectHandle handle) const;
 
     void Update();
@@ -261,6 +268,7 @@ private:
     };
 
     struct EffectLightSettings {
+        EffectLightProfile profile {};
         Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
         Vector3 offset = { 0.0f, 0.0f, 0.0f };
         float intensity = 1.0f;
@@ -271,6 +279,8 @@ private:
         int32_t followEmitter = 1;
         int32_t fadeOut = 1;
     };
+
+    static EffectLightSettings ReadLightSettings(const EffectData& effectData, const nlohmann::json& config);
 
     struct EffectRuntime {
         nlohmann::json config;
@@ -477,6 +487,8 @@ private:
 
     std::unordered_map<std::string, EffectRuntime> effects_;
     std::vector<ActiveEffect> activeEffects_;
+    EffectLightPool lightPool_;
+    bool isGameplayLighting_ = false;
     std::vector<ActiveEffectResource> activeResources_;
     std::vector<ActiveEffectResource> retiredResources_;
     std::vector<ActiveEffectResource> pooledResources_;

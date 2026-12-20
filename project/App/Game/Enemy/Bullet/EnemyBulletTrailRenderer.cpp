@@ -1,6 +1,9 @@
 #include "EnemyBulletTrailRenderer.h"
 
 #include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
+#include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
+#include "Engine/SrvManager/SrvManager.h"
+#include "Engine/TextureManager/TextureManager.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/DirectXCommon/DirectXCommon.h"
 #include <algorithm>
@@ -45,14 +48,31 @@ bool IsTrailVisible(const EnemyBullet& bullet, const std::array<Vector4, 6>& cli
 void EnemyBulletTrailRenderer::Initialize()
 {
     auto* dx = DirectXCommon::GetInstance();
-    D3D12_ROOT_PARAMETER parameter {};
+    constexpr const char* kNoisePath = "resources/Textures/noise0.png";
+    TextureManager::GetInstance()->LoadTexture(kNoisePath);
+    noiseHandle_ = TextureManager::GetInstance()->GetSrvHandleGPU(kNoisePath);
+    D3D12_ROOT_PARAMETER parameters[2] {};
+    auto& parameter = parameters[0];
     parameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
     parameter.Constants.Num32BitValues = sizeof(Matrix4x4) / sizeof(float);
     parameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
 
     D3D12_ROOT_SIGNATURE_DESC rootDesc {};
-    rootDesc.NumParameters = 1;
-    rootDesc.pParameters = &parameter;
+    D3D12_DESCRIPTOR_RANGE range { D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0, 0 };
+    parameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+    parameters[1].DescriptorTable = { 1, &range };
+    parameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    D3D12_STATIC_SAMPLER_DESC sampler {};
+    sampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+    sampler.AddressU = sampler.AddressV = sampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+    sampler.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+    sampler.MaxAnisotropy = 1;
+    sampler.MaxLOD = D3D12_FLOAT32_MAX;
+    sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    rootDesc.NumStaticSamplers = 1;
+    rootDesc.pStaticSamplers = &sampler;
+    rootDesc.NumParameters = _countof(parameters);
+    rootDesc.pParameters = parameters;
     rootDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
     Microsoft::WRL::ComPtr<ID3DBlob> signature;
     if (FAILED(D3D12SerializeRootSignature(&rootDesc, D3D_ROOT_SIGNATURE_VERSION_1, &signature, nullptr)) ||
@@ -99,9 +119,17 @@ void EnemyBulletTrailRenderer::Initialize()
         throw std::runtime_error("Failed to create the enemy bullet trail graphics pipeline");
     }
 
+    const auto auraShader = dx->LoadCompiledShader(L"resources/Shaders/Game/EnemyBulletTrail/Aura.PS.hlsl");
+    pipeline.PS = { auraShader->GetBufferPointer(), auraShader->GetBufferSize() };
+    target.DestBlend = D3D12_BLEND_ONE;
+    target.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_RED | D3D12_COLOR_WRITE_ENABLE_GREEN | D3D12_COLOR_WRITE_ENABLE_BLUE;
+    if (FAILED(dx->GetDevice()->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&auraPipelineState_)))) {
+        throw std::runtime_error("Failed to create the enemy bullet aura graphics pipeline");
+    }
+
     constexpr size_t kInitialBulletCapacity = 128;
-    constexpr size_t kVerticesPerTrail = EnemyBullet::kMaxTrailPoints * 2;
-    constexpr size_t kIndicesPerTrail = (EnemyBullet::kMaxTrailPoints - 1) * 6;
+    constexpr size_t kVerticesPerTrail = EnemyBullet::kMaxTrailPoints * 2 + 4;
+    constexpr size_t kIndicesPerTrail = (EnemyBullet::kMaxTrailPoints - 1) * 6 + 6;
     vertices_.reserve(kInitialBulletCapacity * kVerticesPerTrail);
     indices_.reserve(kInitialBulletCapacity * kIndicesPerTrail);
     ReserveUploadBuffer(kInitialBulletCapacity * (kVerticesPerTrail * sizeof(Vertex) + kIndicesPerTrail * sizeof(uint32_t)));
@@ -126,6 +154,15 @@ void EnemyBulletTrailRenderer::Draw(const Camera& camera, const std::vector<std:
             AppendTrail(*bullet, camera.GetTranslate(), cameraRight);
         }
     }
+    const auto trailIndexCount = static_cast<UINT>(indices_.size());
+    const Vector3 cameraUp { cameraWorld.m[1][0], cameraWorld.m[1][1], cameraWorld.m[1][2] };
+    for (const auto& bullet : bullets) {
+        if (!bullet->IsAlive()) { continue; }
+        const auto* normalBullet = dynamic_cast<const NormalEnemyBullet*>(bullet.get());
+        if (normalBullet && IsTrailVisible(*normalBullet, clipPlanes)) {
+            AppendAura(*normalBullet, cameraRight, cameraUp);
+        }
+    }
     if (indices_.empty()) { return; }
 
     const auto vertexBytes = static_cast<UINT>(vertices_.size() * sizeof(Vertex));
@@ -140,12 +177,39 @@ void EnemyBulletTrailRenderer::Draw(const Camera& camera, const std::vector<std:
 
     auto* commands = DirectXCommon::GetInstance()->GetCommandList();
     commands->SetGraphicsRootSignature(rootSignature_.Get());
+    ID3D12DescriptorHeap* heaps[] { SrvManager::GetInstance()->GetDescriptorHeap() };
+    commands->SetDescriptorHeaps(1, heaps);
+    commands->SetGraphicsRootDescriptorTable(1, noiseHandle_);
     commands->SetPipelineState(pipelineState_.Get());
     commands->SetGraphicsRoot32BitConstants(0, sizeof(Matrix4x4) / sizeof(float), &viewProjection, 0);
     commands->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commands->IASetVertexBuffers(0, 1, &vertexView);
     commands->IASetIndexBuffer(&indexView);
-    commands->DrawIndexedInstanced(static_cast<UINT>(indices_.size()), 1, 0, 0, 0);
+    if (trailIndexCount > 0) {
+        commands->DrawIndexedInstanced(trailIndexCount, 1, 0, 0, 0);
+    }
+    const auto auraIndexCount = static_cast<UINT>(indices_.size()) - trailIndexCount;
+    if (auraIndexCount > 0) {
+        commands->SetPipelineState(auraPipelineState_.Get());
+        commands->DrawIndexedInstanced(auraIndexCount, 1, trailIndexCount, 0, 0);
+    }
+}
+
+void EnemyBulletTrailRenderer::AppendAura(const NormalEnemyBullet& bullet, const Vector3& cameraRight, const Vector3& cameraUp)
+{
+    constexpr float kAuraRadiusScale = 2.4f;
+    const float radius = bullet.GetRenderRadius() * kAuraRadiusScale;
+    const auto start = static_cast<uint32_t>(vertices_.size());
+    // プール内で弾の並びが変わってもノイズの位相を保つ。
+    const float phase = static_cast<float>((reinterpret_cast<uintptr_t>(&bullet) >> 4) & 1023u) / 1024.0f;
+    constexpr Vector2 kCorners[] { {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
+    for (const Vector2& corner : kCorners) {
+        const Vector3 offset = (cameraRight * corner.x + cameraUp * corner.y) * radius;
+        // 軌跡の頂点形式を共有し、TEXCOORD に秒数、COLOR に局所座標・位相・警告色を渡す。
+        vertices_.push_back({ bullet.GetPosition() + offset, bullet.GetAgeSeconds(),
+            { corner.x, corner.y, phase, bullet.GetApproachColorStrength() } });
+    }
+    indices_.insert(indices_.end(), { start, start + 1, start + 2, start + 2, start + 1, start + 3 });
 }
 
 // 軌跡を追加する。

@@ -32,6 +32,7 @@ public:
     std::span<const Vector3> GetTrailPoints() const { return { trailPoints_.data(), trailPointCount_ }; }
     // 軌跡スタイルを返す。
     const EnemyBulletTrailStyle& GetTrailStyle() const { return trailStyle_; }
+    float GetApproachColorStrength() const { return approachColorStrength_; }
 
     // 標準の敵弾では追加の画面演出を要求しない。
     virtual EnemyBulletHitEffect OnHitPlayer(const Vector3& position);

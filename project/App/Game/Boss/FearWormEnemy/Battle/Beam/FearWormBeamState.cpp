@@ -52,8 +52,14 @@ void FearWormBeamState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
     UpdatePhase(battle, boss, deltaTimeSeconds);
     // 照準と段階の更新後に姿勢を確定し、描画・判定・射撃演出で共有する。
     beam_.SetPose(battle.HeadMuzzlePosition(boss), battle.headAimDirection_);
+    if (phase_ == Phase::Charge) {
+        const float durationSeconds = GetBossSettingsConfig().fearWorm.attacks.beam.chargeDurationSeconds;
+        const float strength = std::clamp(elapsedSeconds_ / durationSeconds, 0.0f, 1.0f);
+        EffectManager::GetInstance()->RequestCombatLight(CombatLight::Beam, beam_.GetPosition(), strength);
+    }
     if (phase_ == Phase::Fire) {
         boss.CheckAttackBeamCollision(beam_);
+        EffectManager::GetInstance()->RequestCombatLight(CombatLight::Beam, beam_.GetPosition());
     } else {
         beam_.ClearHitState();
     }

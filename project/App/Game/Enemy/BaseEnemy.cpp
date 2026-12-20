@@ -473,8 +473,8 @@ void BaseEnemy::OnDeath()
     EffectManager* effectManager = EffectManager::GetInstance();
     // 半透明の煙を先に描き、炎・火花・閃光を手前に重ねる。
     effectManager->PlayEffect("ExplosionSmoke", transform_.translate);
-    effectManager->PlayEffect("ExplosionFlame", transform_.translate);
-    effectManager->PlayEffect("ExplosionSparks", transform_.translate);
+    effectManager->PlayEffect("EnemyBlastFlame", transform_.translate);
+    effectManager->PlayEffect("EnemyBlast", transform_.translate);
     effectManager->PlayEffect("ExplosionFlash", transform_.translate);
 
     // 撃破後はきりもみ回転しながら落下し、視界外で消滅する。

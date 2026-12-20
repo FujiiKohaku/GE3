@@ -3,6 +3,7 @@
 
 #include "Engine/DirectXCommon/DirectXCommon.h"
 #include "Engine/PostEffect/CopyImageRenderer.h"
+#include "Engine/PostEffect/VolumetricCloud/VolumetricCloudSettings.h"
 #include "Engine/PostEffect/Exposure/AutoExposureRenderer.h"
 #include "Engine/Debug/GpuTimestampTimer.h"
 #include <array>
@@ -16,6 +17,7 @@
 class Camera;
 class BloomRenderer;
 class VolumetricLightRenderer;
+class VolumetricCloudRenderer;
 class FogVolumeManager;
 class FogManager;
 class FogRenderer;
@@ -41,6 +43,8 @@ public:
     void ClearOutputTarget();
     void Update(Camera* camera);
     void UpdateCameraInputs(Camera* camera);
+    void SubmitCloudLayer(const Camera& camera, float seaLevel, const VolumetricCloudSettings& settings,
+        const Vector4& entryPlane);
     bool SetSsao(bool isEnabled, float strength, float radius, float bias);
     bool SetToneMapping(uint32_t mode, float compensationEv);
     AutoExposureRenderer* GetAutoExposureRenderer() const { return autoExposureRenderer_.get(); }
@@ -167,6 +171,11 @@ private:
     float exposureDeltaSeconds_ = 1.0f / 60.0f;
     std::unique_ptr<FogVolumeManager> fogVolumeManager_;
     std::unique_ptr<VolumetricLightRenderer> volumetricLightRenderer_;
+    std::unique_ptr<VolumetricCloudRenderer> cloudRenderer_;
+    const Camera* cloudCamera_ = nullptr;
+    float cloudSeaLevel_ = 0.0f;
+    VolumetricCloudSettings cloudSettings_;
+    Vector4 cloudEntryPlane_ {};
     bool sceneDepthReady_ = false;
     bool isIndirectLightingDebugVisible_ = false;
     std::unique_ptr<FogManager> fogManager_;

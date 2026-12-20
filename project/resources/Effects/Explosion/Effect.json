@@ -1,4 +1,18 @@
 {
+  "Light": {
+    "Enabled": true,
+    "Type": "Point",
+    "Color": [1,0.42,0.14,1],
+    "Intensity": 6,
+    "Radius": 32,
+    "Decay": 2,
+    "Priority": 70,
+    "DurationSeconds": 0.4,
+    "MergeDistance": 15,
+    "MaxInstances": 4,
+    "MaxDistance": 150,
+    "FadeOut": false
+  },
   "Shaders": {
     "Emit": "Emit.CS.hlsl",
     "Update": "Update.CS.hlsl",

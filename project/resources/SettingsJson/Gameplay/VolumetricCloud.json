@@ -1,0 +1,19 @@
+{
+    "_Help": "Stage01。Develop・Debug は保存で更新。F5 で一括再読込。高さは海面基準で TopHeight > BottomHeight。",
+    "Enabled": true,
+    "BottomHeight": 125.0,
+    "TopHeight": 360.0,
+    "MaxDistance": 4200.0,
+    "Density": 0.021,
+    "_Shape": "Coverage は雲量 (0～1)。NoiseScale と DetailScale は大きいほど模様が細かい。",
+    "Coverage": 0.5,
+    "NoiseScale": 1.0,
+    "DetailScale": 3.9,
+    "_Base": "BaseVariation は雲底の起伏 (0～0.7)、BaseSoftness は下端のぼかし幅 (0.01～0.6)。雲の厚さに対する割合。",
+    "BaseVariation": 0.36,
+    "BaseSoftness": 0.24,
+    "LightAbsorption": 2.5,
+    "_Quality": "視線方向は8～96回、太陽方向は1～8回。増やすほどGPU負荷が上がる。",
+    "SampleCount": 32,
+    "LightSampleCount": 3
+}

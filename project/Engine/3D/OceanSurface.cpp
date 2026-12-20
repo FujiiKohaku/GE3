@@ -1,4 +1,5 @@
 #include "OceanSurface.h"
+#include "Engine/Effect/EffectLightPool.h"
 #include "Object3dManager.h"
 #include "OceanSurfaceMath.h"
 
@@ -9,6 +10,7 @@
 #include "Engine/Logger/Logger.h"
 #include "Engine/Light/LightManager.h"
 #include "Engine/Renderer/SceneRenderResolution.h"
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstring>
@@ -57,7 +59,7 @@ bool IsOceanTileVisible(const std::array<Vector4, 6>& planes, const Vector3& cen
 
 void OceanSurface::Initialize(Camera* camera, float width, float length, float height)
 {
-    static_assert(sizeof(OceanConstants) == 256 + 32 * kMaxWakePoints, "Ocean CPU/HLSL constant layout mismatch");
+    static_assert(sizeof(OceanConstants) == 288 + 32 * (kMaxWakePoints + EffectLightPool::kCapacity), "Ocean CPU/HLSL constant layout mismatch");
     assert(camera != nullptr);
     camera_ = camera;
     dxCommon_ = DirectXCommon::GetInstance();
@@ -76,6 +78,32 @@ void OceanSurface::Initialize(Camera* camera, float width, float length, float h
     Update(0.0f);
 }
 
+void OceanSurface::SetEffectLights(const EffectLightPool& pool)
+{
+    if (!constants_) { return; }
+    for (int index = 0; index < pool.GetActiveCount(); ++index) {
+        const auto& light = pool.GetActiveLight(index);
+        constants_->effectLights[index] = {
+            { light.position.x, light.position.y, light.position.z, light.radius },
+            { light.color.x * light.intensity, light.color.y * light.intensity,
+              light.color.z * light.intensity, light.decay }
+        };
+    }
+    constants_->cloudOffset.z = static_cast<float>(pool.GetActiveCount());
+}
+
+void OceanSurface::SetCloudShadow(float strength, float scale, float softness, const Vector2& direction, float speedPerSecond)
+{
+    if (!constants_) { return; }
+    constants_->cloudShadow = { std::clamp(strength, 0.0f, 1.0f), 1.0f / (std::max)(scale, 1.0f),
+        std::clamp(softness, 0.001f, 1.0f), 0.0f };
+    cloudVelocity_ = {};
+    const float length = std::hypot(direction.x, direction.y);
+    if (length > 0.0f && std::isfinite(length) && std::isfinite(speedPerSecond)) {
+        cloudVelocity_ = { direction.x / length * speedPerSecond, direction.y / length * speedPerSecond };
+    }
+}
+
 void OceanSurface::Update(float deltaTime)
 {
     if (!constants_ || !camera_) {
@@ -83,6 +111,10 @@ void OceanSurface::Update(float deltaTime)
     }
 
     time_ += deltaTime;
+    cloudOffset_.x += cloudVelocity_.x * deltaTime;
+    cloudOffset_.y += cloudVelocity_.y * deltaTime;
+    constants_->cloudOffset.x = cloudOffset_.x;
+    constants_->cloudOffset.y = cloudOffset_.y;
     uint32_t activeCount = 0;
     for (uint32_t wakeIndex = 0; wakeIndex < wakeCount_; ++wakeIndex) {
         if (time_ - wakes_[wakeIndex].positionTimeStrength.z < 2.5f) {

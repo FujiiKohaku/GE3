@@ -4,6 +4,7 @@
 // アプリの入口。終了要求を受けるまでゲームの更新と描画を繰り返す。
 #include "Engine/ImGuiManager/ImGuiManager.h"
 #include "Engine/Logger/Logger.h"
+#include "Engine/Effect/EffectManager.h"
 #include "App/Scene/Application/Game.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
@@ -414,6 +415,8 @@ private:
         double shadowGpuMs;
         double volumetricGpuMs;
         double finalPassGpuMs;
+        int lightRequests;
+        int activeLights;
     };
 
     // CPU区間ミリ秒を返す。
@@ -445,7 +448,9 @@ private:
             renderer.GetStageShadowGpuTimeMs(),
             volumetricLight->GetRaymarchGpuTimeMs() + volumetricLight->GetTemporalGpuTimeMs() +
                 volumetricLight->GetCompositeGpuTimeMs(),
-            postEffects->GetFinalPassGpuTimeMs()
+            postEffects->GetFinalPassGpuTimeMs(),
+            EffectManager::GetInstance()->GetLightPool().GetSubmittedCount(),
+            EffectManager::GetInstance()->GetLightPool().GetActiveCount()
         });
     }
 
@@ -460,14 +465,15 @@ private:
                 "gpuMs={:.3f} dlaaGpuMs={:.3f} backgroundGpuMs={:.3f} enemyOpaqueGpuMs={:.3f} "
                 "transparentGpuMs={:.3f} particleGpuMs={:.3f} oceanGpuMs={:.3f} "
                 "motionVectorGpuMs={:.3f} distanceFogGpuMs={:.3f} outlineGpuMs={:.3f} particleDepthResolveGpuMs={:.3f} "
-                "shadowGpuMs={:.3f} volumetricGpuMs={:.3f} finalPassGpuMs={:.3f}",
+                "shadowGpuMs={:.3f} volumetricGpuMs={:.3f} finalPassGpuMs={:.3f} lightRequests={} activeLights={}",
                 frame.frameNumber, frame.stageTimeSeconds, frame.railDistance, frame.enemyBulletCount, frame.frameMs,
                 frame.sceneCpuMs, frame.enemyUpdateCpuMs, frame.collisionCpuMs, frame.enemyBulletObstacleCpuMs,
                 frame.shaderLoadCpuMs, frame.effectAllocationCpuMs, frame.fenceWaitMs, frame.presentWaitMs,
                 frame.gpuMs, frame.dlaaGpuMs, frame.backgroundGpuMs, frame.enemyOpaqueGpuMs,
                 frame.transparentGpuMs, frame.particleGpuMs, frame.oceanGpuMs,
                 frame.motionVectorGpuMs, frame.distanceFogGpuMs, frame.outlineGpuMs, frame.particleDepthResolveGpuMs,
-                frame.shadowGpuMs, frame.volumetricGpuMs, frame.finalPassGpuMs));
+                frame.shadowGpuMs, frame.volumetricGpuMs, frame.finalPassGpuMs,
+                frame.lightRequests, frame.activeLights));
         }
     }
 

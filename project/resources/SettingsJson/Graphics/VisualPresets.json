@@ -2,6 +2,7 @@
   "lighting": {
     "tutorial": { "color": [0.65,0.85,1.0,1.0], "direction": [-0.28,-0.86,0.42], "intensity": 0.9, "ambient": [0.15,0.35,0.65,0.25], "skyColor": [0.10,0.24,0.40], "groundColor": [0.04,0.08,0.15] },
     "default": { "color": [1.0,0.97,0.90,1.0], "direction": [-0.28,-0.86,0.42], "intensity": 0.95, "ambient": [0.52,0.60,0.68,0.22], "skyColor": [0.78,0.90,1.10], "groundColor": [0.42,0.38,0.34] },
+    "stage01": { "color": [1.0,0.93,0.81,1.0], "direction": [-0.67,-0.67,0.32], "intensity": 1.18, "ambient": [0.40,0.55,0.74,0.17], "skyColor": [0.66,0.84,1.08], "groundColor": [0.23,0.38,0.43] },
     "stage03": { "color": [0.94,0.98,1.0,1.0], "direction": [-0.52,-0.76,0.39], "intensity": 0.90, "ambient": [0.38,0.50,0.67,0.13], "skyColor": [0.72,0.94,1.16], "groundColor": [0.24,0.36,0.50] }
   },
   "atmosphere": {

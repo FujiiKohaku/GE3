@@ -37,9 +37,27 @@
     "HemisphereSkyColor": [0.22, 0.48, 0.58],
     "HemisphereGroundColor": [0.035, 0.10, 0.14]
   },
+  "EffectLightPool": {
+    "Enabled": true,
+    "MaxActiveLights": 8,
+    "MaxCandidates": 64,
+    "EnableMerging": true,
+    "EnableShadows": false,
+    "Shield": { "Color": [0.15, 0.72, 1.0, 1.0], "Intensity": 2.0, "Radius": 9.0, "Priority": 80 },
+    "Muzzle": { "Color": [1.0, 0.68, 0.24, 1.0], "Intensity": 1.6, "Radius": 6.0, "Priority": 10 },
+    "Beam": { "Color": [1.0, 0.12, 0.05, 1.0], "Intensity": 7.0, "Radius": 48.0, "Priority": 90, "MaxDistance": 400.0 }
+  },
   "StageLightingAndFog": {
     "Stage01FogEnabled": true,
     "Stage01OceanCloudsEnabled": true,
+    "Stage01CloudShadow": {
+      "Enabled": true,
+      "Strength": 0.4,
+      "Scale": 500.0,
+      "SpeedPerSecond": 3.0,
+      "DirectionXZ": [1.0, 0.3],
+      "Softness": 0.2
+    },
     "Stage01SurfaceFogColor": [0.42, 0.68, 0.88],
     "Stage01SurfaceVolumetricFogDensity": 0.00045,
     "Stage01SurfaceVolumetricFogMaxDistance": 320.0,

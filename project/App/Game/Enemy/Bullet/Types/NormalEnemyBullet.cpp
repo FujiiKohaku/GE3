@@ -19,7 +19,7 @@ void NormalEnemyBullet::Initialize(Model* model)
 
     // 弾幕シェーダーの設定
     SetEnableLighting(false);
-    SetPixelShaderPath("resources/Shaders/3D/Object3D/DanmakuBullet/Render.PS.hlsl");
+    SetPixelShaderPath("resources/Shaders/3D/Object3D/NormalEnemyBullet/Render.PS.hlsl");
     SetTransparent(true);
     SetTransparentDepthWrite(true);
     SetCastShadow(false);
@@ -34,7 +34,7 @@ void NormalEnemyBullet::ResetForReuse(Model* model)
     SetMaxLifeTime(20.0f);
     SetCollisionRadius(1.5f);
     SetEnableLighting(false);
-    SetPixelShaderPath("resources/Shaders/3D/Object3D/DanmakuBullet/Render.PS.hlsl");
+    SetPixelShaderPath("resources/Shaders/3D/Object3D/NormalEnemyBullet/Render.PS.hlsl");
     SetTransparent(true);
     SetTransparentDepthWrite(true);
     SetCastShadow(false);

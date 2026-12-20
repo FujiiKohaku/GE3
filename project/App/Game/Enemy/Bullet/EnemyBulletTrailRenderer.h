@@ -10,6 +10,7 @@
 
 class Camera;
 class EnemyBullet;
+class NormalEnemyBullet;
 
 class EnemyBulletTrailRenderer {
 public:
@@ -27,11 +28,14 @@ private:
 
     // 軌跡を追加する。
     void AppendTrail(const EnemyBullet& bullet, const Vector3& cameraPosition, const Vector3& cameraRight);
+    void AppendAura(const NormalEnemyBullet& bullet, const Vector3& cameraRight, const Vector3& cameraUp);
     // アップロードバッファーの容量を確保する。
     void ReserveUploadBuffer(size_t requiredBytes);
 
     Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState_;
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> auraPipelineState_;
+    D3D12_GPU_DESCRIPTOR_HANDLE noiseHandle_ {};
     Microsoft::WRL::ComPtr<ID3D12Resource> uploadBuffer_;
     std::byte* uploadData_ = nullptr;
     size_t uploadCapacityBytes_ = 0;

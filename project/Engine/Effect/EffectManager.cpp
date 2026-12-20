@@ -490,7 +490,8 @@ bool EffectManager::ReplaceEffectRuntime(const std::string& effectName, const nl
             if (!restartedEffect.isLoopRequested && restartedEffect.duration < 0.0f) {
                 restartedEffect.duration = candidate.duration;
             }
-            if (candidate.lightSettings.enabled != 0) {
+            restartedEffect.initialLightPosition = restartedEffect.position;
+            if (!isGameplayLighting_ && candidate.lightSettings.enabled != 0) {
                 const PointLightHandle previousHandle = activeEffects_[index].pointLightHandle;
                 if (LightManager::GetInstance()->TryGetPointLight(previousHandle, lightReplacement.previousLight)) {
                     restartedEffect.pointLightHandle = previousHandle;
@@ -700,6 +701,106 @@ EffectManager::EffectRuntime EffectManager::CreateEffectRuntime(const EffectData
 
     TextureManager::GetInstance()->LoadTexture(runtime.texturePath);
     return runtime;
+}
+
+EffectManager::EffectLightSettings EffectManager::ReadLightSettings(const EffectData& effectData, const nlohmann::json& config)
+{
+    EffectLightSettings settings;
+    if (config.contains("Light")) {
+        const nlohmann::json& light = config.at("Light");
+        auto& profile = settings.profile;
+        profile.priority = std::clamp(light.value("Priority", 50), 0, 100);
+        profile.maxInstances = std::clamp(light.value("MaxInstances", EffectLightPool::kCapacity), 0, EffectLightPool::kCapacity);
+        profile.maxDistance = std::clamp(light.value("MaxDistance", 150.0f), 0.0f, 10000.0f);
+        profile.mergeDistance = std::clamp(light.value("MergeDistance", 0.0f), 0.0f, 10000.0f);
+        profile.durationSeconds = std::clamp(light.value("DurationSeconds", 0.0f), 0.0f, 3600.0f);
+        settings.enabled = ReadBoolFlag(
+            light,
+            "Enabled",
+            settings.enabled);
+
+        if (light.contains("Type")) {
+            const std::string lightType = light.at("Type").get<std::string>();
+            if (lightType != "Point") {
+                settings.enabled = 0;
+                Logger::Warning(
+                    "Effect Light currently supports Point only. Effect:" +
+                    effectData.effectName + " Type:" + lightType);
+            }
+        }
+
+        if (light.contains("Color")) {
+            settings.color = ReadVector4(
+                light.at("Color"),
+                settings.color);
+        }
+        if (light.contains("Offset")) {
+            settings.offset = ReadVector3(
+                light.at("Offset"),
+                settings.offset);
+        }
+
+        settings.intensity = light.value(
+            "Intensity",
+            settings.intensity);
+        settings.radius = light.value(
+            "Radius",
+            settings.radius);
+        settings.decay = light.value(
+            "Decay",
+            settings.decay);
+        settings.fadeDuration = light.value(
+            "FadeDuration",
+            settings.fadeDuration);
+        settings.followEmitter = ReadBoolFlag(
+            light,
+            "FollowEmitter",
+            settings.followEmitter);
+        settings.fadeOut = ReadBoolFlag(
+            light,
+            "FadeOut",
+            settings.fadeOut);
+
+        if (settings.intensity < 0.0f) {
+            settings.intensity = 0.0f;
+        }
+        if (settings.radius < 0.01f) {
+            settings.radius = 0.01f;
+        }
+        if (settings.decay < 0.0f) {
+            settings.decay = 0.0f;
+        }
+        if (settings.fadeDuration < 0.0f) {
+            settings.fadeDuration = 0.0f;
+        }
+    }
+    return settings;
+}
+
+void EffectManager::ReloadLightSettings()
+{
+    for (auto& entry : effects_) {
+        auto& runtime = entry.second;
+        if (runtime.sourceData.jsonPath.empty()) { continue; }
+        try {
+            std::ifstream file(runtime.sourceData.jsonPath);
+            if (!file) { continue; }
+            const auto config = nlohmann::json::parse(file);
+            if (!config.is_object()) { throw std::runtime_error("Expected effect object"); }
+            if (config.contains("Light")) {
+                EffectConfigValidation::ValidateSection(config.at("Light"));
+            }
+            const auto settings = ReadLightSettings(runtime.sourceData, config);
+            if (config.contains("Light")) {
+                runtime.config["Light"] = config.at("Light");
+            } else {
+                runtime.config.erase("Light");
+            }
+            runtime.lightSettings = settings;
+        } catch (const std::exception& error) {
+            Logger::Warning("Keeping previous light for " + entry.first + ": " + error.what());
+        }
+    }
 }
 
 void EffectManager::ApplyEffectConfig(const EffectData& effectData, EffectRuntime& runtime)
@@ -919,68 +1020,7 @@ void EffectManager::ApplyEffectConfig(const EffectData& effectData, EffectRuntim
         }
     }
 
-    if (config.contains("Light")) {
-        const nlohmann::json& light = config.at("Light");
-        runtime.lightSettings.enabled = ReadBoolFlag(
-            light,
-            "Enabled",
-            runtime.lightSettings.enabled);
-
-        if (light.contains("Type")) {
-            const std::string lightType = light.at("Type").get<std::string>();
-            if (lightType != "Point") {
-                runtime.lightSettings.enabled = 0;
-                Logger::Warning(
-                    "Effect Light currently supports Point only. Effect:" +
-                    effectData.effectName + " Type:" + lightType);
-            }
-        }
-
-        if (light.contains("Color")) {
-            runtime.lightSettings.color = ReadVector4(
-                light.at("Color"),
-                runtime.lightSettings.color);
-        }
-        if (light.contains("Offset")) {
-            runtime.lightSettings.offset = ReadVector3(
-                light.at("Offset"),
-                runtime.lightSettings.offset);
-        }
-
-        runtime.lightSettings.intensity = light.value(
-            "Intensity",
-            runtime.lightSettings.intensity);
-        runtime.lightSettings.radius = light.value(
-            "Radius",
-            runtime.lightSettings.radius);
-        runtime.lightSettings.decay = light.value(
-            "Decay",
-            runtime.lightSettings.decay);
-        runtime.lightSettings.fadeDuration = light.value(
-            "FadeDuration",
-            runtime.lightSettings.fadeDuration);
-        runtime.lightSettings.followEmitter = ReadBoolFlag(
-            light,
-            "FollowEmitter",
-            runtime.lightSettings.followEmitter);
-        runtime.lightSettings.fadeOut = ReadBoolFlag(
-            light,
-            "FadeOut",
-            runtime.lightSettings.fadeOut);
-
-        if (runtime.lightSettings.intensity < 0.0f) {
-            runtime.lightSettings.intensity = 0.0f;
-        }
-        if (runtime.lightSettings.radius < 0.01f) {
-            runtime.lightSettings.radius = 0.01f;
-        }
-        if (runtime.lightSettings.decay < 0.0f) {
-            runtime.lightSettings.decay = 0.0f;
-        }
-        if (runtime.lightSettings.fadeDuration < 0.0f) {
-            runtime.lightSettings.fadeDuration = 0.0f;
-        }
-    }
+    runtime.lightSettings = ReadLightSettings(effectData, config);
 
     if (config.contains("Fields") && config.at("Fields").is_array()) {
         const nlohmann::json& fields = config.at("Fields");
@@ -1281,7 +1321,8 @@ EffectHandle EffectManager::StartEffect(
     const std::chrono::steady_clock::time_point lightCreateBeginTime =
         initializeDispatchEndTime;
 #endif
-    CreateEffectLight(runtime, activeEffect);
+    activeEffect.initialLightPosition = activeEffect.position;
+    if (!isGameplayLighting_) { CreateEffectLight(runtime, activeEffect); }
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
     const std::chrono::steady_clock::time_point lightCreateEndTime =
         std::chrono::steady_clock::now();
@@ -1425,6 +1466,7 @@ bool EffectManager::StopEffect(EffectHandle handle)
 
 void EffectManager::StopAllEffects()
 {
+    lightPool_.Clear();
     for (ActiveEffect& activeEffect : activeEffects_) {
         ReleaseEffectLight(activeEffect);
     }
@@ -1456,6 +1498,67 @@ void EffectManager::StopAllEffects()
 bool EffectManager::IsEffectAlive(EffectHandle handle) const
 {
     return FindActiveEffectIndex(handle) != static_cast<size_t>(-1);
+}
+
+void EffectLightPool::Clear()
+{
+    for (auto& slot : slots_) {
+        if (slot.handle_ != kInvalidHandle) {
+            LightManager::GetInstance()->RemovePointLight(slot.handle_);
+            slot = {};
+        }
+    }
+    activeCount_ = 0;
+    count_ = 0;
+}
+
+void EffectLightPool::Commit()
+{
+    const int selected = Select();
+    LightManager* lights = LightManager::GetInstance();
+    activeCount_ = 0;
+    for (int index = 0; index < selected; ++index) {
+        const auto& request = GetRequest(index);
+        auto& slot = slots_[activeCount_];
+        if (slot.handle_ == kInvalidHandle ||
+            !lights->UpdatePointLight(slot.handle_, request.color, request.position, request.intensity,
+                request.radius, request.decay)) {
+            if (slot.handle_ != kInvalidHandle) { lights->RemovePointLight(slot.handle_); }
+            slot.handle_ = lights->AddPointLight(request.color, request.position, request.intensity,
+                request.radius, request.decay);
+            if (slot.handle_ == kInvalidHandle) { continue; }
+        }
+        lights->SetPointLightShadowEnabled(slot.handle_, settings_.areShadowsEnabled);
+        slot.sourceId_ = request.sourceId;
+        slot.light_ = request;
+        slot.light_.group = nullptr;
+        ++activeCount_;
+    }
+    for (int index = activeCount_; index < kCapacity; ++index) {
+        auto& slot = slots_[index];
+        if (slot.handle_ == kInvalidHandle) { continue; }
+        lights->RemovePointLight(slot.handle_);
+        slot = {};
+    }
+}
+
+void EffectManager::SetGameplayLighting(bool isActive)
+{
+    if (isGameplayLighting_ == isActive) { return; }
+    lightPool_.Clear();
+    for (auto& effect : activeEffects_) { ReleaseEffectLight(effect); }
+    isGameplayLighting_ = isActive;
+}
+
+void EffectManager::BeginLightFrame(const EffectLightPoolSettings& settings)
+{
+    if (!isGameplayLighting_ || !camera_) { return; }
+    lightPool_.BeginFrame(settings, camera_->GetTranslate());
+}
+
+void EffectManager::RequestCombatLight(CombatLight type, const Vector3& position, float strength)
+{
+    if (isGameplayLighting_) { lightPool_.RequestCombatLight(type, position, strength); }
 }
 
 void EffectManager::CreateEffectLight(const EffectRuntime& runtime, ActiveEffect& activeEffect)
@@ -1545,7 +1648,8 @@ void EffectManager::BeginEffectFadeOut(
         tailDuration = runtime.renderParameter.trailLifeTime;
     }
 
-    if (activeEffect.pointLightHandle != kInvalidPointLightHandle &&
+    if ((activeEffect.pointLightHandle != kInvalidPointLightHandle ||
+        (isGameplayLighting_ && runtime.lightSettings.enabled != 0 && runtime.lightSettings.profile.durationSeconds == 0.0f)) &&
         runtime.lightSettings.fadeOut != 0) {
         if (tailDuration < runtime.lightSettings.fadeDuration) {
             tailDuration = runtime.lightSettings.fadeDuration;
@@ -2311,6 +2415,15 @@ void EffectManager::Update()
     for (size_t i = 0; i < activeEffects_.size(); ++i) {
         UpdateActiveEffect(i);
     }
+    if (isGameplayLighting_) {
+        FpsScope lightingScope("Effects.Lights");
+        lightPool_.Commit();
+        auto& monitor = FpsMonitor::GetInstance();
+        monitor.SetCounter("EffectLightRequests", lightPool_.GetSubmittedCount());
+        monitor.SetCounter("EffectLightCandidates", lightPool_.GetCandidateCount());
+        monitor.SetCounter("EffectLightMerged", lightPool_.GetMergedCount());
+        monitor.SetCounter("EffectLights", lightPool_.GetActiveCount());
+    }
 
 #if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
     if (recordUpdateGpuTime) {
@@ -2393,7 +2506,7 @@ void EffectManager::UpdateActiveEffect(size_t index)
     resource.age += deltaTime_;
     resource.perFrameData->time = resource.age;
     resource.perFrameData->deltaTime = deltaTime_;
-    UpdateEffectLight(runtime, activeEffect, resource);
+    if (!isGameplayLighting_) { UpdateEffectLight(runtime, activeEffect, resource); }
     UpdateEffectFields(runtime, activeEffect, resource);
 
     resource.emitterData->translate = activeEffect.position;
@@ -2446,6 +2559,21 @@ void EffectManager::UpdateActiveEffect(size_t index)
             activeEffect.isAlive = false;
         }
     }
+    const auto& light = runtime.lightSettings;
+    if (!isGameplayLighting_ || !activeEffect.isAlive || !light.enabled) { return; }
+    float intensity = light.intensity;
+    if (light.profile.durationSeconds > 0.0f) {
+        if (!activeEffect.isEmitting || resource.age >= light.profile.durationSeconds) { return; }
+        intensity *= 1.0f - resource.age / light.profile.durationSeconds;
+    } else if (activeEffect.isLightFading && activeEffect.lightFadeDuration > 0.0f) {
+        intensity *= 1.0f - (resource.age - activeEffect.lightFadeStartAge) / activeEffect.lightFadeDuration;
+    } else if (!activeEffect.isEmitting) {
+        return;
+    }
+    Vector3 position = activeEffect.initialLightPosition;
+    if (light.followEmitter) { position = activeEffect.position; }
+    lightPool_.Request({ activeEffect.handle, &runtime, position + light.offset, light.color,
+        intensity, light.radius, light.decay, light.profile });
 }
 
 void EffectManager::UpdatePerView()
@@ -3078,6 +3206,7 @@ void EffectManager::Finalize()
     if (!instance_) {
         return;
     }
+    instance_->lightPool_.Clear();
 
     if (instance_->dxCommon_) {
         const bool isGpuWaitSuccessful = instance_->dxCommon_->WaitForGPU();

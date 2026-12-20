@@ -187,6 +187,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)App\Game\Config\EnemySettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Config\GimmickSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Config\GameplaySettingsConfig.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Config\VolumetricCloudConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Config\SettingsHotReloader.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\BaseEnemy.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Enemy\Debug\EnemyDebugViews.cpp" />
@@ -207,6 +208,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="$(projectRootPath)Engine\PostEffect\Exposure\AutoExposureRenderer.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\PostEffect\Bloom\BloomRenderer.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\PostEffect\Volumetric\VolumetricLightRenderer.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\VolumetricCloud\CloudNoiseGenerator.cpp" />
+    <ClCompile Include="$(projectRootPath)Engine\PostEffect\VolumetricCloud\VolumetricCloudRenderer.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\PostEffect\Volumetric\FogVolumeManager.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\PostEffect\Fog\FogManager.cpp" />
     <ClCompile Include="$(projectRootPath)Engine\PostEffect\Fog\FogRenderer.cpp" />
@@ -425,6 +428,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)App\Game\Config\SettingsHotReloader.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Config\GimmickSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Config\GameplaySettingsConfig.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Config\VolumetricCloudConfig.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\VolumetricCloud\VolumetricCloudSettings.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Config\EnemySettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\BaseEnemy.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Enemy\Debug\BaseEnemyDebugView.h" />
@@ -443,8 +448,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\EditorManager\EditorManager.h" />
     <ClInclude Include="$(projectRootPath)Engine\math\EngineStruct.h" />
     <ClInclude Include="$(projectRootPath)Engine\Effect\EffectManager.h" />
+    <ClInclude Include="$(projectRootPath)Engine\Effect\EffectLightPool.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\Bloom\BloomRenderer.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\Volumetric\VolumetricLightRenderer.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\VolumetricCloud\CloudNoiseGenerator.h" />
+    <ClInclude Include="$(projectRootPath)Engine\PostEffect\VolumetricCloud\VolumetricCloudRenderer.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\Volumetric\FogVolumeManager.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\Fog\FogData.h" />
     <ClInclude Include="$(projectRootPath)Engine\PostEffect\Fog\FogManager.h" />

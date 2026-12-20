@@ -8,6 +8,7 @@
 #include "Engine/Camera/Camera.h"
 #include "Engine/PostEffect/Bloom/BloomRenderer.h"
 #include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
+#include "Engine/PostEffect/VolumetricCloud/VolumetricCloudRenderer.h"
 #include "Engine/PostEffect/Fog/FogManager.h"
 #include "Engine/PostEffect/Fog/FogRenderer.h"
 #include "Engine/SrvManager/SrvManager.h"
@@ -852,8 +853,19 @@ void PostEffectManager::DrawImGui()
 #endif
 }
 
+void PostEffectManager::SubmitCloudLayer(const Camera& camera, float seaLevel, const VolumetricCloudSettings& settings,
+    const Vector4& entryPlane)
+{
+    if (camera.GetTranslate().y <= seaLevel) { return; }
+    cloudCamera_ = &camera;
+    cloudSeaLevel_ = seaLevel;
+    cloudSettings_ = settings;
+    cloudEntryPlane_ = entryPlane;
+}
+
 void PostEffectManager::PreDrawDepth()
 {
+    cloudCamera_ = nullptr;
     sceneDepthReady_ = false;
     isNativeComposition_ = SceneRenderResolution::GetWidth() == WinApp::GetInstance()->GetRenderWidth();
     fogRenderer_->PreDrawDepth();
@@ -1057,6 +1069,23 @@ void PostEffectManager::PrepareSceneForTemporalResolve(
             particleCompositionTargetIndex_ = targetIndex;
             hasAppliedEffect = true;
         }
+    }
+    if (cloudCamera_ && sceneDepthReady_) {
+        if (!cloudRenderer_) {
+            cloudRenderer_ = std::make_unique<VolumetricCloudRenderer>();
+            cloudRenderer_->Initialize(*dxCommon_);
+        }
+        cloudRenderer_->Generate(*cloudCamera_, cloudSeaLevel_, cloudSettings_, cloudEntryPlane_,
+            fogRenderer_->GetDepthSRVHandle());
+        uint32_t targetIndex = 0;
+        if (hasAppliedEffect) { targetIndex = GetNextPingPongIndex(particleCompositionTargetIndex_); }
+        RenderTarget& target = GetActiveTargets()[targetIndex];
+        target.BeginRender();
+        cloudRenderer_->Composite(sceneColorHandle);
+        target.EndRender();
+        particleCompositionTargetIndex_ = targetIndex;
+        sceneColorHandle = target.GetSrvHandleGPU();
+        hasAppliedEffect = true;
     }
     if (volumetricLightRenderer_->Generate(fogRenderer_->GetDepthSRVHandle(), sceneDepthReady_)) {
         uint32_t targetIndex = 0;
@@ -1461,6 +1490,7 @@ const std::array<PostEffectManager::RenderTarget, PostEffectManager::kPingPongRe
     return sceneRenderTargets_;
 }
 void PostEffectManager::ResizeSceneTargets() {
+    if (cloudRenderer_) { cloudRenderer_->ResizeSceneTargets(); }
     fogRenderer_->ResizeSceneTargets(); volumetricLightRenderer_->ResizeSceneTargets();
     if (SceneRenderResolution::GetWidth() == WinApp::GetInstance()->GetRenderWidth()) { return; }
     for (auto& target : sceneRenderTargets_) {

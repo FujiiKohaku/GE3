@@ -215,6 +215,15 @@ float4 main(OceanVertexOutput input) : SV_TARGET
     float sunIntensity = max(gOcean.sunDirectionAndIntensity.w, 0.0f);
     float3 sunColor = gOcean.sunColor.rgb;
     float visibility = ShadowDirectFactor(SampleShadowVisibility(input.worldPosition, input.normal));
+    if (gOcean.cloudShadow.x > 0.0f)
+    {
+        float2 cloudUv = (input.worldPosition.xz - gOcean.cloudOffset.xy) * gOcean.cloudShadow.y;
+        float coverage = HashNoise(cloudUv * 3.0f + float2(2.3f, 4.7f)) * 0.75f
+            + HashNoise(cloudUv * 8.0f + float2(7.1f, 1.5f)) * 0.25f;
+        float halfWidth = gOcean.cloudShadow.z * 0.5f;
+        float cloud = smoothstep(0.5f - halfWidth, 0.5f + halfWidth, coverage);
+        visibility *= 1.0f - cloud * gOcean.cloudShadow.x;
+    }
     float3 waterBody = lerp(gOcean.deepColor.rgb, gOcean.crestColor.rgb, colorBlend);
     waterBody *= lerp(0.55f, 1.0f, visibility);
     float3 reflectedSky = ReflectedSky(reflect(-V, N), lightDirection, sunColor, sunIntensity);
@@ -267,5 +276,21 @@ float4 main(OceanVertexOutput input) : SV_TARGET
 
     water = lerp(water, crestFoamColor, wakeFoam);
     float streakFoam = SampleFoamStreaks(input.worldPosition.xz, cameraDistance);
-    return float4(lerp(water, crestFoamColor, streakFoam), 1.0f);
+    water = lerp(water, crestFoamColor, streakFoam);
+    [loop]
+    for (uint index = 0; index < (uint)gOcean.cloudOffset.z; ++index)
+    {
+        OceanLight light = gOcean.effectLights[index];
+        float3 offset = light.positionRadius.xyz - input.worldPosition;
+        float radius = light.positionRadius.w;
+        float distanceSquared = dot(offset, offset);
+        if (distanceSquared >= radius * radius) { continue; }
+        float distanceToLight = sqrt(max(distanceSquared, 0.0001f));
+        float3 direction = offset / distanceToLight;
+        float attenuation = pow(saturate(1.0f - distanceToLight / radius), max(light.radianceDecay.w, 0.01f));
+        float diffuse = saturate(dot(N, direction));
+        float glint = pow(saturate(dot(reflect(-direction, N), V)), 32.0f);
+        water += light.radianceDecay.rgb * attenuation * (0.12f * diffuse + 0.5f * glint);
+    }
+    return float4(water, 1.0f);
 }

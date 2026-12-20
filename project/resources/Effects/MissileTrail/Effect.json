@@ -80,6 +80,10 @@
     "FaceCamera": true
   },
   "Light": {
+    "Priority": 30,
+    "MaxInstances": 2,
+    "MergeDistance": 0.0,
+    "MaxDistance": 150.0,
     "Enabled": true,
     "Type": "Point",
     "Color": [

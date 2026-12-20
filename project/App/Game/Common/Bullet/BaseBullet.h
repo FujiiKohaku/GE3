@@ -65,6 +65,7 @@ public:
     {
         if (std::isfinite(collisionRadius) && collisionRadius >= 0.0f) { collisionRadius_ = collisionRadius; }
     }
+    float GetAgeSeconds() const { return lifeTime_; }
     // 最大寿命の時間を設定する。
     void SetMaxLifeTime(float maxLifeTime)
     {

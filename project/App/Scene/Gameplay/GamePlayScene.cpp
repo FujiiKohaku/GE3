@@ -1,9 +1,12 @@
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Config/GameplaySettingsConfig.h"
+#include "App/Game/Config/VolumetricCloudConfig.h"
+#include "App/Game/Config/TutorialSettingsConfig.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Screenshot/ScreenshotManager.h"
 // ステージ進行の中心。プレイヤー・敵・ボス・背景・HUD・演出を組み合わせて更新する。
 #include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
+#include "Engine/PostEffect/PostEffectManager.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/3D/OceanSurface.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
@@ -446,6 +449,7 @@ void GamePlayScene::Initialize()
     // EffectManager本体はゲーム起動時に初期化済みなので、
     // このシーンで使用するカメラだけを設定する。
     EffectManager::GetInstance()->SetCamera(camera_.get());
+    EffectManager::GetInstance()->SetGameplayLighting(true);
     // SkinningObject3d
 
     TextureManager::GetInstance()->LoadTexture("resources/Textures/BaseColor_Cube.png");
@@ -628,7 +632,7 @@ void GamePlayScene::Initialize()
     Logger::Log("GamePlayScene::Initialize: Initializing skyBox");
     skyBox_->Initialize(DirectXCommon::GetInstance());
     skyBox_->SetOceanSkyEnabled(stageId_ == "stage01");
-    skyBox_->SetOceanCloudsEnabled(lightCfg.stage01OceanCloudsEnabled);
+    skyBox_->SetOceanCloudsEnabled(false);
     Logger::Log("GamePlayScene::Initialize: Setting skyBox texture");
     skyBox_->SetTexture(stageSettings_.skybox);
     Logger::Log("GamePlayScene::Initialize: skyBox initialization finished");
@@ -849,6 +853,7 @@ void GamePlayScene::Update()
 {
     auto& fpsMonitor = FpsMonitor::GetInstance();
     fpsMonitor.SetContext(stageId_);
+    EffectManager::GetInstance()->BeginLightFrame(GetGameplaySettingsConfig().effectLightPool);
     fpsMonitor.SetCounter("Enemies", enemies_.size());
     fpsMonitor.SetCounter("EnemyBullets", enemyBulletManager_.GetBullets().size());
     fpsMonitor.SetCounter("StageObjects", levelObjects_.size());
@@ -1737,7 +1742,6 @@ void GamePlayScene::InitializeWaterPillars()
 void GamePlayScene::Draw3D()
 {
     auto* renderer = SceneManager::GetInstance()->GetRenderer();
-    // skyBOx
     SkyBoxManager::GetInstance()->PreDraw();
     if (stageId_ != "tutorial") {
         skyBox_->Draw(DirectXCommon::GetInstance()->GetCommandList());
@@ -1745,6 +1749,37 @@ void GamePlayScene::Draw3D()
 
     // OceanSurface owns a dedicated root signature and PSO, so draw it
     // before restoring the regular Object3d pipeline for gameplay objects.
+    if (stageId_ == "stage01") {
+        const auto& clouds = GetVolumetricCloudSettings();
+        const auto& settings = GetGameplaySettingsConfig().lightingAndFog;
+        const bool areCloudsEnabled = settings.stage01OceanCloudsEnabled && clouds.isEnabled &&
+            clouds.density > 0.0f && clouds.coverage > 0.0f;
+        const bool isTrainingRoomClosed = IsConnectedTrainingActive() && trainingRiftOpeningSeconds_ <= 0.0f;
+        if (renderer && areCloudsEnabled && !isTrainingRoomClosed) {
+            Vector4 cloudEntryPlane {};
+            // プレイヤーの通過後も追従カメラがゲートを抜けるまで室内を除外する。
+            if (!connectedTrainingObjects_.empty() &&
+                (IsConnectedTrainingActive() || railDistance_ < GetTutorialSettingsConfig().trainingFlow.retireGeometryDistance)) {
+                const Vector3& forward = trainingGatePose_.forward;
+                const float distanceToGate = Dot(trainingGatePose_.position - camera_->GetTranslate(), forward);
+                if (distanceToGate > 0.0f) {
+                    cloudEntryPlane = { forward.x, forward.y, forward.z, distanceToGate };
+                }
+            }
+            renderer->GetPostEffectManager()->SubmitCloudLayer(*camera_, stageSettings_.floorHeight, clouds, cloudEntryPlane);
+        }
+        if (OceanSurface* ocean = stageFloor_.GetOceanSurface()) {
+            float strength = 0.0f;
+            if (settings.isCloudShadowEnabled && areCloudsEnabled) {
+                strength = settings.cloudShadowStrength;
+            }
+            ocean->SetCloudShadow(strength, settings.cloudShadowScale, settings.cloudShadowSoftness,
+                settings.cloudShadowDirectionXz, settings.cloudShadowSpeedPerSecond);
+        }
+    }
+    if (OceanSurface* ocean = stageFloor_.GetOceanSurface()) {
+        ocean->SetEffectLights(EffectManager::GetInstance()->GetLightPool());
+    }
     stageFloor_.DrawOcean(renderer);
 
     Object3dManager::GetInstance()->PreDraw();
@@ -2449,6 +2484,7 @@ void GamePlayScene::Finalize()
     // シェーダーやパイプラインは次回のゲームシーンで再利用する。
     if (player_) { player_->StopEngineEffects(); }
     EffectManager::GetInstance()->StopAllEffects();
+    EffectManager::GetInstance()->SetGameplayLighting(false);
     EffectManager::GetInstance()->SetCamera(nullptr);
 
 }

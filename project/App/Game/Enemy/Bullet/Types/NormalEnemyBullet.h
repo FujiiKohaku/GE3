@@ -9,4 +9,5 @@ public:
     void Initialize(Model* model) override;
     // 用の再利用を初期状態に戻す。
     void ResetForReuse(Model* model);
+    float GetRenderRadius() const { return transform_.scale.x; }
 };

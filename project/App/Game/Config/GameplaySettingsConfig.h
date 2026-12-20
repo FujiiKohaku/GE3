@@ -2,6 +2,7 @@
 #pragma once
 
 #include "Engine/math/MathStruct.h"
+#include "Engine/Effect/EffectLightPool.h"
 
 struct GameplayCameraSettingsConfig {
     float railFovFollowRate = 0.10f;
@@ -40,6 +41,12 @@ struct GameplayUnderwaterSettingsConfig {
 struct StageLightingAndFogSettingsConfig {
     bool stage01FogEnabled = true;
     bool stage01OceanCloudsEnabled = true;
+    bool isCloudShadowEnabled = false;
+    float cloudShadowStrength = 0.4f;
+    float cloudShadowScale = 500.0f;
+    float cloudShadowSpeedPerSecond = 3.0f;
+    Vector2 cloudShadowDirectionXz { 1.0f, 0.3f };
+    float cloudShadowSoftness = 0.2f;
     Vector3 stage01SurfaceFogColor { 0.42f, 0.68f, 0.88f };
     float stage01SurfaceVolumetricFogDensity = 0.00045f;
     float stage01SurfaceVolumetricFogMaxDistance = 320.0f;
@@ -85,6 +92,7 @@ struct GameplayRuinsAndStageFlowConfig {
 };
 
 struct GameplaySettingsConfig {
+    EffectLightPoolSettings effectLightPool;
     GameplayCameraSettingsConfig camera;
     GameplayUnderwaterSettingsConfig underwater;
     StageLightingAndFogSettingsConfig lightingAndFog;

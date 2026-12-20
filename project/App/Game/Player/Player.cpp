@@ -212,6 +212,9 @@ void Player::Update(bool hasUpdatedFlightActions)
     case State::Entry:
         break;
     }
+    if (shield_.IsActive() && !IsDead()) {
+        EffectManager::GetInstance()->RequestCombatLight(CombatLight::Shield, GetShieldCollisionSphere().center);
+    }
     if (flightVisual_) {
         const float delta = TimeManager::GetInstance()->GetDeltaTime();
         if (state_ == State::Dead) {

@@ -6,12 +6,14 @@
 #include "App/Game/Config/BossSettingsConfig.h"
 #include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Config/GameplaySettingsConfig.h"
+#include "App/Game/Config/VolumetricCloudConfig.h"
 #include "App/Game/Config/GimmickSettingsConfig.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "App/Game/Config/TitleSettingsConfig.h"
 #include "App/Game/Config/TutorialSettingsConfig.h"
 #include "App/Game/Config/UiSettingsConfig.h"
 #include "Engine/Logger/Logger.h"
+#include "Engine/Effect/EffectManager.h"
 
 SettingsHotReloader& SettingsHotReloader::GetInstance()
 {
@@ -27,6 +29,7 @@ void SettingsHotReloader::Initialize()
         { "Boss", &ReloadBossSettingsConfig },
         { "Enemy", &ReloadEnemySettingsConfig },
         { "Gameplay", &ReloadGameplaySettingsConfig },
+        { "VolumetricCloud", &ReloadVolumetricCloudSettings },
         { "Gimmick", &ReloadGimmickSettingsConfig },
         { "Player", &ReloadPlayerSettingsConfig },
         { "Title", &ReloadTitleSettingsConfig },
@@ -49,6 +52,7 @@ void SettingsHotReloader::ReloadAll()
         }
     }
 
+    EffectManager::GetInstance()->ReloadLightSettings();
     ++reloadCount_;
     lastReloadSummary_ = "All SettingsJson reloaded (F5)";
     Logger::Log("[HotReload] " + lastReloadSummary_);

@@ -1,0 +1,42 @@
+{
+  "DisplayName": "敵撃破・球状衝撃波と火花",
+  "Shaders": {
+    "Emit": "Emit.CS.hlsl",
+    "Update": "Update.CS.hlsl",
+    "Vertex": "Render.VS.hlsl",
+    "Pixel": "Render.PS.hlsl"
+  },
+  "Emitter": {
+    "Shape": "Sphere",
+    "Count": 32,
+    "Radius": 0.33,
+    "Frequency": 0.05
+  },
+  "Particle": {
+    "MaxParticles": 32,
+    "LifeTime": 0.25,
+    "StartScale": 0.36,
+    "EndScale": 0.021,
+    "Velocity": [0.0, 0.0, 0.0],
+    "StartColor": [4.0, 1.65, 0.28, 1.0],
+    "EndColor": [1.65, 0.12, 0.01, 0.0]
+  },
+  "Simulation": {
+    "EnableGravity": false,
+    "EnableDrag": true,
+    "Drag": 0.93,
+    "EnableNoise": false,
+    "EnableAttraction": false
+  },
+  "Render": {
+    "Type": "Mesh",
+    "Texture": "../../Textures/white.png",
+    "MeshType": "Sphere",
+    "BlendMode": "Add",
+    "DepthTest": true,
+    "DepthWrite": false,
+    "CullMode": "None",
+    "Loop": false,
+    "Duration": 0.50
+  }
+}

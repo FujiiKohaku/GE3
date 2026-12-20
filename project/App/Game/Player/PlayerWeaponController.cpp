@@ -1,4 +1,5 @@
 #include "App/Game/Player/PlayerWeaponController.h"
+#include "Engine/Effect/EffectManager.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Development/DevelopmentToolWindow.h"
 #include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
@@ -368,6 +369,7 @@ void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 	bullet->SetVelocity(bulletVelocity);
 	if (assaultBullet != nullptr) {
 		assaultBullet->AlignToFlight(bulletVelocity);
+		EffectManager::GetInstance()->RequestCombatLight(CombatLight::Muzzle, muzzlePosition);
 	}
 	bullet->SetTranslate(muzzlePosition);
 
