@@ -8,6 +8,7 @@
 #include "App/Game/Common/CombatTarget.h"
 #include "Engine/Time/TimeManager.h"
 #include "App/Game/Enemy/BaseEnemy.h"
+#include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
 #include <algorithm>
 #include "Engine/audio/SoundManager.h"
 #include "Engine/Camera/Camera.h"
@@ -346,6 +347,22 @@ void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 
 	// 照準更新時に求めた目標点へ銃口を向ける。
 	Vector3 aimPoint = player_.GetAimPoint();
+	Vector3 bulletVelocity = Normalize(aimPoint - muzzlePosition) * shotSpeed + player_.GetWorldVelocity();
+	if (assaultBullet) {
+		const float worldSpeed = Vector3Length(bulletVelocity);
+		const auto target = FindConeRayPoint({muzzlePosition, bullet->GetCollisionRadius()}, worldSpeed,
+			player_.GetAimRayOrigin(), aimPoint);
+		if (target) {
+			// 自機速度を含む元の弾道から、速さを変えずに方向だけを補間する。
+			const Vector3 offset = target->point - muzzlePosition;
+			const Vector3 assistedVelocity = Normalize(offset) * worldSpeed;
+			const Vector3 direction = Normalize(bulletVelocity + (assistedVelocity - bulletVelocity) * target->weight);
+			bulletVelocity = direction * worldSpeed;
+#ifdef _DEBUG
+			aimPoint = muzzlePosition + direction * Vector3Length(offset);
+#endif
+		}
+	}
 
 
 #ifdef _DEBUG
@@ -358,14 +375,6 @@ void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 	debugDrawAimPoint_ = player_.GetAimPoint();
 #endif
 
-	Vector3 bulletDirection = Normalize(aimPoint - muzzlePosition);
-	Vector3 worldPlayerVelocity = player_.GetWorldVelocity();
-
-	Vector3 bulletVelocity;
-	bulletVelocity.x = bulletDirection.x * shotSpeed + worldPlayerVelocity.x;
-	bulletVelocity.y = bulletDirection.y * shotSpeed + worldPlayerVelocity.y;
-	bulletVelocity.z = bulletDirection.z * shotSpeed + worldPlayerVelocity.z;
-
 	bullet->SetVelocity(bulletVelocity);
 	if (assaultBullet != nullptr) {
 		assaultBullet->AlignToFlight(bulletVelocity);
@@ -376,6 +385,82 @@ void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 	// 発射後の弾は管理側が所有し、以後の更新・衝突判定・削除の対象にする。
 	bullets_.push_back(std::move(bullet));
 	++shotsFired_;
+}
+
+// 画面の照準を動かさず、発射時に見えている部位だけを角度順に選ぶ。
+std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::FindConeRayPoint(const Sphere& muzzle, float speedPerFrame,
+	const Vector3& rayOrigin, const Vector3& aimPoint) const
+{
+	const auto& settings = GetPlayerSettingsConfig().aim;
+	const Vector3 ray = aimPoint - rayOrigin;
+	if (!settings.isConeRayEnabled || !assaultSight_ || settings.coneRayHalfAngleDegrees <= 0 ||
+		settings.coneRayMaxDistance <= 0 || speedPerFrame <= 0 || Dot(ray, ray) < 0.000001f) {
+		return std::nullopt;
+	}
+
+	struct Candidate {
+		const CombatTarget* target;
+		Vector3 position;
+		float cosine;
+		float distanceSquared;
+	};
+	constexpr size_t kMaxCandidates = 4;
+	std::array<Candidate, kMaxCandidates> candidates {};
+	size_t count = 0;
+	const Vector3 axis = Normalize(ray);
+	const float minCosine = std::cos(settings.coneRayHalfAngleDegrees * std::numbers::pi_v<float> / 180.0f);
+	const float maxDistanceSquared = settings.coneRayMaxDistance * settings.coneRayMaxDistance;
+	std::vector<EnemyCollisionPart> parts;
+	for (const CombatTarget* target : *homingTargets_) {
+		if (!target || target->IsDead()) { continue; }
+		parts.clear();
+		target->GetCollisionParts(parts);
+		for (const auto& part : parts) {
+			const Vector3 offset = part.position - muzzle.center;
+			const float distanceSquared = Dot(offset, offset);
+			if (distanceSquared > maxDistanceSquared || Dot(offset, axis) <= 0 ||
+				Dot(offset, player_.GetFlightForward()) <= 0 || !target->IsCollisionPartDamageable(part.partIndex)) { continue; }
+			const Vector3 view = part.position - rayOrigin;
+			if (Dot(view, view) < 0.000001f) { continue; }
+			const float cosine = Dot(axis, Normalize(view));
+			if (cosine < minCosine) { continue; }
+			size_t index = 0;
+			while (index < count && (candidates[index].cosine > cosine ||
+				(candidates[index].cosine == cosine && candidates[index].distanceSquared <= distanceSquared))) {
+				++index;
+			}
+			if (index == kMaxCandidates) { continue; }
+			count = (std::min)(count + 1, kMaxCandidates);
+			for (size_t next = count - 1; next > index; --next) { candidates[next] = candidates[next - 1]; }
+			candidates[index] = {target, part.position, cosine, distanceSquared};
+		}
+	}
+
+	for (size_t index = 0; index < count; ++index) {
+		const auto& candidate = candidates[index];
+		if (assaultSight_->IsAssaultPathBlocked({rayOrigin, 0.0f}, candidate.position - rayOrigin)) { continue; }
+		Vector3 point = candidate.position;
+		const auto* swarm = dynamic_cast<const SwarmEnemy*>(candidate.target);
+		if (swarm && settings.coneRayLeadRatio > 0) {
+			const float speedPerSecond = speedPerFrame * GameTiming::kReferenceFramesPerSecond;
+			for (int iteration = 0; iteration < 2; ++iteration) {
+				const float seconds = Vector3Length(point - muzzle.center) / speedPerSecond;
+				point = candidate.position + swarm->PredictDisplacement(seconds * settings.coneRayLeadRatio);
+			}
+		}
+		if (assaultSight_->IsAssaultPathBlocked(muzzle, point - muzzle.center)) { continue; }
+		// 先読み後の位置ではなく、画面上の敵が円錐のどこにいるかで重みを決める。
+		float weight = 1.0f;
+		if (settings.coneRayBlendWidthDegrees > 0.0f) {
+			const float angleDegrees = std::acos(std::clamp(candidate.cosine, -1.0f, 1.0f)) *
+				180.0f / std::numbers::pi_v<float>;
+			const float fraction = std::clamp((settings.coneRayHalfAngleDegrees - angleDegrees) /
+				settings.coneRayBlendWidthDegrees, 0.0f, 1.0f);
+			weight = fraction * fraction * (3.0f - 2.0f * fraction);
+		}
+		return ConeRayTarget {point, weight};
+	}
+	return std::nullopt;
 }
 
 // 機体に対する銃口の相対位置を、現在の姿勢でワールド位置へ変換する。

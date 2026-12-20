@@ -44,7 +44,7 @@ public:
     void Update(Camera* camera);
     void UpdateCameraInputs(Camera* camera);
     void SubmitCloudLayer(const Camera& camera, float seaLevel, const VolumetricCloudSettings& settings,
-        const Vector4& entryPlane);
+        const Vector4& entryPlane, const CloudWake& wake);
     bool SetSsao(bool isEnabled, float strength, float radius, float bias);
     bool SetToneMapping(uint32_t mode, float compensationEv);
     AutoExposureRenderer* GetAutoExposureRenderer() const { return autoExposureRenderer_.get(); }
@@ -176,6 +176,7 @@ private:
     float cloudSeaLevel_ = 0.0f;
     VolumetricCloudSettings cloudSettings_;
     Vector4 cloudEntryPlane_ {};
+    CloudWake cloudWake_ {};
     bool sceneDepthReady_ = false;
     bool isIndirectLightingDebugVisible_ = false;
     std::unique_ptr<FogManager> fogManager_;

@@ -108,7 +108,7 @@ void EnemySpawner::SpawnSwarmWave(SwarmFormationType formationType, int32_t trav
     for (int32_t slotIndex = 0; slotIndex < wave.count; ++slotIndex) {
         auto enemy = std::make_unique<SwarmEnemy>();
         enemy->Initialize(enemyModel_, enemyBulletModel_, player_, groupState, formationType,
-            slotIndex, travelDirection, swarmHeight, wave.forwardDistance, wave.crossingSpeed);
+            slotIndex, travelDirection, swarmHeight, wave.forwardDistance, wave.crossingSpeed, stageId_ == "stage01");
         ConfigureEnemyAppearance(*enemy);
         enemies.push_back(std::move(enemy));
     }

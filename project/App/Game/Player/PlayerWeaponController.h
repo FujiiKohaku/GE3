@@ -11,6 +11,7 @@
 class DxrRenderer;
 
 class CombatTarget;
+struct Sphere;
 
 // PlayerWeaponController
 // 選択中の武器を切り替え、発射・発熱・ロックオンと生成済みのプレイヤー弾を管理する。
@@ -31,6 +32,12 @@ public:
     virtual Vector3 GetAimRayOrigin() const = 0;
     virtual Vector3 GetWorldVelocity() const = 0;
     virtual std::optional<Vector3> GetAssaultMuzzlePosition(bool) const { return std::nullopt; }
+};
+
+class IAssaultSight {
+public:
+    virtual ~IAssaultSight() = default;
+    virtual bool IsAssaultPathBlocked(const Sphere& bullet, const Vector3& movement) = 0;
 };
 
 class PlayerWeaponController {
@@ -59,6 +66,7 @@ public:
     uint64_t GetShotsFired() const { return shotsFired_; }
     // 現在の候補一覧を共有データへ反映し、弾が対象の生存を確認できるようにする。
     void SetHomingTargets(const std::vector<CombatTarget*>& targets);
+    void SetAssaultSight(IAssaultSight* sight) { assaultSight_ = sight; }
     // 追尾対象を消去する。
     void ClearHomingTargets();
     // 追尾ミサイル選択中だけ、ロック表示に必要な敵の位置を書き出す。
@@ -156,6 +164,13 @@ private:
     int GetRequestedShotCount(bool isHeld, bool isTriggered, float deltaTimeSeconds);
     // 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
     void FireSingleBullet(const HomingTarget& homingTarget);
+    struct ConeRayTarget {
+        Vector3 point;
+        float weight;
+    };
+    std::optional<ConeRayTarget> FindConeRayPoint(const Sphere& muzzle, float speedPerFrame,
+        const Vector3& rayOrigin, const Vector3& aimPoint) const;
+    IAssaultSight* assaultSight_ = nullptr;
     // 発射処理で使う、今回の弾が実際に出るワールド座標を返す。
     Vector3 CalculateShotMuzzlePosition() const;
 

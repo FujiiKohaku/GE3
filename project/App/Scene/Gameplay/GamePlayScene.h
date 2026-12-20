@@ -1,5 +1,6 @@
 // ステージ進行の中心。プレイヤー・敵・ボス・背景・HUD・演出を組み合わせて更新する。
 #pragma once
+#include "Engine/PostEffect/VolumetricCloud/VolumetricCloudSettings.h"
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
 #include "externals/json.hpp"
 #include "Engine/Development/CodexEditorClient.h"
@@ -77,7 +78,7 @@ inline constexpr float kDefaultsPaintEffectDurationDefault = 5.5f;
 
 struct LevelData;
 
-class GamePlayScene : public BaseScene {
+class GamePlayScene : public BaseScene, private IAssaultSight {
 public:
     // ゲームプレイシーンのインスタンスを作る。
     explicit GamePlayScene(const std::string& stageId = "stage01", bool shouldStartInTraining = false,
@@ -294,6 +295,7 @@ private:
     void InitializeWaterPillars();
 
     std::unique_ptr<SceneObjectManager> sceneObjectManager_;
+    bool IsAssaultPathBlocked(const Sphere& bullet, const Vector3& movement) override;
     std::unique_ptr<GameplayCollisionSystem> gameplayCollisionSystem_;
     bool isEnemyBulletObstacleBroadPhaseEnabled_ = true;
     bool isDashVerification_ = false;
@@ -536,6 +538,8 @@ private:
 
 
     // ポーズメニュー（TABキー）関連
+    CloudWake cloudWake_ {};
+    void UpdateCloudWake(float deltaTimeSeconds);
     bool isPaused_ = false;
     std::vector<PostEffectInfo> prePausePostEffects_;
     // ポーズ前の画面効果を保存し、再開時に登録順・有効状態も復元する。
@@ -633,13 +637,16 @@ private:
     std::unique_ptr<Sprite> openingQteRingFeatherSprite_;
     std::unique_ptr<Sprite> openingQteAssaultIconSprite_;
     std::unique_ptr<Sprite> openingQteHomingIconSprite_;
+    std::unique_ptr<Sprite> openingQteAimGuideSprite_;
     std::array<std::unique_ptr<Sprite>, 4> openingQteTargetGuides_{};
     std::unique_ptr<Text> openingQtePromptText_;
     std::unique_ptr<Text> openingQteSubText_;
+    std::unique_ptr<Text> openingQteAimGuideLabelText_;
     bool isOpeningQteRingVisible_ = false;
     bool isOpeningQteBadgeVisible_ = false;
     bool isOpeningQteFeathersVisible_ = false;
     bool isOpeningQteWeaponPreviewVisible_ = false;
+    bool isOpeningQteAimGuideVisible_ = false;
     std::array<bool, 4> openingQteTargetGuideVisible_{};
     float openingQtePhaseSeconds_ = 0.0f;
     float openingQteHitstopSeconds_ = 0.0f;

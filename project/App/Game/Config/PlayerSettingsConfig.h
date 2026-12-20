@@ -59,6 +59,11 @@ struct PlayerAimSettings {
     float directAimYawRadians = 0.45f;
     float directAimPitchRadians = 0.33f;
     float aimConvergenceDistance = 220.0f;
+    bool isConeRayEnabled = true;
+    float coneRayHalfAngleDegrees = 3.0f;
+    float coneRayBlendWidthDegrees = 1.5f;
+    float coneRayMaxDistance = 250.0f;
+    float coneRayLeadRatio = 1.0f;
     float defaultGamepadAimSensitivity = 0.85f;
     float minGamepadAimSensitivity = 0.5f;
     float maxGamepadAimSensitivity = 2.0f;

@@ -4,6 +4,8 @@
 #include "Engine/Math/MatrixMath.h"
 #include "Engine/Renderer/SceneRenderResolution.h"
 #include "Engine/SrvManager/SrvManager.h"
+#include <algorithm>
+#include <cstring>
 #include <stdexcept>
 
 namespace {
@@ -17,7 +19,13 @@ void VolumetricCloudRenderer::Initialize(DirectXCommon& graphics)
     noise_.Initialize(graphics);
     CD3DX12_DESCRIPTOR_RANGE ranges[4];
     CD3DX12_ROOT_PARAMETER parameters[5];
-    parameters[0].InitAsConstants(sizeof(FrameInputs) / sizeof(float), 0, 0, D3D12_SHADER_VISIBILITY_PIXEL);
+    static_assert(sizeof(FrameInputs) == 512);
+    parameters[0].InitAsConstantBufferView(0, 0, D3D12_SHADER_VISIBILITY_PIXEL);
+    frameBuffer_ = graphics.CreateBufferResource(sizeof(FrameInputs));
+    const D3D12_RANGE readRange {0, 0};
+    if (!frameBuffer_ || FAILED(frameBuffer_->Map(0, &readRange, &mappedFrame_))) {
+        throw std::runtime_error("Cannot map cloud frame constants");
+    }
     for (UINT index = 0; index < 4; ++index) {
         ranges[index].Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, index);
         parameters[index + 1].InitAsDescriptorTable(1, &ranges[index], D3D12_SHADER_VISIBILITY_PIXEL);
@@ -88,7 +96,7 @@ void VolumetricCloudRenderer::ResizeSceneTargets()
 }
 
 void VolumetricCloudRenderer::Generate(const Camera& camera, float seaLevel, const VolumetricCloudSettings& settings,
-    const Vector4& entryPlane, D3D12_GPU_DESCRIPTOR_HANDLE depth)
+    const Vector4& entryPlane, const CloudWake& wake, D3D12_GPU_DESCRIPTOR_HANDLE depth)
 {
     auto world = camera.GetWorldMatrix();
     frame_.cameraAndDistance = {world.m[3][0], world.m[3][1], world.m[3][2], settings.maxDistance};
@@ -97,11 +105,22 @@ void VolumetricCloudRenderer::Generate(const Camera& camera, float seaLevel, con
     frame_.layerAndDensity = {seaLevel + settings.bottomHeight, seaLevel + settings.topHeight, settings.density, settings.coverage};
     frame_.shapeControls = {settings.noiseScale, settings.detailScale, settings.baseVariation, settings.baseSoftness};
     frame_.samplingControls = {static_cast<float>(settings.sampleCount), static_cast<float>(settings.lightSampleCount),
-        settings.lightAbsorption, 0.0f};
+        settings.lightAbsorption, settings.wakeRadius};
     const auto sun = LightManager::GetInstance()->GetDirectionalLight();
-    frame_.sunAndIntensity = {-sun.direction.x, -sun.direction.y, -sun.direction.z, sun.intensity};
-    frame_.sunColor = sun.color;
+    const float intensity = std::clamp(sun.intensity, 0.0f, 1.5f);
+    frame_.sunDirectionAndCloudZ = {-sun.direction.x, -sun.direction.y, -sun.direction.z, settings.lowCloudCenterZ};
+    frame_.sunColor = {sun.color.x * intensity, sun.color.y * intensity, sun.color.z * intensity, seaLevel + 16.0f};
+    frame_.wake = wake;
     frame_.entryPlane = entryPlane;
+    frame_.interaction = {settings.lowCloudDensityScale, 0, 0, 0};
+    for (const auto& trail : wake.bullets) {
+        if (trail.strength <= 0) { continue; }
+        frame_.interaction.y = 1;
+        if ((std::max)(trail.start.y, trail.end.y) + trail.radius >= frame_.layerAndDensity.x) {
+            frame_.interaction.z = 1;
+        }
+    }
+    std::memcpy(mappedFrame_, &frame_, sizeof(frame_));
     depth_ = depth;
 
     auto* commands = graphics_->GetCommandList();
@@ -134,7 +153,7 @@ void VolumetricCloudRenderer::Draw(ID3D12PipelineState* pipeline, D3D12_GPU_DESC
     auto* commands = graphics_->GetCommandList();
     commands->SetPipelineState(pipeline);
     commands->SetGraphicsRootSignature(rootSignature_.Get());
-    commands->SetGraphicsRoot32BitConstants(0, sizeof(FrameInputs) / sizeof(float), &frame_, 0);
+    commands->SetGraphicsRootConstantBufferView(0, frameBuffer_->GetGPUVirtualAddress());
     commands->SetGraphicsRootDescriptorTable(1, noiseSrv_);
     commands->SetGraphicsRootDescriptorTable(2, depth_);
     if (source.ptr != 0) {

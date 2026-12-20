@@ -120,6 +120,9 @@ void CreateNormalEnemy(const EnemySpawnContext& ctx, const LevelData::ObjectData
     auto enemy = std::make_unique<NormalEnemy>();
     enemy->Initialize(ctx.defaultEnemyModel, ctx.enemyBulletModel, ctx.player);
     enemy->ApplySettings(ctx.levelTable.GetSettings(placement.enemyLevel));
+    if (ctx.stageId == "stage01") {
+        enemy->SetRadialShotEnabled(false);
+    }
     enemy->SetPosition(placement.translation);
     enemy->SetRotate(placement.rotation);
     if (placement.patrolRoute.exists) {

@@ -53,7 +53,8 @@ public:
         int32_t travelDirection,
         float baseHeight = 2.0f,
         float forwardDistance = 120.0f,
-        float crossingSpeed = 12.0f);
+        float crossingSpeed = 12.0f,
+        bool isStage01 = false);
 
     // 編隊内の移動と射撃を、基底クラスの更新経路で進める。
     void Update() override;
@@ -61,6 +62,7 @@ public:
     void SetAppearance(Model* model) override;
     // 見た目に対応する現在の位置と半径を、当たり判定として書き出す。
     void GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const override;
+    Vector3 PredictDisplacement(float flightSeconds) const;
 
 private:
     // 群れ隊形テストを実行する。
@@ -111,6 +113,7 @@ private:
     float forwardDistance_ = 120.0f;
     float forwardPositionZ_ = 0.0f;
     float previousPlayerPositionZ_ = 0.0f;
+    bool isStage01_ = false;
     float attackTimer_ = 0.0f;
     float fadeTimer_ = 0.0f;
     int32_t shotsFired_ = 0;

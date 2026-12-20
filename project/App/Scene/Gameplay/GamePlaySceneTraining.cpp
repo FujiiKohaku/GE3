@@ -439,6 +439,7 @@ void GamePlayScene::ResetOpeningQteState()
     isOpeningQteBadgeVisible_ = false;
     isOpeningQteFeathersVisible_ = false;
     isOpeningQteWeaponPreviewVisible_ = false;
+    isOpeningQteAimGuideVisible_ = false;
     openingQteTargetGuideVisible_.fill(false);
     openingQtePhaseSeconds_ = 0.0f;
     openingQteHitstopSeconds_ = 0.0f;
@@ -519,6 +520,9 @@ void GamePlayScene::EnsureOpeningQteUi()
         openingQteHomingIconSprite_->SetEffectThreshold(2.0f);
         openingQteHomingIconSprite_->Update();
     }
+    if (!openingQteAimGuideSprite_) {
+        openingQteAimGuideSprite_ = CreateQteSprite(5.0f, { 136.0f, 136.0f });
+    }
     for (size_t i = 0; i < openingQteTargetGuides_.size(); ++i) {
         if (!openingQteTargetGuides_[i]) {
             openingQteTargetGuides_[i] = CreateQteSprite(3.0f, { 68.0f, 68.0f });
@@ -538,6 +542,13 @@ void GamePlayScene::EnsureOpeningQteUi()
         openingQteSubText_->SetAnchorPoint({ 0.5f, 0.5f });
         openingQteSubText_->SetOutlineColor(qteCfg.colors.textOutline);
         openingQteSubText_->SetOutlineWidth(2.0f);
+    }
+    if (!openingQteAimGuideLabelText_) {
+        openingQteAimGuideLabelText_ = std::make_unique<Text>();
+        openingQteAimGuideLabelText_->Initialize(kQteFontPath);
+        openingQteAimGuideLabelText_->SetAnchorPoint({ 0.5f, 0.5f });
+        openingQteAimGuideLabelText_->SetOutlineColor(qteCfg.colors.textOutline);
+        openingQteAimGuideLabelText_->SetOutlineWidth(2.2f);
     }
 }
 
@@ -656,6 +667,10 @@ void GamePlayScene::ClearOpeningQtePromptText()
     if (openingQteSubText_) {
         openingQteSubText_->SetText("");
         openingQteSubText_->Update();
+    }
+    if (openingQteAimGuideLabelText_) {
+        openingQteAimGuideLabelText_->SetText("");
+        openingQteAimGuideLabelText_->Update();
     }
 }
 
@@ -1101,10 +1116,74 @@ void GamePlayScene::UpdateOpeningQteHomingPhase(
         const float shape = useGamepad ? kQteShapeGamepadTrigger : kQteShapeMouseLeftClick;
         const std::string counter = std::format("{}/{}", lockedCount, targetCount);
         if (isFullLock) {
+            if (openingQteAimGuideLabelText_) {
+                openingQteAimGuideLabelText_->SetText("");
+                openingQteAimGuideLabelText_->Update();
+            }
             ShowOpeningQteKeycap(kPrimeQteCenter, keyLabel, counter, kQteActionRelease, shape, qteColors.gold);
         } else {
+            const float animTime = static_cast<float>(TimeManager::GetInstance()->GetUnscaledTotalTime());
             const float actionMode = isFireHeld ? kQteActionHold : kQteActionPress;
-            ShowOpeningQteKeycap(kPrimeQteCenter, keyLabel, counter, actionMode, shape, qteColors.cyan);
+            const Vector2 fireCenter { kPrimeQteCenter.x - 86.0f, kPrimeQteCenter.y };
+            const Vector2 aimGuideCenter { kPrimeQteCenter.x + 86.0f, kPrimeQteCenter.y };
+
+            // 左側: 長押しボタン（RT / マウス左クリック）
+            ShowOpeningQteKeycap(fireCenter, keyLabel, "", actionMode, shape, qteColors.cyan, false);
+
+            // 右側: スティック / マウスを動かしてエイムするガイド
+            const float guideSize = 136.0f * popScale;
+            openingQteAimGuideSprite_->SetEffectStrength(5.0f);
+            openingQteAimGuideSprite_->SetSize({ guideSize, guideSize });
+            openingQteAimGuideSprite_->SetPosition(aimGuideCenter);
+            openingQteAimGuideSprite_->SetColor(qteColors.cyan);
+            openingQteAimGuideSprite_->SetEffectAmplitude(animTime);
+            openingQteAimGuideSprite_->SetEffectSpeed(useGamepad ? 0.0f : 1.0f);
+            openingQteAimGuideSprite_->SetEffectPhase(isFireHeld ? 1.0f : 0.45f);
+            openingQteAimGuideSprite_->Update();
+            isOpeningQteAimGuideVisible_ = true;
+
+            if (openingQteAimGuideLabelText_) {
+                if (useGamepad) {
+                    const float stickOffsetX = std::sin(animTime * 3.2f) * 11.5f * popScale;
+                    const float stickOffsetY = (6.0f + std::sin(animTime * 6.4f) * 0.48f * 9.0f) * popScale;
+                    openingQteAimGuideLabelText_->SetFontSize(26.0f);
+                    openingQteAimGuideLabelText_->SetColor(qteColors.text);
+                    openingQteAimGuideLabelText_->SetText("L");
+                    openingQteAimGuideLabelText_->SetPosition({
+                        aimGuideCenter.x + stickOffsetX,
+                        aimGuideCenter.y + stickOffsetY
+                    });
+                    openingQteAimGuideLabelText_->Update();
+                } else {
+                    openingQteAimGuideLabelText_->SetText("");
+                    openingQteAimGuideLabelText_->Update();
+                }
+            }
+
+            // 2つの操作アイコン全体を包むように左右外側へ羽根を配置
+            const float wingAngle = 0.22f + 0.12f * std::sin(animTime * 6.5f);
+            const Vector2 wingSize { 84.0f * popScale, 42.0f * popScale };
+            openingQteLeftFeatherSprite_->SetSize(wingSize);
+            openingQteLeftFeatherSprite_->SetPosition({ kPrimeQteCenter.x - 160.0f * popScale, kPrimeQteCenter.y + 10.0f });
+            openingQteLeftFeatherSprite_->SetRotation(wingAngle);
+            openingQteLeftFeatherSprite_->SetColor({ 0.94f, 0.98f, 1.0f, 0.98f });
+            openingQteLeftFeatherSprite_->Update();
+
+            openingQteRightFeatherSprite_->SetSize(wingSize);
+            openingQteRightFeatherSprite_->SetPosition({ kPrimeQteCenter.x + 160.0f * popScale, kPrimeQteCenter.y + 10.0f });
+            openingQteRightFeatherSprite_->SetRotation(-wingAngle);
+            openingQteRightFeatherSprite_->SetColor({ 0.94f, 0.98f, 1.0f, 0.98f });
+            openingQteRightFeatherSprite_->Update();
+            isOpeningQteFeathersVisible_ = true;
+
+            // ロック数カウンターは2つの操作の中央下に表示
+            if (openingQteSubText_) {
+                openingQteSubText_->SetFontSize(26.0f);
+                openingQteSubText_->SetColor(qteColors.cyan);
+                openingQteSubText_->SetText(counter);
+                openingQteSubText_->SetPosition({ kPrimeQteCenter.x, kPrimeQteCenter.y + 72.0f });
+                openingQteSubText_->Update();
+            }
         }
         return;
     }
@@ -1142,6 +1221,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
     isOpeningQteBadgeVisible_ = false;
     isOpeningQteFeathersVisible_ = false;
     isOpeningQteWeaponPreviewVisible_ = false;
+    isOpeningQteAimGuideVisible_ = false;
     openingQteTargetGuideVisible_.fill(false);
     openingQteShieldHighlight_ = 0.0f;
 
@@ -1232,6 +1312,9 @@ void GamePlayScene::DrawOpeningQteSprites() const
     if (isOpeningQteBadgeVisible_ && openingQteBadgeSprite_) {
         openingQteBadgeSprite_->Draw();
     }
+    if (isOpeningQteAimGuideVisible_ && openingQteAimGuideSprite_) {
+        openingQteAimGuideSprite_->Draw();
+    }
     if (isOpeningQteWeaponPreviewVisible_) {
         if (openingQteAssaultIconSprite_) { openingQteAssaultIconSprite_->Draw(); }
         if (openingQteHomingIconSprite_) { openingQteHomingIconSprite_->Draw(); }
@@ -1243,6 +1326,7 @@ void GamePlayScene::DrawOpeningQteText() const
     if (!IsOpeningQteRunning()) { return; }
     if (openingQtePromptText_) { openingQtePromptText_->Draw(); }
     if (openingQteSubText_) { openingQteSubText_->Draw(); }
+    if (isOpeningQteAimGuideVisible_ && openingQteAimGuideLabelText_) { openingQteAimGuideLabelText_->Draw(); }
 }
 
 // 接続済み訓練形状を描画する。

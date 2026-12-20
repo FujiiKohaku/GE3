@@ -183,6 +183,7 @@ public:
     // 操縦・射撃の前と、描画用カメラ更新後にパッド照準の距離を補正する。
     // 外部から現在の武器の発射を要求する。死亡・過熱・クールダウン中は発射されない。
     void FireBullet() { weaponController_.FireBullet(); }
+    void SetAssaultSight(IAssaultSight* sight) { weaponController_.SetAssaultSight(sight); }
     // 使用クラス：GameplayCollisionSystem。プレイヤー弾の衝突判定に使う一覧を返す。
     const std::vector<std::unique_ptr<PlayerBullet>>& GetBullets() const { return weaponController_.GetBullets(); }
     // 射撃発射済みを返す。

@@ -3,10 +3,16 @@
 #include "Tests/PlayerWeaponPolymorphismTests.h"
 #include <cassert>
 #include <cmath>
+#include <string_view>
+#include <cstdio>
 
 struct PlayerWeaponHeatTestAccess {
     Player player;
     PlayerWeaponController controller{player};
+    auto ResolveConeRay() const
+    {
+        return controller.FindConeRayPoint({{0, 0, 0}, 1.0f}, 6.0f, {}, {0, 0, 220});
+    }
     void Update(float deltaTimeSeconds, bool isHeld) { controller.UpdateAssaultHeat(deltaTimeSeconds, isHeld); }
     void AddShotHeat() { controller.AddShotHeat(); }
     float GetHeatRatio() const { return controller.GetHeatRatio(); }
@@ -14,6 +20,60 @@ struct PlayerWeaponHeatTestAccess {
     int GetShotDamage(int damage) const { return controller.GetShotDamage(damage); }
 };
 namespace {
+class TestAssaultSight final : public IAssaultSight {
+public:
+    bool isCenterBlocked_ = false;
+    bool IsAssaultPathBlocked(const Sphere& bullet, const Vector3& movement) override
+    {
+        return isCenterBlocked_ && bullet.radius > 0 && movement.x < 2;
+    }
+};
+
+bool TestConeRay()
+{
+    TestAssaultSight sight;
+    BaseEnemy center;
+    BaseEnemy side;
+    BaseEnemy outside;
+    BaseEnemy farEnemy;
+    BaseEnemy behind;
+    center.SetPosition({1, 0, 130});
+    side.SetPosition({5, 0, 100});
+    outside.SetPosition({8, 0, 100});
+    farEnemy.SetPosition({0, 0, 251});
+    behind.SetPosition({0, 0, -10});
+    PlayerWeaponHeatTestAccess test;
+    test.controller.SetAssaultSight(&sight);
+    test.controller.SetHomingTargets({&outside, &farEnemy, &behind});
+    if (test.ResolveConeRay()) { return false; }
+    test.controller.SetHomingTargets({&side, &center, &farEnemy});
+    auto point = test.ResolveConeRay();
+    if (!point || point->point.x != 1 || point->weight != 1.0f) { return false; }
+    sight.isCenterBlocked_ = true;
+    point = test.ResolveConeRay();
+    if (!point || point->point.x != 5 || point->weight >= 0.05f) { return false; }
+    sight.isCenterBlocked_ = false;
+    center.SetDead(true);
+    point = test.ResolveConeRay();
+    if (!point || point->point.x != 5) { return false; }
+    // 3度の外縁を往復しても同じ補正量になり、中央では全補正になる。
+    constexpr float kRadiansPerDegree = 0.01745329252f;
+    for (float angle : {3.01f, 2.99f, 2.25f, 1.0f, 2.25f, 2.99f, 3.01f}) {
+        side.SetPosition({100.0f * std::tan(angle * kRadiansPerDegree), 0, 100});
+        point = test.ResolveConeRay();
+        if (angle > 3.0f) {
+            if (point) { return false; }
+            continue;
+        }
+        if (!point) { return false; }
+        if (angle > 2.9f && point->weight > 0.001f) { return false; }
+        if (angle == 2.25f && std::abs(point->weight - 0.5f) > 0.001f) { return false; }
+        if (angle < 1.5f && point->weight != 1.0f) { return false; }
+    }
+    side.SetDead(true);
+    return !test.ResolveConeRay();
+}
+
 void FillHeat(PlayerWeaponHeatTestAccess& heat)
 {
     constexpr int kMaxShots = 1000;
@@ -145,8 +205,13 @@ void TestFiringStopsCooling()
 }
 }
 
-int main()
+int main(int argumentCount, char** arguments)
 {
+    if (!TestConeRay()) { std::puts("FAIL: assault cone targeting"); return 1; }
+    if (argumentCount == 2 && std::string_view(arguments[1]) == "--cone-ray") {
+        std::puts("PASS: cone, range, center priority, blocked muzzle and defeated targets");
+        return 0;
+    }
     assert(RunPlayerWeaponResetTests());
     assert(RunPlayerWeaponPolymorphismTests());
     TestGraceAndCompleteRecovery();

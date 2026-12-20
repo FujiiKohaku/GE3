@@ -1,6 +1,7 @@
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Config/GameplaySettingsConfig.h"
 #include "App/Game/Config/VolumetricCloudConfig.h"
+#include "App/Game/Player/PlayerBullet/PlayerBullet.h"
 #include "App/Game/Config/TutorialSettingsConfig.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Screenshot/ScreenshotManager.h"
@@ -385,6 +386,7 @@ void GamePlayScene::ClearCheckpoint()
 // ステージ設定を読み、機体・敵・ボス・背景・UIと演出をプレイ開始状態へ揃える。
 void GamePlayScene::Initialize()
 {
+    cloudWake_ = {};
     const auto initializationStart = std::chrono::steady_clock::now();
     Renderer* renderer = SceneManager::GetInstance()->GetRenderer();
     if (renderer != nullptr) {
@@ -642,6 +644,7 @@ void GamePlayScene::Initialize()
     player_ = std::make_unique<Player>();
     player_->SetStageRail(*stageRail_);
     player_->Initialize(playerModel, kFlightModelPath, std::move(preparedFlightAnimation_));
+    player_->SetAssaultSight(this);
     preparedFlightAnimation_.reset();
     player_->BlockFireUntilRelease();
     player_->SetCamera(camera_.get());
@@ -1102,6 +1105,7 @@ void GamePlayScene::Update()
         railDistance_ = nextRailDistance;
         UpdateCamera(currentPosition, forward, railRight, railUp, nextRailDistance);
         player_->UpdateAfterCamera(deltaTimeSeconds);
+        UpdateCloudWake(deltaTimeSeconds);
         player_->UpdateEngineEffects();
         skyBox_->Update(camera_.get());
         if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
@@ -1190,6 +1194,7 @@ void GamePlayScene::Update()
     // 描画用カメラと仮想カメラの同期・更新
     UpdateCamera(currentPosition, forward, railRight, railUp, nextRailDistance);
     player_->UpdateAfterCamera(TimeManager::GetInstance()->GetDeltaTime());
+    UpdateCloudWake(TimeManager::GetInstance()->GetDeltaTime());
     if (!IsConnectedTrainingActive() && !isStageOpeningActive_) { UpdateRailBranchPresentation(nextRailDistance); }
     const bool isPracticing = stageId_ == "tutorial" ||
         (IsConnectedTrainingActive() && !isConnectedTrainingExiting_);
@@ -1751,6 +1756,102 @@ void GamePlayScene::InitializeWaterPillars()
     }
 }
 
+namespace {
+void UpdateBulletTrails(CloudWake& wake, const Player& player, const VolumetricCloudSettings& clouds,
+    float seaLevel, float deltaTimeSeconds)
+{
+    if (clouds.bulletHoleRadius <= 0.0f) {
+        wake.bullets = {};
+        return;
+    }
+    for (auto& trail : wake.bullets) {
+        trail.strength = (std::max)(0.0f, trail.strength - deltaTimeSeconds / clouds.bulletRecoverySeconds);
+    }
+    for (const auto& bullet : player.GetBullets()) {
+        if (!bullet || !bullet->IsAlive()) { continue; }
+        const Vector3 start = bullet->GetPreviousPosition();
+        const Vector3 end = bullet->GetPosition();
+        const Vector3 step = end - start;
+        const float stepSquared = Dot(step, step);
+        if (stepSquared < 0.000001f) { continue; }
+        const float radius = clouds.bulletHoleRadius;
+        const bool crossesUpper = (std::max)(start.y, end.y) + radius >= seaLevel + clouds.bottomHeight &&
+            (std::min)(start.y, end.y) - radius <= seaLevel + clouds.topHeight;
+        const Vector3 center {0, seaLevel + 16.0f, clouds.lowCloudCenterZ};
+        const Vector3 offset = center - start;
+        const Vector3 closest = offset - step * std::clamp(Dot(offset, step) / stepSquared, 0.0f, 1.0f);
+        // Enclose the low cloud ellipsoid and include the edge of the projectile wake.
+        const float reach = 65.0f + radius;
+        const bool crossesLow = clouds.lowCloudCenterZ >= 0 && Dot(closest, closest) <= reach * reach;
+        if (!crossesLow && !crossesUpper) { continue; }
+
+        auto* slot = &wake.bullets.front();
+        Vector3 origin = start;
+        for (auto& trail : wake.bullets) {
+            if (trail.strength < slot->strength) { slot = &trail; }
+            const Vector3 gap = start - trail.end;
+            if (trail.strength <= 0 || Dot(gap, gap) > 0.0001f) { continue; }
+            // Split a homing missile's track when the chord would cut across its turn.
+            const Vector3 path = start - trail.start;
+            const float projection = Dot(path, step);
+            const float deviationSquared = Dot(path, path) - projection * projection / stepSquared;
+            if (projection >= 0 && deviationSquared < radius * radius * 0.25f) {
+                slot = &trail;
+                origin = trail.start;
+                break;
+            }
+        }
+        *slot = {origin, 1.0f, end, radius};
+    }
+}
+}
+
+bool GamePlayScene::IsAssaultPathBlocked(const Sphere& bullet, const Vector3& movement)
+{
+    if (!gameplayCollisionSystem_ || !stageRail_) { return true; }
+    const auto* floor = stageFloor_.GetCollisionPlane();
+    float floorHeight = -30.0f;
+    if (floor) { floorHeight = floor->GetTranslate().y; }
+    return gameplayCollisionSystem_->IsPlayerShotBlocked(bullet, movement, destructibleLevelObjects_,
+        floorHeight, !stageRail_->IsLowerRouteActive(railDistance_), levelObjects_);
+}
+
+void GamePlayScene::UpdateCloudWake(float deltaTimeSeconds)
+{
+    if (stageId_ != "stage01" || IsConnectedTrainingActive() || player_->IsDead() ||
+        !GetGameplaySettingsConfig().lightingAndFog.stage01OceanCloudsEnabled) {
+        cloudWake_ = {};
+        return;
+    }
+    const auto& clouds = GetVolumetricCloudSettings();
+    if (!clouds.isEnabled || clouds.density <= 0.0f || clouds.coverage <= 0.0f) {
+        cloudWake_ = {};
+        return;
+    }
+    const Vector3 position = player_->GetTranslate();
+    const Vector4 head { position.x, position.y, position.z, 1.0f };
+    const Vector3 movement = position - Vector3 { cloudWake_.player[0].x, cloudWake_.player[0].y, cloudWake_.player[0].z };
+    constexpr float kTeleportDistance = 50.0f;
+    if (cloudWake_.player[0].w == 0.0f || Dot(movement, movement) > kTeleportDistance * kTeleportDistance) {
+        cloudWake_.bullets = {};
+        cloudWake_.player.fill(head);
+        return;
+    }
+    const float elapsed = (std::max)(0.0f, deltaTimeSeconds) / clouds.recoverySeconds;
+    // Keep the oldest segment until its start has fully faded.
+    constexpr float kInterval = 0.5f;
+    if (cloudWake_.player[1].w <= 1.0f - kInterval) {
+        cloudWake_.player[3] = cloudWake_.player[2];
+        cloudWake_.player[2] = cloudWake_.player[1];
+        cloudWake_.player[1] = cloudWake_.player[0];
+    }
+    for (auto& point : cloudWake_.player) {
+        point.w -= elapsed;
+    }
+    cloudWake_.player[0] = head;
+    UpdateBulletTrails(cloudWake_, *player_, clouds, stageSettings_.floorHeight, (std::max)(deltaTimeSeconds, 0.0f));
+}
+
 // シーン内の3D要素を描画する。
 void GamePlayScene::Draw3D()
 {
@@ -1779,7 +1880,7 @@ void GamePlayScene::Draw3D()
                     cloudEntryPlane = { forward.x, forward.y, forward.z, distanceToGate };
                 }
             }
-            renderer->GetPostEffectManager()->SubmitCloudLayer(*camera_, stageSettings_.floorHeight, clouds, cloudEntryPlane);
+            renderer->GetPostEffectManager()->SubmitCloudLayer(*camera_, stageSettings_.floorHeight, clouds, cloudEntryPlane, cloudWake_);
         }
         if (OceanSurface* ocean = stageFloor_.GetOceanSurface()) {
             float strength = 0.0f;

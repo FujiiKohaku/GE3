@@ -14,6 +14,14 @@
     "BaseSoftness": 0.24,
     "LightAbsorption": 2.5,
     "_Quality": "視線方向は8～96回、太陽方向は1～8回。増やすほどGPU負荷が上がる。",
+    "_Interaction": "LowCloudCenterZ は低い雲の中心Z（-1で非表示）。WakeRadius は航跡半径（0で穴なし）、RecoverySeconds は復元秒数。",
+    "LowCloudCenterZ": 750.0,
+    "_Bullets": "低空雲の密度倍率、自機弾の穴の半径（0で無効）、穴が閉じるまでの秒数。",
+    "LowCloudDensityScale": 2.4,
+    "BulletHoleRadius": 7.5,
+    "BulletRecoverySeconds": 2.2,
+    "WakeRadius": 9.0,
+    "RecoverySeconds": 2.0,
     "SampleCount": 32,
     "LightSampleCount": 3
 }

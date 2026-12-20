@@ -1,8 +1,94 @@
 {
   "swarmWaves": [
     {
-      "distance": 5880,
-      "formation": -1
+      "distance": 18,
+      "formation": 1,
+      "direction": 1,
+      "count": 6,
+      "heightOffset": 11,
+      "forwardDistance": 98,
+      "crossingSpeed": 22
+    },
+    {
+      "distance": 1640,
+      "formation": 1,
+      "direction": -1,
+      "count": 12,
+      "heightOffset": 5,
+      "forwardDistance": 105,
+      "crossingSpeed": 20
+    },
+    {
+      "distance": 2390,
+      "formation": 0,
+      "direction": 1,
+      "count": 18,
+      "heightOffset": 2,
+      "forwardDistance": 103,
+      "crossingSpeed": 17
+    },
+    {
+      "distance": 3150,
+      "formation": 1,
+      "direction": -1,
+      "count": 12,
+      "heightOffset": 4,
+      "forwardDistance": 110,
+      "crossingSpeed": 21
+    },
+    {
+      "distance": 4150,
+      "formation": 5,
+      "direction": 1,
+      "count": 18,
+      "heightOffset": 2,
+      "forwardDistance": 116,
+      "crossingSpeed": 19
+    },
+    {
+      "distance": 4970,
+      "formation": 1,
+      "direction": -1,
+      "count": 12,
+      "heightOffset": 6,
+      "forwardDistance": 100,
+      "crossingSpeed": 21
+    },
+    {
+      "distance": 6500,
+      "formation": 0,
+      "direction": 1,
+      "count": 18,
+      "heightOffset": 2,
+      "forwardDistance": 110,
+      "crossingSpeed": 17
+    },
+    {
+      "distance": 7410,
+      "formation": 3,
+      "direction": -1,
+      "count": 18,
+      "heightOffset": 2,
+      "forwardDistance": 105,
+      "crossingSpeed": 18
+    },
+    {
+      "distance": 8950,
+      "formation": 4,
+      "direction": 1,
+      "count": 18,
+      "heightOffset": 3,
+      "forwardDistance": 112,
+      "crossingSpeed": 19
+    },
+    {
+      "distance": 10250,
+      "formation": 1,
+      "direction": -1,
+      "count": 18,
+      "heightOffset": 3,
+      "forwardDistance": 108,
+      "crossingSpeed": 17
     }
   ],
   "scene": [
@@ -40713,8 +40799,8 @@
         "forwardOffset": 113,
         "offsetY": 19,
         "sideDistance": 52,
-        "shotCount": 3,
-        "fireStartProgress": 0.22,
+        "shotCount": 1,
+        "fireStartProgress": 0.45,
         "fireEndProgress": 0.67
       },
       "transform": {
@@ -40856,8 +40942,8 @@
         "forwardOffset": 100,
         "offsetY": 6,
         "sideDistance": 52,
-        "shotCount": 3,
-        "fireStartProgress": 0.27,
+        "shotCount": 1,
+        "fireStartProgress": 0.45,
         "fireEndProgress": 0.69
       },
       "transform": {
@@ -41248,8 +41334,8 @@
         "forwardOffset": 118,
         "offsetY": 18,
         "sideDistance": 52,
-        "shotCount": 3,
-        "fireStartProgress": 0.27,
+        "shotCount": 1,
+        "fireStartProgress": 0.45,
         "fireEndProgress": 0.69
       },
       "transform": {
@@ -41737,8 +41823,8 @@
         "forwardOffset": 100,
         "offsetY": 6,
         "sideDistance": 52,
-        "shotCount": 3,
-        "fireStartProgress": 0.27,
+        "shotCount": 1,
+        "fireStartProgress": 0.45,
         "fireEndProgress": 0.69
       },
       "transform": {
@@ -42200,8 +42286,8 @@
         "forwardOffset": 103,
         "offsetY": 6,
         "sideDistance": 52,
-        "shotCount": 3,
-        "fireStartProgress": 0.25,
+        "shotCount": 1,
+        "fireStartProgress": 0.45,
         "fireEndProgress": 0.7
       },
       "transform": {
@@ -42290,8 +42376,8 @@
         "forwardOffset": 103,
         "offsetY": 6,
         "sideDistance": 52,
-        "shotCount": 3,
-        "fireStartProgress": 0.25,
+        "shotCount": 1,
+        "fireStartProgress": 0.45,
         "fireEndProgress": 0.7
       },
       "transform": {
@@ -42463,8 +42549,8 @@
         "forwardOffset": 103,
         "offsetY": 6,
         "sideDistance": 52,
-        "shotCount": 3,
-        "fireStartProgress": 0.25,
+        "shotCount": 1,
+        "fireStartProgress": 0.45,
         "fireEndProgress": 0.7
       },
       "transform": {

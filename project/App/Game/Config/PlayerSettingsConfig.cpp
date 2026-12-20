@@ -82,6 +82,12 @@ void LoadAimSettings(PlayerAimSettings& out)
         out.directAimYawRadians = ReadFloat(j, "direct_aim_yaw_radians", out.directAimYawRadians);
         out.directAimPitchRadians = ReadFloat(j, "direct_aim_pitch_radians", out.directAimPitchRadians);
         out.aimConvergenceDistance = (std::max)(1.0f, ReadFloat(j, "aim_convergence_distance", out.aimConvergenceDistance));
+        JsonReadHelper::ReadBool(j, "cone_ray_enabled", out.isConeRayEnabled);
+        out.coneRayHalfAngleDegrees = std::clamp(ReadFloat(j, "cone_ray_half_angle_degrees", out.coneRayHalfAngleDegrees), 0.0f, 30.0f);
+        out.coneRayBlendWidthDegrees = std::clamp(ReadFloat(j, "cone_ray_blend_width_degrees",
+            out.coneRayBlendWidthDegrees), 0.0f, out.coneRayHalfAngleDegrees);
+        out.coneRayMaxDistance = std::clamp(ReadFloat(j, "cone_ray_max_distance", out.coneRayMaxDistance), 0.0f, 2000.0f);
+        out.coneRayLeadRatio = std::clamp(ReadFloat(j, "cone_ray_lead_ratio", out.coneRayLeadRatio), 0.0f, 1.0f);
         out.defaultGamepadAimSensitivity = ReadFloat(j, "default_gamepad_aim_sensitivity", out.defaultGamepadAimSensitivity);
         out.minGamepadAimSensitivity = ReadFloat(j, "min_gamepad_aim_sensitivity", out.minGamepadAimSensitivity);
         out.maxGamepadAimSensitivity = (std::max)(out.minGamepadAimSensitivity, ReadFloat(j, "max_gamepad_aim_sensitivity", out.maxGamepadAimSensitivity));

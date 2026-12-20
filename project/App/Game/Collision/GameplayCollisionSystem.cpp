@@ -292,6 +292,15 @@ GameplayCollisionSystem::PlayerBulletHit GameplayCollisionSystem::FindFirstPlaye
 }
 
 
+// 照準補正にも実弾と同じ地形・破壊物・床の判定を使う。敵との衝突は発射後に処理する。
+bool GameplayCollisionSystem::IsPlayerShotBlocked(const Sphere& bullet, const Vector3& movement,
+    std::vector<DestructibleLevelObject>& destructibles, float floorHeight, bool shouldCollideWithFloor,
+    const std::vector<std::unique_ptr<Object3d>>& levelObjects) const
+{
+    return FindFirstPlayerBulletHit(bullet, movement, {}, nullptr, destructibles, floorHeight,
+        shouldCollideWithFloor, levelObjects, playerBulletMeshes_).hit.isHit;
+}
+
 // 弾ごとに敵・障害物・破壊可能物・床の接触時刻を比較し、最初の命中だけを処理する。
 GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
     Player& player, const std::vector<std::unique_ptr<BaseEnemy>>& enemies,

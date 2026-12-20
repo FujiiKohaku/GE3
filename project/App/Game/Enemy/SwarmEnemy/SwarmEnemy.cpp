@@ -1,6 +1,7 @@
 // 編隊内の担当位置へ移動する敵。編隊の形・進行・射撃を個体ごとに計算する。
 #include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
 #include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Common/GameTiming.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 
 #include "App/Game/Enemy/Bullet/Types/SwarmPulseBullet.h"
@@ -22,7 +23,8 @@ void SwarmEnemy::Initialize(
     int32_t travelDirection,
     float baseHeight,
     float forwardDistance,
-    float crossingSpeed)
+    float crossingSpeed,
+    bool isStage01)
 {
     BaseEnemy::Initialize(model);
 
@@ -35,7 +37,11 @@ void SwarmEnemy::Initialize(
     baseHeight_ = baseHeight;
     forwardDistance_ = forwardDistance;
     crossingSpeed_ = crossingSpeed;
+    isStage01_ = isStage01;
     if (player != nullptr) {
+        if (isStage01_) {
+            baseHeight_ -= player->GetRailBasePosition().y;
+        }
         previousPlayerPositionZ_ = player->GetTranslate().z;
         forwardPositionZ_ = previousPlayerPositionZ_ + forwardDistance_;
     }
@@ -45,6 +51,13 @@ void SwarmEnemy::Initialize(
     attackTimer_ =
         cfg.initialAttackDelayBaseSeconds +
         static_cast<float>(slotIndex_ % 6) * 0.13f;
+
+    if (isStage01_) {
+        // 3機ごとの中央機だけが、横切る間に順番に撃つ。
+        constexpr float kFirstShotDelaySeconds = 0.65f;
+        constexpr float kShotSpacingSeconds = 0.25f;
+        attackTimer_ = kFirstShotDelaySeconds + static_cast<float>(slotIndex_ / 3) * kShotSpacingSeconds;
+    }
 
     centerStartX_ = -cfg.startX;
     if (travelDirection_ < 0) {
@@ -67,6 +80,20 @@ void SwarmEnemy::Initialize(
         object_->SetTranslate(transform_.translate);
         object_->Update();
     }
+}
+
+Vector3 SwarmEnemy::PredictDisplacement(float flightSeconds) const
+{
+    const Player* player = GetPlayer();
+    if (!player) { return {}; }
+    const Vector3 forward = player->GetFlightForward();
+    Vector3 right {1, 0, 0};
+    if (isStage01_) { right = Normalize(Cross(Vector3 {0, 1, 0}, forward)); }
+    const Vector3 drift = CalculateFormationOffset(formationType_,
+        {slotIndex_, travelDirection_, moveTime_ + flightSeconds}) - CalculateFormationOffset();
+    const float lateral = static_cast<float>(travelDirection_) * crossingSpeed_ * flightSeconds;
+    return right * (lateral + drift.x) + Vector3 {0, drift.y, 0} + forward * drift.z +
+        player->GetAutomaticWorldVelocity() * (flightSeconds * GameTiming::kReferenceFramesPerSecond);
 }
 
 // 編隊内の移動と射撃を、基底クラスの更新経路で進める。
@@ -124,24 +151,28 @@ void SwarmEnemy::Move()
     centerX += static_cast<float>(travelDirection_) * crossingSpeed_ * moveTime_;
 
     Vector3 formationOffset = CalculateFormationOffset();
-    // 敵はプレイヤー更新前に動くため、直前の移動に使った倍率を参照する。
-    // 通常の進行分だけ追従し、ブーストで縮めた距離は解除後も維持する。
-    const float playerPositionZ = player->GetTranslate().z;
-    const float playerMovementZ = playerPositionZ - previousPlayerPositionZ_;
-    forwardPositionZ_ += playerMovementZ;
-    previousPlayerPositionZ_ = playerPositionZ;
-    transform_.translate.x = centerX + formationOffset.x;
-    transform_.translate.y = baseHeight_ + formationOffset.y;
-    transform_.translate.z =
-        forwardPositionZ_ + formationOffset.z;
+    const float lateralOffset = centerX + formationOffset.x;
+    if (isStage01_) {
+        // 海底・遺跡の分岐でも、選んだレールの正面を横切る。
+        const Vector3 forward = player->GetFlightForward();
+        const Vector3 right = Normalize(Cross(Vector3 {0, 1, 0}, forward));
+        transform_.translate = player->GetRailBasePosition() + right * lateralOffset +
+            forward * (forwardDistance_ + formationOffset.z);
+        transform_.translate.y += baseHeight_ + formationOffset.y;
+    } else {
+        const float playerPositionZ = player->GetTranslate().z;
+        forwardPositionZ_ += playerPositionZ - previousPlayerPositionZ_;
+        previousPlayerPositionZ_ = playerPositionZ;
+        transform_.translate = { lateralOffset, baseHeight_ + formationOffset.y, forwardPositionZ_ + formationOffset.z };
+    }
     transform_.rotate.z =
         std::sin(moveTime_ * 4.0f + static_cast<float>(slotIndex_) * 0.25f) * 0.28f;
 
     bool passedExit = false;
-    if (travelDirection_ > 0 && transform_.translate.x > cfg.exitX) {
+    if (travelDirection_ > 0 && lateralOffset > cfg.exitX) {
         passedExit = true;
     }
-    if (travelDirection_ < 0 && transform_.translate.x < -cfg.exitX) {
+    if (travelDirection_ < 0 && lateralOffset < -cfg.exitX) {
         passedExit = true;
     }
 
@@ -177,6 +208,7 @@ void SwarmEnemy::Attack()
         return;
     }
     const auto& cfg = GetEnemySettingsConfig().swarm;
+    if (isStage01_ && (slotIndex_ % 3 != 1 || shotsFired_ >= 1)) { return; }
     if (shotsFired_ >= cfg.maximumShots) {
         return;
     }

@@ -854,13 +854,14 @@ void PostEffectManager::DrawImGui()
 }
 
 void PostEffectManager::SubmitCloudLayer(const Camera& camera, float seaLevel, const VolumetricCloudSettings& settings,
-    const Vector4& entryPlane)
+    const Vector4& entryPlane, const CloudWake& wake)
 {
     if (camera.GetTranslate().y <= seaLevel) { return; }
     cloudCamera_ = &camera;
     cloudSeaLevel_ = seaLevel;
     cloudSettings_ = settings;
     cloudEntryPlane_ = entryPlane;
+    cloudWake_ = wake;
 }
 
 void PostEffectManager::PreDrawDepth()
@@ -1075,7 +1076,7 @@ void PostEffectManager::PrepareSceneForTemporalResolve(
             cloudRenderer_ = std::make_unique<VolumetricCloudRenderer>();
             cloudRenderer_->Initialize(*dxCommon_);
         }
-        cloudRenderer_->Generate(*cloudCamera_, cloudSeaLevel_, cloudSettings_, cloudEntryPlane_,
+        cloudRenderer_->Generate(*cloudCamera_, cloudSeaLevel_, cloudSettings_, cloudEntryPlane_, cloudWake_,
             fogRenderer_->GetDepthSRVHandle());
         uint32_t targetIndex = 0;
         if (hasAppliedEffect) { targetIndex = GetNextPingPongIndex(particleCompositionTargetIndex_); }

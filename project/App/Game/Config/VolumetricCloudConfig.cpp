@@ -57,6 +57,12 @@ void ReloadVolumetricCloudSettings()
         !ReadCloudNumber(root, "BaseVariation", next.baseVariation, 0, 0.7) ||
         !ReadCloudNumber(root, "BaseSoftness", next.baseSoftness, 0.01, 0.6) ||
         !ReadCloudNumber(root, "LightAbsorption", next.lightAbsorption, 0, 20) ||
+        !ReadCloudNumber(root, "WakeRadius", next.wakeRadius, 0, 50) ||
+        !ReadCloudNumber(root, "RecoverySeconds", next.recoverySeconds, 0.1, 10) ||
+        !ReadCloudNumber(root, "LowCloudCenterZ", next.lowCloudCenterZ, -1, 60000) ||
+        !ReadCloudNumber(root, "LowCloudDensityScale", next.lowCloudDensityScale, 0, 10) ||
+        !ReadCloudNumber(root, "BulletHoleRadius", next.bulletHoleRadius, 0, 30) ||
+        !ReadCloudNumber(root, "BulletRecoverySeconds", next.bulletRecoverySeconds, 0.1, 10) ||
         !ReadCloudNumber(root, "SampleCount", next.sampleCount, 8, 96) ||
         !ReadCloudNumber(root, "LightSampleCount", next.lightSampleCount, 1, 8)) { return; }
     if (next.topHeight <= next.bottomHeight) {

@@ -10,6 +10,7 @@
 //       speed:     0=PCキー, 1=コントローラー丸ボタン(X), 2=マウスホイール, 3=マウス左クリック, 4=肩バンパー(RB), 5=トリガー(RT)
 //   3 = 未ロック敵ターゲット菱形ガイド
 //   4 = 武器切替専用ワイドプレート（左:アサルト → 中央:入力 → 右:ホーミング を繋ぐ流れ矢印付き背景パネル）
+//   5 = エイム移動ガイド（speed: 0=左スティック移動アニメーション, 1=マウス移動アニメーション, phase: 強調度）
 
 static const float kTwoPi = 6.2831853f;
 
@@ -586,6 +587,123 @@ float4 RenderTargetGuide(float2 position, float2 spriteSize)
     return float4(col, alpha * gMaterial.color.a);
 }
 
+// Mode 5: エイム移動ガイド（左スティック／マウスを動かして敵に合わせるアニメーション付き）
+float4 RenderAimMoveGuide(float2 position, float2 spriteSize)
+{
+    float t = (gEffect.amplitude > 0.0001f) ? gEffect.amplitude : gFrame.elapsedTime;
+    float isMouseMode = step(0.5f, gEffect.speed);
+    float highlight = saturate(gEffect.phase);
+    float3 accent = gMaterial.color.rgb;
+
+    // 8の字に近い滑らかなスキャン軌道（エイムを動かす動きを直感的に表現）
+    float2 orbit = float2(sin(t * 3.2f), sin(t * 6.4f) * 0.48f);
+    float2 moveOffset = orbit * float2(11.5f, 9.0f);
+
+    float softShadow = (1.0f - smoothstep(18.0f, min(spriteSize.x, spriteSize.y) * 0.50f, length(position - float2(0.0f, 4.0f)))) * 0.28f;
+    float sheen = smoothstep(-28.0f, 28.0f, -position.y + position.x * 0.35f) * 0.14f;
+
+    float bodyAlpha = 0.0f;
+    float3 bodyColor = float3(0.024f, 0.058f, 0.112f);
+    float glowAlpha = 0.0f;
+
+    if (isMouseMode < 0.5f) {
+        // コントローラー左スティック：外周の可動ソケット＋中で動くスティックトップ
+        float2 baseCenter = float2(0.0f, 6.0f);
+        float baseR = 31.0f;
+        float baseDist = length(position - baseCenter) - baseR;
+        float baseFill = 1.0f - smoothstep(-0.5f, 1.0f, baseDist);
+        float baseRing = 1.0f - smoothstep(0.0f, 1.3f, abs(baseDist + 1.5f) - 1.7f);
+        float innerTrack = 1.0f - smoothstep(0.0f, 1.2f, abs(length(position - baseCenter) - (baseR - 7.5f)) - 0.6f);
+
+        // スティックの軸（台座中心から頭へ伸びる陰影）
+        float2 capCenter = baseCenter + moveOffset;
+        float shaftDist = SegmentDistance(position, baseCenter, capCenter) - 9.5f;
+        float shaftMask = (1.0f - smoothstep(-0.5f, 1.2f, shaftDist)) * baseFill;
+
+        // スティックの頭（丸型立体トップ）
+        float capR = 20.5f;
+        float capLipDist = length(position - (capCenter + float2(0.0f, 4.0f))) - capR;
+        float capDist = length(position - capCenter) - capR;
+        float capLipFill = 1.0f - smoothstep(-0.5f, 1.0f, capLipDist);
+        float capFill = 1.0f - smoothstep(-0.5f, 1.0f, capDist);
+        float capBorder = 1.0f - smoothstep(0.0f, 1.3f, abs(capDist + 1.3f) - (1.8f + highlight * 0.6f));
+        float capRim = 1.0f - smoothstep(0.0f, 1.2f, abs(capDist + 5.2f) - 0.7f);
+
+        float3 socketBg = float3(0.018f, 0.042f, 0.085f);
+        float3 capBg = lerp(float3(0.032f, 0.082f, 0.148f), accent * 0.52f, 0.25f + highlight * 0.35f)
+            + sheen * float3(0.45f, 0.78f, 1.0f);
+
+        bodyColor = socketBg;
+        bodyColor = lerp(bodyColor, accent * 0.65f, innerTrack * 0.45f);
+        bodyColor = lerp(bodyColor, accent * 0.28f, shaftMask * 0.70f);
+        bodyColor = lerp(bodyColor, accent * 0.36f, capLipFill);
+        bodyColor = lerp(bodyColor, capBg, capFill);
+        bodyColor = lerp(bodyColor, accent, saturate(baseRing * 0.82f + capBorder * 0.98f + capRim * 0.42f));
+
+        bodyAlpha = saturate(max(baseFill * 0.92f, max(baseRing, max(capLipFill * 0.95f, max(capFill * 0.98f, capBorder)))));
+        glowAlpha = (1.0f - smoothstep(0.0f, 15.0f, max(capDist, 0.0f))) * (0.28f + 0.26f * highlight);
+    } else {
+        // マウス移動：マウス本体が軌道に沿ってスイスイ動く
+        float2 mouseCenter = float2(0.0f, 6.0f) + moveOffset * 0.85f;
+        float2 mouseHalf = float2(21.0f, 29.0f);
+        float2 lp = position - mouseCenter;
+
+        float bodyDist = RoundedBoxDistance(lp, mouseHalf, 16.5f);
+        float bodyFill = 1.0f - smoothstep(-0.5f, 1.0f, bodyDist);
+        float bodyBorder = 1.0f - smoothstep(0.0f, 1.3f, abs(bodyDist + 1.3f) - (1.7f + highlight * 0.5f));
+        float splitY = -3.0f;
+        float hLine = SegmentDistance(lp, float2(-mouseHalf.x + 2.5f, splitY), float2(mouseHalf.x - 2.5f, splitY)) - 0.9f;
+        float vLine = SegmentDistance(lp, float2(0.0f, -mouseHalf.y + 2.5f), float2(0.0f, splitY)) - 0.9f;
+        float seamMask = ReticleStrokeMask(min(hLine, vLine)) * bodyFill;
+        float wheelDist = RoundedBoxDistance(lp - float2(0.0f, -13.5f), float2(4.0f, 7.2f), 2.8f);
+        float wheelFill = 1.0f - smoothstep(-0.5f, 1.0f, wheelDist);
+
+        float3 baseBg = lerp(float3(0.026f, 0.064f, 0.120f), accent * 0.42f, highlight * 0.30f)
+            + sheen * float3(0.45f, 0.75f, 1.0f);
+        bodyColor = baseBg;
+        bodyColor = lerp(bodyColor, float3(0.32f, 0.50f, 0.68f), seamMask * 0.90f);
+        bodyColor = lerp(bodyColor, lerp(accent, float3(1.0f, 1.0f, 1.0f), 0.35f), wheelFill * 0.90f);
+        bodyColor = lerp(bodyColor, accent, bodyBorder * 0.98f);
+        bodyAlpha = saturate(max(bodyFill * 0.94f, bodyBorder));
+        glowAlpha = (1.0f - smoothstep(0.0f, 14.0f, max(bodyDist, 0.0f))) * (0.26f + 0.24f * highlight);
+    }
+
+    // 上下左右の4方向矢印（現在の移動方向側が特に明るく光る）
+    float2 arrowCenter = float2(0.0f, 6.0f);
+    float arrowOffset = 46.5f;
+    float pulse = 2.5f * sin(t * 7.0f);
+
+    float dRight = RightChevronDistance(position - (arrowCenter + float2(arrowOffset + max(orbit.x, 0.0f) * 4.0f + pulse * 0.5f, 0.0f)), 9.5f, 7.5f) - 2.4f;
+    float dLeft  = LeftChevronDistance(position - (arrowCenter + float2(-arrowOffset + min(orbit.x, 0.0f) * 4.0f - pulse * 0.5f, 0.0f)), 9.5f, 7.5f) - 2.4f;
+    float dUp    = UpChevronDistance(position - (arrowCenter + float2(0.0f, -arrowOffset + min(orbit.y, 0.0f) * 4.0f - pulse * 0.5f)), 9.5f, 7.5f) - 2.4f;
+    float dDown  = DownChevronDistance(position - (arrowCenter + float2(0.0f, arrowOffset + max(orbit.y, 0.0f) * 4.0f + pulse * 0.5f)), 9.5f, 7.5f) - 2.4f;
+
+    float arrowDist = min(min(dRight, dLeft), min(dUp, dDown));
+    float arrowFill = 1.0f - smoothstep(-0.2f, 1.0f, arrowDist);
+    float arrowInk = (1.0f - smoothstep(2.2f, 3.6f, arrowDist)) * 0.96f;
+
+    // 進行方向の矢印を強調
+    float dirBoost = 0.0f;
+    if (dRight == arrowDist) { dirBoost = saturate(orbit.x); }
+    else if (dLeft == arrowDist) { dirBoost = saturate(-orbit.x); }
+    else if (dUp == arrowDist) { dirBoost = saturate(-orbit.y * 1.4f); }
+    else { dirBoost = saturate(orbit.y * 1.4f); }
+
+    float3 inkColor = float3(0.015f, 0.035f, 0.075f);
+    float3 arrowCol = lerp(accent, float3(1.0f, 1.0f, 1.0f), 0.22f + dirBoost * 0.55f);
+    float arrowAlpha = saturate(max(arrowFill, arrowInk));
+    float3 arrowFinal = lerp(inkColor, arrowCol, arrowFill / max(arrowAlpha, 0.0001f));
+
+    float3 shadowBase = float3(0.015f, 0.035f, 0.070f);
+    float bgAlpha = saturate(softShadow + glowAlpha);
+    float3 combinedCol = lerp(shadowBase, accent, glowAlpha / max(bgAlpha, 0.0001f));
+    combinedCol = lerp(combinedCol, bodyColor, bodyAlpha / max(bodyAlpha + bgAlpha * (1.0f - bodyAlpha), 0.0001f));
+    float combinedAlpha = saturate(bodyAlpha + bgAlpha * (1.0f - bodyAlpha));
+    combinedCol = lerp(combinedCol, arrowFinal, arrowAlpha);
+    combinedAlpha = saturate(max(combinedAlpha, arrowAlpha)) * gMaterial.color.a;
+    return float4(combinedCol, combinedAlpha);
+}
+
 float4 main(SpriteVertexOutput input) : SV_Target0
 {
     float2 position = (input.texcoord - 0.5f) * gEffect.spriteSize;
@@ -602,5 +720,8 @@ float4 main(SpriteVertexOutput input) : SV_Target0
     if (gEffect.strength < 3.5f) {
         return RenderTargetGuide(position, gEffect.spriteSize);
     }
-    return RenderWeaponSwitchPlate(position, gEffect.spriteSize);
+    if (gEffect.strength < 4.5f) {
+        return RenderWeaponSwitchPlate(position, gEffect.spriteSize);
+    }
+    return RenderAimMoveGuide(position, gEffect.spriteSize);
 }

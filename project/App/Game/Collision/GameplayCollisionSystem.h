@@ -57,6 +57,9 @@ public:
     void AddPlayerBulletMesh(const ModelData& model, const Matrix4x4& world);
     // 自機弾メッシュを消去する。
     void ClearPlayerBulletMeshes();
+    bool IsPlayerShotBlocked(const Sphere& bullet, const Vector3& movement,
+        std::vector<DestructibleLevelObject>& destructibles, float floorHeight, bool shouldCollideWithFloor,
+        const std::vector<std::unique_ptr<Object3d>>& levelObjects) const;
 
     // 突進の移動を障害物で止め、射撃判定より先に実際の軌道を確定する。
     void UpdateEnemyMovementCollisions(
