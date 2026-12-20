@@ -2,6 +2,7 @@
 #include "Engine/Math/MathStruct.h"
 #include "Engine/Math/Sphere.h"
 #include <array>
+#include <cstdint>
 #include <memory>
 
 class Camera;
@@ -34,6 +35,14 @@ public:
 
     // 動作中かを返す。
     bool IsActive() const { return isActive_; }
+    // ブレイク状態（耐久0）かを返す。
+    bool IsBroken() const { return remainingHits_ <= 0; }
+    // 残りの耐久ヒット数を返す。
+    int GetRemainingHits() const { return remainingHits_; }
+    // 累計の弾き回数を返す。
+    uint64_t GetDeflectCount() const { return deflectCount_; }
+    // 累計のブレイク回数を返す。
+    uint64_t GetBreakCount() const { return breakCount_; }
     // チャージの比率を返す。
     float GetChargeRatio() const { return static_cast<float>(remainingHits_) / kMaxHits; }
     // 表示の比率を返す。
@@ -75,4 +84,6 @@ private:
     Vector3 breakPosition_ {};
     bool isActive_ = false;
     bool needsRelease_ = false;
+    uint64_t deflectCount_ = 0;
+    uint64_t breakCount_ = 0;
 };

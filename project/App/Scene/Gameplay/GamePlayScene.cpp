@@ -652,8 +652,20 @@ void GamePlayScene::Initialize()
     playerHud_.InitializePlayerState(*player_, kWeaponFont);
     lastPlayerHp_ = player_->GetCurrentHp();
     damageFlashRemainingSeconds_ = 0.0f;
+    damageChromaticRemainingSeconds_ = 0.0f;
+    visorGlitchRemainingSeconds_ = 0.0f;
+    visorGlitchDamageTint_ = 0.0f;
+    visorCrackFlashRemainingSeconds_ = 0.0f;
+    shieldVisorGlow_ = 0.0f;
+    shieldDeflectPulseRemainingSeconds_ = 0.0f;
+    lastShieldDeflectCount_ = player_->GetShieldDeflectCount();
+    lastShieldBreakCount_ = player_->GetShieldBreakCount();
+    hasLastShieldCounters_ = true;
     electricGateShockRemainingSeconds_ = 0.0f;
     lowHpPulseElapsedSeconds_ = 0.0f;
+    gameplayRumbleRemainingSeconds_ = 0.0f;
+    gameplayRumbleLeft_ = 0.0f;
+    gameplayRumbleRight_ = 0.0f;
 
     Vector3 playerStartPos = { 0.0f, 0.0f, 0.0f };
     Vector3 playerStartRot = { 0.0f, 0.0f, 0.0f };
@@ -2559,6 +2571,10 @@ void GamePlayScene::ResetGameplayPostEffects()
     SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::ToneMap, {});
     SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::FXAA, {});
     SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::ElectricGateShock, {});
+    SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::ChromaticAberration, {});
+    SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::CyberScanline, {});
+    SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::GlassCrack, {});
+    SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::HexShield, {});
     SceneManager::GetInstance()->ClearPostEffects();
     SceneManager::GetInstance()->SetPostEffectCenter({ 0.5f, 0.5f });
     SceneManager::GetInstance()->SetRadialBlurSettings({});
@@ -2573,19 +2589,45 @@ void GamePlayScene::ResetGameplayPostEffects()
     shieldShakeCooldownSeconds_ = 0.0f;
     waterDropEffectTimer_ = 0.0f;
     damageFlashRemainingSeconds_ = 0.0f;
+    damageChromaticRemainingSeconds_ = 0.0f;
+    visorGlitchRemainingSeconds_ = 0.0f;
+    visorGlitchDamageTint_ = 0.0f;
+    visorCrackFlashRemainingSeconds_ = 0.0f;
+    shieldVisorGlow_ = 0.0f;
+    shieldDeflectPulseRemainingSeconds_ = 0.0f;
+    hasLastShieldCounters_ = false;
     electricGateShockRemainingSeconds_ = 0.0f;
     lowHpPulseElapsedSeconds_ = 0.0f;
+    if (gameplayRumbleRemainingSeconds_ > 0.0f) {
+        gameplayRumbleRemainingSeconds_ = 0.0f;
+        Input::GetInstance()->StopGamepadVibration();
+    }
+    gameplayRumbleLeft_ = 0.0f;
+    gameplayRumbleRight_ = 0.0f;
     SceneManager::GetInstance()->SetVignetteStrength(0.0f);
     SceneManager::GetInstance()->SetWaterEffectIntensity(0.0f);
 }
 
-// 同じフレームの全衝突を処理した後に、実際のHP減少だけを演出へ反映する。
+void GamePlayScene::TriggerGameplayRumble(float leftMotor, float rightMotor, float durationSeconds)
+{
+    Input* input = Input::GetInstance();
+    if (!input || !input->IsUsingGamepad()) { return; }
+    gameplayRumbleLeft_ = (std::max)(gameplayRumbleLeft_, leftMotor);
+    gameplayRumbleRight_ = (std::max)(gameplayRumbleRight_, rightMotor);
+    gameplayRumbleRemainingSeconds_ = (std::max)(gameplayRumbleRemainingSeconds_, durationSeconds);
+}
+
+// 同じフレームの全衝突を処理した後に、実際のHP減少とシールド状態変化を演出へ反映する。
 void GamePlayScene::UpdatePlayerDamagePostEffects()
 {
     SceneManager* sceneManager = SceneManager::GetInstance();
     if (player_ == nullptr) {
         sceneManager->RemovePostEffect(PostEffectType::Vignette);
         sceneManager->RemovePostEffect(PostEffectType::ElectricGateShock);
+        sceneManager->RemovePostEffect(PostEffectType::ChromaticAberration);
+        sceneManager->RemovePostEffect(PostEffectType::CyberScanline);
+        sceneManager->RemovePostEffect(PostEffectType::GlassCrack);
+        sceneManager->RemovePostEffect(PostEffectType::HexShield);
         return;
     }
 
@@ -2600,11 +2642,31 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
         sceneManager->RemovePostEffect(PostEffectType::ElectricGateShock);
     }
 
+    constexpr float kDamageChromaticDuration = 0.24f;
+    constexpr float kShieldBreakChromaticDuration = 0.30f;
+    constexpr float kDamageGlitchDuration = 0.20f;
+    constexpr float kShieldBreakGlitchDuration = 0.28f;
+    constexpr float kVisorCrackFlashDuration = 0.45f;
+    constexpr float kShieldDeflectPulseDuration = 0.26f;
+    constexpr float kShieldBreakShakeDuration = 0.24f;
+    constexpr float kShieldBreakShakeStrength = 0.0065f;
+
     const int currentHp = player_->GetCurrentHp();
+    const int maxHp = (std::max)(1, player_->GetMaxHp());
     const bool hasTakenDamage = currentHp < lastPlayerHp_;
     damageFlashRemainingSeconds_ = (std::max)(0.0f, damageFlashRemainingSeconds_ - deltaTimeSeconds);
+    damageChromaticRemainingSeconds_ = (std::max)(0.0f, damageChromaticRemainingSeconds_ - deltaTimeSeconds);
+    visorGlitchRemainingSeconds_ = (std::max)(0.0f, visorGlitchRemainingSeconds_ - deltaTimeSeconds);
+    visorCrackFlashRemainingSeconds_ = (std::max)(0.0f, visorCrackFlashRemainingSeconds_ - deltaTimeSeconds);
+    shieldDeflectPulseRemainingSeconds_ = (std::max)(0.0f, shieldDeflectPulseRemainingSeconds_ - deltaTimeSeconds);
+
     if (hasTakenDamage) {
         damageFlashRemainingSeconds_ = kPlayerDamageFlashDurationSeconds;
+        damageChromaticRemainingSeconds_ = (std::max)(damageChromaticRemainingSeconds_, kDamageChromaticDuration);
+        visorGlitchRemainingSeconds_ = (std::max)(visorGlitchRemainingSeconds_, kDamageGlitchDuration);
+        visorGlitchDamageTint_ = 1.0f;
+        visorCrackFlashRemainingSeconds_ = kVisorCrackFlashDuration;
+        TriggerGameplayRumble(0.75f, 0.45f, 0.22f);
         // ボス演出など、すでに強い揺れがある場合は弱い被弾シェイクで上書きしない。
         if (cameraShakeTime_ <= 0.0f || cameraShakeStrength_ <= kPlayerDamageShakeStrength) {
             cameraShakeTime_ = kPlayerDamageShakeDurationSeconds;
@@ -2617,6 +2679,31 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
     }
     lastPlayerHp_ = currentHp;
 
+    // シールド弾き・ブレイクの検知と演出トリガー
+    const uint64_t deflectCount = player_->GetShieldDeflectCount();
+    const uint64_t breakCount = player_->GetShieldBreakCount();
+    if (hasLastShieldCounters_) {
+        if (deflectCount > lastShieldDeflectCount_) {
+            shieldDeflectPulseRemainingSeconds_ = kShieldDeflectPulseDuration;
+            TriggerGameplayRumble(0.22f, 0.48f, 0.09f);
+        }
+        if (breakCount > lastShieldBreakCount_) {
+            damageChromaticRemainingSeconds_ = (std::max)(damageChromaticRemainingSeconds_, kShieldBreakChromaticDuration);
+            visorGlitchRemainingSeconds_ = (std::max)(visorGlitchRemainingSeconds_, kShieldBreakGlitchDuration);
+            visorGlitchDamageTint_ = (std::max)(visorGlitchDamageTint_, 0.65f);
+            TriggerGameplayRumble(0.85f, 0.70f, 0.28f);
+            if (cameraShakeTime_ <= 0.0f || cameraShakeStrength_ <= kShieldBreakShakeStrength) {
+                cameraShakeTime_ = kShieldBreakShakeDuration;
+                cameraShakeDuration_ = kShieldBreakShakeDuration;
+                cameraShakeStrength_ = kShieldBreakShakeStrength;
+            }
+        }
+    }
+    lastShieldDeflectCount_ = deflectCount;
+    lastShieldBreakCount_ = breakCount;
+    hasLastShieldCounters_ = true;
+
+    // 赤ビネット（低HP脈動＋被弾フラッシュ＋QTE）
     float vignetteStrength = 0.0f;
     if (currentHp > 0 && currentHp <= damageCfg.lowHpWarningThreshold) {
         lowHpPulseElapsedSeconds_ += deltaTimeSeconds;
@@ -2634,6 +2721,77 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
         sceneManager->AddPostEffect(PostEffectType::Vignette, PostEffectStage::BeforeParticle);
     } else {
         sceneManager->RemovePostEffect(PostEffectType::Vignette);
+    }
+
+    // 被弾・シールドブレイク時の短いRGB色収差
+    if (damageChromaticRemainingSeconds_ > 0.0f) {
+        const float chromaticRatio = std::clamp(damageChromaticRemainingSeconds_ / kShieldBreakChromaticDuration, 0.0f, 1.0f);
+        sceneManager->SetPostEffectParameters(PostEffectType::ChromaticAberration, { chromaticRatio * 1.25f, 0.0f, 0.0f });
+        sceneManager->AddPostEffect(PostEffectType::ChromaticAberration, PostEffectStage::AfterParticle);
+    } else {
+        sceneManager->RemovePostEffect(PostEffectType::ChromaticAberration);
+    }
+
+    // 被弾・シールドブレイク時の走査線ノイズ
+    if (visorGlitchRemainingSeconds_ > 0.0f) {
+        const float glitchRatio = std::clamp(visorGlitchRemainingSeconds_ / kShieldBreakGlitchDuration, 0.0f, 1.0f);
+        sceneManager->SetPostEffectParameters(PostEffectType::CyberScanline, { glitchRatio * 0.72f, visorGlitchDamageTint_, 0.0f });
+        sceneManager->AddPostEffect(PostEffectType::CyberScanline, PostEffectStage::AfterParticle);
+    } else {
+        visorGlitchDamageTint_ = 0.0f;
+        sceneManager->RemovePostEffect(PostEffectType::CyberScanline);
+    }
+
+    // 低HP時・中盤以降の被弾直後にバイザー端へひび割れ（回復すると自動消去）
+    float glassCrackIntensity = 0.0f;
+    const float hpRatio = static_cast<float>(currentHp) / static_cast<float>(maxHp);
+    if (currentHp > 0 && currentHp <= damageCfg.lowHpWarningThreshold) {
+        const float lowHpSeverity = 1.0f - std::clamp(
+            static_cast<float>(currentHp - 1) / static_cast<float>((std::max)(1, damageCfg.lowHpWarningThreshold)),
+            0.0f, 1.0f);
+        glassCrackIntensity = 0.45f + 0.35f * lowHpSeverity;
+    }
+    if (visorCrackFlashRemainingSeconds_ > 0.0f && currentHp > 0 && hpRatio <= 0.65f) {
+        const float flashRatio = visorCrackFlashRemainingSeconds_ / kVisorCrackFlashDuration;
+        glassCrackIntensity = (std::max)(glassCrackIntensity, 0.55f * flashRatio);
+    }
+    if (glassCrackIntensity > 0.01f) {
+        sceneManager->SetPostEffectParameters(PostEffectType::GlassCrack, { std::clamp(glassCrackIntensity, 0.0f, 0.90f), 0.0f, 0.0f });
+        sceneManager->AddPostEffect(PostEffectType::GlassCrack, PostEffectStage::AfterParticle);
+    } else {
+        sceneManager->RemovePostEffect(PostEffectType::GlassCrack);
+    }
+
+    // シールド展開・弾き時の画面端ハニカムバイザー演出
+    const float shieldVisorTarget = player_->IsShieldActive() ? 1.0f : 0.0f;
+    const float shieldVisorFollow = 1.0f - std::exp(-12.0f * deltaTimeSeconds);
+    shieldVisorGlow_ += (shieldVisorTarget - shieldVisorGlow_) * shieldVisorFollow;
+    const float deflectPulse = shieldDeflectPulseRemainingSeconds_ / kShieldDeflectPulseDuration;
+    if (shieldVisorGlow_ > 0.01f || deflectPulse > 0.01f) {
+        const float shieldRatio = std::clamp(player_->GetShieldRatio(), 0.0f, 1.0f);
+        const float dangerBlend = std::clamp((0.65f - shieldRatio) / 0.65f, 0.0f, 1.0f);
+        sceneManager->SetPostEffectParameters(
+            PostEffectType::HexShield,
+            { shieldVisorGlow_ * 0.55f, deflectPulse, dangerBlend });
+        sceneManager->AddPostEffect(PostEffectType::HexShield, PostEffectStage::AfterParticle);
+    } else {
+        sceneManager->RemovePostEffect(PostEffectType::HexShield);
+    }
+
+    // ゲームプレイ振動の更新（QTE振動が動いている間はそちらを優先）
+    if (gameplayRumbleRemainingSeconds_ > 0.0f) {
+        gameplayRumbleRemainingSeconds_ = (std::max)(0.0f, gameplayRumbleRemainingSeconds_ - deltaTimeSeconds);
+        if (openingQteRumbleRemainingSeconds_ <= 0.0f) {
+            Input* input = Input::GetInstance();
+            if (gameplayRumbleRemainingSeconds_ > 0.0f && input && input->IsUsingGamepad()) {
+                input->SetGamepadVibration(gameplayRumbleLeft_, gameplayRumbleRight_);
+            } else {
+                gameplayRumbleRemainingSeconds_ = 0.0f;
+                gameplayRumbleLeft_ = 0.0f;
+                gameplayRumbleRight_ = 0.0f;
+                if (input) { input->StopGamepadVibration(); }
+            }
+        }
     }
 }
 

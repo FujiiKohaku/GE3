@@ -64,11 +64,14 @@ float4 main(VertexShaderOutput input) : SV_TARGET
 {
     float2 uv = input.texcoord;
 
+    // customParameter0 が指定されていればひび割れ強度（0〜1）として使用（未指定時は 1.0 互換）
+    float intensity = (customParameter0 > 0.0001f) ? saturate(customParameter0) : 1.0f;
+
     // 画面中央は完全にクリア、画面端ほどビキビキ亀裂が不規則に浸食
     float2 centerDist = abs(uv - float2(0.5f, 0.5f));
     float edgeMask = smoothstep(0.25f, 0.78f, length(centerDist * float2(1.25f, 1.0f)));
 
-    if (edgeMask <= 0.001f)
+    if (edgeMask <= 0.001f || intensity <= 0.001f)
     {
         return gTexture.Sample(gSampler, uv);
     }
@@ -81,7 +84,7 @@ float4 main(VertexShaderOutput input) : SV_TARGET
     float line1 = smoothstep(0.022f, 0.001f, crackPattern1);
     float line2 = smoothstep(0.015f, 0.001f, crackPattern2);
 
-    float totalCrack = saturate((line1 + line2 * 0.75f) * edgeMask);
+    float totalCrack = saturate((line1 + line2 * 0.75f) * edgeMask) * intensity;
 
     // 屈折（ビキビキ亀裂部分での背景のリアルな像のズレ）
     float2 refractOffset = float2(

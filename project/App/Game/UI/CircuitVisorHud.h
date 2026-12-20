@@ -2,6 +2,7 @@
 #include "Engine/2D/Sprite.h"
 #include "Engine/math/MathStruct.h"
 #include <array>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -29,5 +30,12 @@ private:
     float elapsedSeconds_ = 0.0f;
     float shieldGlow_ = 0.0f;
     float damageFlashSeconds_ = 0.0f;
+    float shieldDeflectFlashSeconds_ = 0.0f;
+    float shieldBreakFlashSeconds_ = 0.0f;
+    float shieldRecoverFlashSeconds_ = 0.0f;
     int previousHp_ = -1;
+    uint64_t previousShieldDeflectCount_ = 0;
+    uint64_t previousShieldBreakCount_ = 0;
+    bool hasShieldCounters_ = false;
+    bool wasShieldBroken_ = false;
 };

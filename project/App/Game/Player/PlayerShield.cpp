@@ -66,6 +66,8 @@ void PlayerShield::Reset()
     breakRemainingSeconds_ = 0.0f;
     isActive_ = false;
     needsRelease_ = false;
+    deflectCount_ = 0;
+    breakCount_ = 0;
 }
 
 // カメラを設定する。
@@ -155,10 +157,10 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
         nextImpact_ = (nextImpact_ + 1) % impacts_.size();
     }
 
-    // QTE時の強弾きのみ、接触表面から激しい火花・閃光・衝撃波バーストを発生させる。
-    if (isHeavyDeflect) {
-        if (EffectManager* effects = EffectManager::GetInstance(); effects && effects->IsInitialized()) {
-            const Vector3 surfacePos = shieldCenter + outward * shield.radius;
+    // QTE時の強弾きは激しい火花・閃光・衝撃波バースト、通常弾きは控えめな火花を接触表面に発生させる。
+    if (EffectManager* effects = EffectManager::GetInstance(); effects && effects->IsInitialized()) {
+        const Vector3 surfacePos = shieldCenter + outward * shield.radius;
+        if (isHeavyDeflect) {
             Vector3 upAxis = (std::abs(outward.y) > 0.9f) ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 1.0f, 0.0f };
             const Vector3 tangent = Normalize(Cross(upAxis, outward));
             const Vector3 bitangent = Normalize(Cross(outward, tangent));
@@ -177,9 +179,12 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
             effects->PlayEffect("ExplosionSparks", surfacePos - bitangent * 1.1f);
             effects->PlayEffect("ExplosionSparks", surfacePos + tangent * 1.4f - bitangent * 0.6f);
             effects->PlayEffect("ExplosionSparks", surfacePos - tangent * 1.4f + bitangent * 0.6f);
+        } else {
+            effects->PlayEffect("DashStartSpark", surfacePos);
         }
     }
 
+    ++deflectCount_;
     ConsumeHit(playerPosition);
     if (shell_) { SoundManager::GetInstance()->Play("ShieldDeflect"); }
 }
@@ -198,6 +203,7 @@ void PlayerShield::ConsumeHit(const Vector3& playerPosition)
     const auto& shield = GetPlayerSettingsConfig().shield;
     --remainingHits_;
     if (remainingHits_ == 0) {
+        ++breakCount_;
         isActive_ = false;
         needsRelease_ = true;
         recoveryDelaySeconds_ = shield.brokenRecoveryDelaySeconds;

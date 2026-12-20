@@ -142,6 +142,14 @@ public:
     bool IsReturningToFlightArea() const { return movement_.IsReturningToFlightArea(); }
     // 使用クラス：GamePlayScene。カメラ・噴射・ポストエフェクトの切り替えに使う。
     bool IsShieldActive() const { return shield_.IsActive(); }
+    // シールドがブレイク状態（耐久0）かを返す。
+    bool IsShieldBroken() const { return shield_.IsBroken(); }
+    // シールドの残り耐久ヒット数を返す。
+    int GetShieldRemainingHits() const { return shield_.GetRemainingHits(); }
+    // シールドの累計弾き回数を返す。
+    uint64_t GetShieldDeflectCount() const { return shield_.GetDeflectCount(); }
+    // シールドの累計ブレイク回数を返す。
+    uint64_t GetShieldBreakCount() const { return shield_.GetBreakCount(); }
     // シールドの比率を返す。
     float GetShieldRatio() const { return shield_.GetChargeRatio(); }
     // シールド表示の比率を返す。

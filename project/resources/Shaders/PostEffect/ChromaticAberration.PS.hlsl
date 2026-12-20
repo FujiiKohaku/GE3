@@ -11,8 +11,11 @@ float4 main(VertexShaderOutput input) : SV_TARGET
     float2 center = float2(0.5f, 0.5f);
     float distFromCenter = length((uv - center) * float2(1.25f, 1.0f));
 
+    // customParameter0 が指定されていれば強度係数として使用（未指定時は 1.0 互換）
+    float strength = (customParameter0 > 0.0001f) ? customParameter0 : 1.0f;
+
     // 中央から離れるほど色収差が強まる滑らかなイージングマスク（元のバランスの取れた数値 0.015f に復元）
-    float aberrationAmount = smoothstep(0.15f, 0.65f, distFromCenter) * 0.015f;
+    float aberrationAmount = smoothstep(0.15f, 0.65f, distFromCenter) * 0.015f * strength;
 
     if (aberrationAmount <= 0.0001f)
     {

@@ -273,6 +273,8 @@ private:
     void UpdateCameraShakePostEffect();
     // 衝突判定後のHP変化から、赤い周辺効果と短い被弾シェイクを更新する。
     void UpdatePlayerDamagePostEffects();
+    // ゲームプレイ中のコントローラー振動を要求する。
+    void TriggerGameplayRumble(float leftMotor, float rightMotor, float durationSeconds);
     // プレイ中の画面効果を組み合わせる。
     void ConfigureGameplayPostEffects();
     // ステージに指定された照明・霧・画面効果のプリセットを適用する。
@@ -479,11 +481,23 @@ private:
     // 水柱ヒット時の画面水滴用
     float waterDropEffectTimer_ = 0.0f;
 
-    // 被弾フラッシュ演出用
+    // 被弾フラッシュ・バイザー演出用
     float damageFlashRemainingSeconds_ = 0.0f;
+    float damageChromaticRemainingSeconds_ = 0.0f;
+    float visorGlitchRemainingSeconds_ = 0.0f;
+    float visorGlitchDamageTint_ = 0.0f;
+    float visorCrackFlashRemainingSeconds_ = 0.0f;
+    float shieldVisorGlow_ = 0.0f;
+    float shieldDeflectPulseRemainingSeconds_ = 0.0f;
+    uint64_t lastShieldDeflectCount_ = 0;
+    uint64_t lastShieldBreakCount_ = 0;
+    bool hasLastShieldCounters_ = false;
     float electricGateShockRemainingSeconds_ = 0.0f;
     float lowHpPulseElapsedSeconds_ = 0.0f;
     int lastPlayerHp_ = 0;
+    float gameplayRumbleRemainingSeconds_ = 0.0f;
+    float gameplayRumbleLeft_ = 0.0f;
+    float gameplayRumbleRight_ = 0.0f;
 
     // プレイヤー爆発後、ゲームオーバー画面へ移るまでの待機時間
     float playerDeathAfterExplosionTimer_ = 0.0f;
