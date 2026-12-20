@@ -658,6 +658,7 @@ void GamePlayScene::Initialize()
     visorCrackFlashRemainingSeconds_ = 0.0f;
     shieldVisorGlow_ = 0.0f;
     shieldDeflectPulseRemainingSeconds_ = 0.0f;
+    shieldBreakEffectRemainingSeconds_ = 0.0f;
     lastShieldDeflectCount_ = player_->GetShieldDeflectCount();
     lastShieldBreakCount_ = player_->GetShieldBreakCount();
     hasLastShieldCounters_ = true;
@@ -2595,6 +2596,7 @@ void GamePlayScene::ResetGameplayPostEffects()
     visorCrackFlashRemainingSeconds_ = 0.0f;
     shieldVisorGlow_ = 0.0f;
     shieldDeflectPulseRemainingSeconds_ = 0.0f;
+    shieldBreakEffectRemainingSeconds_ = 0.0f;
     hasLastShieldCounters_ = false;
     electricGateShockRemainingSeconds_ = 0.0f;
     lowHpPulseElapsedSeconds_ = 0.0f;
@@ -2648,6 +2650,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
     constexpr float kShieldBreakGlitchDuration = 0.28f;
     constexpr float kVisorCrackFlashDuration = 0.45f;
     constexpr float kShieldDeflectPulseDuration = 0.26f;
+    constexpr float kShieldBreakEffectDuration = 0.65f;
     constexpr float kShieldBreakShakeDuration = 0.24f;
     constexpr float kShieldBreakShakeStrength = 0.0065f;
 
@@ -2659,6 +2662,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
     visorGlitchRemainingSeconds_ = (std::max)(0.0f, visorGlitchRemainingSeconds_ - deltaTimeSeconds);
     visorCrackFlashRemainingSeconds_ = (std::max)(0.0f, visorCrackFlashRemainingSeconds_ - deltaTimeSeconds);
     shieldDeflectPulseRemainingSeconds_ = (std::max)(0.0f, shieldDeflectPulseRemainingSeconds_ - deltaTimeSeconds);
+    shieldBreakEffectRemainingSeconds_ = (std::max)(0.0f, shieldBreakEffectRemainingSeconds_ - deltaTimeSeconds);
 
     if (hasTakenDamage) {
         damageFlashRemainingSeconds_ = kPlayerDamageFlashDurationSeconds;
@@ -2688,9 +2692,12 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
             TriggerGameplayRumble(0.22f, 0.48f, 0.09f);
         }
         if (breakCount > lastShieldBreakCount_) {
+            shieldBreakEffectRemainingSeconds_ = kShieldBreakEffectDuration;
             damageChromaticRemainingSeconds_ = (std::max)(damageChromaticRemainingSeconds_, kShieldBreakChromaticDuration);
             visorGlitchRemainingSeconds_ = (std::max)(visorGlitchRemainingSeconds_, kShieldBreakGlitchDuration);
-            visorGlitchDamageTint_ = (std::max)(visorGlitchDamageTint_, 0.65f);
+            if (!hasTakenDamage) {
+                visorGlitchDamageTint_ = 0.0f;
+            }
             TriggerGameplayRumble(0.85f, 0.70f, 0.28f);
             if (cameraShakeTime_ <= 0.0f || cameraShakeStrength_ <= kShieldBreakShakeStrength) {
                 cameraShakeTime_ = kShieldBreakShakeDuration;
@@ -2762,17 +2769,18 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
         sceneManager->RemovePostEffect(PostEffectType::GlassCrack);
     }
 
-    // シールド展開・弾き時の画面端ハニカムバイザー演出
+    // シールド展開・弾き・ブレイク破砕時の画面端ハニカムバイザー演出
     const float shieldVisorTarget = player_->IsShieldActive() ? 1.0f : 0.0f;
     const float shieldVisorFollow = 1.0f - std::exp(-12.0f * deltaTimeSeconds);
     shieldVisorGlow_ += (shieldVisorTarget - shieldVisorGlow_) * shieldVisorFollow;
     const float deflectPulse = shieldDeflectPulseRemainingSeconds_ / kShieldDeflectPulseDuration;
-    if (shieldVisorGlow_ > 0.01f || deflectPulse > 0.01f) {
-        const float shieldRatio = std::clamp(player_->GetShieldRatio(), 0.0f, 1.0f);
-        const float dangerBlend = std::clamp((0.65f - shieldRatio) / 0.65f, 0.0f, 1.0f);
+    const float breakProgress = (shieldBreakEffectRemainingSeconds_ > 0.0f)
+        ? std::clamp(1.0f - (shieldBreakEffectRemainingSeconds_ / kShieldBreakEffectDuration), 0.002f, 1.0f)
+        : 0.0f;
+    if (shieldVisorGlow_ > 0.01f || deflectPulse > 0.01f || breakProgress > 0.001f) {
         sceneManager->SetPostEffectParameters(
             PostEffectType::HexShield,
-            { shieldVisorGlow_ * 0.55f, deflectPulse, dangerBlend });
+            { shieldVisorGlow_ * 0.55f, deflectPulse, breakProgress });
         sceneManager->AddPostEffect(PostEffectType::HexShield, PostEffectStage::AfterParticle);
     } else {
         sceneManager->RemovePostEffect(PostEffectType::HexShield);

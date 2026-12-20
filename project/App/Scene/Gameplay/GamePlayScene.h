@@ -489,6 +489,7 @@ private:
     float visorCrackFlashRemainingSeconds_ = 0.0f;
     float shieldVisorGlow_ = 0.0f;
     float shieldDeflectPulseRemainingSeconds_ = 0.0f;
+    float shieldBreakEffectRemainingSeconds_ = 0.0f;
     uint64_t lastShieldDeflectCount_ = 0;
     uint64_t lastShieldBreakCount_ = 0;
     bool hasLastShieldCounters_ = false;

@@ -133,7 +133,7 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         ? (0.5f + 0.5f * std::sin(elapsedSeconds_ * 14.0f))
         : 0.0f;
 
-    // シールド耐久残量に応じた警戒色シフト（残り1ヒット時は高速点滅）
+    // シールド耐久残量に応じた高圧シアン点滅（残り1ヒット時は高速点滅）
     const float shieldRatio = std::clamp(player.GetShieldRatio(), 0.0f, 1.0f);
     const float shieldDanger = std::clamp((0.65f - shieldRatio) / 0.65f, 0.0f, 1.0f);
     const bool isShieldCritical = player.IsShieldActive() && player.GetShieldRemainingHits() == 1;
@@ -144,30 +144,30 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         ? (0.5f + 0.5f * std::sin(elapsedSeconds_ * 34.0f))
         : 0.0f;
 
-    const Vector3 shieldDangerMagenta { 1.0f, 0.28f, 0.58f };
+    const Vector3 shieldIceBlue { 0.62f, 0.94f, 1.0f };
     const Vector3 shieldFlashWhite { 0.94f, 0.99f, 1.0f };
     const Vector3 shieldActiveColor = MathUtility::LerpVector3Clamped(
-        cfg.shieldWhiteCyan, shieldDangerMagenta, shieldDanger * 0.85f);
+        cfg.shieldWhiteCyan, shieldIceBlue, shieldDanger * 0.65f);
 
     Vector3 visorColor = MathUtility::LerpVector3Clamped(cfg.normalCyan, cfg.overheatOrange, heatBlend);
     visorColor = MathUtility::LerpVector3Clamped(visorColor, shieldActiveColor, shieldGlow_ * 0.80f);
     visorColor = MathUtility::LerpVector3Clamped(visorColor, shieldFlashWhite, deflectRatio * 0.90f);
     visorColor = MathUtility::LerpVector3Clamped(visorColor, cfg.shieldWhiteCyan, recoverRatio * 0.70f);
-    visorColor = MathUtility::LerpVector3Clamped(visorColor, shieldDangerMagenta, breakRatio * (0.55f + 0.40f * breakBlink));
+    visorColor = MathUtility::LerpVector3Clamped(visorColor, shieldFlashWhite, breakRatio * (0.60f + 0.35f * breakBlink));
     visorColor = MathUtility::LerpVector3Clamped(visorColor, cfg.damageRed, damageRatio * 0.85f);
 
     const float brokenDim = (isShieldBroken && breakRatio <= 0.0f) ? -0.10f : 0.0f;
     const float baseAlpha = 0.36f + brokenDim + 0.05f * breath + 0.16f * heatBlend
         + 0.12f * overheatPulse + 0.24f * shieldGlow_ + 0.14f * shieldCriticalBlink
-        + 0.28f * deflectRatio + 0.24f * breakRatio * (0.4f + 0.6f * breakBlink)
+        + 0.28f * deflectRatio + 0.28f * breakRatio * (0.4f + 0.6f * breakBlink)
         + 0.18f * recoverRatio + 0.22f * damageRatio;
     const float clampedAlpha = std::clamp(baseAlpha, 0.16f, 0.92f);
 
-    // 被弾・ブレイク時のガタつき＆シールド弾き時の外側反動
+    // 被弾・ブレイク時のガタつき＆シールド弾き・破砕時の外側反動
     const float jitterIntensity = (std::max)(damageRatio, breakRatio * 0.85f);
     const float impactJitterX = std::sin(elapsedSeconds_ * 64.0f) * jitterIntensity * 7.5f;
     const float impactJitterY = std::cos(elapsedSeconds_ * 51.0f) * jitterIntensity * 5.0f;
-    const float shieldExpand = shieldGlow_ * 6.0f + deflectRatio * 10.0f + damageRatio * 5.0f;
+    const float shieldExpand = shieldGlow_ * 6.0f + deflectRatio * 10.0f + breakRatio * 14.0f + damageRatio * 5.0f;
     const float leftX = cfg.wingEdgeInset + smoothedParallax_.x - shieldExpand + impactJitterX;
     const float rightX = static_cast<float>(WinApp::kClientWidth) - cfg.wingDrawWidth
         - cfg.wingEdgeInset + smoothedParallax_.x + shieldExpand + impactJitterX;
