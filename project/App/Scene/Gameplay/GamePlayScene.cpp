@@ -878,7 +878,7 @@ void GamePlayScene::Update()
     Input* input = Input::GetInstance();
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     if (input && input->IsKeyTrigger(DIK_F4) &&
-        (enemyPlacementOpen_ || (!isPaused_ && !hasStartedClearPresentation_))) {
+        (enemyPlacementOpen_ || (!isPaused_ && (!player_ || !player_->IsClearing())))) {
         SetEnemyPlacementMode(!enemyPlacementOpen_);
     }
     if (enemyPlacementOpen_) {
@@ -887,7 +887,7 @@ void GamePlayScene::Update()
         return;
     }
 #endif
-    if (hasStartedClearPresentation_) {
+    if (player_ && player_->IsClearing()) {
         EffectManager::GetInstance()->Update();
         UpdateClearPresentation();
         return;
@@ -1021,7 +1021,7 @@ void GamePlayScene::Update()
         (IsConnectedTrainingActive() || isStageOpeningActive_ || railDistance_ < bossWarpDistance)) {
         if (IsConnectedTrainingActive()) { FinishConnectedTraining(); }
         if (isStageOpeningActive_) { FinishStageOpening(); }
-        isRuinsEntryActive_ = false;
+        player_->EndCinematic();
         stageRail_->ResetBranches(stageSettings_.railBranch, stageSettings_.ruinsBranch);
         railDistance_ = bossWarpDistance;
         player_->ClearHomingTargets();
@@ -1038,7 +1038,6 @@ void GamePlayScene::Update()
     if (!IsConnectedTrainingActive()) {
         stageObjectiveBanner_.Update(TimeManager::GetInstance()->GetDeltaTime());
     }
-    player_->UpdateFlightActionState();
 
     // 敵全体の更新
     {
@@ -1537,7 +1536,7 @@ void GamePlayScene::WarpToSurfaceExit()
 {
     if (stageId_ != "stage01" || !stageSettings_.railBranch.isEnabled || player_ == nullptr) { return; }
     if (isStageOpeningActive_) { FinishStageOpening(); }
-    isRuinsEntryActive_ = false;
+    player_->EndCinematic();
     stageRail_->ResetBranches(stageSettings_.railBranch, stageSettings_.ruinsBranch);
     railDistance_ = stageSettings_.railBranch.endDistance;
     player_->ClearHomingTargets();
@@ -1578,7 +1577,7 @@ StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance)
         return pose;
     }
 
-    player_->Update(true);
+    player_->Update();
     playerHud_.UpdateWeaponName(*player_);
     StageRailPose flightPose;
     flightPose.position = player_->GetTranslate();
@@ -1593,12 +1592,11 @@ bool GamePlayScene::UpdateRuinsEntry()
     const auto& flowCfg = GetGameplaySettingsConfig().ruinsAndFlow;
     if (railDistance_ < flowCfg.ruinsEntryStartDistance || railDistance_ >= flowCfg.ruinsEntryEndDistance ||
         !stageRail_->IsRuinsRouteActive(railDistance_) || debugCameraController_->GetDebugMode()) {
-        isRuinsEntryActive_ = false;
+        player_->EndCinematic();
         return false;
     }
 
-    if (!isRuinsEntryActive_) {
-        isRuinsEntryActive_ = true;
+    if (!player_->IsCinematic()) {
         ruinsEntryStartOffset_ = player_->GetRailOffset();
         enemyBulletManager_.Clear();
         player_->ClearHomingTargets();
@@ -2092,11 +2090,11 @@ void GamePlayScene::Draw2D()
     if (enemyPlacementOpen_) return;
 #endif
     SpriteManager::GetInstance()->PreDraw();
-    if (hasStartedClearPresentation_) {
+    if (player_ && player_->IsClearing()) {
         DrawClearPresentation();
         return;
     }
-    if (isRuinsEntryActive_ && !isPaused_) { return; }
+    if (player_ && player_->IsCinematic() && !isPaused_) { return; }
     if (isPaused_) {
         pauseMenu_.DrawSprites();
         TextRenderer::GetInstance()->PreDraw();

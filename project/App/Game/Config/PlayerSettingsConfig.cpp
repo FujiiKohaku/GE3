@@ -192,6 +192,16 @@ void LoadVisualSettings(PlayerVisualSettings& out)
     out.limbResponse = (std::max)(0.01f, ReadFloat(j, "limb_response", out.limbResponse));
     out.maxAimYaw = (std::max)(0.0f, ReadFloat(j, "max_aim_yaw", out.maxAimYaw));
     out.maxAimPitch = (std::max)(0.0f, ReadFloat(j, "max_aim_pitch", out.maxAimPitch));
+    out.wingFlapMaxDegrees = (std::max)(0.0f, ReadFloat(j, "wing_flap_max_degrees", out.wingFlapMaxDegrees));
+    out.wingTipMaxDegrees = (std::max)(0.0f, ReadFloat(j, "wing_tip_max_degrees", out.wingTipMaxDegrees));
+    out.wingFinSteeringScaleWithWingbeat = std::clamp(ReadFloat(j, "wing_fin_steering_scale_with_wingbeat", out.wingFinSteeringScaleWithWingbeat), 0.0f, 1.0f);
+    out.wingbeatClipWeight = std::clamp(ReadFloat(j, "wingbeat_clip_weight", out.wingbeatClipWeight), 0.0f, 1.0f);
+    out.cruisePoseClipMaxWeight = std::clamp(ReadFloat(j, "cruise_pose_clip_max_weight", out.cruisePoseClipMaxWeight), 0.0f, 1.0f);
+    out.cruiseClipEngageResponse = (std::max)(0.01f, ReadFloat(j, "cruise_clip_engage_response", out.cruiseClipEngageResponse));
+    out.cruiseClipReturnResponse = (std::max)(0.01f, ReadFloat(j, "cruise_clip_return_response", out.cruiseClipReturnResponse));
+    out.hitReactFadeInSeconds = (std::max)(0.001f, ReadFloat(j, "hit_react_fade_in_seconds", out.hitReactFadeInSeconds));
+    out.hitReactFadeOutSeconds = (std::max)(0.001f, ReadFloat(j, "hit_react_fade_out_seconds", out.hitReactFadeOutSeconds));
+    out.deathFallFadeInProgress = std::clamp(ReadFloat(j, "death_fall_fade_in_progress", out.deathFallFadeInProgress), 0.001f, 1.0f);
 }
 
 void LoadHudSettings(PlayerHudSettings& out)

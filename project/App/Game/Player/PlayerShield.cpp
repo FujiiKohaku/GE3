@@ -64,8 +64,7 @@ void PlayerShield::Reset()
     activeSeconds_ = 0.0f;
     fadeSeconds_ = 0.0f;
     breakRemainingSeconds_ = 0.0f;
-    isActive_ = false;
-    needsRelease_ = false;
+    state_ = State::Inactive;
     deflectCount_ = 0;
     breakCount_ = 0;
 }
@@ -81,7 +80,7 @@ void PlayerShield::SetCamera(Camera* camera)
 }
 
 // プレイヤーシールドを更新する。
-void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds)
+void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds, const Vector3* playerPosition)
 {
     if (deltaTimeSeconds <= 0.0f) { return; }
     const auto& shield = GetPlayerSettingsConfig().shield;
@@ -92,13 +91,20 @@ void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds)
     }
 
     contactCooldownSeconds_ = (std::max)(0.0f, contactCooldownSeconds_ - deltaTimeSeconds);
-    if (!shouldActivate) { needsRelease_ = false; }
-    const bool wasActive = isActive_;
-    isActive_ = shouldActivate && !needsRelease_ && remainingHits_ > 0;
-    if (isActive_) {
+    const bool wasActive = IsActive();
+    if (!shouldActivate) {
+        state_ = State::Inactive;
+    } else if (state_ != State::AwaitingRelease && !IsBroken()) {
+        state_ = State::Active;
+    }
+    if (IsActive()) {
         if (!wasActive) { activeSeconds_ = 0.0f; }
         activeSeconds_ += deltaTimeSeconds;
         fadeSeconds_ = shield.fadeDurationSeconds;
+        if (playerPosition != nullptr) {
+            EffectManager::GetInstance()->RequestCombatLight(
+                CombatLight::Shield, GetCollisionSphere(*playerPosition).center);
+        }
         return;
     }
 
@@ -134,7 +140,7 @@ float PlayerShield::GetDisplayRatio() const
 void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bulletCenter,
     const Vector3& bulletMovement, bool isHeavyDeflect)
 {
-    if (!isActive_) { return; }
+    if (!IsActive()) { return; }
     const auto& shield = GetPlayerSettingsConfig().shield;
 
     const Vector3 shieldCenter = GetCollisionSphere(playerPosition).center;
@@ -204,8 +210,7 @@ void PlayerShield::ConsumeHit(const Vector3& playerPosition)
     --remainingHits_;
     if (remainingHits_ == 0) {
         ++breakCount_;
-        isActive_ = false;
-        needsRelease_ = true;
+        state_ = State::AwaitingRelease;
         recoveryDelaySeconds_ = shield.brokenRecoveryDelaySeconds;
         recoveryProgressSeconds_ = 0.0;
         breakRemainingSeconds_ = shield.breakDurationSeconds;
@@ -279,7 +284,7 @@ void PlayerShield::Draw(const Vector3& playerPosition)
 
     const float activation = (std::max)(0.0f, 1.0f - activeSeconds_ / shield.activationFlashSeconds);
     float brightness = 1.0f + shield.activationBrightnessBoost * activation;
-    if (isActive_ && remainingHits_ == shield.lowDurabilityHits) {
+    if (IsActive() && remainingHits_ == shield.lowDurabilityHits) {
         brightness *= shield.lowDurabilityBrightness + shield.lowDurabilityPulseAmplitude *
             std::cos(activeSeconds_ * shield.lowDurabilityPulseRadiansPerSecond);
     }

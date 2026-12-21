@@ -21,8 +21,8 @@ public:
     void Reset();
     // カメラを設定する。
     void SetCamera(Camera* camera);
-    // プレイヤーシールドを更新する。
-    void Update(bool shouldActivate, float deltaTimeSeconds);
+    // プレイヤーシールドを更新し、展開中かつ位置が渡された場合はシールド光を要求する。
+    void Update(bool shouldActivate, float deltaTimeSeconds, const Vector3* playerPosition = nullptr);
     // 当たり判定球を返す。
     Sphere GetCollisionSphere(const Vector3& playerPosition) const;
     // 弾が当たったときの処理を行う。
@@ -34,7 +34,7 @@ public:
     void Draw(const Vector3& playerPosition);
 
     // 動作中かを返す。
-    bool IsActive() const { return isActive_; }
+    bool IsActive() const { return state_ == State::Active; }
     // ブレイク状態（耐久0）かを返す。
     bool IsBroken() const { return remainingHits_ <= 0; }
     // 残りの耐久ヒット数を返す。
@@ -82,8 +82,9 @@ private:
     float fadeSeconds_ = 0.0f;
     float breakRemainingSeconds_ = 0.0f;
     Vector3 breakPosition_ {};
-    bool isActive_ = false;
-    bool needsRelease_ = false;
+    // 耐久が回復しても、破壊後にボタンを離すまでは展開しない。
+    enum class State { Inactive, Active, AwaitingRelease };
+    State state_ = State::Inactive;
     uint64_t deflectCount_ = 0;
     uint64_t breakCount_ = 0;
 };

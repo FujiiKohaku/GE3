@@ -2055,7 +2055,7 @@ void GamePlayScene::WarpToRailDistanceForDev(float targetDistance)
         if (IsConnectedTrainingActive()) { FinishConnectedTraining(); }
         if (isStageOpeningActive_) { FinishStageOpening(); }
     }
-    isRuinsEntryActive_ = false;
+    player_->EndCinematic();
     stageRail_->ResetBranches(stageSettings_.railBranch, stageSettings_.ruinsBranch);
     railDistance_ = clampedDistance;
     player_->ClearHomingTargets();

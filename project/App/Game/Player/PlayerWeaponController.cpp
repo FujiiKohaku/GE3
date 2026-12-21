@@ -40,9 +40,9 @@ void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 	UpdateCooldowns(dt);
 
 	// ホーミングを選択中か
-	const bool isHoming = currentWeapon_ == kWeaponHomingMissile;
+	const bool isHoming = currentWeapon_ == WeaponType::HomingMissile;
 	// アサルトを選択中か
-	const bool isAssault = currentWeapon_ == kWeaponAssault;
+	const bool isAssault = currentWeapon_ == WeaponType::Assault;
 	// デバッグ中かホーミング以外ならロック解除
 	if (isDebugMode || !isHoming) { ResetHomingLock(); }
 
@@ -72,10 +72,10 @@ void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 	}
 
 	switch (currentWeapon_) {
-	case kWeaponAssault:
+	case WeaponType::Assault:
 		UpdateAssaultInput(dt, fireInput.isHeld, fireInput.isTriggered);
 		break;
-	case kWeaponHomingMissile:
+	case WeaponType::HomingMissile:
 		UpdateHomingInput(fireInput.isHeld);
 		break;
 	}
@@ -145,7 +145,7 @@ void PlayerWeaponController::UpdateCooldowns(float deltaTimeSeconds)
 // 選択中の武器が発射可能かどうかを返す。クールダウン中はfalse。
 bool PlayerWeaponController::IsWeaponReady() const
 {
-	if (currentWeapon_ == kWeaponHomingMissile) {
+	if (currentWeapon_ == WeaponType::HomingMissile) {
 		if (homingCooldownRemainingSeconds_ > kCooldownToleranceSeconds) {
 			return false;
 		}
@@ -157,7 +157,7 @@ bool PlayerWeaponController::IsWeaponReady() const
 // 発射後に、選択中の武器のクールダウンを開始する。
 void PlayerWeaponController::StartCooldown()
 {
-	if (currentWeapon_ == kWeaponHomingMissile) {
+	if (currentWeapon_ == WeaponType::HomingMissile) {
 		homingCooldownRemainingSeconds_ = GetPlayerSettingsConfig().weapons.homing.fireIntervalSeconds;
 	}
 }
@@ -173,7 +173,7 @@ float PlayerWeaponController::GetMissileReloadRatio() const
 // 要求済み射撃の数を返す。
 int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered, float deltaTimeSeconds)
 {
-	if (currentWeapon_ != kWeaponAssault) {
+	if (currentWeapon_ != WeaponType::Assault) {
 		if (isTriggered) { return 1; }
 		return 0;
 	}
@@ -214,7 +214,7 @@ void PlayerWeaponController::ResetCombatState()
 	graceRemainingSeconds_ = 0.0f;
 	shotsFired_ = 0;
 	isFireBlocked_ = false;
-	currentWeapon_ = kWeaponAssault;
+	SetWeaponType(WeaponType::Assault);
 	assaultCooldownSeconds_ = 0.0f;
 	isNextAssaultShotLeft_ = true;
 	homingCooldownRemainingSeconds_ = 0.0;
@@ -287,7 +287,7 @@ void PlayerWeaponController::SubmitRaytracing(DxrRenderer& renderer) {
 bool PlayerWeaponController::FireBullet()
 {
 	if (player_.IsDead() || bulletModel_ == nullptr || camera_ == nullptr) { return false; }
-	const bool isAssault = currentWeapon_ == kWeaponAssault;
+	const bool isAssault = currentWeapon_ == WeaponType::Assault;
 	const bool isHoming = IsHomingMissileSelected();
 	if (!IsWeaponReady()) { return false; }
 	if (isHoming) {
@@ -318,7 +318,7 @@ void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 	float shotSpeed = assault.bulletSpeed;
 	std::unique_ptr<PlayerBullet> bullet;
 	NormalBullet* assaultBullet = nullptr;
-	if (currentWeapon_ == kWeaponAssault) {
+	if (currentWeapon_ == WeaponType::Assault) {
 		auto normalBullet = std::make_unique<NormalBullet>();
 		normalBullet->Initialize(bulletModel_);
 		normalBullet->SetDamage(GetShotDamage(assault.baseDamage));
@@ -474,7 +474,7 @@ Vector3 PlayerWeaponController::CalculateMuzzlePosition() const
 // 射撃銃口の位置を計算する。
 Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
 {
-	if (currentWeapon_ == kWeaponAssault) {
+	if (currentWeapon_ == WeaponType::Assault) {
 		if (const auto muzzlePosition = player_.GetAssaultMuzzlePosition(isNextAssaultShotLeft_)) {
 			return *muzzlePosition;
 		}
@@ -482,28 +482,37 @@ Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
 	const auto& assault = GetPlayerSettingsConfig().weapons.assault;
 	Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
 	Vector3 localMuzzle = { 0.0f, assault.bulletSpawnOffsetY, assault.bulletSpawnOffsetZ };
-	if (currentWeapon_ == kWeaponAssault) {
+	if (currentWeapon_ == WeaponType::Assault) {
 		// 羽の骨を持たないモデルでも左右交互に発射する。
 		localMuzzle.x = isNextAssaultShotLeft_ ? -assault.muzzleLateralOffset : assault.muzzleLateralOffset;
 	}
 	return MatrixMath::Transform(localMuzzle, worldMatrix);
 }
 
-// ホイール・LB/RB・数字キーの入力を武器の選択番号へ反映する。
+void PlayerWeaponController::ToggleWeapon()
+{
+	if (IsHomingMissileSelected()) {
+		SetWeaponType(WeaponType::Assault);
+	} else {
+		SetWeaponType(WeaponType::HomingMissile);
+	}
+}
+
+// ホイール・LB/RB・数字キーの入力を武器選択に反映する。
 void PlayerWeaponController::UpdateWeaponSwitch(Input* input)
 {
 	const auto previousWeapon = currentWeapon_;
 	if (input->GetMouseWheel() > 0 || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_RIGHT_SHOULDER)) {
-		currentWeapon_ = (currentWeapon_ + 1) % kWeaponCount;
+		ToggleWeapon();
 	}
 
 	if (input->GetMouseWheel() < 0 || input->IsGamepadButtonTrigger(XINPUT_GAMEPAD_LEFT_SHOULDER)) {
-		currentWeapon_ = (currentWeapon_ + kWeaponCount - 1) % kWeaponCount;
+		ToggleWeapon();
 	}
 
-	if (input->IsKeyTrigger(DIK_1)) currentWeapon_ = kWeaponAssault;
-	if (input->IsKeyTrigger(DIK_2) || input->IsKeyTrigger(DIK_3)) currentWeapon_ = kWeaponHomingMissile;
-	if (input->IsKeyTrigger(DIK_Q)) currentWeapon_ = (currentWeapon_ + 1) % kWeaponCount;
+	if (input->IsKeyTrigger(DIK_1)) SetWeaponType(WeaponType::Assault);
+	if (input->IsKeyTrigger(DIK_2) || input->IsKeyTrigger(DIK_3)) SetWeaponType(WeaponType::HomingMissile);
+	if (input->IsKeyTrigger(DIK_Q)) ToggleWeapon();
 	if (currentWeapon_ != previousWeapon) {
 		SoundManager::GetInstance()->Play("WeaponSwitch");
 	}
@@ -512,7 +521,7 @@ void PlayerWeaponController::UpdateWeaponSwitch(Input* input)
 // 現在武器の名前を返す。
 const char* PlayerWeaponController::GetCurrentWeaponName() const
 {
-	if (currentWeapon_ == kWeaponHomingMissile) { return "ホーミングミサイル"; }
+	if (currentWeapon_ == WeaponType::HomingMissile) { return "ホーミングミサイル"; }
 	return "アサルト";
 }
 // 所有しているプレイヤー弾を更新し、命中や寿命で消滅した弾を取り除く。

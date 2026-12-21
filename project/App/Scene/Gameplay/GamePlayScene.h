@@ -360,7 +360,6 @@ private:
     ScoreHud scoreHud_;
 
     Vector3 cameraRotate_ = { 0.0f, 0.0f, 0.0f };
-    bool isRuinsEntryActive_ = false;
     Vector3 ruinsEntryStartOffset_ {};
     EnemySpawner enemySpawner_;
     Vector3 cameraOffset_ = {
@@ -516,7 +515,6 @@ private:
     // クリア演出を描画する。
     void DrawClearPresentation() const;
     float clearPresentationSeconds_ = 0.0f;
-    bool hasStartedClearPresentation_ = false;
     bool hasSkippedClearResults_ = false;
     float clearExitSeconds_ = -1.0f;
     std::uint32_t defeatedTargetCount_ = 0;

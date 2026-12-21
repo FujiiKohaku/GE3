@@ -2,6 +2,7 @@
 
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
+#include "Tests/PlayerWeaponTestAccess.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/Camera/Camera.h"
 #include "App/Game/Boss/Encounter/BossEncounterController.h"
@@ -95,21 +96,23 @@ inline bool RunFearWormStateTests()
 
     Camera camera;
     PlayerWeaponController weapons(player);
+    PlayerWeaponTestAccess access(weapons);
+    weapons.SetWeaponType(PlayerWeaponController::WeaponType::HomingMissile);
     weapons.SetHomingTargets({ &boss });
     const Vector3 forward { 0.0f, 0.0f, 1.0f };
-    weapons.UpdateHomingTargets(true, &camera, {}, forward, camera.WorldToScreen(homingPosition));
-    if (weapons.lockedTargets_.size() != 1 || weapons.lockedTargets_.front().partIndex != 1) {
+    access.AimAt(camera, forward, camera.WorldToScreen(homingPosition));
+    if (!access.HasOnlyLockedPart(1)) {
         return false;
     }
     boss.segments_[1].position.x += 2.0f;
     std::vector<Vector3> markerPositions;
-    weapons.GetLockedPositions(markerPositions);
+    weapons.GetHomingLockPositions(markerPositions);
     if (markerPositions.size() != 1 || markerPositions.front().x != boss.segments_[1].position.x) {
         return false;
     }
     boss.segments_[1].isAlive = false;
     weapons.SetHomingTargets({ &boss });
-    if (!weapons.lockedTargets_.empty()) {
+    if (access.HasLocks()) {
         return false;
     }
     boss.segments_[1].isAlive = true;

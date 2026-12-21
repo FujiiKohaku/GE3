@@ -5,6 +5,44 @@
 #include <numbers>
 
 namespace {
+void TestCinematicTransitions()
+{
+    Player player;
+    PlayerTestAccess::UpdateEntry(player);
+    player.SetCinematicPose({}, {}, 0.5f, true);
+    assert(player.IsCinematic());
+    player.EndCinematic();
+    assert(player.GetState() == Player::State::Battle);
+    player.BeginClearFlight();
+    player.EndCinematic();
+    player.SetCinematicPose({}, {}, 0.5f, false);
+    assert(player.IsClearing());
+
+    Player defeated;
+    assert(defeated.ApplyDamage(100));
+    defeated.EndCinematic();
+    defeated.BeginClearFlight();
+    defeated.SetCinematicPose({}, {}, 0.5f, false);
+    assert(defeated.IsDead());
+}
+
+void TestShieldReleaseAfterBreak()
+{
+    Player player;
+    PlayerTestAccess::UpdateShield(player, true, 1.0f / 60.0f);
+    const int hits = player.GetShieldRemainingHits();
+    for (int hit = 0; hit < hits; ++hit) {
+        player.OnShieldBulletHit({}, {});
+    }
+    assert(player.IsShieldBroken() && !player.IsShieldActive());
+    PlayerTestAccess::UpdateShield(player, true, 15.0f);
+    PlayerTestAccess::UpdateShield(player, true, 1.0f / 60.0f);
+    assert(!player.IsShieldBroken() && !player.IsShieldActive());
+    PlayerTestAccess::UpdateShield(player, false, 1.0f / 60.0f);
+    PlayerTestAccess::UpdateShield(player, true, 1.0f / 60.0f);
+    assert(player.IsShieldActive());
+}
+
 void TestEntryBattleAndDeathTransitions()
 {
     Player player;
@@ -177,6 +215,8 @@ int main()
         assert(health.ApplyDamage(1));
     }
     TestEntryBattleAndDeathTransitions();
+    TestCinematicTransitions();
+    TestShieldReleaseAfterBreak();
     TestDamageAndInvincibility();
     TestHealingAndDeath();
     TestDeathGlide();

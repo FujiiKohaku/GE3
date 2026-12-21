@@ -1,6 +1,7 @@
 #pragma once
 
 #include "App/Game/Player/Player.h"
+#include "Tests/PlayerWeaponTestAccess.h"
 #include "App/Game/Enemy/BaseEnemy.h"
 #include "App/Game/Player/PlayerBullet/NormalBullet.h"
 #include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
@@ -34,85 +35,83 @@ inline bool RunPlayerWeaponResetTests()
     player.SetRotate({ 0.0f, 0.0f, 0.0f });
     player.SetTranslate({ 0.0f, 0.0f, 0.0f });
     PlayerWeaponController controller(player);
+    PlayerWeaponTestAccess access(controller);
     Camera camera;
     controller.SetCamera(&camera);
     bool stopped = false;
     bool destroyed = false;
-    controller.bullets_.push_back(std::make_unique<PlayerWeaponResetBulletProbe>(stopped, destroyed));
-    controller.currentWeapon_ = controller.kWeaponHomingMissile;
-    controller.shotsFired_ = 100;
-    assert(controller.IsWeaponReady());
-    controller.StartCooldown();
+    access.PrepareReset(std::make_unique<PlayerWeaponResetBulletProbe>(stopped, destroyed), 100);
+    controller.SetWeaponType(PlayerWeaponController::WeaponType::HomingMissile);
+    assert(access.IsWeaponReady());
+    access.StartCooldown();
     assert(controller.GetMissileReloadRatio() == 0.0f);
     constexpr int kMaxShots = 1000;
     for (int index = 0; index < kMaxShots && controller.GetHeatRatio() < 1.0f; ++index) {
-        controller.AddShotHeat();
+        access.AddShotHeat();
     }
-    controller.UpdateAssaultHeat(1.0f, true);
+    access.UpdateAssaultHeat(1.0f, true);
     assert(controller.IsOverheated());
     controller.SetHomingTargets({ nullptr });
-    const auto sharedTargets = controller.homingTargets_;
-    controller.UpdateHomingFireInput(true, true, nullptr, {}, {}, {});
+    const auto sharedTargets = access.GetHomingTargets();
+    access.UpdateHomingTrigger(true, nullptr);
 
     // 非選択のアサルトに、連射間隔の途中の状態を作る。
-    controller.currentWeapon_ = controller.kWeaponAssault;
-    const Vector3 leftMuzzle = controller.CalculateShotMuzzlePosition();
-    controller.isNextAssaultShotLeft_ = false;
-    const Vector3 rightMuzzle = controller.CalculateShotMuzzlePosition();
+    controller.SetWeaponType(PlayerWeaponController::WeaponType::Assault);
+    const Vector3 leftMuzzle = access.GetMuzzlePosition();
+    access.SelectRightMuzzle();
+    const Vector3 rightMuzzle = access.GetMuzzlePosition();
     assert(leftMuzzle.x < rightMuzzle.x);
     assert(leftMuzzle.y == rightMuzzle.y && leftMuzzle.z == rightMuzzle.z);
-    int shots = controller.GetRequestedShotCount(true, false, 0.04f);
+    int shots = access.GetRequestedShotCount(true, false, 0.04f);
     assert(shots == 0);
 
     // メニュー操作後の入力禁止は、戦闘状態のリセットで解除する。
     controller.BlockFireUntilRelease();
-    assert(controller.isFireBlocked_);
+    assert(access.IsFireBlocked());
     // 描画初期化なしで、Initializeと同じ戦闘状態リセットを検証する。
-    controller.ResetCombatState();
-    assert(!controller.isFireBlocked_);
+    access.ResetCombatState();
+    assert(!access.IsFireBlocked());
     assert(stopped && destroyed && controller.GetBullets().empty());
-    assert(controller.currentWeapon_ == controller.kWeaponAssault && controller.GetShotsFired() == 0);
-    assert(controller.isNextAssaultShotLeft_);
-    assert(controller.CalculateShotMuzzlePosition().x == leftMuzzle.x);
+    assert(controller.GetWeaponType() == PlayerWeaponController::WeaponType::Assault && controller.GetShotsFired() == 0);
+    assert(access.IsNextShotLeft());
+    assert(access.GetMuzzlePosition().x == leftMuzzle.x);
     assert(std::strcmp(controller.GetCurrentWeaponName(), "アサルト") == 0);
     assert(controller.GetHeatRatio() == 0.0f && !controller.IsOverheated());
-    controller.currentWeapon_ = controller.kWeaponHomingMissile;
+    controller.SetWeaponType(PlayerWeaponController::WeaponType::HomingMissile);
     assert(controller.GetMissileReloadRatio() == 1.0f);
-    assert(controller.camera_ == &camera && sharedTargets->empty());
-    assert(!controller.UpdateHomingFireInput(false, true, &camera, {}, {}, {}));
+    assert(access.HasCamera(camera) && sharedTargets->empty());
+    assert(!access.UpdateHomingTrigger(false, &camera));
 
     // ロックなしと発射前にロックを失った場合は、弾もクールダウンも発生しない。
     Model bulletModel;
-    controller.bulletModel_ = &bulletModel;
-    controller.UpdateHomingInput(true);
-    controller.UpdateHomingInput(false);
+    access.SetBulletModel(bulletModel);
+    access.UpdateHomingInput(true);
+    access.UpdateHomingInput(false);
     assert(!controller.FireBullet());
     assert(controller.GetBullets().empty() && controller.GetShotsFired() == 0);
     assert(controller.GetMissileReloadRatio() == 1.0f);
 
     BaseEnemy target;
     controller.SetHomingTargets({ &target });
-    controller.wasHomingFireHeld_ = true;
-    controller.lockedTargets_.push_back({ &target });
+    access.HoldLock(target);
     controller.SetHomingTargets({});
-    controller.UpdateHomingInput(false);
+    access.UpdateHomingInput(false);
     assert(controller.GetBullets().empty() && controller.GetShotsFired() == 0);
     assert(controller.GetMissileReloadRatio() == 1.0f);
 
     controller.SetHomingTargets({ &target });
-    controller.lockedTargets_.push_back({ &target });
-    controller.wasHomingFireHeld_ = true;
-    assert(controller.UpdateHomingFireInput(false, true, &camera, {}, {}, {}));
+    access.HoldLock(target);
+    assert(access.UpdateHomingTrigger(false, &camera));
     target.SetDead(true);
-    controller.wasHomingFireHeld_ = true;
-    controller.UpdateHomingInput(false);
-    assert(controller.lockedTargets_.empty());
+    access.HoldHomingFire();
+    access.UpdateHomingInput(false);
+    assert(!access.HasLocks());
     assert(controller.GetBullets().empty() && controller.GetShotsFired() == 0);
     assert(controller.GetMissileReloadRatio() == 1.0f);
 
-    controller.currentWeapon_ = controller.kWeaponAssault;
-    shots = controller.GetRequestedShotCount(true, false, 0.02f);
+    controller.SetWeaponType(PlayerWeaponController::WeaponType::Assault);
+    shots = access.GetRequestedShotCount(true, false, 0.02f);
     assert(shots == 0);
-    controller.ResetCombatState(); // 繰り返しても安全。
+    access.ResetCombatState(); // 繰り返しても安全。
     return true;
 }

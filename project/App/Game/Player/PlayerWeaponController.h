@@ -42,6 +42,10 @@ public:
 
 class PlayerWeaponController {
 public:
+    enum class WeaponType { Assault, HomingMissile };
+    WeaponType GetWeaponType() const { return currentWeapon_; }
+    void SetWeaponType(WeaponType type) { currentWeapon_ = type; }
+
     // 機体の姿勢と状態を参照する。参照先のホストは、この管理クラスより長く生存する必要がある。
     explicit PlayerWeaponController(const IPlayerWeaponHost& player);
     // 前回の戦闘状態をリセットし、弾モデルを読み込む。設定済みのカメラは維持する。
@@ -76,7 +80,7 @@ public:
     // ホーミングミサイルのクールダウンを即時完了させる（QTE・演出用）。
     void ResetHomingCooldown() { homingCooldownRemainingSeconds_ = 0.0; }
     // 誘導ミサイル選択中の状態かを返す。
-    bool IsHomingMissileSelected() const { return currentWeapon_ == kWeaponHomingMissile; }
+    bool IsHomingMissileSelected() const { return currentWeapon_ == WeaponType::HomingMissile; }
     // ミサイル再読み込みの比率を返す。
     float GetMissileReloadRatio() const;
     // 現在武器の名前を返す。
@@ -94,15 +98,8 @@ public:
 #endif
 
 private:
-    // プレイヤー武器リセットテストを実行する。
-    friend bool RunPlayerWeaponResetTests();
-    // プレイヤー武器ポリモーフィズムテストを実行する。
-    friend bool RunPlayerWeaponPolymorphismTests();
-    // 追尾無効化テストを実行する。
-    friend bool RunHomingInvalidationTests();
-    // フィアワームの状態テストを実行する。
-    friend bool RunFearWormStateTests();
-    friend struct PlayerWeaponHeatTestAccess;
+    // テストごとに内部状態へのアクセス権を付与せず、操作をテスト側に集約する。
+    friend class PlayerWeaponTestAccess;
     struct FireInput {
         bool isHeld;       // 有効な長押し
         bool isTriggered;  // 有効な押した瞬間
@@ -147,11 +144,7 @@ private:
     bool CanFire(bool isDebugMode) const;
     // 入力機器のいずれかで射撃ボタンが押されているかを確認する。
     bool IsPhysicalFireHeld(Input* input) const;
-    enum WeaponType {
-        kWeaponAssault = 0,
-        kWeaponHomingMissile,
-        kWeaponCount
-    };
+    void ToggleWeapon();
     // ホイール・方向キー・数字キーの入力を武器の選択番号へ反映する。
     void UpdateWeaponSwitch(Input* input);
     // クールダウンの残り時間を減らし、0未満になった場合は0に揃える。
@@ -188,7 +181,7 @@ private:
     bool isOverheated_ = false;
     //熱量が満タンになってから、オーバーヒートするまでの残り猶予時間
     float graceRemainingSeconds_ = 0.0f;
-    int currentWeapon_ = kWeaponAssault;
+    WeaponType currentWeapon_ = WeaponType::Assault;
     float assaultCooldownSeconds_ = 0.0f;
     bool isNextAssaultShotLeft_ = true;
     double homingCooldownRemainingSeconds_ = 0.0;

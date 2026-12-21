@@ -1,5 +1,6 @@
 #include "App/Scene/Gameplay/GamePlayScene.h"
 #include "App/Game/Player/Player.h"
+#include "Tests/PlayerWeaponTestAccess.h"
 #include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include "Engine/Time/TimeManager.h"
@@ -20,13 +21,14 @@ bool RunHomingInvalidationTests()
     PlayerWeaponController lock(player);
     auto target = std::make_unique<BaseEnemy>();
     lock.SetHomingTargets({ target.get() });
-    const auto activeTargets = lock.homingTargets_;
+    PlayerWeaponTestAccess access(lock);
+    const auto activeTargets = access.GetHomingTargets();
     LifecycleTestMissile missile;
     missile.SetTranslate({ 0.0f, 0.0f, 0.0f });
     missile.SetVelocity({ 0.0f, 0.0f, 1.0f });
     missile.SetTarget(target.get(), activeTargets);
     lock.ClearHomingTargets();
-    if (!activeTargets->empty() || !lock.lockedTargets_.empty()) { return false; }
+    if (!activeTargets->empty() || access.HasLocks()) { return false; }
     target.reset();
     // 描画を初期化せず実際の追尾処理を通し、削除済み対象を参照しないことを確認する。
     missile.AdvanceMovement();

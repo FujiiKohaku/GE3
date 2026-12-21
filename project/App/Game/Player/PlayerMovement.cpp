@@ -44,7 +44,7 @@ void PlayerMovement::SynchronizePosition(const EulerTransform& transform)
 // 向きを同期する。
 void PlayerMovement::SynchronizeOrientation(const EulerTransform& transform)
 {
-    if (!isAllRangeMode_) {
+    if (!IsAllRangeMode()) {
         return;
     }
     flightYaw_ = -transform.rotate.y;
@@ -58,7 +58,7 @@ void PlayerMovement::SynchronizeOrientation(const EulerTransform& transform)
 // レールの位置を適用する。
 void PlayerMovement::ApplyRailPosition(EulerTransform& transform)
 {
-    if (!isAllRangeMode_) {
+    if (!IsAllRangeMode()) {
         transform.translate = CalculateRailWorldPosition(railOffset_);
     }
 }
@@ -91,7 +91,7 @@ void PlayerMovement::ApplyRailAreaForce(const Vector3& force, float deltaTimeSec
 // 全方位飛行モードを有効にする。
 void PlayerMovement::EnableAllRangeMode(const EulerTransform& transform, float areaRadius, float minHeight, float maxHeight)
 {
-    isAllRangeMode_ = true;
+    flightMode_ = FlightMode::AllRange;
     flightAreaRadius_ = areaRadius;
     flightMinHeight_ = minHeight;
     flightMaxHeight_ = maxHeight;
@@ -105,7 +105,6 @@ void PlayerMovement::EnableAllRangeMode(const EulerTransform& transform, float a
     };
     railRight_ = Normalize(Cross(Vector3 { 0.0f, 1.0f, 0.0f }, railForward_));
     railUp_ = Normalize(Cross(railForward_, railRight_));
-    isReturningToFlightArea_ = false;
     railOffset_ = {};
     ResetSteering();
 }
@@ -138,11 +137,11 @@ void PlayerMovement::UpdateFlightAreaReturn(const EulerTransform& transform, Vec
         transform.translate.z * transform.translate.z);
     // 復帰開始と終了の距離に差を設け、境界付近で状態が頻繁に切り替わるのを防ぐ。
     if (horizontalDistance > flightAreaRadius_ - movement.returnStartInset) {
-        isReturningToFlightArea_ = true;
+        flightMode_ = FlightMode::Returning;
     } else if (horizontalDistance < flightAreaRadius_ - movement.returnEndInset) {
-        isReturningToFlightArea_ = false;
+        flightMode_ = FlightMode::AllRange;
     }
-    if (isReturningToFlightArea_) {
+    if (IsReturningToFlightArea()) {
         // 先に加えた手動の左右旋回を取り消し、原点方向へ自動旋回させる。
         flightYaw_ -= steering.x * movement.yawSpeedRadiansPerSecond * deltaTimeSeconds;
         const float inwardYaw = std::atan2(-transform.translate.x, -transform.translate.z);
@@ -396,7 +395,7 @@ void PlayerMovement::UpdateScreenBounds(const Vector3& worldPosition, float& min
 void PlayerMovement::UpdateMovement(EulerTransform& transform, const Vector2& steering, float railResponse,
     float deltaTimeSeconds)
 {
-    if (isAllRangeMode_) {
+    if (IsAllRangeMode()) {
         UpdateAllRangeMove(transform, steering, deltaTimeSeconds);
     } else {
         const float railSteeringSpeed = GetPlayerSettingsConfig().movement.railSteeringSpeed;
@@ -414,7 +413,7 @@ void PlayerMovement::UpdateMovement(EulerTransform& transform, const Vector2& st
 void PlayerMovement::ClampRailOffsetToBounds(Vector3& offset) const
 {
     offset.x = std::clamp(offset.x, -railMoveLimitX_, railMoveLimitX_);
-    if (!hasRailHeightRange_) {
+    if (heightLimit_ != HeightLimit::Range) {
         offset.y = std::clamp(offset.y, -railMoveLimitY_, railMoveLimitY_);
     }
     offset.z = 0.0f;
@@ -424,12 +423,12 @@ void PlayerMovement::ClampRailOffsetToBounds(Vector3& offset) const
 // 入力後と画面内補正後に、設定された最低・最高高度を維持する。
 void PlayerMovement::EnforceHeightRange(Vector3& offset) const
 {
-    if (hasRailHeightRange_) {
+    if (heightLimit_ == HeightLimit::Range) {
         const float baseHeight = railBasePosition_.y + railRight_.y * offset.x;
         offset.y = railHeightRange_.ClampOffset(offset.y, baseHeight, railUp_.y);
         return;
     }
-    if (hasRailMinimumHeight_ && railUp_.y > kRailUpVerticalTolerance) {
+    if (heightLimit_ == HeightLimit::Minimum && railUp_.y > kRailUpVerticalTolerance) {
         const float minimumOffset = (railMinimumHeight_ - railBasePosition_.y - railRight_.y * offset.x) / railUp_.y;
         offset.y = (std::max)(offset.y, (std::min)(minimumOffset, railMoveLimitY_));
     }

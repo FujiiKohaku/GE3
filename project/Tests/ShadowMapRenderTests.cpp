@@ -10,6 +10,8 @@
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/Camera/Camera.h"
+#include "Engine/Renderer/Renderer.h"
+#include "Engine/Time/TimeManager.h"
 #include "Engine/Light/LightManager.h"
 #include "Engine/PostEffect/OffscreenRenderer.h"
 #include "Engine/PostEffect/CopyImageRenderer.h"
@@ -21,6 +23,8 @@
 #include "Engine/TextureManager/TextureManager.h"
 #include "Engine/SrvManager/SrvManager.h"
 #include "App/Game/Stage/StageCatalog.h"
+#include "App/Game/Boss/Encounter/BossEncounterController.h"
+#include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "App/Game/Config/VisualPresetLibrary.h"
 #include "App/Scene/Application/Game.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
@@ -317,8 +321,9 @@ public:
     bool HasAlignedAimHud() const
     {
         const Vector2 expectedPosition = WinApp::GetInstance()->ClientToUi(player_->GetAimScreenPosition());
-        const Vector2 actualPosition = playerHud_.aimSprite_->GetPosition();
-        return std::abs(expectedPosition.x - actualPosition.x) < 0.01f && std::abs(expectedPosition.y - actualPosition.y) < 0.01f;
+        const auto actualPosition = playerHud_.GetReticleUiPosition();
+        return actualPosition && std::abs(expectedPosition.x - actualPosition->x) < 0.01f &&
+            std::abs(expectedPosition.y - actualPosition->y) < 0.01f;
     }
     void SetShadowEnabled(bool enabled) { enabled_ = enabled; }
     void PrepareBossCapture()

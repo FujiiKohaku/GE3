@@ -4,6 +4,7 @@
 #include "Engine/2D/Text/Text.h"
 #include <array>
 #include <memory>
+#include <optional>
 #include <vector>
 
 class Camera;
@@ -25,6 +26,12 @@ public:
 
     // レティクルを更新する。
     void UpdateReticles(const Player& player, const Camera& camera);
+    // 初期化済みの照準が実際に表示される UI 座標を返す。
+    std::optional<Vector2> GetReticleUiPosition() const
+    {
+        if (!aimSprite_) { return std::nullopt; }
+        return aimSprite_->GetPosition();
+    }
     // 命中時のヒットマーカー演出を開始する。
     void TriggerHitMarker(HitMarkerKind kind);
     // 武器の名前を更新する。
@@ -44,8 +51,6 @@ public:
     void DrawText() const;
 
 private:
-    friend class ShadowTestStage;
-
     std::unique_ptr<Sprite> aimSprite_;
     std::unique_ptr<Sprite> nearAimSprite_;
     bool isNearAimVisible_ = false;

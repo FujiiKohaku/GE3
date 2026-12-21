@@ -45,7 +45,6 @@ std::unique_ptr<Text> CreateResultText(const std::string& label, const Vector2& 
 void GamePlayScene::BeginClearPresentation()
 {
     const auto& cfg = GetUiSettingsConfig().clearResult;
-    hasStartedClearPresentation_ = true;
     clearFlightStartPosition_ = player_->GetTranslate();
     const Vector3 flightForward = player_->GetFlightForward();
     const Vector3 horizontalForward { flightForward.x, 0.0f, flightForward.z };
@@ -100,7 +99,7 @@ void GamePlayScene::BeginClearPresentation()
 // クリア演出を更新する。
 void GamePlayScene::UpdateClearPresentation()
 {
-    if (!hasStartedClearPresentation_) { BeginClearPresentation(); }
+    if (!player_->IsClearing()) { BeginClearPresentation(); }
 
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetUnscaledDeltaTime();
     clearPresentationSeconds_ += deltaTimeSeconds;

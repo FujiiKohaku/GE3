@@ -309,6 +309,21 @@ void TestIndependentAllRangeMovement()
     }
 }
 
+void TestFlightAreaReturnMode()
+{
+    PlayerMovement movement;
+    EulerTransform transform{};
+    transform.translate = { 610.0f, 50.0f, 0.0f };
+    movement.InitializeMovement(transform);
+    assert(!movement.IsAllRangeMode());
+    movement.EnableAllRangeMode(transform, 600.0f, 5.0f, 180.0f);
+    movement.UpdateMovement(transform, {}, 1.0f, 1.0f / 60.0f);
+    assert(movement.IsAllRangeMode() && movement.IsReturningToFlightArea());
+    transform.translate = { 0.0f, 50.0f, 0.0f };
+    movement.UpdateMovement(transform, {}, 1.0f, 1.0f / 60.0f);
+    assert(movement.IsAllRangeMode() && !movement.IsReturningToFlightArea());
+}
+
 void TestMovementWithoutBank()
 {
     for (int framesPerSecond : { 30, 60, 120 }) {
@@ -443,6 +458,9 @@ int main(int argumentCount, char** arguments)
     TestRailFrameAndAreaForce();
     TestAllRangeAndControls();
     TestMovementWithoutBank();
+    TestFlightAreaReturnMode();
+    TestMovementRailMinimumHeight();
+    TestMovementRailHeightRange();
     if (argumentCount == 2 && std::strcmp(arguments[1], "--movement-input-only") == 0) {
         TestIndependentAllRangeMovement();
         TestPlayerInputOperations();
@@ -452,8 +470,6 @@ int main(int argumentCount, char** arguments)
     TestShieldDurationAndRecharge();
     TestScreenConstraintWithCamera();
     TestIndependentAllRangeMovement();
-    TestMovementRailMinimumHeight();
-    TestMovementRailHeightRange();
     TestPlayerInputOperations();
 }
 

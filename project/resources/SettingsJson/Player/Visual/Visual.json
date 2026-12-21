@@ -15,7 +15,17 @@
     "wing_fin_response": "左右操舵に合わせて翼ひれが開閉する追従速度（毎秒）。",
     "limb_response": "上下操舵に合わせて手足・巡航ポーズが追従する速度（毎秒）。",
     "max_aim_yaw": "通常移動中に照準方向へ機体が左右に首を振る最大角度（ラジアン）。",
-    "max_aim_pitch": "通常移動中に照準方向へ機体が上下に首を振る最大角度（ラジアン）。"
+    "max_aim_pitch": "通常移動中に照準方向へ機体が上下に首を振る最大角度（ラジアン）。",
+    "wing_flap_max_degrees": "左右操舵時に翼フラップが開く最大角度（度）。",
+    "wing_tip_max_degrees": "左右操舵時に翼端が開く最大角度（度）。",
+    "wing_fin_steering_scale_with_wingbeat": "羽ばたきクリップ再生中に翼ひれの手動開閉を弱める倍率（0〜1）。",
+    "wingbeat_clip_weight": "羽ばたき（Wingbeat）クリップの合成ウェイト（0〜1）。",
+    "cruise_pose_clip_max_weight": "左右バンク・上昇・下降クリップの最大合成ウェイト（0〜1）。",
+    "cruise_clip_engage_response": "操舵入力があるときの4方向姿勢クリップの追従速度（毎秒）。",
+    "cruise_clip_return_response": "操舵入力がないときの4方向姿勢クリップの戻り速度（毎秒）。",
+    "hit_react_fade_in_seconds": "被弾リアクションクリップのフェードイン時間（秒）。",
+    "hit_react_fade_out_seconds": "被弾リアクションクリップのフェードアウト時間（秒）。",
+    "death_fall_fade_in_progress": "墜落クリップが最大ウェイトへ立ち上がるまでの落下進行割合（0〜1）。"
   },
   "normal_map_strength": 0.25,
   "body_roughness": 0.30,
@@ -31,5 +41,15 @@
   "wing_fin_response": 36.0,
   "limb_response": 7.0,
   "max_aim_yaw": 0.42,
-  "max_aim_pitch": 0.34
+  "max_aim_pitch": 0.34,
+  "wing_flap_max_degrees": 6.0,
+  "wing_tip_max_degrees": 11.0,
+  "wing_fin_steering_scale_with_wingbeat": 0.30,
+  "wingbeat_clip_weight": 0.80,
+  "cruise_pose_clip_max_weight": 0.75,
+  "cruise_clip_engage_response": 11.0,
+  "cruise_clip_return_response": 8.0,
+  "hit_react_fade_in_seconds": 0.06,
+  "hit_react_fade_out_seconds": 0.18,
+  "death_fall_fade_in_progress": 0.10
 }

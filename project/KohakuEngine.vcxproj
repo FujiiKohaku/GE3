@@ -344,7 +344,13 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </ClCompile>
     <ClCompile Include="$(projectRootPath)Engine\Winapp\WinApp.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\Player.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerAnimation.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerEffect.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerHealth.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerInput.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerRail.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerShield.cpp" />
+    <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerState.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Config\PlayerSettingsConfig.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerWeaponController.cpp" />
     <ClCompile Include="$(projectRootPath)App\Game\Player\PlayerBullet\PlayerBullet.cpp" />
@@ -579,6 +585,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="$(projectRootPath)Engine\Winapp\WinApp.h" />
     <ClInclude Include="$(projectRootPath)Engine\Time\TimeManager.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\Player.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerAnimation.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerEffect.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerHealth.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerInput.h" />
+    <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerRail.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerShield.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Config\PlayerSettingsConfig.h" />
     <ClInclude Include="$(projectRootPath)App\Game\Player\PlayerWeaponController.h" />

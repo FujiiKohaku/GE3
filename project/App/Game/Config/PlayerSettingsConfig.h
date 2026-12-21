@@ -161,6 +161,26 @@ struct PlayerVisualSettings {
     float limbResponse = 7.0f;
     float maxAimYaw = 0.42f;
     float maxAimPitch = 0.34f;
+    // 操舵時に翼フラップが開く最大角度（度）。
+    float wingFlapMaxDegrees = 6.0f;
+    // 操舵時に翼端が開く最大角度（度）。
+    float wingTipMaxDegrees = 11.0f;
+    // 羽ばたきクリップ再生中に翼ひれの手動開閉を弱める倍率（0〜1）。
+    float wingFinSteeringScaleWithWingbeat = 0.30f;
+    // 羽ばたき（Wingbeat）クリップの合成ウェイト（0〜1）。
+    float wingbeatClipWeight = 0.80f;
+    // 左右バンク・上昇・下降クリップの最大合成ウェイト（0〜1）。
+    float cruisePoseClipMaxWeight = 0.75f;
+    // 操舵入力があるときの4方向姿勢クリップの追従速度（毎秒）。
+    float cruiseClipEngageResponse = 11.0f;
+    // 操舵入力がないときの4方向姿勢クリップの戻り速度（毎秒）。
+    float cruiseClipReturnResponse = 8.0f;
+    // 被弾リアクションクリップのフェードイン時間（秒）。
+    float hitReactFadeInSeconds = 0.06f;
+    // 被弾リアクションクリップのフェードアウト時間（秒）。
+    float hitReactFadeOutSeconds = 0.18f;
+    // 墜落クリップが最大ウェイトへ立ち上がるまでの落下進行割合（0〜1）。
+    float deathFallFadeInProgress = 0.10f;
 };
 
 // プレイヤーHUD（ゲージ・武器パネル・武器切替ポップアップ・HP配色）の設定。

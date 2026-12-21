@@ -21,9 +21,9 @@ public:
     // レール上を返す。
     const Vector3& GetRailUp() const { return railUp_; }
     // 全方位飛行モードの状態かを返す。
-    bool IsAllRangeMode() const { return isAllRangeMode_; }
+    bool IsAllRangeMode() const { return flightMode_ != FlightMode::Rail; }
     // 飛行範囲へ戻る処理が進行中かを返す。
-    bool IsReturningToFlightArea() const { return isReturningToFlightArea_; }
+    bool IsReturningToFlightArea() const { return flightMode_ == FlightMode::Returning; }
     // マウス感度を返す。
     float GetMouseSensitivity() const { return mouseSensitivity_; }
     // 操舵入力を返す。
@@ -33,9 +33,9 @@ public:
     // ワールド速度を返す。
     Vector3 GetWorldVelocity() const { return GetAutomaticMovementVelocity(); }
     // レール最小高さを設定する。
-    void SetRailMinimumHeight(float height) { railMinimumHeight_ = height; hasRailMinimumHeight_ = true; hasRailHeightRange_ = false; }
+    void SetRailMinimumHeight(float height) { railMinimumHeight_ = height; heightLimit_ = HeightLimit::Minimum; }
     // レールの高さ範囲を設定する。
-    void SetRailHeightRange(const RailHeightRange& range) { railHeightRange_ = range; hasRailHeightRange_ = true; }
+    void SetRailHeightRange(const RailHeightRange& range) { railHeightRange_ = range; heightLimit_ = HeightLimit::Range; }
     // 操舵を初期状態に戻す。
     void ResetSteering() { steeringInput_ = {}; }
     // 入力を取得した呼び出し側から、操舵の要求を受け取る。
@@ -90,8 +90,8 @@ private:
     // カメラは外部所有。Playerから設定された参照を利用する。
     const Camera* camera_ = nullptr;
 
-    bool isAllRangeMode_ = false;
-    bool isReturningToFlightArea_ = false;
+    enum class FlightMode { Rail, AllRange, Returning };
+    FlightMode flightMode_ = FlightMode::Rail;
     float flightAreaRadius_ = 600.0f;
     float flightMinHeight_ = 5.0f;
     float flightMaxHeight_ = 180.0f;
@@ -109,9 +109,9 @@ private:
     float railMoveLimitX_ = 20.0f;
     float railMoveLimitY_ = 15.0f;
     float railMinimumHeight_ = 0.0f;
-    bool hasRailMinimumHeight_ = false;
     RailHeightRange railHeightRange_;
-    bool hasRailHeightRange_ = false;
+    enum class HeightLimit { None, Minimum, Range };
+    HeightLimit heightLimit_ = HeightLimit::None;
     // 画面端に残す余白。単位はピクセル。
     float playerClampMarginX_ = 10.0f;
     float playerClampMarginY_ = 10.0f;

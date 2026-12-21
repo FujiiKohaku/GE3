@@ -212,6 +212,19 @@ inline Vector2 Clamp2DWithMargin(
     };
 }
 
+// 最短回転方向で2つの角度（ラジアン）を補間する。
+inline float LerpAngleRadians(float from, float to, float blend)
+{
+    constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+    return from + std::remainder(to - from, kTwoPi) * blend;
+}
+
+// フレームレートに依存しない指数減衰で現在値を目標値へ近づける。
+inline float ApproachExp(float current, float target, float response, float deltaTime)
+{
+    return std::lerp(current, target, 1.0f - std::exp(-response * deltaTime));
+}
+
 inline float ApproachAngleRadians(float current, float target, float maxStepRadians)
 {
     constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
