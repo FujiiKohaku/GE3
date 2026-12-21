@@ -78,6 +78,46 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadVec4(h, "TrailWhite", dst.bossHpHud.trailWhite);
     }
 
+    if (const auto it = root.find("BossNamePresentation"); it != root.end() && it->is_object()) {
+        const auto& p = *it;
+        ReadFloat(p, "CenterYRatio", dst.bossNamePresentation.centerYRatio, 0.05f);
+        ReadFloat(p, "BackdropWidth", dst.bossNamePresentation.backdropWidth, 1.0f);
+        ReadFloat(p, "BackdropHeight", dst.bossNamePresentation.backdropHeight, 1.0f);
+        ReadFloat(p, "GearSize", dst.bossNamePresentation.gearSize, 1.0f);
+        ReadFloat(p, "GearGlowSize", dst.bossNamePresentation.gearGlowSize, 1.0f);
+        ReadFloat(p, "GearOffsetFromLine", dst.bossNamePresentation.gearOffsetFromLine, 0.0f);
+        ReadFloat(p, "LineMaxHalfWidth", dst.bossNamePresentation.lineMaxHalfWidth, 10.0f);
+        ReadFloat(p, "LineThickness", dst.bossNamePresentation.lineThickness, 0.5f);
+        ReadFloat(p, "SubLineThickness", dst.bossNamePresentation.subLineThickness, 0.5f);
+        ReadFloat(p, "DiamondSize", dst.bossNamePresentation.diamondSize, 1.0f);
+        ReadFloat(p, "TitleOffsetY", dst.bossNamePresentation.titleOffsetY);
+        ReadFloat(p, "SubtitleOffsetY", dst.bossNamePresentation.subtitleOffsetY);
+        ReadFloat(p, "TitleFontSize", dst.bossNamePresentation.titleFontSize, 1.0f);
+        ReadFloat(p, "MainFontSize", dst.bossNamePresentation.mainFontSize, 1.0f);
+        ReadFloat(p, "SubtitleFontSize", dst.bossNamePresentation.subtitleFontSize, 1.0f);
+        ReadFloat(p, "MainSlamStartScale", dst.bossNamePresentation.mainSlamStartScale, 1.0f);
+        ReadFloat(p, "TitleLetterSpacing", dst.bossNamePresentation.titleLetterSpacing);
+        ReadFloat(p, "MainLetterSpacing", dst.bossNamePresentation.mainLetterSpacing);
+        ReadFloat(p, "SubtitleLetterSpacing", dst.bossNamePresentation.subtitleLetterSpacing);
+        ReadFloat(p, "GearInEndSeconds", dst.bossNamePresentation.gearInEndSeconds, 0.01f);
+        ReadFloat(p, "LineExpandEndSeconds", dst.bossNamePresentation.lineExpandEndSeconds, 0.02f);
+        ReadFloat(p, "NameSlamEndSeconds", dst.bossNamePresentation.nameSlamEndSeconds, 0.03f);
+        ReadFloat(p, "SubFadeEndSeconds", dst.bossNamePresentation.subFadeEndSeconds, 0.04f);
+        ReadFloat(p, "SweepStartSeconds", dst.bossNamePresentation.sweepStartSeconds, 0.0f);
+        ReadFloat(p, "SweepEndSeconds", dst.bossNamePresentation.sweepEndSeconds, 0.05f);
+        ReadFloat(p, "HoldEndSeconds", dst.bossNamePresentation.holdEndSeconds, 0.1f);
+        ReadFloat(p, "TotalDurationSeconds", dst.bossNamePresentation.totalDurationSeconds, 0.2f);
+        ReadFloat(p, "GearFastSpinRadPerSec", dst.bossNamePresentation.gearFastSpinRadPerSec);
+        ReadFloat(p, "GearSlowSpinRadPerSec", dst.bossNamePresentation.gearSlowSpinRadPerSec);
+        ReadVec4(p, "MainTextColor", dst.bossNamePresentation.mainTextColor);
+        ReadVec4(p, "GearColor", dst.bossNamePresentation.gearColor);
+        ReadVec4(p, "GlowCyan", dst.bossNamePresentation.glowCyan);
+        ReadVec4(p, "OutlineColor", dst.bossNamePresentation.outlineColor);
+        ReadVec4(p, "ShadowColor", dst.bossNamePresentation.shadowColor);
+        ReadVec4(p, "BackdropColor", dst.bossNamePresentation.backdropColor);
+        ReadVec4(p, "LineMetalColor", dst.bossNamePresentation.lineMetalColor);
+    }
+
     if (const auto it = root.find("RailBranchHud"); it != root.end() && it->is_object()) {
         const auto& r = *it;
         ReadString(r, "UpperRouteLabel", dst.railBranchHud.upperRouteLabel);

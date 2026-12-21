@@ -100,7 +100,13 @@ public:
     // 頭部へのダメージが現在有効かを返す。
     bool IsHeadHpVulnerable() const override { return IsHeadVulnerable(); }
     // HUD表示用のボス名を返す。
-    const char* GetBossDisplayName() const override { return "FEAR WORM"; }
+    const char* GetBossDisplayName() const override { return "GEARNAKE"; }
+    // ボス名登場演出で表示する二つ名を返す。
+    const char* GetBossTitlePrefix() const override { return "海淵の機械大蛇"; }
+    // ボス名登場演出で表示するサブ表記を返す。
+    const char* GetBossSubtitleName() const override { return "ギアネーク"; }
+    // 水面突破の瞬間に合わせてボス名登場演出を開始する。
+    bool ShouldTriggerNamePresentation() const override { return HasBreachedSurface() && !IsDead(); }
 
     // 攻撃に渡す情報は値として公開し、部位や描画オブジェクトは公開しない。
     bool HasAttackTarget() const { return player_ != nullptr; }

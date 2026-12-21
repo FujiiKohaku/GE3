@@ -35,6 +35,45 @@ struct StageObjectiveBannerSettingsConfig {
     Vector4 objectiveColor { 0.95f, 0.97f, 1.0f, 1.0f };
 };
 
+struct BossNamePresentationSettingsConfig {
+    float centerYRatio = 0.75f;
+    float backdropWidth = 760.0f;
+    float backdropHeight = 128.0f;
+    float gearSize = 54.0f;
+    float gearGlowSize = 86.0f;
+    float gearOffsetFromLine = 28.0f;
+    float lineMaxHalfWidth = 230.0f;
+    float lineThickness = 3.0f;
+    float subLineThickness = 1.5f;
+    float diamondSize = 9.0f;
+    float titleOffsetY = -40.0f;
+    float subtitleOffsetY = 38.0f;
+    float titleFontSize = 18.0f;
+    float mainFontSize = 46.0f;
+    float subtitleFontSize = 17.0f;
+    float mainSlamStartScale = 1.65f;
+    float titleLetterSpacing = 3.0f;
+    float mainLetterSpacing = 5.0f;
+    float subtitleLetterSpacing = 4.0f;
+    float gearInEndSeconds = 0.20f;
+    float lineExpandEndSeconds = 0.40f;
+    float nameSlamEndSeconds = 0.60f;
+    float subFadeEndSeconds = 0.80f;
+    float sweepStartSeconds = 0.80f;
+    float sweepEndSeconds = 1.20f;
+    float holdEndSeconds = 2.10f;
+    float totalDurationSeconds = 2.50f;
+    float gearFastSpinRadPerSec = 11.0f;
+    float gearSlowSpinRadPerSec = 0.85f;
+    Vector4 mainTextColor { 0.941f, 0.957f, 1.000f, 1.0f };
+    Vector4 gearColor { 0.831f, 0.678f, 0.384f, 1.0f };
+    Vector4 glowCyan { 0.259f, 0.910f, 1.000f, 1.0f };
+    Vector4 outlineColor { 0.078f, 0.145f, 0.220f, 1.0f };
+    Vector4 shadowColor { 0.031f, 0.055f, 0.086f, 0.85f };
+    Vector4 backdropColor { 0.025f, 0.050f, 0.090f, 0.42f };
+    Vector4 lineMetalColor { 0.78f, 0.86f, 0.96f, 0.95f };
+};
+
 struct BossHpHudSettingsConfig {
     float panelWidth = 236.0f;
     float panelHeight = 42.0f;
@@ -168,6 +207,7 @@ struct UiSettingsConfig {
     ScoreHudSettingsConfig scoreHud;
     StageObjectiveBannerSettingsConfig objectiveBanner;
     BossHpHudSettingsConfig bossHpHud;
+    BossNamePresentationSettingsConfig bossNamePresentation;
     RailBranchHudSettingsConfig railBranchHud;
     CircuitVisorHudSettingsConfig circuitVisorHud;
     ClearResultSettingsConfig clearResult;

@@ -24,6 +24,7 @@
 #include "App/Game/Stage/StageUnderwaterPresentation.h"
 #include "App/Game/Tutorial/TutorialController.h"
 #include "App/Game/UI/BossHpHud.h"
+#include "App/Game/UI/BossNamePresentation.h"
 #include "App/Game/UI/CircuitVisorHud.h"
 #include "App/Game/UI/RailBranchHud.h"
 #include "App/Game/UI/ScoreHud.h"
@@ -354,6 +355,7 @@ private:
     PlayerHud playerHud_;
     StageObjectiveBanner stageObjectiveBanner_;
     BossHpHud bossHpHud_;
+    BossNamePresentation bossNamePresentation_;
     CircuitVisorHud circuitVisorHud_;
     ScoreHud scoreHud_;
 

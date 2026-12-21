@@ -891,6 +891,7 @@
     <ClInclude Include="App\Game\Player\Aim\PlayerAim.h"><Filter>Player\Aim</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\HudFrame.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\BossHpHud.h"><Filter>UI</Filter></ClInclude>
+    <ClInclude Include="App\Game\UI\BossNamePresentation.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\CircuitVisorHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\ScoreHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\Config\UiSettingsConfig.h"><Filter>App\Game\Config</Filter></ClInclude>
@@ -899,6 +900,7 @@
     <ClCompile Include="App\Game\UI\RailBranchHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\StageObjectiveBanner.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\BossHpHud.cpp"><Filter>UI</Filter></ClCompile>
+    <ClCompile Include="App\Game\UI\BossNamePresentation.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\CircuitVisorHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\ScoreHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\Config\UiSettingsConfig.cpp"><Filter>App\Game\Config</Filter></ClCompile>

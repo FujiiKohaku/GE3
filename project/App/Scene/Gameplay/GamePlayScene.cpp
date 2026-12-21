@@ -622,6 +622,7 @@ void GamePlayScene::Initialize()
 
     scoreHud_.Initialize(kDefaultFont);
     bossHpHud_.Initialize(kDefaultFont);
+    bossNamePresentation_.Initialize(kDefaultFont);
     // サーキットバイザーHUD（CombatFlow.json の EnableCircuitVisorHud で制御）。
     if (GetGameplaySettingsConfig().damageAndFeedback.enableCircuitVisorHud) {
         circuitVisorHud_.Initialize();
@@ -1129,6 +1130,7 @@ void GamePlayScene::Update()
         EffectManager::GetInstance()->Update();
         playerHud_.UpdateWeaponIcons(*player_, *camera_, true);
         bossHpHud_.Update(GetActiveBoss(), *camera_, deltaTimeSeconds);
+        bossNamePresentation_.Update(GetActiveBoss(), deltaTimeSeconds);
         UpdateCameraShakePostEffect();
         return;
     }
@@ -1307,7 +1309,9 @@ void GamePlayScene::Update()
         UpdateOpeningQte(*input);
     }
     playerHud_.UpdateGauges(*player_, *camera_, openingQteShieldHighlight_);
-    bossHpHud_.Update(GetActiveBoss(), *camera_, TimeManager::GetInstance()->GetDeltaTime());
+    const float hudDeltaTime = TimeManager::GetInstance()->GetDeltaTime();
+    bossHpHud_.Update(GetActiveBoss(), *camera_, hudDeltaTime);
+    bossNamePresentation_.Update(GetActiveBoss(), hudDeltaTime);
     if (isDashVerification_) {
         for (const auto& enemy : enemies_) {
             const auto* dash = dynamic_cast<const DashEnemy*>(enemy.get());
@@ -2107,6 +2111,7 @@ void GamePlayScene::Draw2D()
     }
     if (GetActiveBoss() == nullptr || !GetActiveBoss()->IsDead()) {
         bossHpHud_.DrawSprites();
+        bossNamePresentation_.DrawSprites();
         playerHud_.DrawReticles(*player_);
     }
 
@@ -2137,6 +2142,11 @@ void GamePlayScene::Draw2D()
     scoreHud_.DrawText();
     if (GetActiveBoss() == nullptr || !GetActiveBoss()->IsDead()) {
         bossHpHud_.DrawText();
+        bossNamePresentation_.DrawText();
+        if (bossNamePresentation_.IsLightSweepVisible()) {
+            SpriteManager::GetInstance()->PreDraw();
+            bossNamePresentation_.DrawLightSweep();
+        }
     }
     const bool shouldDrawTutorial = stageId_ == "tutorial" ||
         (IsConnectedTrainingActive() && !isConnectedTrainingExiting_);

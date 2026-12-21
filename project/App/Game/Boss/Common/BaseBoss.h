@@ -84,6 +84,12 @@ public:
     virtual bool IsHeadHpVulnerable() const { return GetBodyHpFraction() <= 0.0f; }
     // HUD表示用のボス名を返す。
     virtual const char* GetBossDisplayName() const { return "BOSS"; }
+    // ボス名登場演出で表示する二つ名を返す。
+    virtual const char* GetBossTitlePrefix() const { return ""; }
+    // ボス名登場演出で表示するサブ表記（カタカナ等）を返す。
+    virtual const char* GetBossSubtitleName() const { return ""; }
+    // ボス名登場演出の再生を開始してよい状態かを返す。
+    virtual bool ShouldTriggerNamePresentation() const { return !IsDead(); }
     // 弾が障害物に遮られるかを確認する必要があるかを返す。
     virtual bool RequiresBulletOcclusionCheck() const { return false; }
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
