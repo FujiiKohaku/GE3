@@ -83,7 +83,10 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadFloat(p, "CenterYRatio", dst.bossNamePresentation.centerYRatio, 0.05f);
         ReadFloat(p, "BackdropWidth", dst.bossNamePresentation.backdropWidth, 1.0f);
         ReadFloat(p, "BackdropHeight", dst.bossNamePresentation.backdropHeight, 1.0f);
+        ReadFloat(p, "WingExtraWidth", dst.bossNamePresentation.wingExtraWidth, 0.0f);
         ReadFloat(p, "GearSize", dst.bossNamePresentation.gearSize, 1.0f);
+        ReadFloat(p, "SubGearSize", dst.bossNamePresentation.subGearSize, 1.0f);
+        ReadFloat(p, "CrestGearSize", dst.bossNamePresentation.crestGearSize, 1.0f);
         ReadFloat(p, "GearGlowSize", dst.bossNamePresentation.gearGlowSize, 1.0f);
         ReadFloat(p, "GearOffsetFromLine", dst.bossNamePresentation.gearOffsetFromLine, 0.0f);
         ReadFloat(p, "LineMaxHalfWidth", dst.bossNamePresentation.lineMaxHalfWidth, 10.0f);
@@ -111,10 +114,12 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadFloat(p, "GearSlowSpinRadPerSec", dst.bossNamePresentation.gearSlowSpinRadPerSec);
         ReadVec4(p, "MainTextColor", dst.bossNamePresentation.mainTextColor);
         ReadVec4(p, "GearColor", dst.bossNamePresentation.gearColor);
+        ReadVec4(p, "SubGearColor", dst.bossNamePresentation.subGearColor);
         ReadVec4(p, "GlowCyan", dst.bossNamePresentation.glowCyan);
         ReadVec4(p, "OutlineColor", dst.bossNamePresentation.outlineColor);
         ReadVec4(p, "ShadowColor", dst.bossNamePresentation.shadowColor);
         ReadVec4(p, "BackdropColor", dst.bossNamePresentation.backdropColor);
+        ReadVec4(p, "BackdropOuterColor", dst.bossNamePresentation.backdropOuterColor);
         ReadVec4(p, "LineMetalColor", dst.bossNamePresentation.lineMetalColor);
     }
 
