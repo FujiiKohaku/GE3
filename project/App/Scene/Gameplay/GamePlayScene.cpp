@@ -189,6 +189,7 @@ constexpr Vector4 kDangerVermilion { 1.000f, 0.353f, 0.239f, 1.0f };
 void GamePlayScene::PrepareLoadingFont() const
 {
     RailBranchHud::PrepareFont(kDefaultFont);
+    BossNamePresentation::PrepareFont(kDefaultFont);
     if (FontManager* fontManager = FontManager::GetInstance()) {
         const FontHandle fontHandle = fontManager->LoadFont(kDefaultFont);
         fontManager->EnsureGlyphs(fontHandle,

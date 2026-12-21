@@ -4,6 +4,7 @@
 #include "App/Game/Boss/Common/BaseBoss.h"
 #include "App/Game/Config/UiSettingsConfig.h"
 #include "Engine/2D/SpriteManager.h"
+#include "Engine/2D/Text/FontManager.h"
 #include "Engine/Winapp/WinApp.h"
 #include <algorithm>
 #include <cmath>
@@ -60,9 +61,29 @@ std::unique_ptr<Sprite> CreatePresentationSprite(
 }
 }
 
+void BossNamePresentation::PrepareFont(const char* fontPath)
+{
+    if (fontPath == nullptr || fontPath[0] == '\0') {
+        return;
+    }
+    if (FontManager* fontManager = FontManager::GetInstance()) {
+        const FontHandle fontHandle = fontManager->LoadFont(fontPath);
+        fontManager->EnsureGlyphs(fontHandle,
+            "GEARNAKE ICE JELLYFISH BOSS "
+            "海淵の機械大蛇 ギアネーク");
+    }
+}
+
 void BossNamePresentation::Initialize(const char* fontPath)
 {
     const auto& cfg = GetUiSettingsConfig().bossNamePresentation;
+
+    // 加算合成スプライトPSOが未生成でもゲームプレイ中にスパイクしないよう事前確保する。
+    if (SpriteRenderManager* renderManager = SpriteManager::GetInstance()->GetRenderManager()) {
+        SpriteGraphicsPipelineDesc addDesc;
+        addDesc.blendMode = kBlendModeAdd;
+        renderManager->WarmUpPipeline(addDesc);
+    }
 
     backdropSprite_ = CreatePresentationSprite(kWhiteTexturePath, { 0.5f, 0.5f });
     topAccentLineSprite_ = CreatePresentationSprite(kWhiteTexturePath, { 0.5f, 0.5f }, kBlendModeAdd);
@@ -89,6 +110,7 @@ void BossNamePresentation::Initialize(const char* fontPath)
     titleText_->SetOutlineWidth(1.0f);
     titleText_->SetShadowOffset({ 1.5f, 2.0f });
     ApplyTextAppearance(*titleText_, cfg.mainTextColor, cfg.outlineColor, cfg.shadowColor, 0.0f);
+    titleText_->SetText("海淵の機械大蛇");
     titleText_->Update();
 
     mainNameText_ = std::make_unique<Text>();
@@ -100,6 +122,7 @@ void BossNamePresentation::Initialize(const char* fontPath)
     mainNameText_->SetOutlineWidth(2.0f);
     mainNameText_->SetShadowOffset({ 2.5f, 3.5f });
     ApplyTextAppearance(*mainNameText_, cfg.mainTextColor, cfg.outlineColor, cfg.shadowColor, 0.0f);
+    mainNameText_->SetText("GEARNAKE");
     mainNameText_->Update();
 
     subtitleText_ = std::make_unique<Text>();
@@ -111,6 +134,7 @@ void BossNamePresentation::Initialize(const char* fontPath)
     subtitleText_->SetOutlineWidth(1.0f);
     subtitleText_->SetShadowOffset({ 1.5f, 2.0f });
     ApplyTextAppearance(*subtitleText_, cfg.mainTextColor, cfg.outlineColor, cfg.shadowColor, 0.0f);
+    subtitleText_->SetText("ギアネーク");
     subtitleText_->Update();
 
     isInitialized_ = true;

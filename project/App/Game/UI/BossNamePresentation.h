@@ -10,6 +10,8 @@ class BaseBoss;
 
 class BossNamePresentation {
 public:
+    // ロード画面中にボス名演出で使用する文字グリフを事前生成する。
+    static void PrepareFont(const char* fontPath);
     // スプライトとテキストを初期化する。
     void Initialize(const char* fontPath);
     // 再生状態を初期化する（ステージリスタートや再戦時用）。

@@ -87,7 +87,8 @@ constexpr const char* kStage01HudShaders[] = {
 };
 constexpr std::size_t kStage01PostEffectStart = std::size(kStage01Materials);
 constexpr std::size_t kStage01HudStart = kStage01PostEffectStart + std::size(kStage01PostEffects);
-constexpr std::size_t kStage01MotionVectorIndex = kStage01HudStart + std::size(kStage01HudShaders);
+constexpr std::size_t kStage01SpriteAddIndex = kStage01HudStart + std::size(kStage01HudShaders);
+constexpr std::size_t kStage01MotionVectorIndex = kStage01SpriteAddIndex + 1;
 constexpr std::size_t kStage01ShaderWarmUpCount = kStage01MotionVectorIndex + 1;
 
 // 上ステージ01パイプラインをあらかじめ準備する。
@@ -102,9 +103,13 @@ void WarmUpStage01Pipeline(std::size_t index)
         auto* renderer = SceneManager::GetInstance()->GetRenderer();
         renderer->GetPostEffectManager()->GetCopyImageRenderer()->WarmUpPipeline(
             entry.type, entry.outputFormat);
-    } else if (index < kStage01MotionVectorIndex) {
+    } else if (index < kStage01SpriteAddIndex) {
         SpriteGraphicsPipelineDesc desc;
         desc.pixelShaderPath = kStage01HudShaders[index - kStage01HudStart];
+        SpriteManager::GetInstance()->GetRenderManager()->WarmUpPipeline(desc);
+    } else if (index == kStage01SpriteAddIndex) {
+        SpriteGraphicsPipelineDesc desc;
+        desc.blendMode = kBlendModeAdd;
         SpriteManager::GetInstance()->GetRenderManager()->WarmUpPipeline(desc);
     } else {
         SceneManager::GetInstance()->GetRenderer()->GetMotionVectorRenderer()->WarmUpAlphaMaskPipeline();
