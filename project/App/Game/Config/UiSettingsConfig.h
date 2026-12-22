@@ -149,13 +149,13 @@ struct CircuitVisorHudSettingsConfig {
 };
 
 struct ClearResultSettingsConfig {
-    float cameraMoveSeconds = 1.10f;
+    float cameraMoveSeconds = 47.0f / 30.0f;
     float presentationFov = 0.60f;
     float minimumFlightSpeedUnitsPerSecond = 7.0f;
-    float titleRevealSeconds = 0.75f;
-    float scoreRevealSeconds = 1.30f;
-    float defeatedRevealSeconds = 1.65f;
-    float continueRevealSeconds = 2.05f;
+    float titleRevealSeconds = 0.18f;
+    float scoreRevealSeconds = 0.38f;
+    float defeatedRevealSeconds = 0.55f;
+    float continueRevealSeconds = 0.90f;
     float exitFadeSeconds = 0.45f;
     Vector2 resultPosition { 48.0f, 158.0f };
     Vector2 resultSize { 408.0f, 354.0f };

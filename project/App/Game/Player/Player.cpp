@@ -498,6 +498,7 @@ void Player::BeginClearFlight()
 {
     if (IsDead() || IsClearing()) { return; }
     ChangeState(State::Clear);
+    SetEnableLighting(true);
     health_.ClearInvincibility();
     shield_.Reset();
     weaponController_.ClearHomingTargets();
@@ -505,7 +506,8 @@ void Player::BeginClearFlight()
 }
 
 // クリア飛行を更新する。
-void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDirection, float deltaTimeSeconds)
+std::optional<PlayerAnimation::VictoryCamera> Player::UpdateClearFlight(const Vector3& position,
+    const Vector3& flightDirection, float deltaTimeSeconds, float progress)
 {
     const float blend = GameTiming::CalculateFollowBlend(GetPlayerSettingsConfig().core.levelingBlend, deltaTimeSeconds);
     const float targetYaw = -std::atan2(flightDirection.x, flightDirection.z);
@@ -517,8 +519,10 @@ void Player::UpdateClearFlight(const Vector3& position, const Vector3& flightDir
     animation_.LevelWings(blend);
     SetRotate(rotation);
     SetTranslate(position);
-    animation_.UpdateCruise(deltaTimeSeconds);
+    auto victoryCamera = animation_.UpdateVictory(progress);
+    if (!victoryCamera) { animation_.UpdateCruise(deltaTimeSeconds); }
     UpdateEngineEffects();
+    return victoryCamera;
 }
 
 // 機体の描画・影・レイトレーシング

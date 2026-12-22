@@ -1,5 +1,5 @@
 {
-  "_comment": "ステージクリア時のカメラ回り込み演出・リザルトパネル配置・段階表示タイミング・表示文言。",
+  "_comment": "勝利モーションとリザルト表示。各RevealSecondsはイラストに切り替えた時点からの秒数。",
   "_field_comments": {
     "CameraMoveSeconds": "自機前方へカメラが回り込む所要秒数。",
     "PresentationFov": "クリア演出時の目標カメラFOV（ラジアン）。",
@@ -19,13 +19,13 @@
     "ReturnPromptKeyboard": "キーボード操作時の戻る案内文言。",
     "ReturnPromptGamepad": "ゲームパッド操作時の戻る案内文言。"
   },
-  "CameraMoveSeconds": 1.10,
+  "CameraMoveSeconds": 1.566667,
   "PresentationFov": 0.60,
   "MinimumFlightSpeedUnitsPerSecond": 7.0,
-  "TitleRevealSeconds": 0.75,
-  "ScoreRevealSeconds": 1.30,
-  "DefeatedRevealSeconds": 1.65,
-  "ContinueRevealSeconds": 2.05,
+  "TitleRevealSeconds": 0.18,
+  "ScoreRevealSeconds": 0.38,
+  "DefeatedRevealSeconds": 0.55,
+  "ContinueRevealSeconds": 0.90,
   "ExitFadeSeconds": 0.45,
   "ResultPosition": [48.0, 158.0],
   "ResultSize": [408.0, 354.0],

@@ -519,6 +519,7 @@ private:
     float clearExitSeconds_ = -1.0f;
     std::uint32_t defeatedTargetCount_ = 0;
     Vector3 clearCameraStartPosition_ {};
+    Vector3 clearCameraStartRotation_ {};
     Vector3 clearCameraStartTarget_ {};
     Vector3 clearFlightStartPosition_ {};
     Vector3 clearFlightDirection_ {};
@@ -527,7 +528,13 @@ private:
     float clearPlayerBoundsRadius_ = 1.0f;
     float clearCameraStartFov_ = 0.45f;
     std::unique_ptr<Sprite> clearFadeSprite_;
-    std::vector<std::unique_ptr<Sprite>> clearResultFrame_;
+    std::unique_ptr<Sprite> clearIllustration_;
+    std::vector<std::unique_ptr<Sprite>> clearStars_;
+    std::unique_ptr<Sprite> clearTitleBand_;
+    std::unique_ptr<Sprite> clearStageBand_;
+    std::unique_ptr<Sprite> clearScoreBand_;
+    std::unique_ptr<Sprite> clearDefeatedBand_;
+    std::unique_ptr<Sprite> clearReturnBand_;
     std::unique_ptr<Text> clearTitleText_;
     std::unique_ptr<Text> clearStageText_;
     std::unique_ptr<Text> clearScoreLabel_;

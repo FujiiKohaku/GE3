@@ -62,7 +62,8 @@ public:
     // クリア飛行を開始する。
     void BeginClearFlight();
     // クリア飛行を更新する。
-    void UpdateClearFlight(const Vector3& position, const Vector3& flightDirection, float deltaTimeSeconds);
+    std::optional<PlayerAnimation::VictoryCamera> UpdateClearFlight(const Vector3& position,
+        const Vector3& flightDirection, float deltaTimeSeconds, float progress = 0.0f);
 
     // カメラ・モデル・座標
     // 使用クラス：GamePlayScene。機体・移動・武器で使うカメラを揃える。

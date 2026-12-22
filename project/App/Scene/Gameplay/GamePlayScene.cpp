@@ -142,6 +142,9 @@ constexpr const char* kFearWormBossModelPreloadPaths[] = {
     "Boss/FearWorm/HpGear/ShieldSegment.obj",
 };
 constexpr const char* kStage01UiTexturePreloadPaths[] = {
+    "resources/Textures/UI/VictoryClear.png",
+    "resources/Textures/UI/VictoryStars.png",
+    "resources/Textures/UI/VictoryFeatherBands.png",
     "resources/Textures/UI/HudScoreFrame.png",
     "resources/Textures/UI/HudWeaponFrame.png",
     "resources/Textures/UI/HudTutorialFrame.png",
@@ -886,6 +889,10 @@ void GamePlayScene::Update()
         camera_->Update();
         return;
     }
+    if (input && input->IsKeyTrigger(DIK_END) && !ImGui::GetIO().WantTextInput &&
+        !isPaused_ && player_ && !player_->IsDead() && !player_->IsClearing()) {
+        BeginClearPresentation();
+    }
 #endif
     if (player_ && player_->IsClearing()) {
         EffectManager::GetInstance()->Update();
@@ -1089,6 +1096,8 @@ void GamePlayScene::Update()
     // ボスの死亡演出後、機体を映すカメラ演出と暗転を経てクリアへ遷移。
     if (const BaseBoss* activeBoss = GetActiveBoss();
         !isStageOpeningActive_ && activeBoss != nullptr && activeBoss->IsDead()) {
+        // 撃破演出ではゲージの追従更新が止まるため、直前の位置に描画しない。
+        playerHud_.HideGauges();
         // 残存する敵弾を即座に消去し、すり抜けや余計な被弾を防ぐ。
         enemyBulletManager_.Clear();
         ClearCheckpoint();

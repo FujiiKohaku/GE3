@@ -1351,6 +1351,7 @@ void GamePlayScene::DrawCodexPlacementChat(PlacementJson* enemy)
 // 開発用の画面に内部状態や調整項目を表示する。
 void GamePlayScene::DrawImGui()
 {
+    if (player_ && player_->IsClearing()) { return; }
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
     enemyPlacementToolbarHovered_ = false;
     if (!isPaused_) DrawEnemyPlacementEditor();

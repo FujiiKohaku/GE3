@@ -38,6 +38,12 @@ public:
     void LevelWings(float blend);
     // スキニングモデルへ現在の巡航ポーズを適用して更新する。
     void UpdateCruise(float deltaTimeSeconds);
+    struct VictoryCamera {
+        Vector3 position;
+        Vector3 rotation;
+        float verticalFovRadians;
+    };
+    std::optional<VictoryCamera> UpdateVictory(float progress);
     // 被弾リアクションクリップの再生を開始する。
     void PlayHit() { hitClipTime_ = 0.0f; }
     // 機体の基準姿勢に飛行補助の傾き・腰高さを反映してモデルへ適用する。
@@ -75,6 +81,8 @@ private:
     float settingsPresentationProgress_ = 1.0f;
     std::optional<EulerTransform> settingsVisualTransform_;
     Animation settingsOpenAnimation_;
+    Animation victoryAnimation_;
+    void ApplyVictoryPose(float timeSeconds, Skeleton& skeleton);
     enum FlightClipIndex : size_t {
         Wingbeat, BankLeft, BankRight, UnusedFlightClip, Climb, Dive, HitReact, DeathFall, RollLeft, RollRight, FlightClipCount
     };

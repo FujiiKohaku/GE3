@@ -14,6 +14,31 @@
 namespace {
 constexpr const char* kSettingsOpenAnimationPath = "Characters/AI_Android/AI_Android_Settings_Open.gltf";
 constexpr const char* kSettingsCameraNode = "SettingsTransitionCamera";
+constexpr float kVictoryFps = 30.0f;
+
+// 前後のキーを対称に評価し、ポーズに対するカメラの遅れを作らずに速度の段差をならす。
+Matrix4x4 SampleVictoryCamera(PlayAnimation& sampler, const NodeAnimation& channel, float timeSeconds, float durationSeconds)
+{
+    constexpr int kRadiusFrames = 5;
+    constexpr float kSigmaFrames = 1.35f;
+    const float frame = timeSeconds * kVictoryFps;
+    const int center = static_cast<int>(std::floor(frame));
+    const auto reference = sampler.CalculateValue(channel.rotation, timeSeconds);
+    Vector3 position {};
+    Quaternion rotation { 0.0f, 0.0f, 0.0f, 0.0f };
+    float totalWeight = 0.0f;
+    for (int key = center - kRadiusFrames; key <= center + kRadiusFrames; ++key) {
+        const float distance = (static_cast<float>(key) - frame) / kSigmaFrames;
+        const float weight = std::exp(-0.5f * distance * distance);
+        const float sampleSeconds = std::clamp(static_cast<float>(key) / kVictoryFps, 0.0f, durationSeconds);
+        auto sample = sampler.CalculateValue(channel.rotation, sampleSeconds);
+        if (Dot(reference, sample) < 0.0f) { sample = -sample; }
+        rotation = rotation + sample * weight;
+        position += sampler.CalculateValue(channel.translate, sampleSeconds) * weight;
+        totalWeight += weight;
+    }
+    return MatrixMath::MakeAffineMatrix({ 1.0f, 1.0f, 1.0f }, Normalize(rotation), position * (1.0f / totalWeight));
+}
 // 受け渡し用画像と待機画像に共通する右外翼の頂点。演出最終姿勢のモデル座標。
 constexpr std::array<Vector3, 2> kSettingsWingLandmarks{{
     { 0.884335f, 1.336787f, -0.261909f },
@@ -74,6 +99,7 @@ void PlayerAnimation::Initialize(const std::string& flightModelPath, std::option
     settingsPresentationProgress_ = 1.0f;
     settingsVisualTransform_.reset();
     settingsOpenAnimation_ = {};
+    victoryAnimation_ = {};
     flightClips_ = {};
     flightClipTimes_.fill(0.0f);
     hitClipTime_ = kInactiveHitClipTime;
@@ -88,6 +114,8 @@ void PlayerAnimation::Initialize(const std::string& flightModelPath, std::option
 
         const Skeleton& skeleton = *flightVisual_->GetSkeleton();
         if (skeleton.GetJointMap().contains("Wing_Flap_L")) {
+            constexpr uint32_t kVictoryClipIndex = 1;
+            victoryAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", flightModelPath, kVictoryClipIndex);
             settingsOpenAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", kSettingsOpenAnimationPath);
             for (uint32_t i = 0; i < flightClips_.size(); ++i) {
                 if (i == UnusedFlightClip) { continue; }
@@ -386,6 +414,45 @@ void PlayerAnimation::UpdateWingFinPose(Skeleton& skeleton, float steering)
         const float halfAngle = 0.5f * steering * fin.maxAngleRadians * sweep;
         ApplyJointHingeRotation(skeleton, fin.index, fin.restRotation, kFinHingeAxis, halfAngle);
     }
+}
+
+void PlayerAnimation::ApplyVictoryPose(float timeSeconds, Skeleton& skeleton)
+{
+    flightVisual_->GetPlayAnimation()->ApplyAnimation(skeleton, victoryAnimation_, timeSeconds);
+}
+
+std::optional<PlayerAnimation::VictoryCamera> PlayerAnimation::UpdateVictory(float progress)
+{
+    const auto track = victoryAnimation_.nodeAnimations.find("VictoryCamera");
+    if (!flightVisual_ || victoryAnimation_.duration <= 0.0f || track == victoryAnimation_.nodeAnimations.end() ||
+        track->second.translate.empty() || track->second.rotation.empty()) { return std::nullopt; }
+
+    const float timeSeconds = progress * victoryAnimation_.duration;
+    flightVisual_->Update(0.0f, std::bind_front(&PlayerAnimation::ApplyVictoryPose, this, timeSeconds));
+    auto& sampler = *flightVisual_->GetPlayAnimation();
+    const auto cameraLocal = SampleVictoryCamera(sampler, track->second, timeSeconds, victoryAnimation_.duration);
+    // glTFカメラの視線は-Z。自機の拡大率は位置にだけ残し、ロールも再現する。
+    const auto cameraWorld = MatrixMath::Multiply(
+        MatrixMath::Multiply(MatrixMath::MakeRotateYMatrix(std::numbers::pi_v<float>), cameraLocal),
+        flightVisual_->GetObject()->GetWorldMatrix());
+    const Vector3 right = Normalize(MathUtility::TransformDirection({ 1.0f, 0.0f, 0.0f }, cameraWorld));
+    const Vector3 up = Normalize(MathUtility::TransformDirection({ 0.0f, 1.0f, 0.0f }, cameraWorld));
+    const Vector3 forward = Normalize(MathUtility::TransformDirection({ 0.0f, 0.0f, 1.0f }, cameraWorld));
+    const Vector3 rotation { std::atan2(up.z, forward.z), std::asin(std::clamp(right.z, -1.0f, 1.0f)),
+        std::atan2(-right.y, right.x) };
+
+    // Assimpが取り込まないVictoryFingerGun.extras.verticalFovRadians。37コマ目以降は固定。
+    constexpr std::array kVerticalFovRadians {
+        0.449998f, 0.450009f, 0.450081f, 0.450277f, 0.450660f, 0.451292f, 0.453785f, 0.459282f,
+        0.467184f, 0.476881f, 0.487691f, 0.498950f, 0.510462f, 0.522147f, 0.533910f, 0.545260f,
+        0.554072f, 0.557616f, 0.557386f, 0.555779f, 0.551463f, 0.541393f, 0.525492f, 0.506810f,
+        0.487651f, 0.468842f, 0.450788f, 0.433830f, 0.418403f, 0.404857f, 0.393437f, 0.384311f,
+        0.377635f, 0.373466f, 0.371433f, 0.370788f, 0.370696f
+    };
+    const float frame = (std::min)(timeSeconds * kVictoryFps, static_cast<float>(kVerticalFovRadians.size() - 1));
+    const size_t index = (std::min)(static_cast<size_t>(frame), kVerticalFovRadians.size() - 2);
+    const float fov = std::lerp(kVerticalFovRadians[index], kVerticalFovRadians[index + 1], frame - static_cast<float>(index));
+    return VictoryCamera { MathUtility::GetMatrixTranslation(cameraWorld), rotation, fov };
 }
 
 // 設定画面演出時の機体配置・カメラ相対姿勢・専用アニメを更新する。

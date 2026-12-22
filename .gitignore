@@ -340,3 +340,11 @@ logs/
 # プロジェクト内の実行時出力（キャプチャ・ログ・ローカル設定）
 /project/generated/
 /project/resources/Audio/Bgm/*.bgm
+
+# クリア演出の作業版・バックアップ・確認用出力（完成版のBlenderデータは残す）
+/output/ClearFlight/**/*.blend
+/output/ClearFlight/**/*.blend[0-9]*
+/output/ClearFlight/*.glb
+/output/ClearFlight/*.mp4
+/output/ClearFlight/*.png
+!/output/ClearFlight/VictoryWingbeat.blend
