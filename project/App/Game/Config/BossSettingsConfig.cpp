@@ -12,11 +12,22 @@ constexpr const char* kIceJellyfishAttacksPath = "resources/SettingsJson/Boss/Ic
 bool LoadJsonObject(const char* path, nlohmann::json& outRoot) { return JsonReadHelper::LoadJsonObject(path, outRoot, "BossSettingsConfig"); }
 float ReadFloat(const nlohmann::json& j, const char* key, float fallback) { return JsonReadHelper::GetFloat(j, key, fallback); }
 int32_t ReadInt(const nlohmann::json& j, const char* key, int32_t fallback) { return JsonReadHelper::GetInt(j, key, fallback); }
+Vector3 ReadVec3(const nlohmann::json& j, const char* key, const Vector3& fallback) { return JsonReadHelper::GetVector3(j, key, fallback); }
+Vector4 ReadVec4(const nlohmann::json& j, const char* key, const Vector4& fallback) { return JsonReadHelper::GetVector4(j, key, fallback); }
 
-void LoadFearWormCore(FearWormCoreSettings& out)
+std::array<float, 3> ReadFloatArray3(const nlohmann::json& j, const char* key, const std::array<float, 3>& fallback)
+{
+    if (!j.is_object() || !j.contains(key) || !j[key].is_array() || j[key].size() < 3) { return fallback; }
+    const auto& a = j[key];
+    if (!a[0].is_number() || !a[1].is_number() || !a[2].is_number()) { return fallback; }
+    return { a[0].get<float>(), a[1].get<float>(), a[2].get<float>() };
+}
+
+void LoadFearWormCore(FearWormSettings& outSettings)
 {
     nlohmann::json j;
     if (!LoadJsonObject(kFearWormCorePath, j)) { return; }
+    auto& out = outSettings.core;
     out.headHp = (std::max)(1.0f, ReadFloat(j, "head_hp", out.headHp));
     out.bodyHp = (std::max)(1.0f, ReadFloat(j, "body_hp", out.bodyHp));
     out.segmentCount = (std::max)(2, ReadInt(j, "segment_count", out.segmentCount));
@@ -35,6 +46,48 @@ void LoadFearWormCore(FearWormCoreSettings& out)
     out.deathFreezeDurationSeconds = (std::max)(0.0f, ReadFloat(j, "death_freeze_duration_seconds", out.deathFreezeDurationSeconds));
     out.deathBurstStartSeconds = (std::max)(0.0f, ReadFloat(j, "death_burst_start_seconds", out.deathBurstStartSeconds));
     out.deathDurationSeconds = (std::max)(0.1f, ReadFloat(j, "death_duration_seconds", out.deathDurationSeconds));
+
+    if (j.contains("movement") && j["movement"].is_object()) {
+        const auto& m = j["movement"];
+        auto& dst = outSettings.movement;
+        dst.orbitAngularSpeed = ReadFloat(m, "orbit_angular_speed", dst.orbitAngularSpeed);
+        dst.orbitRadiusX = ReadFloat(m, "orbit_radius_x", dst.orbitRadiusX);
+        dst.orbitRadiusY = ReadFloat(m, "orbit_radius_y", dst.orbitRadiusY);
+        dst.orbitHeight = ReadFloat(m, "orbit_height", dst.orbitHeight);
+        dst.orbitLateralSwayFrequency = ReadFloat(m, "orbit_lateral_sway_frequency", dst.orbitLateralSwayFrequency);
+        dst.orbitLateralSwayAmplitude = ReadFloat(m, "orbit_lateral_sway_amplitude", dst.orbitLateralSwayAmplitude);
+        dst.orbitDepthSwayFrequency = ReadFloat(m, "orbit_depth_sway_frequency", dst.orbitDepthSwayFrequency);
+        dst.orbitDepthSwayAmplitude = ReadFloat(m, "orbit_depth_sway_amplitude", dst.orbitDepthSwayAmplitude);
+        dst.driftHorizontalFrequency = ReadFloat(m, "drift_horizontal_frequency", dst.driftHorizontalFrequency);
+        dst.driftHorizontalAmplitude = ReadFloat(m, "drift_horizontal_amplitude", dst.driftHorizontalAmplitude);
+        dst.driftHeight = ReadFloat(m, "drift_height", dst.driftHeight);
+        dst.driftVerticalFrequency = ReadFloat(m, "drift_vertical_frequency", dst.driftVerticalFrequency);
+        dst.driftVerticalAmplitude = ReadFloat(m, "drift_vertical_amplitude", dst.driftVerticalAmplitude);
+        dst.driftDepthFrequency = ReadFloat(m, "drift_depth_frequency", dst.driftDepthFrequency);
+        dst.driftDepthAmplitude = ReadFloat(m, "drift_depth_amplitude", dst.driftDepthAmplitude);
+    }
+    if (j.contains("entry") && j["entry"].is_object()) {
+        const auto& e = j["entry"];
+        auto& dst = outSettings.entry;
+        dst.shadowDurationSeconds = (std::max)(0.0f, ReadFloat(e, "shadow_duration_seconds", dst.shadowDurationSeconds));
+        dst.flightDurationSeconds = (std::max)(0.1f, ReadFloat(e, "flight_duration_seconds", dst.flightDurationSeconds));
+        dst.segmentDelaySeconds = (std::max)(0.0f, ReadFloat(e, "segment_delay_seconds", dst.segmentDelaySeconds));
+        dst.headTurnSeconds = (std::max)(0.05f, ReadFloat(e, "head_turn_seconds", dst.headTurnSeconds));
+        dst.turnRadius = (std::max)(1.0f, ReadFloat(e, "turn_radius", dst.turnRadius));
+        dst.gearJoinSeconds = (std::max)(0.05f, ReadFloat(e, "gear_join_seconds", dst.gearJoinSeconds));
+        dst.gearFillSeconds = (std::max)(0.05f, ReadFloat(e, "gear_fill_seconds", dst.gearFillSeconds));
+        dst.surfaceOffsetX = ReadFloat(e, "surface_offset_x", dst.surfaceOffsetX);
+        dst.surfaceOffsetZ = ReadFloat(e, "surface_offset_z", dst.surfaceOffsetZ);
+        dst.turnLiftHeight = ReadFloat(e, "turn_lift_height", dst.turnLiftHeight);
+        dst.submergeDepthY = ReadFloat(e, "submerge_depth_y", dst.submergeDepthY);
+        dst.arcExtraHeight = ReadFloat(e, "arc_extra_height", dst.arcExtraHeight);
+        dst.arcMinHeight = ReadFloat(e, "arc_min_height", dst.arcMinHeight);
+        dst.waveFrequency = ReadFloat(e, "wave_frequency", dst.waveFrequency);
+        dst.waveSegmentPhaseStep = ReadFloat(e, "wave_segment_phase_step", dst.waveSegmentPhaseStep);
+        dst.lateralWaveAmplitude = ReadFloat(e, "lateral_wave_amplitude", dst.lateralWaveAmplitude);
+        dst.verticalWaveAmplitude = ReadFloat(e, "vertical_wave_amplitude", dst.verticalWaveAmplitude);
+        dst.forwardWaveAmplitude = ReadFloat(e, "forward_wave_amplitude", dst.forwardWaveAmplitude);
+    }
 }
 
 void LoadFearWormAttacks(FearWormAttacksSettings& out)
@@ -52,6 +105,16 @@ void LoadFearWormAttacks(FearWormAttacksSettings& out)
         dst.chargeDurationSeconds = (std::max)(0.05f, ReadFloat(b, "charge_duration_seconds", dst.chargeDurationSeconds));
         dst.chargeLockLeadSeconds = std::clamp(ReadFloat(b, "charge_lock_lead_seconds", dst.chargeLockLeadSeconds), 0.0f, dst.chargeDurationSeconds);
         dst.centerHeightOffset = ReadFloat(b, "center_height_offset", dst.centerHeightOffset);
+        dst.waitDurationSeconds = (std::max)(0.0f, ReadFloat(b, "wait_duration_seconds", dst.waitDurationSeconds));
+        dst.fireDurationSeconds = (std::max)(0.05f, ReadFloat(b, "fire_duration_seconds", dst.fireDurationSeconds));
+        dst.fadeOutDurationSeconds = (std::max)(0.01f, ReadFloat(b, "fade_out_duration_seconds", dst.fadeOutDurationSeconds));
+        dst.maxLength = (std::max)(1.0f, ReadFloat(b, "max_length", dst.maxLength));
+        dst.extendSpeedPerSecond = (std::max)(1.0f, ReadFloat(b, "extend_speed_per_second", dst.extendSpeedPerSecond));
+        dst.fireWidth = (std::max)(0.1f, ReadFloat(b, "fire_width", dst.fireWidth));
+        dst.fadeOutShrinkSpeedPerSecond = (std::max)(0.1f, ReadFloat(b, "fade_out_shrink_speed_per_second", dst.fadeOutShrinkSpeedPerSecond));
+        dst.chargeAimFollowBlend = std::clamp(ReadFloat(b, "charge_aim_follow_blend", dst.chargeAimFollowBlend), 0.0f, 1.0f);
+        dst.fireAimFollowBlend = std::clamp(ReadFloat(b, "fire_aim_follow_blend", dst.fireAimFollowBlend), 0.0f, 1.0f);
+        dst.fadeOutAimFollowBlend = std::clamp(ReadFloat(b, "fade_out_aim_follow_blend", dst.fadeOutAimFollowBlend), 0.0f, 1.0f);
     }
     if (j.contains("coil_barrage") && j["coil_barrage"].is_object()) {
         const auto& c = j["coil_barrage"];
@@ -106,6 +169,10 @@ void LoadFearWormAttacks(FearWormAttacksSettings& out)
         dst.height = ReadFloat(s, "height", dst.height);
         dst.maxRadius = (std::max)(1.0f, ReadFloat(s, "max_radius", dst.maxRadius));
         dst.minHeight = ReadFloat(s, "min_height", dst.minHeight);
+        dst.spiralAngleSpeed = ReadFloat(s, "spiral_angle_speed", dst.spiralAngleSpeed);
+        dst.barrageAngleSpeed = ReadFloat(s, "barrage_angle_speed", dst.barrageAngleSpeed);
+        dst.spreadWaveFrequency = ReadFloat(s, "spread_wave_frequency", dst.spreadWaveFrequency);
+        dst.spreadHalfRange = (std::max)(0.0f, ReadFloat(s, "spread_half_range", dst.spreadHalfRange));
     }
     if (j.contains("weave_spread") && j["weave_spread"].is_object()) {
         const auto& w = j["weave_spread"];
@@ -155,6 +222,10 @@ void LoadIceJellyfishAttacks(IceJellyfishAttacksSettings& out)
         dst.secondWaveSpeed = (std::max)(0.05f, ReadFloat(p, "second_wave_speed", dst.secondWaveSpeed));
         dst.finalWaveSpread = (std::max)(0.0f, ReadFloat(p, "final_wave_spread", dst.finalWaveSpread));
         dst.finalWaveSpeed = (std::max)(0.05f, ReadFloat(p, "final_wave_speed", dst.finalWaveSpeed));
+        dst.muzzleOffset = ReadVec3(p, "muzzle_offset", dst.muzzleOffset);
+        dst.bulletColor = ReadVec4(p, "bullet_color", dst.bulletColor);
+        dst.centerBulletScale = ReadVec3(p, "center_bullet_scale", dst.centerBulletScale);
+        dst.ringBulletScale = ReadVec3(p, "ring_bullet_scale", dst.ringBulletScale);
     }
     if (j.contains("ice_spear") && j["ice_spear"].is_object()) {
         const auto& s = j["ice_spear"];
@@ -167,6 +238,10 @@ void LoadIceJellyfishAttacks(IceJellyfishAttacksSettings& out)
         dst.centerBulletDamage = (std::max)(0, ReadInt(s, "center_bullet_damage", dst.centerBulletDamage));
         dst.firstVolleyDelaySeconds = (std::max)(0.0f, ReadFloat(s, "first_volley_delay_seconds", dst.firstVolleyDelaySeconds));
         dst.volleyIntervalSeconds = (std::max)(0.02f, ReadFloat(s, "volley_interval_seconds", dst.volleyIntervalSeconds));
+        dst.bulletColor = ReadVec4(s, "bullet_color", dst.bulletColor);
+        dst.chargedColor = ReadVec4(s, "charged_color", dst.chargedColor);
+        dst.bulletScale = ReadVec3(s, "bullet_scale", dst.bulletScale);
+        dst.centerBulletScale = ReadVec3(s, "center_bullet_scale", dst.centerBulletScale);
     }
     if (j.contains("ice_pillar") && j["ice_pillar"].is_object()) {
         const auto& p = j["ice_pillar"];
@@ -180,13 +255,17 @@ void LoadIceJellyfishAttacks(IceJellyfishAttacksSettings& out)
         dst.collisionHalfDepth = (std::max)(0.5f, ReadFloat(p, "collision_half_depth", dst.collisionHalfDepth));
         dst.collisionBottomOffset = ReadFloat(p, "collision_bottom_offset", dst.collisionBottomOffset);
         dst.collisionTopOffset = (std::max)(1.0f, ReadFloat(p, "collision_top_offset", dst.collisionTopOffset));
+        dst.floorOffsetBelowHover = ReadFloat(p, "floor_offset_below_hover", dst.floorOffsetBelowHover);
+        dst.passedPillarDistance = (std::max)(0.0f, ReadFloat(p, "passed_pillar_distance", dst.passedPillarDistance));
+        dst.laneOffsets = ReadFloatArray3(p, "lane_offsets", dst.laneOffsets);
+        dst.spikeOffsets = ReadFloatArray3(p, "spike_offsets", dst.spikeOffsets);
     }
 }
 
 BossSettingsConfig LoadAllBossSettings()
 {
     BossSettingsConfig config {};
-    LoadFearWormCore(config.fearWorm.core);
+    LoadFearWormCore(config.fearWorm);
     LoadFearWormAttacks(config.fearWorm.attacks);
     LoadIceJellyfishCore(config.iceJellyfish.core);
     LoadIceJellyfishAttacks(config.iceJellyfish.attacks);

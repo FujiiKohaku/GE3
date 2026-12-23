@@ -2,6 +2,7 @@
 #include "FearWormEntryState.h"
 #include "../FearWormEnemy.h"
 #include "../Battle/Movement/FearWormMovement.h"
+#include "App/Game/Config/BossSettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Math/Bezier.h"
 #include "Engine/Math/Easing.h"
@@ -11,18 +12,9 @@
 
 namespace {
 constexpr float kMinDirectionLengthSquared = 0.000001f;
-constexpr float kTurnLiftHeight = 11.0f;
 constexpr float kTurnFirstControlDivisor = 6.0f;
 constexpr float kTurnLastControlZRatio = 0.8f;
-constexpr float kEntrySubmergeDepthY = 12.0f;
-constexpr float kEntryArcExtraHeight = 25.0f;
-constexpr float kEntryArcMinHeight = 50.0f;
-constexpr float kEntryWaveFreq = 5.2f;
-constexpr float kEntryWaveSegmentPhaseStep = 0.70f;
-constexpr float kEntryLateralWaveAmp = 6.0f;
 constexpr float kEntryVerticalWavePhaseOffset = 0.9f;
-constexpr float kEntryVerticalWaveAmp = 1.8f;
-constexpr float kEntryForwardWaveAmp = 2.0f;
 }
 
 // フィアワーム登場状態のインスタンスを作る。
@@ -142,9 +134,10 @@ void FearWormEntryState::UpdateSegmentPositions(FearWormEnemy& boss)
         const float alignBlend = Easing::SmoothStep(alignProgress);
         // 胴体と尾は頭と同じ軌道を、部位間隔に応じて遅れてたどる。
         boss.segments_[0].position = headPosition;
+        const float turnPathLength = 2.0f * std::numbers::pi_v<float> * GetBossSettingsConfig().fearWorm.entry.turnRadius;
         for (size_t index = 1; index < boss.segments_.size(); ++index) {
             const float distanceBehindHead = static_cast<float>(index) * boss.segmentSpacing_;
-            const float lag = distanceBehindHead / kEntryTurnPathLength;
+            const float lag = distanceBehindHead / turnPathLength;
             const Vector3 turnPosition = battlePosition + CalculateTurnOffset(pathProgress - lag);
             const Vector3 alignedPosition = headPosition + rearDirection * distanceBehindHead;
             boss.segments_[index].position = turnPosition + (alignedPosition - turnPosition) * alignBlend;
@@ -160,77 +153,90 @@ void FearWormEntryState::UpdateSegmentPositions(FearWormEnemy& boss)
     boss.transform_.translate = boss.segments_[0].position;
 }
 
+bool FearWormEntryState::IsHeadFlightFinished() const
+{
+    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    return elapsedSeconds_ >= entry.shadowDurationSeconds + entry.flightDurationSeconds;
+}
+
 Vector3 FearWormEntryState::CalculateTurnOffset(float pathProgress)
 {
+    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
     constexpr float kPi = std::numbers::pi_v<float>;
     constexpr float kArcEnd = 0.75f;
+    const float turnRadius = entry.turnRadius;
+    const float turnPathLength = 2.0f * kPi * turnRadius;
     if (pathProgress < 0.0f) {
-        return { 0.0f, 0.0f, pathProgress * kEntryTurnPathLength };
+        return { 0.0f, 0.0f, pathProgress * turnPathLength };
     }
     const float lift = std::sin(kPi * pathProgress);
-    const float height = kTurnLiftHeight * lift * lift;
+    const float height = entry.turnLiftHeight * lift * lift;
     if (pathProgress <= kArcEnd) {
         const float angle = 2.0f * kPi * pathProgress;
-        return { kEntryTurnRadius * (1.0f - std::cos(angle)), height, kEntryTurnRadius * std::sin(angle) };
+        return { turnRadius * (1.0f - std::cos(angle)), height, turnRadius * std::sin(angle) };
     }
     // 円弧の接線を引き継ぎ、最後は自機側へ向かうベジェ曲線。
     const float t = (pathProgress - kArcEnd) / (1.0f - kArcEnd);
-    const Vector3 arcEnd { kEntryTurnRadius, 0.0f, -kEntryTurnRadius };
-    const Vector3 firstControl = arcEnd - Vector3 { kEntryTurnRadius * kPi / kTurnFirstControlDivisor, 0.0f, 0.0f };
-    const Vector3 lastControl { 0.0f, 0.0f, kTurnLastControlZRatio * kEntryTurnRadius };
+    const Vector3 arcEnd { turnRadius, 0.0f, -turnRadius };
+    const Vector3 firstControl = arcEnd - Vector3 { turnRadius * kPi / kTurnFirstControlDivisor, 0.0f, 0.0f };
+    const Vector3 lastControl { 0.0f, 0.0f, kTurnLastControlZRatio * turnRadius };
     return CubicBezier(arcEnd, firstControl, lastControl, Vector3 {}, t) + Vector3 { 0.0f, height, 0.0f };
 }
 
 // 登場継続時間秒を計算する。
 float FearWormEntryState::CalculateEntryDurationSeconds(size_t segmentCount)
 {
+    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
     size_t delayedSegmentCount = 0;
     if (segmentCount > 0) {
         delayedSegmentCount = segmentCount - 1;
     }
-    return kEntryShadowDurationSeconds + kEntryFlightDurationSeconds
-        + static_cast<float>(delayedSegmentCount) * kEntrySegmentDelaySeconds;
+    return entry.shadowDurationSeconds + entry.flightDurationSeconds
+        + static_cast<float>(delayedSegmentCount) * entry.segmentDelaySeconds;
 }
 
 float FearWormEntryState::GetHeadTurnProgress() const
 {
-    return std::clamp((elapsedSeconds_ - durationSeconds_) / kHeadTurnSeconds, 0.0f, 1.0f);
+    return Easing::Clamp01((elapsedSeconds_ - durationSeconds_) / GetBossSettingsConfig().fearWorm.entry.headTurnSeconds);
 }
 
 float FearWormEntryState::GetGearJoinProgress() const
 {
-    return std::clamp((elapsedSeconds_ - durationSeconds_ - kHeadTurnSeconds) / kGearJoinSeconds, 0.0f, 1.0f);
+    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    return Easing::Clamp01((elapsedSeconds_ - durationSeconds_ - entry.headTurnSeconds) / entry.gearJoinSeconds);
 }
 
 float FearWormEntryState::GetGearFillProgress() const
 {
-    return std::clamp(GetGearJoinedSeconds() / kGearFillSeconds, 0.0f, 1.0f);
+    return Easing::Clamp01(GetGearJoinedSeconds() / GetBossSettingsConfig().fearWorm.entry.gearFillSeconds);
 }
 
 float FearWormEntryState::GetGearJoinedSeconds() const
 {
-    return (std::max)(0.0f, elapsedSeconds_ - (durationSeconds_ + kHeadTurnSeconds + kGearJoinSeconds));
+    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    return (std::max)(0.0f, elapsedSeconds_ - (durationSeconds_ + entry.headTurnSeconds + entry.gearJoinSeconds));
 }
 
 // 登場の位置を計算する。
 Vector3 FearWormEntryState::CalculateEntryPosition(const Vector3& surfacePosition, const Vector3& battlePosition,
     float elapsedSeconds, size_t segmentIndex, float segmentSpacing)
 {
-    float flightRate = std::clamp((elapsedSeconds - kEntryShadowDurationSeconds
-        - static_cast<float>(segmentIndex) * kEntrySegmentDelaySeconds) / kEntryFlightDurationSeconds, 0.0f, 1.0f);
+    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    float flightRate = Easing::Clamp01((elapsedSeconds - entry.shadowDurationSeconds
+        - static_cast<float>(segmentIndex) * entry.segmentDelaySeconds) / entry.flightDurationSeconds);
     float easedRate = Easing::SmoothStep(flightRate);
     Vector3 target = battlePosition;
     target.z -= static_cast<float>(segmentIndex) * segmentSpacing;
     Vector3 start = surfacePosition;
-    start.y -= kEntrySubmergeDepthY;
-    float arcHeight = (std::max)(battlePosition.y - surfacePosition.y + kEntryArcExtraHeight, kEntryArcMinHeight);
+    start.y -= entry.submergeDepthY;
+    float arcHeight = (std::max)(battlePosition.y - surfacePosition.y + entry.arcExtraHeight, entry.arcMinHeight);
     float arcEnvelope = std::sin(flightRate * std::numbers::pi_v<float>);
     float waveEnvelope = arcEnvelope * arcEnvelope;
-    float wavePhase = elapsedSeconds * kEntryWaveFreq - static_cast<float>(segmentIndex) * kEntryWaveSegmentPhaseStep;
+    float wavePhase = elapsedSeconds * entry.waveFrequency - static_cast<float>(segmentIndex) * entry.waveSegmentPhaseStep;
     // 頭の横位置は中央に保ち、胴体と尾だけ左右にうねらせる。
-    float lateralWave = segmentIndex == 0 ? 0.0f : std::sin(wavePhase) * kEntryLateralWaveAmp * waveEnvelope;
-    float verticalWave = std::sin(wavePhase + kEntryVerticalWavePhaseOffset) * kEntryVerticalWaveAmp * waveEnvelope;
-    float forwardWave = std::cos(wavePhase) * kEntryForwardWaveAmp * waveEnvelope;
+    float lateralWave = segmentIndex == 0 ? 0.0f : std::sin(wavePhase) * entry.lateralWaveAmplitude * waveEnvelope;
+    float verticalWave = std::sin(wavePhase + kEntryVerticalWavePhaseOffset) * entry.verticalWaveAmplitude * waveEnvelope;
+    float forwardWave = std::cos(wavePhase) * entry.forwardWaveAmplitude * waveEnvelope;
     return {
         start.x + (target.x - start.x) * easedRate + lateralWave,
         start.y + (target.y - start.y) * easedRate + arcEnvelope * arcHeight + verticalWave,
@@ -241,10 +247,11 @@ Vector3 FearWormEntryState::CalculateEntryPosition(const Vector3& surfacePositio
 // ボスが登場する水面上の位置を返す。
 Vector3 FearWormEntryState::EntrySurfacePosition(const Vector3& playerPosition) const
 {
+    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
     return {
-        playerPosition.x + kEntrySurfaceOffsetX,
+        playerPosition.x + entry.surfaceOffsetX,
         waterHeight_,
-        playerPosition.z + kEntrySurfaceOffsetZ
+        playerPosition.z + entry.surfaceOffsetZ
     };
 }
 

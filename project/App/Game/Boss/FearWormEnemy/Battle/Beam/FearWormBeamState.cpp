@@ -11,19 +11,9 @@
 #include "../State/FearWormTiming.h"
 
 namespace {
-constexpr float kBeamWaitDurationSeconds = 4.0f;
-constexpr float kChargeAimFollowBlend = 0.08f;
 constexpr float kChargeFlashIntervalStartSeconds = 0.22f;
 constexpr float kChargeFlashIntervalShrinkSeconds = 0.13f;
-constexpr float kBeamMaxLength = 400.0f;
-constexpr float kBeamExtendSpeedPerSecond = 1000.0f;
-constexpr float kBeamFireWidth = 3.5f;
-constexpr float kFireAimFollowBlend = 0.015f;
 constexpr float kFireShotEffectIntervalSeconds = 0.2f;
-constexpr float kBeamFireDurationSeconds = 3.0f;
-constexpr float kBeamFadeOutShrinkSpeedPerSecond = 8.0f;
-constexpr float kFadeOutAimFollowBlend = 0.01f;
-constexpr float kBeamFadeOutDurationSeconds = 0.5f;
 }
 
 // フィアワームビームの状態を初期化する。
@@ -185,7 +175,9 @@ void FearWormBeamState::UpdateWait(FearWormBattleState& battle, FearWormEnemy& b
 {
     beam_.SetDimensions(0.0f, 0.0f);
     beam_.SetChargeVisual(false, 0.0f, 0.0f);
-    if (elapsedSeconds_ >= kBeamWaitDurationSeconds) ChangePhase(battle, boss, Phase::Charge);
+    if (elapsedSeconds_ >= GetBossSettingsConfig().fearWorm.attacks.beam.waitDurationSeconds) {
+        ChangePhase(battle, boss, Phase::Charge);
+    }
 }
 
 // チャージを更新する。
@@ -194,13 +186,13 @@ void FearWormBeamState::UpdateCharge(FearWormBattleState& battle, FearWormEnemy&
     const auto& beam = GetBossSettingsConfig().fearWorm.attacks.beam;
     const float chargeDurationSeconds = beam.chargeDurationSeconds;
     const float chargeLockLeadSeconds = beam.chargeLockLeadSeconds;
-    const float chargeProgress = std::clamp(elapsedSeconds_ / chargeDurationSeconds, 0.0f, 1.0f);
+    const float chargeProgress = Easing::Clamp01(elapsedSeconds_ / chargeDurationSeconds);
     beam_.SetDimensions(0.0f, 0.0f);
     beam_.SetChargeVisual(true, chargeProgress, elapsedSeconds_);
     if (elapsedSeconds_ < chargeDurationSeconds - chargeLockLeadSeconds) {
         const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
         battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
-            FearWormTiming::CalculateFollowBlend(kChargeAimFollowBlend, dt)));
+            FearWormTiming::CalculateFollowBlend(beam.chargeAimFollowBlend, dt)));
     }
     const float flashInterval = kChargeFlashIntervalStartSeconds - kChargeFlashIntervalShrinkSeconds * chargeProgress;
     effectTimerSeconds_ += dt;
@@ -214,27 +206,29 @@ void FearWormBeamState::UpdateCharge(FearWormBattleState& battle, FearWormEnemy&
 // 射撃を更新する。
 void FearWormBeamState::UpdateFire(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
 {
+    const auto& beam = GetBossSettingsConfig().fearWorm.attacks.beam;
     beam_.SetChargeVisual(false, 0.0f, 0.0f);
-    beam_.SetDimensions((std::min)(kBeamMaxLength, beam_.GetLength() + kBeamExtendSpeedPerSecond * dt), kBeamFireWidth);
+    beam_.SetDimensions((std::min)(beam.maxLength, beam_.GetLength() + beam.extendSpeedPerSecond * dt), beam.fireWidth);
     const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
     battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
-        FearWormTiming::CalculateFollowBlend(kFireAimFollowBlend, dt)));
+        FearWormTiming::CalculateFollowBlend(beam.fireAimFollowBlend, dt)));
     effectTimerSeconds_ += dt;
     if (effectTimerSeconds_ >= kFireShotEffectIntervalSeconds) {
         effectTimerSeconds_ = std::fmod(effectTimerSeconds_, kFireShotEffectIntervalSeconds);
         pendingShotEffectCount_++;
     }
-    if (elapsedSeconds_ >= kBeamFireDurationSeconds) ChangePhase(battle, boss, Phase::FadeOut);
+    if (elapsedSeconds_ >= beam.fireDurationSeconds) ChangePhase(battle, boss, Phase::FadeOut);
 }
 
 // フェード外を更新する。
 void FearWormBeamState::UpdateFadeOut(FearWormBattleState& battle, FearWormEnemy& boss, float dt)
 {
-    beam_.SetDimensions(beam_.GetLength(), (std::max)(0.0f, beam_.GetWidth() - kBeamFadeOutShrinkSpeedPerSecond * dt));
+    const auto& beam = GetBossSettingsConfig().fearWorm.attacks.beam;
+    beam_.SetDimensions(beam_.GetLength(), (std::max)(0.0f, beam_.GetWidth() - beam.fadeOutShrinkSpeedPerSecond * dt));
     const Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - boss.GetAttackSegmentPosition(0));
     battle.headAimDirection_ = NormalizeSafe(Lerp(battle.headAimDirection_, direction,
-        FearWormTiming::CalculateFollowBlend(kFadeOutAimFollowBlend, dt)));
-    if (elapsedSeconds_ >= kBeamFadeOutDurationSeconds) ChangePhase(battle, boss, Phase::Wait);
+        FearWormTiming::CalculateFollowBlend(beam.fadeOutAimFollowBlend, dt)));
+    if (elapsedSeconds_ >= beam.fadeOutDurationSeconds) ChangePhase(battle, boss, Phase::Wait);
 }
 
 // 段階を切り替える。

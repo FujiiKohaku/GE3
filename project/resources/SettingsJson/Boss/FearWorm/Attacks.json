@@ -16,7 +16,17 @@
     "centering_duration_seconds": 1.0,
     "charge_duration_seconds": 1.5,
     "charge_lock_lead_seconds": 0.35,
-    "center_height_offset": 8.0
+    "center_height_offset": 8.0,
+    "wait_duration_seconds": 4.0,
+    "fire_duration_seconds": 3.0,
+    "fade_out_duration_seconds": 0.5,
+    "max_length": 400.0,
+    "extend_speed_per_second": 1000.0,
+    "fire_width": 3.5,
+    "fade_out_shrink_speed_per_second": 8.0,
+    "charge_aim_follow_blend": 0.08,
+    "fire_aim_follow_blend": 0.015,
+    "fade_out_aim_follow_blend": 0.01
   },
   "coil_barrage": {
     "_comment": {
@@ -104,7 +114,11 @@
     "forward_offset_add": 50.0,
     "height": 7.0,
     "max_radius": 25.0,
-    "min_height": 1.5
+    "min_height": 1.5,
+    "spiral_angle_speed": 2.5,
+    "barrage_angle_speed": 4.0,
+    "spread_wave_frequency": 2.5,
+    "spread_half_range": 0.22
   },
   "weave_spread": {
     "_comment": {

@@ -46,10 +46,7 @@ public:
     float GetGearJoinedSeconds() const;
 
     // 頭部が登場軌道の終点に到着する時刻を過ぎたか確認する。
-    bool IsHeadFlightFinished() const
-    {
-        return elapsedSeconds_ >= kEntryShadowDurationSeconds + kEntryFlightDurationSeconds;
-    }
+    bool IsHeadFlightFinished() const;
 
     // 登場継続時間秒を計算する。
     static float CalculateEntryDurationSeconds(size_t segmentCount);

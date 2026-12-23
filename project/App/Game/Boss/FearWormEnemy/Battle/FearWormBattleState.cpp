@@ -33,7 +33,7 @@ void FearWormBattleState::Update(FearWormEnemy& boss)
 
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
     const float movementSpeedRate = boss.MovementSpeedRate();
-    orbitAngle_ += deltaTimeSeconds * FearWormMovement::kOrbitAngularSpeed * movementSpeedRate;
+    orbitAngle_ += deltaTimeSeconds * GetBossSettingsConfig().fearWorm.movement.orbitAngularSpeed * movementSpeedRate;
     if (actionType_ != ActionType::LineMissile && actionType_ != ActionType::SpiralBarrage
         && actionType_ != ActionType::Beam) {
         missileAttackTimer_ += deltaTimeSeconds;

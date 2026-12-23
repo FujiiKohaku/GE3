@@ -15,9 +15,6 @@ namespace {
 // 調整用の設定値。意味が異なる値は、数値が同じでも個別に保持する。
 constexpr float kAimBaseWeight = 0.15f;
 constexpr float kAimTipWeight = 0.67f;
-constexpr Vector4 kBulletColor = { 1.0f, 0.0f, 0.0f, 1.0f };
-constexpr Vector3 kBulletScale = { 0.30f, 0.30f, 1.25f };
-constexpr Vector3 kCenterBulletScale = { 0.44f, 0.44f, 1.70f };
 constexpr float kPoseChargeRate = 2.8f;
 constexpr float kPoseReleaseRate = 1.8f;
 
@@ -53,8 +50,8 @@ bool IceJellyfishIceSpearAttack::TryApplyTentacleColor(const IceJellyfish& boss,
     if (!isChargedSegment) {
         return false;
     }
-    constexpr Vector4 kChargedColor { 1.65f, 0.45f, 2.80f, 1.0f };
-    color = MathUtility::LerpColor(baseColor, kChargedColor, Easing::SmoothStep(iceSpearPoseWeight_));
+    const Vector4& chargedColor = GetBossSettingsConfig().iceJellyfish.attacks.iceSpear.chargedColor;
+    color = MathUtility::LerpColor(baseColor, chargedColor, Easing::SmoothStep(iceSpearPoseWeight_));
     return true;
 }
 
@@ -101,11 +98,11 @@ void IceJellyfishIceSpearAttack::FireVolley(IceJellyfish& boss, const PendingVol
             auto bullet = boss.AcquireNormalBullet(boss.GetAttackBulletModel());
             bullet->SetTranslate(muzzle);
             bullet->SetVelocity(direction * speed);
-            bullet->SetColor(kBulletColor);
-            Vector3 bulletScale = kBulletScale;
+            bullet->SetColor(is.bulletColor);
+            Vector3 bulletScale = is.bulletScale;
             int bulletDamage = is.bulletDamage;
             if (spear == 0) {
-                bulletScale = kCenterBulletScale;
+                bulletScale = is.centerBulletScale;
                 bulletDamage = is.centerBulletDamage;
             }
             bullet->SetScale(bulletScale);

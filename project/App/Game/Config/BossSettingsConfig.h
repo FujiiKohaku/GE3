@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Engine/math/MathStruct.h"
+#include <array>
 #include <cstdint>
 
 // フィアワーム本体のバランス設定。
@@ -32,6 +34,16 @@ struct FearWormBeamAttackSettings {
     float chargeDurationSeconds = 1.5f;
     float chargeLockLeadSeconds = 0.35f;
     float centerHeightOffset = 8.0f;
+    float waitDurationSeconds = 4.0f;
+    float fireDurationSeconds = 3.0f;
+    float fadeOutDurationSeconds = 0.5f;
+    float maxLength = 400.0f;
+    float extendSpeedPerSecond = 1000.0f;
+    float fireWidth = 3.5f;
+    float fadeOutShrinkSpeedPerSecond = 8.0f;
+    float chargeAimFollowBlend = 0.08f;
+    float fireAimFollowBlend = 0.015f;
+    float fadeOutAimFollowBlend = 0.01f;
 };
 
 struct FearWormCoilBarrageAttackSettings {
@@ -81,6 +93,10 @@ struct FearWormSpiralBarrageAttackSettings {
     float height = 7.0f;
     float maxRadius = 25.0f;
     float minHeight = 1.5f;
+    float spiralAngleSpeed = 2.5f;
+    float barrageAngleSpeed = 4.0f;
+    float spreadWaveFrequency = 2.5f;
+    float spreadHalfRange = 0.22f;
 };
 
 struct FearWormWeaveSpreadAttackSettings {
@@ -101,8 +117,49 @@ struct FearWormAttacksSettings {
     FearWormWeaveSpreadAttackSettings weaveSpread;
 };
 
+struct FearWormMovementSettings {
+    float orbitAngularSpeed = 0.72f;
+    float orbitRadiusX = 16.0f;
+    float orbitRadiusY = 7.0f;
+    float orbitHeight = 7.0f;
+    float orbitLateralSwayFrequency = 2.0f;
+    float orbitLateralSwayAmplitude = 2.0f;
+    float orbitDepthSwayFrequency = 0.80f;
+    float orbitDepthSwayAmplitude = 3.0f;
+    float driftHorizontalFrequency = 0.65f;
+    float driftHorizontalAmplitude = 8.0f;
+    float driftHeight = 8.0f;
+    float driftVerticalFrequency = 0.85f;
+    float driftVerticalAmplitude = 4.5f;
+    float driftDepthFrequency = 0.50f;
+    float driftDepthAmplitude = 2.0f;
+};
+
+struct FearWormEntrySettings {
+    float shadowDurationSeconds = 2.0f;
+    float flightDurationSeconds = 2.4f;
+    float segmentDelaySeconds = 0.075f;
+    float headTurnSeconds = 2.1f;
+    float turnRadius = 24.0f;
+    float gearJoinSeconds = 0.90f;
+    float gearFillSeconds = 1.50f;
+    float surfaceOffsetX = 0.0f;
+    float surfaceOffsetZ = 124.0f;
+    float turnLiftHeight = 11.0f;
+    float submergeDepthY = 12.0f;
+    float arcExtraHeight = 25.0f;
+    float arcMinHeight = 50.0f;
+    float waveFrequency = 5.2f;
+    float waveSegmentPhaseStep = 0.70f;
+    float lateralWaveAmplitude = 6.0f;
+    float verticalWaveAmplitude = 1.8f;
+    float forwardWaveAmplitude = 2.0f;
+};
+
 struct FearWormSettings {
     FearWormCoreSettings core;
+    FearWormMovementSettings movement;
+    FearWormEntrySettings entry;
     FearWormAttacksSettings attacks;
 };
 
@@ -134,6 +191,10 @@ struct IceJellyfishPulseBarrageSettings {
     float secondWaveSpeed = 0.62f;
     float finalWaveSpread = 0.08f;
     float finalWaveSpeed = 0.82f;
+    Vector3 muzzleOffset { 0.0f, -2.0f, -15.0f };
+    Vector4 bulletColor { 1.0f, 0.0f, 0.0f, 1.0f };
+    Vector3 centerBulletScale { 0.46f, 0.46f, 0.95f };
+    Vector3 ringBulletScale { 0.42f, 0.42f, 0.90f };
 };
 
 struct IceJellyfishIceSpearSettings {
@@ -145,6 +206,10 @@ struct IceJellyfishIceSpearSettings {
     int32_t centerBulletDamage = 2;
     float firstVolleyDelaySeconds = 1.0f;
     float volleyIntervalSeconds = 0.20f;
+    Vector4 bulletColor { 1.0f, 0.0f, 0.0f, 1.0f };
+    Vector4 chargedColor { 1.65f, 0.45f, 2.80f, 1.0f };
+    Vector3 bulletScale { 0.30f, 0.30f, 1.25f };
+    Vector3 centerBulletScale { 0.44f, 0.44f, 1.70f };
 };
 
 struct IceJellyfishIcePillarSettings {
@@ -157,6 +222,10 @@ struct IceJellyfishIcePillarSettings {
     float collisionHalfDepth = 4.0f;
     float collisionBottomOffset = 2.0f;
     float collisionTopOffset = 40.0f;
+    float floorOffsetBelowHover = 55.0f;
+    float passedPillarDistance = 10.0f;
+    std::array<float, 3> laneOffsets { -15.0f, 0.0f, 15.0f };
+    std::array<float, 3> spikeOffsets { -4.0f, 0.0f, 4.0f };
 };
 
 struct IceJellyfishAttacksSettings {

@@ -12,12 +12,6 @@
 #include <random>
 
 namespace {
-// 調整用の設定値。意味が異なる値は、数値が同じでも個別に保持する。
-constexpr Vector3 kMuzzleOffset = { 0.0f, -2.0f, -15.0f };
-constexpr Vector4 kBulletColor = { 1.0f, 0.0f, 0.0f, 1.0f };
-constexpr Vector3 kCenterBulletScale = { 0.46f, 0.46f, 0.95f };
-constexpr Vector3 kRingBulletScale = { 0.42f, 0.42f, 0.90f };
-
 constexpr float kTwoPi = MathUtility::kTwoPi;
 }
 
@@ -33,17 +27,18 @@ void IceJellyfishPulseBarrageAttack::FireRing(IceJellyfish& boss,
     int count, float spread, float speed, float angleOffset, bool includeCenter)
 {
     if (!boss.HasAttackTarget() || boss.GetAttackBulletModel() == nullptr || count <= 0) return;
-    const Vector3 muzzle = boss.GetAttackBodyPosition() + kMuzzleOffset;
+    const auto& pb = GetBossSettingsConfig().iceJellyfish.attacks.pulseBarrage;
+    const Vector3 muzzle = boss.GetAttackBodyPosition() + pb.muzzleOffset;
     const Vector3 targetDirection = Normalize(boss.GetAttackTargetPosition() - muzzle);
     int ringCount = count;
 
-    const int bulletDamage = GetBossSettingsConfig().iceJellyfish.attacks.pulseBarrage.bulletDamage;
+    const int bulletDamage = pb.bulletDamage;
     if (includeCenter) {
         auto centerBullet = boss.AcquireNormalBullet(boss.GetAttackBulletModel());
         centerBullet->SetTranslate(muzzle);
         centerBullet->SetVelocity(targetDirection * speed);
-        centerBullet->SetColor(kBulletColor);
-        centerBullet->SetScale(kCenterBulletScale);
+        centerBullet->SetColor(pb.bulletColor);
+        centerBullet->SetScale(pb.centerBulletScale);
         centerBullet->SetDamage(bulletDamage);
         boss.SpawnAttackBullet(std::move(centerBullet));
         --ringCount;
@@ -59,8 +54,8 @@ void IceJellyfishPulseBarrageAttack::FireRing(IceJellyfish& boss,
         auto bullet = boss.AcquireNormalBullet(boss.GetAttackBulletModel());
         bullet->SetTranslate(muzzle);
         bullet->SetVelocity(direction * speed);
-        bullet->SetColor(kBulletColor);
-        bullet->SetScale(kRingBulletScale);
+        bullet->SetColor(pb.bulletColor);
+        bullet->SetScale(pb.ringBulletScale);
         bullet->SetDamage(bulletDamage);
         boss.SpawnAttackBullet(std::move(bullet));
     }

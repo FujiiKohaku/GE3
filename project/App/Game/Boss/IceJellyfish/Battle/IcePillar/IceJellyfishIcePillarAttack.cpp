@@ -16,10 +16,8 @@ constexpr float kPointDownBaseWeight = 0.35f;
 constexpr float kPointDownTipWeight = 0.25f;
 constexpr Vector3 kChargeBaseColor = { 0.55f, 0.80f, 1.00f };
 constexpr Vector3 kChargeColorGain = { 0.65f, 1.35f, 1.70f };
-constexpr float kFloorOffsetBelowHover = 55.0f;
 constexpr float kOuterSpikeDepthOffset = -1.2f;
 constexpr float kCenterSpikeDepthOffset = 1.2f;
-constexpr float kPassedPillarDistance = 10.0f;
 constexpr float kMinimumModelScale = 0.12f;
 }
 
@@ -72,16 +70,16 @@ void IceJellyfishIcePillarAttack::PrepareWarning(IceJellyfish& boss)
 {
     if (!boss.HasAttackTarget() || icePillarWave_ < 0 || icePillarWave_ >= 3) return;
     icePillarModelSpawnedForWave_ = false;
-    constexpr std::array<float, 3> kLaneOffsets = { -15.0f, 0.0f, 15.0f };
+    const auto& ip = GetBossSettingsConfig().iceJellyfish.attacks.icePillar;
     const Vector3 playerPosition = boss.GetAttackTargetPosition();
-    const float floorY = boss.GetAttackHoverCenter().y - kFloorOffsetBelowHover;
+    const float floorY = boss.GetAttackHoverCenter().y - ip.floorOffsetBelowHover;
     size_t hazardIndex = 0;
     for (int32_t lane = 0; lane < 3; ++lane) {
         if (lane == icePillarSafeLane_) continue;
         Vector3 position = {
-            boss.GetAttackHoverCenter().x + kLaneOffsets[static_cast<size_t>(lane)],
+            boss.GetAttackHoverCenter().x + ip.laneOffsets[static_cast<size_t>(lane)],
             floorY,
-            playerPosition.z + GetBossSettingsConfig().iceJellyfish.attacks.icePillar.aheadDistance
+            playerPosition.z + ip.aheadDistance
         };
         icePillarPositions_[hazardIndex++] = position;
         EffectManager::GetInstance()->PlayEffect("IceGroundPattern", position);
@@ -112,14 +110,13 @@ void IceJellyfishIcePillarAttack::Update(IceJellyfish& boss, float deltaTimeSeco
     const auto& ip = GetBossSettingsConfig().iceJellyfish.attacks.icePillar;
     if (!icePillarModelSpawnedForWave_ &&
     icePillarTimer_ >= ip.revealSeconds) {
-        constexpr std::array<float, 3> kSpikeOffsets = { -4.0f, 0.0f, 4.0f };
         size_t modelIndex = 0;
         for (const Vector3& laneCenter : icePillarPositions_) {
-            for (size_t spike = 0; spike < kSpikeOffsets.size(); ++spike) {
+            for (size_t spike = 0; spike < ip.spikeOffsets.size(); ++spike) {
                 float depthOffset = kOuterSpikeDepthOffset;
                 if (spike == 1) depthOffset = kCenterSpikeDepthOffset;
                 icePillarModelPositions_[modelIndex++] = {
-                    laneCenter.x + kSpikeOffsets[spike],
+                    laneCenter.x + ip.spikeOffsets[spike],
                     laneCenter.y,
                     laneCenter.z + depthOffset
                 };
@@ -144,7 +141,7 @@ void IceJellyfishIcePillarAttack::Update(IceJellyfish& boss, float deltaTimeSeco
             }
         }
 
-        const bool passedPillars = playerPosition.z > icePillarPositions_[0].z + kPassedPillarDistance;
+        const bool passedPillars = playerPosition.z > icePillarPositions_[0].z + ip.passedPillarDistance;
         if (!passedPillars && icePillarTimer_ < ip.waveTimeoutSeconds) return;
     } else if (icePillarTimer_ < ip.waveTimeoutSeconds) {
         return;
