@@ -5,13 +5,52 @@
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/Winapp/WinApp.h"
+#include "Engine/math/Easing.h"
+#include "Engine/math/MathUtility.h"
 #include "Engine/math/MatrixMath.h"
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace {
 constexpr const char* kWhiteTexturePath = "resources/Textures/white.png";
 constexpr const char* kGearTexturePath = "resources/Textures/UI/HudBossGearIcon.png";
+
+// テキストスタイル定数
+constexpr float kBossNameFontSize = 12.5f;
+constexpr float kBossNameLetterSpacing = 0.8f;
+constexpr float kPhaseStatusFontSize = 11.5f;
+constexpr float kPhaseStatusLetterSpacing = 0.6f;
+constexpr float kHudTextOutlineWidth = 0.8f;
+constexpr float kHeaderTextOffsetY = 11.5f;
+
+// 追従・フェード・歯車回転定数
+constexpr float kFadeFollowRate = 12.0f;
+constexpr float kMinVisibleAlpha = 0.01f;
+constexpr float kShieldVisibleThreshold = 0.001f;
+constexpr float kFillCompleteDamageThreshold = 0.99f;
+constexpr float kDamageDeltaThreshold = 0.001f;
+constexpr float kPhaseBreakSpinDecayPerSec = 1.8f;
+constexpr float kGearBaseSpinRadPerSec = 0.55f;
+constexpr float kGearBreakSpinBoostRadPerSec = 5.5f;
+constexpr float kTrailFollowRate = 5.5f;
+constexpr float kPositionFollowRate = 18.0f;
+
+// パネル装飾・フラッシュ定数
+constexpr float kGearFlashWeight = 0.9f;
+constexpr float kGearCenterOffsetX = 10.0f;
+constexpr float kBorderThickness = 1.5f;
+constexpr float kBottomBorderAlpha = 0.80f;
+constexpr float kAccentBarWidth = 34.0f;
+constexpr float kAccentBarHeight = 3.0f;
+constexpr float kAccentFlashWeight = 0.6f;
+constexpr float kGearBackdropRotationRadians = std::numbers::pi_v<float> * 0.25f;
+constexpr float kGearBackdropAlpha = 0.96f;
+constexpr float kGearFlashScaleBoost = 0.14f;
+constexpr float kGearBreakScaleBoost = 0.18f;
+constexpr float kGaugeFillFlashWeight = 0.85f;
+constexpr float kShieldTrailAlpha = 0.90f;
+constexpr float kTickWidth = 1.5f;
 
 std::unique_ptr<Sprite> CreatePartSprite(const char* texturePath, const Vector2& anchor)
 {
@@ -25,7 +64,7 @@ std::unique_ptr<Sprite> CreatePartSprite(const char* texturePath, const Vector2&
 
 Vector4 BlendFlash(const Vector4& baseColor, float flashAmount, float alpha)
 {
-    const float f = std::clamp(flashAmount, 0.0f, 1.0f);
+    const float f = Easing::Clamp01(flashAmount);
     return {
         baseColor.x + (1.0f - baseColor.x) * f,
         baseColor.y + (1.0f - baseColor.y) * f,
@@ -56,9 +95,9 @@ void BossHpHud::Initialize(const char* fontPath)
     bossNameText_ = std::make_unique<Text>();
     bossNameText_->Initialize(fontPath);
     bossNameText_->SetAnchorPoint({ 0.0f, 0.5f });
-    bossNameText_->SetFontSize(12.5f);
-    bossNameText_->SetLetterSpacing(0.8f);
-    bossNameText_->SetOutlineWidth(0.8f);
+    bossNameText_->SetFontSize(kBossNameFontSize);
+    bossNameText_->SetLetterSpacing(kBossNameLetterSpacing);
+    bossNameText_->SetOutlineWidth(kHudTextOutlineWidth);
     bossNameText_->SetColor({ cfg.nameWhite.x, cfg.nameWhite.y, cfg.nameWhite.z, 0.0f });
     bossNameText_->SetText("FEAR WORM");
     bossNameText_->Update();
@@ -66,9 +105,9 @@ void BossHpHud::Initialize(const char* fontPath)
     phaseStatusText_ = std::make_unique<Text>();
     phaseStatusText_->Initialize(fontPath);
     phaseStatusText_->SetAnchorPoint({ 1.0f, 0.5f });
-    phaseStatusText_->SetFontSize(11.5f);
-    phaseStatusText_->SetLetterSpacing(0.6f);
-    phaseStatusText_->SetOutlineWidth(0.8f);
+    phaseStatusText_->SetFontSize(kPhaseStatusFontSize);
+    phaseStatusText_->SetLetterSpacing(kPhaseStatusLetterSpacing);
+    phaseStatusText_->SetOutlineWidth(kHudTextOutlineWidth);
     phaseStatusText_->SetColor({ cfg.shieldCyan.x, cfg.shieldCyan.y, cfg.shieldCyan.z, 0.0f });
     phaseStatusText_->SetText(cfg.shieldStatusLabel);
     phaseStatusText_->Update();
@@ -92,25 +131,24 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
     const auto& cfg = GetUiSettingsConfig().bossHpHud;
     const float dt = (std::max)(0.0f, deltaTimeSeconds);
     const bool shouldShow = boss != nullptr && boss->ShouldShowHpGauge();
-    const float fadeFollow = 1.0f - std::exp(-12.0f * dt);
-    alpha_ += ((shouldShow ? 1.0f : 0.0f) - alpha_) * fadeFollow;
+    alpha_ = MathUtility::ApproachExp(alpha_, shouldShow ? 1.0f : 0.0f, kFadeFollowRate, dt);
     if (!shouldShow) {
-        if (alpha_ < 0.01f) {
+        if (alpha_ < kMinVisibleAlpha) {
             alpha_ = 0.0f;
             hasSmoothedPosition_ = false;
         }
         return;
     }
 
-    const float fillProgress = std::clamp(boss->GetHpGaugeFillProgress(), 0.0f, 1.0f);
-    const float headFraction = std::clamp(boss->GetHeadHpFraction(), 0.0f, 1.0f) * fillProgress;
-    const float shieldFraction = std::clamp(boss->GetBodyHpFraction(), 0.0f, 1.0f) * fillProgress;
+    const float fillProgress = Easing::Clamp01(boss->GetHpGaugeFillProgress());
+    const float headFraction = Easing::Clamp01(boss->GetHeadHpFraction()) * fillProgress;
+    const float shieldFraction = Easing::Clamp01(boss->GetBodyHpFraction()) * fillProgress;
     const bool isHeadVulnerable = boss->IsHeadHpVulnerable();
-    const bool hasShield = shieldFraction > 0.001f;
+    const bool hasShield = shieldFraction > kShieldVisibleThreshold;
 
     // ダメージ検知で歯車・ゲージを同時に白フラッシュさせる。
-    if (fillProgress >= 0.99f &&
-        (headFraction < previousHeadFraction_ - 0.001f || shieldFraction < previousShieldFraction_ - 0.001f)) {
+    if (fillProgress >= kFillCompleteDamageThreshold &&
+        (headFraction < previousHeadFraction_ - kDamageDeltaThreshold || shieldFraction < previousShieldFraction_ - kDamageDeltaThreshold)) {
         damageFlashSeconds_ = cfg.damageFlashDurationSeconds;
     }
     previousHeadFraction_ = headFraction;
@@ -123,20 +161,19 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
         damageFlashSeconds_ = cfg.damageFlashDurationSeconds;
     }
     wasHeadVulnerable_ = isHeadVulnerable;
-    phaseBreakSpinBoost_ = (std::max)(0.0f, phaseBreakSpinBoost_ - dt * 1.8f);
-    extraSpinRadians_ += (0.55f + 5.5f * phaseBreakSpinBoost_) * dt;
+    phaseBreakSpinBoost_ = (std::max)(0.0f, phaseBreakSpinBoost_ - dt * kPhaseBreakSpinDecayPerSec);
+    extraSpinRadians_ += (kGearBaseSpinRadPerSec + kGearBreakSpinBoostRadPerSec * phaseBreakSpinBoost_) * dt;
 
     // 残像バーの追従。
-    const float trailFollow = 1.0f - std::exp(-5.5f * dt);
     if (headFraction >= displayedHeadTrail_) {
         displayedHeadTrail_ = headFraction;
     } else {
-        displayedHeadTrail_ += (headFraction - displayedHeadTrail_) * trailFollow;
+        displayedHeadTrail_ = MathUtility::ApproachExp(displayedHeadTrail_, headFraction, kTrailFollowRate, dt);
     }
     if (shieldFraction >= displayedShieldTrail_) {
         displayedShieldTrail_ = shieldFraction;
     } else {
-        displayedShieldTrail_ += (shieldFraction - displayedShieldTrail_) * trailFollow;
+        displayedShieldTrail_ = MathUtility::ApproachExp(displayedShieldTrail_, shieldFraction, kTrailFollowRate, dt);
     }
 
     // ワールド座標からスクリーン座標へ投影し、画面端へクランプ。
@@ -157,18 +194,17 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
         smoothedPosition_ = targetPosition;
         hasSmoothedPosition_ = true;
     } else {
-        const float posFollow = 1.0f - std::exp(-18.0f * dt);
-        smoothedPosition_.x += (targetPosition.x - smoothedPosition_.x) * posFollow;
-        smoothedPosition_.y += (targetPosition.y - smoothedPosition_.y) * posFollow;
+        smoothedPosition_.x = MathUtility::ApproachExp(smoothedPosition_.x, targetPosition.x, kPositionFollowRate, dt);
+        smoothedPosition_.y = MathUtility::ApproachExp(smoothedPosition_.y, targetPosition.y, kPositionFollowRate, dt);
     }
 
     const float flashRatio = damageFlashSeconds_ / cfg.damageFlashDurationSeconds;
     const Vector4 activeAccent = hasShield ? cfg.shieldCyan : cfg.coreOrange;
-    const Vector4 gearColor = BlendFlash(activeAccent, flashRatio * 0.9f, alpha_);
+    const Vector4 gearColor = BlendFlash(activeAccent, flashRatio * kGearFlashWeight, alpha_);
 
     const float panelLeft = smoothedPosition_.x - cfg.panelWidth * 0.5f;
     const float panelTop = smoothedPosition_.y - cfg.panelHeight * 0.5f;
-    const Vector2 gearCenter { panelLeft + 10.0f, panelTop + cfg.panelHeight * 0.5f };
+    const Vector2 gearCenter { panelLeft + kGearCenterOffsetX, panelTop + cfg.panelHeight * 0.5f };
 
     panelBgSprite_->SetPosition({ panelLeft, panelTop });
     panelBgSprite_->SetSize({ cfg.panelWidth, cfg.panelHeight });
@@ -176,27 +212,27 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
     panelBgSprite_->Update();
 
     topBorderSprite_->SetPosition({ panelLeft, panelTop });
-    topBorderSprite_->SetSize({ cfg.panelWidth, 1.5f });
+    topBorderSprite_->SetSize({ cfg.panelWidth, kBorderThickness });
     topBorderSprite_->SetColor({ cfg.borderWhite.x, cfg.borderWhite.y, cfg.borderWhite.z, cfg.borderWhite.w * alpha_ });
     topBorderSprite_->Update();
 
-    bottomBorderSprite_->SetPosition({ panelLeft, panelTop + cfg.panelHeight - 1.5f });
-    bottomBorderSprite_->SetSize({ cfg.panelWidth, 1.5f });
-    bottomBorderSprite_->SetColor({ activeAccent.x, activeAccent.y, activeAccent.z, 0.80f * alpha_ });
+    bottomBorderSprite_->SetPosition({ panelLeft, panelTop + cfg.panelHeight - kBorderThickness });
+    bottomBorderSprite_->SetSize({ cfg.panelWidth, kBorderThickness });
+    bottomBorderSprite_->SetColor({ activeAccent.x, activeAccent.y, activeAccent.z, kBottomBorderAlpha * alpha_ });
     bottomBorderSprite_->Update();
 
-    accentBarSprite_->SetPosition({ panelLeft + cfg.panelWidth - 34.0f, panelTop });
-    accentBarSprite_->SetSize({ 34.0f, 3.0f });
-    accentBarSprite_->SetColor(BlendFlash(activeAccent, flashRatio * 0.6f, alpha_));
+    accentBarSprite_->SetPosition({ panelLeft + cfg.panelWidth - kAccentBarWidth, panelTop });
+    accentBarSprite_->SetSize({ kAccentBarWidth, kAccentBarHeight });
+    accentBarSprite_->SetColor(BlendFlash(activeAccent, flashRatio * kAccentFlashWeight, alpha_));
     accentBarSprite_->Update();
 
     gearBackdropSprite_->SetPosition(gearCenter);
     gearBackdropSprite_->SetSize({ cfg.gearBackdropSize, cfg.gearBackdropSize });
-    gearBackdropSprite_->SetRotation(0.785398f);
-    gearBackdropSprite_->SetColor({ cfg.panelDark.x, cfg.panelDark.y, cfg.panelDark.z, 0.96f * alpha_ });
+    gearBackdropSprite_->SetRotation(kGearBackdropRotationRadians);
+    gearBackdropSprite_->SetColor({ cfg.panelDark.x, cfg.panelDark.y, cfg.panelDark.z, kGearBackdropAlpha * alpha_ });
     gearBackdropSprite_->Update();
 
-    const float gearScaleBoost = 1.0f + 0.14f * flashRatio + 0.18f * phaseBreakSpinBoost_;
+    const float gearScaleBoost = 1.0f + kGearFlashScaleBoost * flashRatio + kGearBreakScaleBoost * phaseBreakSpinBoost_;
     gearIconSprite_->SetPosition(gearCenter);
     gearIconSprite_->SetSize({ cfg.gearSize * gearScaleBoost, cfg.gearSize * gearScaleBoost });
     gearIconSprite_->SetRotation(boss->GetHpGearSpinRadians() + extraSpinRadians_);
@@ -210,7 +246,7 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
     trackSprite_->Update();
 
     // 下層：頭部コアHP（シールド残存中は暗めの待機オレンジ、露出で鮮やかに発光）。
-    const Vector4 coreColor = hasShield ? cfg.coreLockedOrange : BlendFlash(cfg.coreOrange, flashRatio * 0.85f, 1.0f);
+    const Vector4 coreColor = hasShield ? cfg.coreLockedOrange : BlendFlash(cfg.coreOrange, flashRatio * kGaugeFillFlashWeight, 1.0f);
     headTrailSprite_->SetPosition(barOrigin);
     headTrailSprite_->SetSize({ cfg.barWidth * displayedHeadTrail_, cfg.barHeight });
     headTrailSprite_->SetColor({ cfg.trailWhite.x, cfg.trailWhite.y, cfg.trailWhite.z, cfg.trailWhite.w * alpha_ });
@@ -224,18 +260,18 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
     // 上層：胴体シールドHP（シアンで覆い、削れると下のオレンジが覗く）。
     shieldTrailSprite_->SetPosition(barOrigin);
     shieldTrailSprite_->SetSize({ cfg.barWidth * displayedShieldTrail_, cfg.barHeight });
-    shieldTrailSprite_->SetColor({ cfg.trailWhite.x, cfg.trailWhite.y, cfg.trailWhite.z, 0.90f * alpha_ });
+    shieldTrailSprite_->SetColor({ cfg.trailWhite.x, cfg.trailWhite.y, cfg.trailWhite.z, kShieldTrailAlpha * alpha_ });
     shieldTrailSprite_->Update();
 
     shieldFillSprite_->SetPosition(barOrigin);
     shieldFillSprite_->SetSize({ cfg.barWidth * shieldFraction, cfg.barHeight });
-    shieldFillSprite_->SetColor(BlendFlash(cfg.shieldCyan, flashRatio * 0.85f, alpha_));
+    shieldFillSprite_->SetColor(BlendFlash(cfg.shieldCyan, flashRatio * kGaugeFillFlashWeight, alpha_));
     shieldFillSprite_->Update();
 
     for (size_t i = 0; i < tickSprites_.size(); ++i) {
         const float ratio = static_cast<float>(i + 1) / static_cast<float>(kTickCount + 1);
         tickSprites_[i]->SetPosition({ barOrigin.x + cfg.barWidth * ratio, barOrigin.y });
-        tickSprites_[i]->SetSize({ 1.5f, cfg.barHeight });
+        tickSprites_[i]->SetSize({ kTickWidth, cfg.barHeight });
         tickSprites_[i]->SetColor({ cfg.tickDark.x, cfg.tickDark.y, cfg.tickDark.z, cfg.tickDark.w * alpha_ });
         tickSprites_[i]->Update();
     }
@@ -245,7 +281,7 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
         cachedBossName_ = name;
         bossNameText_->SetText(cachedBossName_);
     }
-    bossNameText_->SetPosition({ barOrigin.x, panelTop + 11.5f });
+    bossNameText_->SetPosition({ barOrigin.x, panelTop + kHeaderTextOffsetY });
     bossNameText_->SetColor({ cfg.nameWhite.x, cfg.nameWhite.y, cfg.nameWhite.z, alpha_ });
     bossNameText_->Update();
 
@@ -254,14 +290,14 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
         cachedPhaseStatus_ = status;
         phaseStatusText_->SetText(cachedPhaseStatus_);
     }
-    phaseStatusText_->SetPosition({ barOrigin.x + cfg.barWidth, panelTop + 11.5f });
-    phaseStatusText_->SetColor(BlendFlash(activeAccent, flashRatio * 0.6f, alpha_));
+    phaseStatusText_->SetPosition({ barOrigin.x + cfg.barWidth, panelTop + kHeaderTextOffsetY });
+    phaseStatusText_->SetColor(BlendFlash(activeAccent, flashRatio * kAccentFlashWeight, alpha_));
     phaseStatusText_->Update();
 }
 
 void BossHpHud::DrawSprites() const
 {
-    if (alpha_ < 0.01f) { return; }
+    if (alpha_ < kMinVisibleAlpha) { return; }
     panelBgSprite_->Draw();
     topBorderSprite_->Draw();
     bottomBorderSprite_->Draw();
@@ -280,7 +316,7 @@ void BossHpHud::DrawSprites() const
 
 void BossHpHud::DrawText() const
 {
-    if (alpha_ < 0.01f) { return; }
+    if (alpha_ < kMinVisibleAlpha) { return; }
     bossNameText_->Draw();
     phaseStatusText_->Draw();
 }

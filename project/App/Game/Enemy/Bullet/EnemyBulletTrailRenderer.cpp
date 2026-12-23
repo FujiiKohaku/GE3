@@ -14,6 +14,11 @@
 namespace {
 constexpr float kTrailWidthScale = 1.3f;
 constexpr float kTrailOpacity = 0.80f;
+constexpr float kMinVisibleSegmentLength = 0.0001f;
+constexpr float kMinVectorLengthSquared = 0.000001f;
+constexpr unsigned int kAuraPhaseAddressShift = 4;
+constexpr uintptr_t kAuraPhaseMask = 1023u;
+constexpr float kAuraPhaseDivisor = 1024.0f;
 
 // クリップ平面を返す。
 Vector4 GetClipPlane(const Matrix4x4& matrix, size_t axis, float axisScale, float wScale)
@@ -201,7 +206,8 @@ void EnemyBulletTrailRenderer::AppendAura(const NormalEnemyBullet& bullet, const
     const float radius = bullet.GetRenderRadius() * kAuraRadiusScale;
     const auto start = static_cast<uint32_t>(vertices_.size());
     // プール内で弾の並びが変わってもノイズの位相を保つ。
-    const float phase = static_cast<float>((reinterpret_cast<uintptr_t>(&bullet) >> 4) & 1023u) / 1024.0f;
+    const float phase = static_cast<float>(
+        (reinterpret_cast<uintptr_t>(&bullet) >> kAuraPhaseAddressShift) & kAuraPhaseMask) / kAuraPhaseDivisor;
     constexpr Vector2 kCorners[] { {-1, -1}, {1, -1}, {-1, 1}, {1, 1} };
     for (const Vector2& corner : kCorners) {
         const Vector3 offset = (cameraRight * corner.x + cameraUp * corner.y) * radius;
@@ -228,7 +234,7 @@ void EnemyBulletTrailRenderer::AppendTrail(const EnemyBullet& bullet, const Vect
         const Vector3 segment = history[index - 1] - center;
         const float segmentLength = Vector3Length(segment);
         const float visibleLength = (std::min)(segmentLength, style.maxLength - length);
-        if (visibleLength <= 0.0001f) { break; }
+        if (visibleLength <= kMinVisibleSegmentLength) { break; }
         length += visibleLength;
         points[pointCount] = center + segment * (visibleLength / segmentLength);
         distances[pointCount] = length;
@@ -247,11 +253,11 @@ void EnemyBulletTrailRenderer::AppendTrail(const EnemyBullet& bullet, const Vect
             tangent = center - points[index - 1];
             if (index + 1 < pointCount) {
                 const Vector3 across = points[index + 1] - points[index - 1];
-                if (Dot(across, across) > 0.000001f) { tangent = across; }
+                if (Dot(across, across) > kMinVectorLengthSquared) { tangent = across; }
             }
         }
         Vector3 side = Cross(tangent, cameraPosition - center);
-        if (Dot(side, side) <= 0.000001f) { side = previousSide; }
+        if (Dot(side, side) <= kMinVectorLengthSquared) { side = previousSide; }
         side = Normalize(side);
         if (Dot(side, previousSide) < 0.0f) { side = side * -1.0f; }
         previousSide = side;

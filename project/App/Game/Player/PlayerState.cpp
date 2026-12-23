@@ -2,6 +2,7 @@
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Effect/EffectManager.h"
+#include "Engine/Math/Easing.h"
 #include <algorithm>
 #include <cmath>
 
@@ -42,8 +43,8 @@ void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTime
     const float fallSpeedPerSecond = core.deathInitialFallSpeedPerSecond + core.deathFallAccelerationPerSecondSquared * midpointSeconds;
     transform.translate.y -= fallSpeedPerSecond * stepSeconds;
 
-    const float pitchProgress = (std::min)(deathTimerSeconds_ / core.deathPitchBlendSeconds, 1.0f);
-    const float pitchBlend = pitchProgress * pitchProgress * (3.0f - 2.0f * pitchProgress);
+    const float pitchProgress = deathTimerSeconds_ / core.deathPitchBlendSeconds;
+    const float pitchBlend = Easing::SmoothStep(pitchProgress);
     transform.rotate.x = std::lerp(initialPitchRadians_, (std::max)(initialPitchRadians_, core.deathDivePitchRadians), pitchBlend);
 
     if (deathTimerSeconds_ >= deathDuration) {
@@ -58,9 +59,9 @@ bool PlayerDeadState::TryPlayExplosion(const Vector3& position)
 
     phase_ = Phase::Exploded;
     auto* effectManager = EffectManager::GetInstance();
-    effectManager->PlayEffect("ExplosionSmoke", position);
-    effectManager->PlayEffect("ExplosionFlame", position);
-    effectManager->PlayEffect("ExplosionSparks", position);
+    for (const auto& effectName : GetPlayerSettingsConfig().core.deathExplosionEffects) {
+        effectManager->PlayEffect(effectName, position);
+    }
     return true;
 }
 

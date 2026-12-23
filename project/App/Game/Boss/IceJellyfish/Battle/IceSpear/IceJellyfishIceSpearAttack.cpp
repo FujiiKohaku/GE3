@@ -21,7 +21,7 @@ constexpr Vector3 kCenterBulletScale = { 0.44f, 0.44f, 1.70f };
 constexpr float kPoseChargeRate = 2.8f;
 constexpr float kPoseReleaseRate = 1.8f;
 
-constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+constexpr float kTwoPi = MathUtility::kTwoPi;
 
 
 }
@@ -39,7 +39,7 @@ Vector3 IceJellyfishIceSpearAttack::ApplyTentacleDirection(const IceJellyfish& b
     aimTarget.z = boss.GetAttackTargetPosition().z;
     const Vector3 aimDirection = Normalize((aimTarget - boss.GetAttackBodyPosition()) - context.jointPosition);
     const float aimWeight = (kAimBaseWeight + context.tipWeight * kAimTipWeight) * iceSpearPoseWeight_;
-    return Normalize(direction * (1.0f - aimWeight) + aimDirection * aimWeight);
+    return Normalize(Lerp(direction, aimDirection, aimWeight));
 }
 
 // 触手の色の適用を試みる。

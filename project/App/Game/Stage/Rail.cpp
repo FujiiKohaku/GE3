@@ -5,6 +5,11 @@
 
 namespace {
 constexpr uint32_t kDistanceSamplesPerSegment = 100;
+constexpr size_t kMinimumControlPointCount = 4;
+constexpr float kDebugSampleStep = 0.02f;
+constexpr Vector4 kDebugLineColor = { 1.0f, 0.0f, 0.0f, 1.0f };
+constexpr float kDebugLineThickness = 5.0f;
+constexpr float kMinAutoExtensionLengthSquared = 0.0001f;
 }
 
 // レールを初期化する。
@@ -26,11 +31,11 @@ void Rail::Update()
 // デバッグ表示を描画する。
 void Rail::DrawDebug()
 {
-    if (controlPoints_.size() < 4) {
+    if (controlPoints_.size() < kMinimumControlPointCount) {
         return;
     }
 
-    const float step = 0.02f;
+    const float step = kDebugSampleStep;
     const uint32_t pointCount = static_cast<uint32_t>(controlPoints_.size());
 
     const uint32_t segmentCount = isLooping_ ? pointCount : pointCount - 1;
@@ -47,8 +52,8 @@ void Rail::DrawDebug()
             DebugRenderer::GetInstance()->AddLine(
                 currentPosition,
                 nextPosition,
-                { 1.0f, 0.0f, 0.0f, 1.0f },
-                5.0f);
+                kDebugLineColor,
+                kDebugLineThickness);
         }
     }
 }
@@ -103,11 +108,8 @@ bool Rail::UpdateAutoExtension(float currentDistance)
         const Vector3 previousPoint = controlPoints_[controlPoints_.size() - 2];
         const Vector3 lastPoint = controlPoints_.back();
         const Vector3 extension = lastPoint - previousPoint;
-        const float extensionLengthSquared =
-            extension.x * extension.x +
-            extension.y * extension.y +
-            extension.z * extension.z;
-        if (extensionLengthSquared <= 0.0001f) {
+        const float extensionLengthSquared = Vector3LengthSquared(extension);
+        if (extensionLengthSquared <= kMinAutoExtensionLengthSquared) {
             StopAutoExtension();
             return wasExtended;
         }
@@ -128,7 +130,7 @@ bool Rail::IsAutoExtensionActive() const
 // 進行割合に対応するレール上の位置を補間して返す。
 Vector3 Rail::GetPosition(float progress) const
 {
-    if (controlPoints_.size() < 4) {
+    if (controlPoints_.size() < kMinimumControlPointCount) {
         return { 0.0f, 0.0f, 0.0f };
     }
 
@@ -160,7 +162,7 @@ Vector3 Rail::GetPosition(float progress) const
 // 位置別の距離を返す。
 Vector3 Rail::GetPositionByDistance(float distance) const
 {
-    if (controlPoints_.size() < 4) {
+    if (controlPoints_.size() < kMinimumControlPointCount) {
         return { 0.0f, 0.0f, 0.0f };
     }
 
@@ -356,7 +358,7 @@ void Rail::RebuildDistanceTable()
     cumulativeDistances_.clear();
     totalLength_ = 0.0f;
 
-    if (controlPoints_.size() < 4) {
+    if (controlPoints_.size() < kMinimumControlPointCount) {
         return;
     }
 
@@ -371,10 +373,7 @@ void Rail::RebuildDistanceTable()
             float t = static_cast<float>(sampleIndex) / static_cast<float>(kDistanceSamplesPerSegment);
             Vector3 currentPosition = EvaluateSegment(segmentIndex, t);
             Vector3 difference = currentPosition - previousPosition;
-            float distance = std::sqrt(
-                difference.x * difference.x
-                + difference.y * difference.y
-                + difference.z * difference.z);
+            float distance = Vector3Length(difference);
 
             totalLength_ += distance;
             cumulativeDistances_.push_back(totalLength_);

@@ -35,7 +35,7 @@ Vector3 IceJellyfishIcePillarAttack::ApplyTentacleDirection(const IceJellyfish& 
         context.radialX * kTentacleRadialLean, -1.0f, context.radialZ * kTentacleRadialLean
     });
     const float pointDownWeight = GetCharge() * (kPointDownBaseWeight + context.tipWeight * kPointDownTipWeight);
-    return Normalize(direction * (1.0f - pointDownWeight) + floorDirection * pointDownWeight);
+    return Normalize(Lerp(direction, floorDirection, pointDownWeight));
 }
 
 // 触手の色を適用する。

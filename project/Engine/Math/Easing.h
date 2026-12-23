@@ -7,10 +7,31 @@ inline float Clamp01(float value)
     return std::clamp(value, 0.0f, 1.0f);
 }
 
+inline float InverseLerp(float start, float end, float value)
+{
+    const float span = end - start;
+    if (span <= 0.0001f && span >= -0.0001f) {
+        return value >= end ? 1.0f : 0.0f;
+    }
+    return Clamp01((value - start) / span);
+}
+
 inline float SmoothStep(float value)
 {
     const float clamped = Clamp01(value);
     return clamped * clamped * (3.0f - 2.0f * clamped);
+}
+
+inline float SmootherStep(float value)
+{
+    const float clamped = Clamp01(value);
+    return clamped * clamped * clamped * (10.0f + clamped * (-15.0f + 6.0f * clamped));
+}
+
+inline float EaseOutQuad(float value)
+{
+    const float inv = 1.0f - Clamp01(value);
+    return 1.0f - inv * inv;
 }
 
 inline float EaseOutBack(float value)
@@ -56,6 +77,13 @@ inline float EaseOutQuart(float value)
     const float clamped = Clamp01(value);
     const float inv = 1.0f - clamped;
     return 1.0f - inv * inv * inv * inv;
+}
+
+inline float EaseOutQuint(float value)
+{
+    const float clamped = Clamp01(value);
+    const float inv = 1.0f - clamped;
+    return 1.0f - inv * inv * inv * inv * inv;
 }
 
 }

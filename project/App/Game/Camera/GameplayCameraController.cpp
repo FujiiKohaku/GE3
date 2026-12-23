@@ -4,8 +4,18 @@
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Stage/StageRail.h"
 #include "Engine/Camera/Camera.h"
+#include "Engine/Math/Easing.h"
+#include "Engine/Math/MathUtility.h"
 #include <algorithm>
 #include <cmath>
+
+namespace {
+constexpr float kRuinsSideEyeRightOffset = 49.0f;
+constexpr float kRuinsSideEyeUpOffset = 23.0f;
+constexpr float kRuinsSideEyeBackOffset = 38.0f;
+constexpr float kRuinsSideTargetUpOffset = 19.0f;
+constexpr float kRuinsSideTargetForwardOffset = 8.0f;
+}
 
 // ゲームプレイカメラコントローラーに設定を反映する。
 void GameplayCameraController::Configure(const std::vector<CameraRailPoint>& railPoints, bool isAllRangeMode,
@@ -99,15 +109,16 @@ void GameplayCameraController::UpdateAllRange(
     Camera& camera, Camera& aimCamera, const GameplayCameraFrame& frame)
 {
     const auto& cfg = GetGameplaySettingsConfig().camera;
-    currentFovY_ += (normalFovY_ - currentFovY_) *
-        (1.0f - std::exp(-cfg.allRangeFovFollowRate * frame.deltaTimeSeconds));
+    currentFovY_ = MathUtility::ApproachExp(
+        currentFovY_, normalFovY_, cfg.allRangeFovFollowRate, frame.deltaTimeSeconds);
     camera.SetFovY(currentFovY_);
 
     if (!frame.isDebugMode) {
         const Vector3 targetEye = frame.position - frame.forward * backwardOffset_ +
             Vector3{ 0.0f, kAllRangeUpwardOffset, 0.0f };
         const Vector3 targetLook = frame.position + frame.forward * cfg.allRangeLookAheadDistance;
-        FollowTargets(targetEye, targetLook, 1.0f - std::exp(-cfg.allRangePositionFollowRate * frame.deltaTimeSeconds));
+        FollowTargets(targetEye, targetLook,
+            MathUtility::ExpDecayBlend(cfg.allRangePositionFollowRate, frame.deltaTimeSeconds));
         camera.LookAt(smoothedPosition_, smoothedLookAheadPosition_);
     } else {
         ResetFollow();
@@ -181,12 +192,12 @@ void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, con
                 (cfg.ruinsCameraPullbackEnd - ruinsSettings_.startDistance), 0.0f, 1.0f);
             const float slideOut = std::clamp((frame.railDistance - cfg.ruinsCameraReturnStart) /
                 (ruinsSettings_.endDistance - cfg.ruinsCameraReturnStart), 0.0f, 1.0f);
-            const float sideBlend = slideIn * slideIn * (3.0f - 2.0f * slideIn) *
-                (1.0f - slideOut * slideOut * (3.0f - 2.0f * slideOut));
+            const float sideBlend = Easing::SmoothStep(slideIn) * (1.0f - Easing::SmoothStep(slideOut));
             // ループ中の機体を追い回さず、軌道全体を見せる。
-            const Vector3 sideEye = frame.position + frame.railRight * 49.0f +
-                frame.railUp * 23.0f - frame.forward * 38.0f;
-            const Vector3 sideTarget = frame.position + frame.railUp * 19.0f + frame.forward * 8.0f;
+            const Vector3 sideEye = frame.position + frame.railRight * kRuinsSideEyeRightOffset +
+                frame.railUp * kRuinsSideEyeUpOffset - frame.forward * kRuinsSideEyeBackOffset;
+            const Vector3 sideTarget = frame.position + frame.railUp * kRuinsSideTargetUpOffset +
+                frame.forward * kRuinsSideTargetForwardOffset;
             camera.SetFovY(std::lerp(currentFovY_, cfg.ruinsEntryFovYRadians, sideBlend));
             camera.LookAt(Lerp(smoothedPosition_, sideEye, sideBlend),
                 Lerp(smoothedLookAheadPosition_, sideTarget, sideBlend));

@@ -7,6 +7,32 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+constexpr float kMinBurstOffsetAfterFreezeSeconds = 0.01f;
+constexpr float kChargeShakeBaseStrength = 0.0015f;
+constexpr float kChargeShakeGrowthStrength = 0.0045f;
+constexpr float kImpactShakeDecayRatio = 0.25f;
+constexpr float kTrembleFreqX = 91.0f;
+constexpr float kTrembleAmpX = 0.22f;
+constexpr float kChargeLiftY = 0.45f;
+constexpr float kTrembleFreqY = 113.0f;
+constexpr float kTrembleAmpY = 0.12f;
+constexpr float kTrembleFreqZ = 79.0f;
+constexpr float kTrembleAmpZ = 0.12f;
+constexpr float kTremblePitchFreq = 63.0f;
+constexpr float kTremblePitchAmp = 0.035f;
+constexpr float kTrembleRollFreq = 71.0f;
+constexpr float kTrembleRollAmp = 0.045f;
+constexpr float kTrembleScaleBoost = 0.08f;
+constexpr float kGlowPulseBase = 0.65f;
+constexpr float kGlowPulseAmp = 0.35f;
+constexpr float kGlowPulseFreq = 36.0f;
+constexpr float kGlowGreenBase = 0.18f;
+constexpr float kGlowGreenGain = 0.82f;
+constexpr float kGlowBlueBase = 0.04f;
+constexpr float kGlowBlueGain = 0.96f;
+}
+
 // フィアワーム撃破状態に入るときの処理を行う。
 void FearWormDeadState::Enter(FearWormEnemy& boss)
 {
@@ -52,19 +78,19 @@ float FearWormDeadState::GetCameraShakeStrength() const
 {
     const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
     const float freezeSeconds = fwCore.deathFreezeDurationSeconds;
-    const float burstSeconds = (std::max)(freezeSeconds + 0.01f, fwCore.deathBurstStartSeconds);
+    const float burstSeconds = (std::max)(freezeSeconds + kMinBurstOffsetAfterFreezeSeconds, fwCore.deathBurstStartSeconds);
     if (isDeathSequenceFinished_ || elapsedSeconds_ < freezeSeconds) {
         return 0.0f;
     }
     if (elapsedSeconds_ < burstSeconds) {
         const float charge = (elapsedSeconds_ - freezeSeconds)
             / (burstSeconds - freezeSeconds);
-        return 0.0015f + charge * charge * 0.0045f;
+        return kChargeShakeBaseStrength + charge * charge * kChargeShakeGrowthStrength;
     }
     const float burstElapsedSeconds = elapsedSeconds_ - burstSeconds;
     if (burstElapsedSeconds < kImpactShakeDurationSeconds) {
         const float impactProgress = burstElapsedSeconds / kImpactShakeDurationSeconds;
-        return kImpactShakeStrength * (1.0f - impactProgress * 0.25f);
+        return kImpactShakeStrength * (1.0f - impactProgress * kImpactShakeDecayRatio);
     }
     const float remaining = 1.0f - std::clamp(
         (burstElapsedSeconds - kImpactShakeDurationSeconds) / kShakeDecayDurationSeconds, 0.0f, 1.0f);
@@ -95,7 +121,7 @@ void FearWormDeadState::Update(FearWormEnemy& boss)
 
     const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
     const float freezeSeconds = fwCore.deathFreezeDurationSeconds;
-    const float burstSeconds = (std::max)(freezeSeconds + 0.01f, fwCore.deathBurstStartSeconds);
+    const float burstSeconds = (std::max)(freezeSeconds + kMinBurstOffsetAfterFreezeSeconds, fwCore.deathBurstStartSeconds);
     if (!hasPlayedPrelude_ && elapsedSeconds_ >= freezeSeconds) {
         hasPlayedPrelude_ = true;
         EffectManager::GetInstance()->PlayEffect("FearWormDeathPrelude", origin_);
@@ -116,17 +142,17 @@ void FearWormDeadState::Update(FearWormEnemy& boss)
         / (burstSeconds - freezeSeconds), 0.0f, 1.0f);
     const float tremble = charge * charge;
     head.position = origin_ + Vector3{
-        std::sin(elapsedSeconds_ * 91.0f) * tremble * 0.22f,
-        charge * 0.45f + std::sin(elapsedSeconds_ * 113.0f) * tremble * 0.12f,
-        std::cos(elapsedSeconds_ * 79.0f) * tremble * 0.12f };
+        std::sin(elapsedSeconds_ * kTrembleFreqX) * tremble * kTrembleAmpX,
+        charge * kChargeLiftY + std::sin(elapsedSeconds_ * kTrembleFreqY) * tremble * kTrembleAmpY,
+        std::cos(elapsedSeconds_ * kTrembleFreqZ) * tremble * kTrembleAmpZ };
     head.object->SetTranslate(head.position);
     head.object->SetRotate(rotationRadians_ + Vector3{
-        std::sin(elapsedSeconds_ * 63.0f) * tremble * 0.035f,
-        0.0f, std::cos(elapsedSeconds_ * 71.0f) * tremble * 0.045f });
-    const float scaleRate = 1.0f + tremble * 0.08f;
+        std::sin(elapsedSeconds_ * kTremblePitchFreq) * tremble * kTremblePitchAmp,
+        0.0f, std::cos(elapsedSeconds_ * kTrembleRollFreq) * tremble * kTrembleRollAmp });
+    const float scaleRate = 1.0f + tremble * kTrembleScaleBoost;
     head.object->SetScale(head.scale * scaleRate);
-    const float glow = charge * (0.65f + 0.35f * std::sin(elapsedSeconds_ * 36.0f));
-    head.object->SetColor({ 1.0f, 0.18f + glow * 0.82f, 0.04f + glow * 0.96f, 1.0f });
+    const float glow = charge * (kGlowPulseBase + kGlowPulseAmp * std::sin(elapsedSeconds_ * kGlowPulseFreq));
+    head.object->SetColor({ 1.0f, kGlowGreenBase + glow * kGlowGreenGain, kGlowBlueBase + glow * kGlowBlueGain, 1.0f });
     head.object->Update();
     if (boss.headEye_) {
         boss.headEye_->SetColor({ 1.0f - charge, 1.0f - charge, 1.0f - charge, 1.0f });

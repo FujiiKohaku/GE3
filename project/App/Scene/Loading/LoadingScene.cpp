@@ -17,6 +17,7 @@
 #include "Engine/Light/LightManager.h"
 #include "Engine/Logger/Logger.h"
 #include "Engine/Math/Easing.h"
+#include "Engine/Math/MathUtility.h"
 #include "Engine/MotionVector/MotionVectorRenderer.h"
 #include "Engine/PostEffect/PostEffectManager.h"
 #include "Engine/Renderer/Renderer.h"
@@ -39,6 +40,36 @@ constexpr const char* kLoadingFontPath = "resources/Fonts/KurobaraGothic/kurobar
 constexpr auto kShaderWarmUpBudget = std::chrono::milliseconds(2);
 constexpr float kShaderWarmUpProgressWeight = 0.15f;
 constexpr float kAssetWarmUpProgressWeight = 0.50f;
+
+constexpr Vector2 kScreenSize { 1280.0f, 720.0f };
+constexpr Vector2 kCenterAnchor { 0.5f, 0.5f };
+constexpr Vector2 kTipPanelPosition { 640.0f, 628.0f };
+constexpr Vector2 kTipPanelSize { 740.0f, 44.0f };
+constexpr Vector4 kTipPanelColor { 0.015f, 0.032f, 0.062f, 0.84f };
+constexpr Vector2 kTipAccentPosition { 640.0f, 606.0f };
+constexpr Vector2 kTipAccentSize { 320.0f, 2.0f };
+constexpr Vector4 kTipAccentColor { 0.24f, 0.90f, 1.0f, 0.95f };
+constexpr float kProgressTextOffsetY = -10.0f;
+constexpr float kProgressFontSize = 48.0f;
+constexpr float kProgressLetterSpacing = 1.5f;
+constexpr Vector4 kProgressTextColor { 0.96f, 0.99f, 1.0f, 1.0f };
+constexpr float kLoadingTextOffsetY = 34.0f;
+constexpr float kLoadingTextFontSize = 15.5f;
+constexpr float kLoadingTextLetterSpacing = 2.0f;
+constexpr Vector4 kLoadingTextColor { 0.45f, 0.88f, 0.98f, 0.95f };
+constexpr float kTipTextFontSize = 15.5f;
+constexpr Vector4 kTipTextColor { 0.84f, 0.92f, 0.98f, 0.95f };
+
+constexpr float kLeadingPulseSpeed = 10.0f;
+constexpr float kLeadingPulseRadiusOffset = 4.0f;
+constexpr float kFeatherBaseScale = 0.88f;
+constexpr float kFeatherLitScaleGain = 0.16f;
+constexpr float kFeatherPulseScaleGain = 0.05f;
+constexpr Vector4 kFeatherUnlitColor { 0.14f, 0.24f, 0.36f, 0.40f };
+constexpr Vector4 kFeatherLitColor { 0.90f, 0.98f, 1.00f, 1.00f };
+constexpr float kFeatherPulseRedShift = 0.18f;
+constexpr float kPercentScale = 100.0f;
+constexpr int kMaxPercent = 100;
 
 using MaterialPass = Object3dManager::MaterialPass;
 struct MaterialWarmUpEntry {
@@ -134,50 +165,50 @@ void LoadingScene::Initialize()
 
     loadingScreenSprite_ = std::make_unique<Sprite>();
     loadingScreenSprite_->Initialize(SpriteManager::GetInstance(), kLoadingBackdropPath);
-    loadingScreenSprite_->SetSize({ 1280.0f, 720.0f });
+    loadingScreenSprite_->SetSize(kScreenSize);
     loadingScreenSprite_->Update();
 
     for (auto& feather : featherRingSprites_) {
         feather = std::make_unique<Sprite>();
         feather->Initialize(SpriteManager::GetInstance(), kLoadingFeatherPath);
-        feather->SetAnchorPoint({ 0.5f, 0.5f });
+        feather->SetAnchorPoint(kCenterAnchor);
     }
 
     tipPanelSprite_ = std::make_unique<Sprite>();
     tipPanelSprite_->Initialize(SpriteManager::GetInstance(), kWhiteTexturePath);
-    tipPanelSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    tipPanelSprite_->SetPosition({ 640.0f, 628.0f });
-    tipPanelSprite_->SetSize({ 740.0f, 44.0f });
-    tipPanelSprite_->SetColor({ 0.015f, 0.032f, 0.062f, 0.84f });
+    tipPanelSprite_->SetAnchorPoint(kCenterAnchor);
+    tipPanelSprite_->SetPosition(kTipPanelPosition);
+    tipPanelSprite_->SetSize(kTipPanelSize);
+    tipPanelSprite_->SetColor(kTipPanelColor);
     tipPanelSprite_->Update();
 
     tipAccentSprite_ = std::make_unique<Sprite>();
     tipAccentSprite_->Initialize(SpriteManager::GetInstance(), kWhiteTexturePath);
-    tipAccentSprite_->SetAnchorPoint({ 0.5f, 0.5f });
-    tipAccentSprite_->SetPosition({ 640.0f, 606.0f });
-    tipAccentSprite_->SetSize({ 320.0f, 2.0f });
-    tipAccentSprite_->SetColor({ 0.24f, 0.90f, 1.0f, 0.95f });
+    tipAccentSprite_->SetAnchorPoint(kCenterAnchor);
+    tipAccentSprite_->SetPosition(kTipAccentPosition);
+    tipAccentSprite_->SetSize(kTipAccentSize);
+    tipAccentSprite_->SetColor(kTipAccentColor);
     tipAccentSprite_->Update();
 
     const auto& cfg = GetUiSettingsConfig().loadingScene;
     progressPercentText_ = std::make_unique<Text>();
     progressPercentText_->Initialize(kLoadingFontPath);
-    progressPercentText_->SetAnchorPoint({ 0.5f, 0.5f });
-    progressPercentText_->SetPosition({ cfg.ringCenter.x, cfg.ringCenter.y - 10.0f });
-    progressPercentText_->SetFontSize(48.0f);
-    progressPercentText_->SetLetterSpacing(1.5f);
-    progressPercentText_->SetColor({ 0.96f, 0.99f, 1.0f, 1.0f });
+    progressPercentText_->SetAnchorPoint(kCenterAnchor);
+    progressPercentText_->SetPosition({ cfg.ringCenter.x, cfg.ringCenter.y + kProgressTextOffsetY });
+    progressPercentText_->SetFontSize(kProgressFontSize);
+    progressPercentText_->SetLetterSpacing(kProgressLetterSpacing);
+    progressPercentText_->SetColor(kProgressTextColor);
     progressPercentText_->SetText("0%");
     progressPercentText_->Update();
 
     loadingText_ = std::make_unique<Text>();
     loadingText_->Initialize(kLoadingFontPath);
     loadingText_->SetText(simulationBoot_ ? cfg.trainingBootText : cfg.loadingText);
-    loadingText_->SetAnchorPoint({ 0.5f, 0.5f });
-    loadingText_->SetPosition({ cfg.ringCenter.x, cfg.ringCenter.y + 34.0f });
-    loadingText_->SetFontSize(15.5f);
-    loadingText_->SetLetterSpacing(2.0f);
-    loadingText_->SetColor({ 0.45f, 0.88f, 0.98f, 0.95f });
+    loadingText_->SetAnchorPoint(kCenterAnchor);
+    loadingText_->SetPosition({ cfg.ringCenter.x, cfg.ringCenter.y + kLoadingTextOffsetY });
+    loadingText_->SetFontSize(kLoadingTextFontSize);
+    loadingText_->SetLetterSpacing(kLoadingTextLetterSpacing);
+    loadingText_->SetColor(kLoadingTextColor);
     loadingText_->Update();
 
     static std::size_t sNextTipIndex = 0;
@@ -187,10 +218,10 @@ void LoadingScene::Initialize()
     ++sNextTipIndex;
     tipText_ = std::make_unique<Text>();
     tipText_->Initialize(kLoadingFontPath);
-    tipText_->SetAnchorPoint({ 0.5f, 0.5f });
-    tipText_->SetPosition({ 640.0f, 628.0f });
-    tipText_->SetFontSize(15.5f);
-    tipText_->SetColor({ 0.84f, 0.92f, 0.98f, 0.95f });
+    tipText_->SetAnchorPoint(kCenterAnchor);
+    tipText_->SetPosition(kTipPanelPosition);
+    tipText_->SetFontSize(kTipTextFontSize);
+    tipText_->SetColor(kTipTextColor);
     tipText_->SetText(selectedTip);
     tipText_->Update();
 
@@ -334,29 +365,25 @@ void LoadingScene::UpdateFeatherRingVisual(float progress, float elapsedSeconds)
     const auto& cfg = GetUiSettingsConfig().loadingScene;
     const float clamped = std::clamp(progress, 0.0f, 1.0f);
     const float litCount = clamped * static_cast<float>(kFeatherRingCount);
-    constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+    constexpr float kTwoPi = MathUtility::kTwoPi;
 
     for (std::size_t i = 0; i < kFeatherRingCount; ++i) {
         const float angle = kTwoPi * static_cast<float>(i) / static_cast<float>(kFeatherRingCount);
-        const float lit = std::clamp(litCount - static_cast<float>(i), 0.0f, 1.0f);
-        const float easedLit = lit * lit * (3.0f - 2.0f * lit);
+        const float lit = Easing::Clamp01(litCount - static_cast<float>(i));
+        const float easedLit = Easing::SmoothStep(lit);
         const bool isLeading = lit > 0.0f && lit < 1.0f;
-        const float pulse = isLeading ? (0.5f + 0.5f * std::sin(elapsedSeconds * 10.0f)) : 0.0f;
+        const float pulse = isLeading ? (0.5f + 0.5f * std::sin(elapsedSeconds * kLeadingPulseSpeed)) : 0.0f;
 
-        const float radius = cfg.ringBaseRadius + cfg.ringLitExpand * easedLit + 4.0f * pulse;
-        const float scale = 0.88f + 0.16f * easedLit + 0.05f * pulse;
+        const float radius = cfg.ringBaseRadius + cfg.ringLitExpand * easedLit + kLeadingPulseRadiusOffset * pulse;
+        const float scale = kFeatherBaseScale + kFeatherLitScaleGain * easedLit + kFeatherPulseScaleGain * pulse;
         const Vector2 position {
             cfg.ringCenter.x + std::sin(angle) * radius,
             cfg.ringCenter.y - std::cos(angle) * radius
         };
 
         // 未点灯の暗いスレートブルーから純白〜シアン発光へ補間する。
-        const Vector4 color {
-            0.14f + (0.90f - 0.14f) * easedLit - 0.18f * pulse,
-            0.24f + (0.98f - 0.24f) * easedLit,
-            0.36f + (1.00f - 0.36f) * easedLit,
-            0.40f + 0.60f * easedLit
-        };
+        Vector4 color = MathUtility::LerpColor(kFeatherUnlitColor, kFeatherLitColor, easedLit);
+        color.x -= kFeatherPulseRedShift * pulse;
 
         auto& feather = *featherRingSprites_[i];
         feather.SetPosition(position);
@@ -366,7 +393,7 @@ void LoadingScene::UpdateFeatherRingVisual(float progress, float elapsedSeconds)
         feather.Update();
     }
 
-    const int percent = std::clamp(static_cast<int>(clamped * 100.0f + 0.5f), 0, 100);
+    const int percent = std::clamp(static_cast<int>(clamped * kPercentScale + 0.5f), 0, kMaxPercent);
     if (percent != lastDisplayedPercent_) {
         lastDisplayedPercent_ = percent;
         progressPercentText_->SetText(std::to_string(percent) + "%");

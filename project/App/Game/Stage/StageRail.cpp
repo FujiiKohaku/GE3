@@ -1,5 +1,7 @@
 #include "App/Game/Stage/StageRail.h"
 #include "App/Game/Stage/StageCatalog.h"
+#include "Engine/Math/Easing.h"
+#include "Engine/Math/MathUtility.h"
 #include <algorithm>
 #include <utility>
 
@@ -53,11 +55,13 @@ void StageRail::SetTrainingDescent(float rise, float horizontalLength)
 
     trainingDescentRail_.Initialize();
     constexpr int kSegmentCount = 24;
+    constexpr float kSlopeStartProgress = 0.20f;
+    constexpr float kSlopeProgressSpan = 0.72f;
     for (int index = 0; index <= kSegmentCount; ++index) {
         const float progress = static_cast<float>(index) / kSegmentCount;
         // ゲート直後と導入区間への合流直前は水平を保つ。
-        const float slope = std::clamp((progress - 0.20f) / 0.72f, 0.0f, 1.0f);
-        const float dropRatio = slope * slope * slope * (10.0f + slope * (-15.0f + 6.0f * slope));
+        const float slope = (progress - kSlopeStartProgress) / kSlopeProgressSpan;
+        const float dropRatio = Easing::SmootherStep(slope);
         const Vector3 point = gate + horizontalForward * (horizontalLength * progress)
             - Vector3{ 0.0f, rise * dropRatio, 0.0f };
         trainingDescentRail_.AddPoint(index == kSegmentCount ? arrival.position : point);
@@ -181,26 +185,5 @@ RailHeightRange StageRail::GetHeightRange(float distance, float railHeight) cons
 // 進行方向をもとに、レール上の左右・上下を表す直交方向を作る。
 void StageRail::CalculateBasis(const Vector3& forward, Vector3& right, Vector3& up)
 {
-    Vector3 normalizedForward = Normalize(forward);
-    if (IsNearlyZero(normalizedForward)) {
-        normalizedForward = { 0.0f, 0.0f, 1.0f };
-    }
-
-    const Vector3 referenceUp = { 0.0f, 1.0f, 0.0f };
-    right = Normalize(Cross(referenceUp, normalizedForward));
-
-    if (IsNearlyZero(right)) {
-        const Vector3 referenceForward = { 0.0f, 0.0f, 1.0f };
-        right = Normalize(Cross(normalizedForward, referenceForward));
-    }
-
-    if (IsNearlyZero(right)) {
-        right = { 1.0f, 0.0f, 0.0f };
-    }
-
-    up = Normalize(Cross(normalizedForward, right));
-
-    if (IsNearlyZero(up)) {
-        up = referenceUp;
-    }
+    MathUtility::BuildOrthonormalBasis(forward, right, up);
 }

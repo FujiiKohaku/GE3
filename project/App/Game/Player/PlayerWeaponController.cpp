@@ -17,12 +17,16 @@
 #include "Engine/Debug/DebugRenderer.h"
 #include "Engine/Winapp/WinApp.h"
 #include <numbers>
+#include "Engine/math/Easing.h"
+#include "Engine/math/MathUtility.h"
 #include "Engine/math/MatrixMath.h"
 #include "Engine/3D/Object3dManager.h"
 #include <cassert>
 
 namespace {
 constexpr float kCooldownToleranceSeconds = 0.000001f;
+constexpr float kMinRayLengthSquared = 0.000001f;
+constexpr int kConeRayLeadIterations = 2;
 #ifdef _DEBUG
 constexpr float kAimDebugLineWidth = 3.0f;
 #endif
@@ -56,9 +60,12 @@ void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 	UpdateAssaultHeat(dt, isAssaultFiring);
 
 	if (isAssaultFiring) {
+		const auto& assault = GetPlayerSettingsConfig().weapons.assault;
 		const float heatRatio = isOverheated_ ? 1.0f : std::clamp(heatGauge_, 0.0f, 1.0f);
-		const float leftMotor = 0.08f + 0.72f * (heatRatio * heatRatio);
-		const float rightMotor = 0.12f + 0.78f * heatRatio;
+		const float leftMotor = std::clamp(
+			assault.vibrationLeftBase + assault.vibrationLeftHeatScale * (heatRatio * heatRatio), 0.0f, 1.0f);
+		const float rightMotor = std::clamp(
+			assault.vibrationRightBase + assault.vibrationRightHeatScale * heatRatio, 0.0f, 1.0f);
 		input->SetGamepadVibration(leftMotor, rightMotor);
 	} else {
 		input->StopGamepadVibration();
@@ -130,7 +137,7 @@ void PlayerWeaponController::UpdateHomingInput(bool isFireHeld)
 void PlayerWeaponController::Initialize()
 {
 	ResetCombatState();
-	bulletModel_ = ModelManager::GetInstance()->Load("Enemy/Bullet/LowPolySphere/lowPolySphere.obj");
+	bulletModel_ = ModelManager::GetInstance()->Load(GetPlayerSettingsConfig().weapons.bulletModelPath);
 }
 // クールダウンの残り時間を減らし、0未満になった場合は0に揃える。
 void PlayerWeaponController::UpdateCooldowns(float deltaTimeSeconds)
@@ -293,13 +300,13 @@ bool PlayerWeaponController::FireBullet()
 		RemoveInvalidHomingLocks();
 		if (lockedTargets_.empty()) { return false; }
 
-		SoundManager::GetInstance()->Play("MissileShot");
+		SoundManager::GetInstance()->Play(GetPlayerSettingsConfig().weapons.homing.shotSoundName);
 		for (const HomingTarget& target : lockedTargets_) {
 			FireSingleBullet(target);
 		}
 	}
 	else {
-		SoundManager::GetInstance()->Play("AssaultShot");
+		SoundManager::GetInstance()->Play(GetPlayerSettingsConfig().weapons.assault.shotSoundName);
 		FireSingleBullet({});
 	}
 	StartCooldown();
@@ -333,13 +340,9 @@ void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 	}
 	const Vector4& coldColor = assault.coldBulletColor;
 	const Vector4& hotColor = assault.hotBulletColor;
-	const float heatRatio = isOverheated_ ? 1.0f : std::clamp(GetHeatRatio(), 0.0f, 1.0f);
-	const Vector4 bulletColor = {
-		coldColor.x + (hotColor.x - coldColor.x) * heatRatio,
-		coldColor.y + (hotColor.y - coldColor.y) * heatRatio,
-		coldColor.z + (hotColor.z - coldColor.z) * heatRatio,
-		1.0f
-	};
+	const float heatRatio = isOverheated_ ? 1.0f : Easing::Clamp01(GetHeatRatio());
+	Vector4 bulletColor = MathUtility::LerpColor(coldColor, hotColor, heatRatio);
+	bulletColor.w = 1.0f;
 	bullet->SetColor(bulletColor);
 	bullet->SetCamera(camera_);
 	Vector3 muzzlePosition = CalculateShotMuzzlePosition();
@@ -393,7 +396,7 @@ std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::Fin
 	const auto& settings = GetPlayerSettingsConfig().aim;
 	const Vector3 ray = aimPoint - rayOrigin;
 	if (!settings.isConeRayEnabled || !assaultSight_ || settings.coneRayHalfAngleDegrees <= 0 ||
-		settings.coneRayMaxDistance <= 0 || speedPerFrame <= 0 || Dot(ray, ray) < 0.000001f) {
+		settings.coneRayMaxDistance <= 0 || speedPerFrame <= 0 || Dot(ray, ray) < kMinRayLengthSquared) {
 		return std::nullopt;
 	}
 
@@ -407,7 +410,7 @@ std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::Fin
 	std::array<Candidate, kMaxCandidates> candidates {};
 	size_t count = 0;
 	const Vector3 axis = Normalize(ray);
-	const float minCosine = std::cos(settings.coneRayHalfAngleDegrees * std::numbers::pi_v<float> / 180.0f);
+	const float minCosine = std::cos(MathUtility::DegreesToRadians(settings.coneRayHalfAngleDegrees));
 	const float maxDistanceSquared = settings.coneRayMaxDistance * settings.coneRayMaxDistance;
 	std::vector<EnemyCollisionPart> parts;
 	for (const CombatTarget* target : *homingTargets_) {
@@ -420,7 +423,7 @@ std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::Fin
 			if (distanceSquared > maxDistanceSquared || Dot(offset, axis) <= 0 ||
 				Dot(offset, player_.GetFlightForward()) <= 0 || !target->IsCollisionPartDamageable(part.partIndex)) { continue; }
 			const Vector3 view = part.position - rayOrigin;
-			if (Dot(view, view) < 0.000001f) { continue; }
+			if (Dot(view, view) < kMinRayLengthSquared) { continue; }
 			const float cosine = Dot(axis, Normalize(view));
 			if (cosine < minCosine) { continue; }
 			size_t index = 0;
@@ -441,7 +444,7 @@ std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::Fin
 		Vector3 point = candidate.position;
 		if (settings.coneRayLeadRatio > 0) {
 			const float speedPerSecond = speedPerFrame * GameTiming::kReferenceFramesPerSecond;
-			for (int iteration = 0; iteration < 2; ++iteration) {
+			for (int iteration = 0; iteration < kConeRayLeadIterations; ++iteration) {
 				const float seconds = Vector3Length(point - muzzle.center) / speedPerSecond;
 				point = candidate.position + candidate.target->PredictDisplacement(seconds * settings.coneRayLeadRatio);
 			}
@@ -450,11 +453,10 @@ std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::Fin
 		// 先読み後の位置ではなく、画面上の敵が円錐のどこにいるかで重みを決める。
 		float weight = 1.0f;
 		if (settings.coneRayBlendWidthDegrees > 0.0f) {
-			const float angleDegrees = std::acos(std::clamp(candidate.cosine, -1.0f, 1.0f)) *
-				180.0f / std::numbers::pi_v<float>;
-			const float fraction = std::clamp((settings.coneRayHalfAngleDegrees - angleDegrees) /
-				settings.coneRayBlendWidthDegrees, 0.0f, 1.0f);
-			weight = fraction * fraction * (3.0f - 2.0f * fraction);
+			const float angleDegrees = MathUtility::RadiansToDegrees(std::acos(std::clamp(candidate.cosine, -1.0f, 1.0f)));
+			const float fraction = (settings.coneRayHalfAngleDegrees - angleDegrees) /
+				settings.coneRayBlendWidthDegrees;
+			weight = Easing::SmoothStep(fraction);
 		}
 		return ConeRayTarget {point, weight};
 	}

@@ -1,5 +1,7 @@
 #include "App/Game/Player/PlayerEffect.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
+#include "Engine/Math/Easing.h"
+#include "Engine/Math/MathUtility.h"
 #include "Engine/math/MatrixMath.h"
 #include <functional>
 #include <algorithm>
@@ -14,10 +16,11 @@ PlayerEffect::~PlayerEffect()
 void PlayerEffect::StartEngineEffects()
 {
     StopEngineEffects();
+    const auto& core = GetPlayerSettingsConfig().core;
     auto* effects = EffectManager::GetInstance();
     const auto exhaustPosition = std::bind_front(&PlayerEffect::GetEngineExhaustPosition, this);
-    jetHandle_ = effects->AttachEffect("Jet", exhaustPosition);
-    jetSparkHandle_ = effects->AttachEffect("JetSpark", exhaustPosition);
+    jetHandle_ = effects->AttachEffect(core.jetEffectName, exhaustPosition);
+    jetSparkHandle_ = effects->AttachEffect(core.jetSparkEffectName, exhaustPosition);
     UpdateEngineEffectDirection();
 }
 
@@ -97,19 +100,19 @@ Vector3 PlayerEffect::UpdateWeaponHeatEffects(float deltaTimeSeconds, bool isPla
     float targetHeatIntensity = 0.0f;
     if (isPlayerActive) {
         const float heatRatio = std::clamp(weaponHeatRatio, 0.0f, 1.0f);
-        const float warningRatio = std::clamp(
-            (heatRatio - heatWarningStartRatio) / (1.0f - heatWarningStartRatio), 0.0f, 1.0f);
-        targetHeatIntensity = warningRatio * warningRatio * (3.0f - 2.0f * warningRatio);
+        const float warningRatio = (heatRatio - heatWarningStartRatio) / (1.0f - heatWarningStartRatio);
+        targetHeatIntensity = Easing::SmoothStep(warningRatio);
         if (isOverheated) {
-            targetHeatIntensity = 0.25f + 0.75f * targetHeatIntensity;
+            const float minIntensity = visual.overheatEdgeMinIntensity;
+            targetHeatIntensity = minIntensity + (1.0f - minIntensity) * targetHeatIntensity;
         }
     }
     float heatEaseRate = heatEdgeRiseRate;
     if (targetHeatIntensity < weaponHeatEdgeIntensity_) {
         heatEaseRate = heatEdgeFadeRate;
     }
-    weaponHeatEdgeIntensity_ += (targetHeatIntensity - weaponHeatEdgeIntensity_) *
-        (1.0f - std::exp(-heatEaseRate * deltaTimeSeconds));
+    weaponHeatEdgeIntensity_ = MathUtility::ApproachExp(
+        weaponHeatEdgeIntensity_, targetHeatIntensity, heatEaseRate, deltaTimeSeconds);
     if (targetHeatIntensity == 0.0f && weaponHeatEdgeIntensity_ < kHeatEdgeStopThreshold) {
         weaponHeatEdgeIntensity_ = 0.0f;
     }

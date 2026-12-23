@@ -1,6 +1,8 @@
 {
   "_comment": "プレイヤー機体の質感・熱量画面エッジ演出・操舵に対する見た目応答・照準回転上限を調整できます。保存後、ステージに入り直すと反映されます。_comment は説明用です。",
   "_field_comments": {
+    "body_material_path": "機体本体モデルに適用するマテリアルディレクトリパス。",
+    "body_normal_map_path": "機体本体モデルに適用する法線マップのテクスチャパス。",
     "normal_map_strength": "機体モデルのノーマルマップ強度（0〜1）。大きくすると金属の凹凸が強く出ます。",
     "body_roughness": "機体モデルの粗さ（Roughness、0〜1）。小さくするとツヤが増し、大きくするとマットになります。",
     "body_metallic": "機体モデルの金属度（Metallic、0〜1）。大きくすると金属らしい反射になります。",
@@ -25,8 +27,19 @@
     "cruise_clip_return_response": "操舵入力がないときの4方向姿勢クリップの戻り速度（毎秒）。",
     "hit_react_fade_in_seconds": "被弾リアクションクリップのフェードイン時間（秒）。",
     "hit_react_fade_out_seconds": "被弾リアクションクリップのフェードアウト時間（秒）。",
-    "death_fall_fade_in_progress": "墜落クリップが最大ウェイトへ立ち上がるまでの落下進行割合（0〜1）。"
+    "death_fall_fade_in_progress": "墜落クリップが最大ウェイトへ立ち上がるまでの落下進行割合（0〜1）。",
+    "overheat_edge_min_intensity": "オーバーヒート中に維持する画面端の熱量エッジ最低強度（0〜1）。",
+    "cruise_clip_input_threshold": "4方向姿勢クリップが入力ありと判定する正規化ウェイトのしきい値（0〜1）。",
+    "settings_pose_blend_end_progress": "設定画面演出でポーズ補間が完了する進行割合（0〜1）。",
+    "settings_transform_blend_end_progress": "設定画面演出で機体位置・回転の補間が完了する進行割合（0〜1）。",
+    "victory_camera_smooth_radius_frames": "クリアカメラ補間のガウス平滑化に使う前後フレーム半径（0以上の整数）。",
+    "victory_camera_smooth_sigma_frames": "クリアカメラ補間のガウス平滑化シグマ（フレーム数）。",
+    "settings_open_animation_path": "設定画面遷移演出のアニメーションファイルパス（resources/Models 基準）。",
+    "white_wing_actions_path": "飛行アクションクリップ群のアニメーションファイルパス（resources/Models 基準）。",
+    "limb_responses": "羽ばたきクリップが無いモデルで操舵に連動させる四肢ジョイントの回転設定配列。"
   },
+  "body_material_path": "resources/Shaders/3D/Object3D/ShadowStandard",
+  "body_normal_map_path": "resources/Textures/Normals/metal_detail.png",
   "normal_map_strength": 0.25,
   "body_roughness": 0.30,
   "body_metallic": 0.72,
@@ -51,5 +64,23 @@
   "cruise_clip_return_response": 8.0,
   "hit_react_fade_in_seconds": 0.06,
   "hit_react_fade_out_seconds": 0.18,
-  "death_fall_fade_in_progress": 0.10
+  "death_fall_fade_in_progress": 0.10,
+  "overheat_edge_min_intensity": 0.25,
+  "cruise_clip_input_threshold": 0.025,
+  "settings_pose_blend_end_progress": 0.16,
+  "settings_transform_blend_end_progress": 0.62,
+  "victory_camera_smooth_radius_frames": 5,
+  "victory_camera_smooth_sigma_frames": 1.35,
+  "settings_open_animation_path": "Characters/AI_Android/AI_Android_Settings_Open.gltf",
+  "white_wing_actions_path": "Characters/AI_Android/AI_Android_White_Wing_Actions.gltf",
+  "limb_responses": [
+    { "joint": "J_Bip_L_LowerArm", "axis": [0.0, 0.0, 1.0], "lateral_degrees": 5.0, "vertical_degrees": -3.0 },
+    { "joint": "J_Bip_R_LowerArm", "axis": [0.0, 0.0, 1.0], "lateral_degrees": 5.0, "vertical_degrees": 3.0 },
+    { "joint": "J_Bip_L_Hand",     "axis": [0.0, 0.0, 1.0], "lateral_degrees": 3.0, "vertical_degrees": -2.0 },
+    { "joint": "J_Bip_R_Hand",     "axis": [0.0, 0.0, 1.0], "lateral_degrees": 3.0, "vertical_degrees": 2.0 },
+    { "joint": "J_Bip_L_LowerLeg", "axis": [1.0, 0.0, 0.0], "lateral_degrees": 9.0, "vertical_degrees": 10.0 },
+    { "joint": "J_Bip_R_LowerLeg", "axis": [1.0, 0.0, 0.0], "lateral_degrees": -9.0, "vertical_degrees": 10.0 },
+    { "joint": "J_Bip_L_Foot",     "axis": [1.0, 0.0, 0.0], "lateral_degrees": 5.0, "vertical_degrees": 5.0 },
+    { "joint": "J_Bip_R_Foot",     "axis": [1.0, 0.0, 0.0], "lateral_degrees": -5.0, "vertical_degrees": 5.0 }
+  ]
 }

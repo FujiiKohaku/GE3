@@ -4,6 +4,12 @@
 #include "Engine/Math/Easing.h"
 #include <algorithm>
 
+namespace {
+constexpr float kWarningEffectHeightOffset = 0.1f;
+constexpr float kWarningPreviewStartRatio = 0.42f;
+constexpr float kWarningPreviewDurationRatio = 0.58f;
+}
+
 // 水柱のインスタンスを作る。
 WaterPillars::WaterPillars(Camera& camera)
 {
@@ -60,7 +66,7 @@ void WaterPillars::Pillar::Update(float railDistance, float deltaTimeSeconds)
                 state_ = State::Warning;
                 elapsedSeconds_ = 0.0f;
                 warningEffect_ = EffectManager::GetInstance()->PlayLoopEffect(
-                    "WaterPillarWarning", { position_.x, position_.y + 0.1f, position_.z });
+                    "WaterPillarWarning", { position_.x, position_.y + kWarningEffectHeightOffset, position_.z });
             }
         }
     } else if (state_ != State::Finished) {
@@ -93,7 +99,8 @@ void WaterPillars::Pillar::UpdateScale()
     const auto& cfg = GetGimmickSettingsConfig().waterPillars;
     float heightRatio = 0.0f;
     if (state_ == State::Warning) {
-        const float previewProgress = Easing::SmoothStep((elapsedSeconds_ / cfg.warningDurationSeconds - 0.42f) / 0.58f);
+        const float previewProgress = Easing::SmoothStep(
+            (elapsedSeconds_ / cfg.warningDurationSeconds - kWarningPreviewStartRatio) / kWarningPreviewDurationRatio);
         heightRatio = previewProgress * cfg.previewHeightRatio;
     } else if (state_ == State::Rising) {
         // 6乗のイーズインで、噴き上がる終盤に加速を集中させる。

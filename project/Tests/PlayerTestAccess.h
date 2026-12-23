@@ -9,7 +9,7 @@ struct PlayerTestAccess {
     static void UpdateEntry(Player& player) { player.UpdateEntry(); }
     static EulerTransform& Transform(Player& player) { return player.transform_; }
     static void InitializeAim(Player& player) { player.InitializeAim(); }
-    static void InitializeMovement(Player& player) { player.InitializeMovement(); }
+    static void InitializeMovement(Player& player) { player.movement_.InitializeMovement(player.transform_); }
     static void UpdateInvincibility(Player& player, float deltaTimeSeconds = 1.0f / 60.0f) { player.health_.UpdateInvincibility(deltaTimeSeconds); }
     static void UpdateDeathAnimation(Player& player, EulerTransform& transform, float deltaTimeSeconds) { player.deadState_.UpdateAnimation(transform, deltaTimeSeconds); }
     static bool IsAlive(const Player& player) { return player.IsAlive(); }
@@ -20,7 +20,12 @@ struct PlayerTestAccess {
     static void ResetSteering(Player& player) { player.ResetSteering(); }
     static void UpdateMovement(Player& player, Input* input) { player.UpdateMovement(input); }
     static void StopMovement(Player& player) { player.StopMovement(); }
-    static void UpdateFlightActions(Player& player, Input* input, bool isDebugMode) { player.UpdateFlightActions(input, isDebugMode); }
+    static void UpdateFlightActions(Player& player, Input* input, bool isDebugMode, float deltaTimeSeconds = 1.0f / 60.0f)
+    {
+        if (input == nullptr) { return; }
+        player.isDebugMode_ = isDebugMode;
+        player.UpdateShieldInput(*input, deltaTimeSeconds);
+    }
     static Vector2 ReadKeyboardSteering(const Input& input) { return PlayerInput::ReadKeyboardSteering(input); }
     static auto ReadFlightActions(const Input& input, bool isEnabled) { return PlayerInput::ReadFlightActions(input, isEnabled); }
     static void UpdateShield(Player& player, bool shouldActivate, float deltaTimeSeconds) { player.shield_.Update(shouldActivate, deltaTimeSeconds); }

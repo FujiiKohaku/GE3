@@ -35,6 +35,50 @@ constexpr float kImpactZoom = 1.16f;
 constexpr Vector2 kFingerUv { 0.54f, 0.34f };
 constexpr Vector2 kFingerPosition { WinApp::kClientWidth * kFingerUv.x, WinApp::kClientHeight * kFingerUv.y };
 
+// 星パーティクル演出のタイミング・回転オフセット
+constexpr float kStarPopDurationRatio = 0.32f;
+constexpr float kStarFadeStartRatio = 0.55f;
+constexpr float kStarFadeDurationRatio = 0.45f;
+constexpr float kStarSpinCenterProgress = 0.24f;
+
+// クリア帯・テキストのレイアウトとフォントサイズ
+constexpr float kBandAnchorY = 0.46f;
+constexpr float kTitleOffsetY = 84.0f;
+constexpr float kStageOffsetY = 61.0f;
+constexpr float kScoreOffsetY = 130.0f;
+constexpr float kDefeatedOffsetY = 194.0f;
+constexpr float kTitleBandWidthPadding = 24.0f;
+constexpr float kTitleBandHeight = 88.0f;
+constexpr float kStageBandWidthInset = 50.0f;
+constexpr float kStageBandHeight = 37.0f;
+constexpr float kScoreBandHeight = 57.0f;
+constexpr float kDefeatedBandWidthInset = 20.0f;
+constexpr float kDefeatedBandHeight = 54.0f;
+constexpr float kReturnBandWidthInset = 40.0f;
+constexpr float kReturnBandHeight = 42.0f;
+constexpr float kTitleFontSize = 55.0f;
+constexpr float kStageFontSize = 20.0f;
+constexpr float kScoreLabelFontSize = 22.0f;
+constexpr float kScoreValueFontSize = 32.0f;
+constexpr float kScoreValueRightInset = 26.0f;
+constexpr float kDefeatedLabelFontSize = 20.0f;
+constexpr float kDefeatedValueFontSize = 27.0f;
+constexpr float kDefeatedValueRightInset = 46.0f;
+constexpr float kReturnFontSize = 18.0f;
+
+// クリアフラッシュ・カメラ演出定数
+constexpr float kHorizontalForwardMinLength = 0.001f;
+constexpr float kAnticipationFadeMaxOpacity = 0.42f;
+constexpr Vector3 kAnticipationFadeRgb { 0.002f, 0.012f, 0.045f };
+constexpr Vector3 kImpactFlashRgb { 0.86f, 1.0f, 1.0f };
+constexpr float kVictoryCameraNearClip = 0.05f;
+constexpr float kAnticipationZoomOutAmount = 0.065f;
+constexpr float kFallbackCameraAngleRatio = 0.25f;
+constexpr float kFallbackCameraMinRadius = 4.5f;
+constexpr float kFallbackCameraDistanceFactor = 1.45f;
+constexpr float kFallbackCameraHeightRatio = 0.18f;
+constexpr float kFallbackCameraTargetRightShiftRatio = 0.20f;
+
 enum class StarShape { Gold, Cyan, Spark };
 struct ClearStar {
     StarShape shape;
@@ -78,11 +122,11 @@ void UpdateClearStar(Sprite& sprite, const ClearStar& star, float resultSeconds)
         return;
     }
     const float travel = Easing::EaseOutCubic(progress);
-    const float pop = Easing::EaseOutBack(progress / 0.32f);
-    const float fade = 1.0f - Easing::SmoothStep((progress - 0.55f) / 0.45f);
+    const float pop = Easing::EaseOutBack(progress / kStarPopDurationRatio);
+    const float fade = 1.0f - Easing::SmoothStep((progress - kStarFadeStartRatio) / kStarFadeDurationRatio);
     const float size = star.size * pop * fade;
     sprite.SetPosition({ kFingerPosition.x + star.offset.x * travel, kFingerPosition.y + star.offset.y * travel });
-    sprite.SetRotation(star.spinRadians * (progress - 0.24f));
+    sprite.SetRotation(star.spinRadians * (progress - kStarSpinCenterProgress));
     sprite.SetSize({ size, size });
     sprite.SetColor({ 1, 1, 1, fade });
     sprite.Update();
@@ -129,7 +173,7 @@ std::unique_ptr<Sprite> CreateResultBand(const Vector2& origin, float width, flo
     band->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/VictoryFeatherBands.png");
     band->SetTextureLeftTop({ 0.0f, kTileSize.y * static_cast<float>(style) });
     band->SetTextureSize(kTileSize);
-    band->SetAnchorPoint({ 0.0f, 0.46f });
+    band->SetAnchorPoint({ 0.0f, kBandAnchorY });
     band->SetPosition(GetBandPoint(origin, -kLeftBleed));
     band->SetSize({ width + kLeftBleed + kFeatherTip, height });
     band->SetRotation(kResultAngleRadians);
@@ -162,7 +206,7 @@ void GamePlayScene::BeginClearPresentation()
     const Vector3 flightForward = player_->GetFlightForward();
     const Vector3 horizontalForward { flightForward.x, 0.0f, flightForward.z };
     clearFlightDirection_ = Normalize(horizontalForward);
-    if (Vector3Length(horizontalForward) <= 0.001f) {
+    if (Vector3Length(horizontalForward) <= kHorizontalForwardMinLength) {
         const float yaw = player_->GetRotate().y;
         clearFlightDirection_ = { -std::sin(yaw), 0.0f, std::cos(yaw) };
     }
@@ -191,28 +235,28 @@ void GamePlayScene::BeginClearPresentation()
     SoundManager::GetInstance()->Play("StageClear");
 
     const float width = cfg.resultSize.x;
-    const Vector2 titleOrigin { cfg.resultPosition.x, cfg.resultPosition.y + 84.0f };
-    const Vector2 stageOrigin { titleOrigin.x, titleOrigin.y + 61.0f };
-    const Vector2 scoreOrigin { titleOrigin.x, titleOrigin.y + 130.0f };
-    const Vector2 defeatedOrigin { titleOrigin.x, titleOrigin.y + 194.0f };
+    const Vector2 titleOrigin { cfg.resultPosition.x, cfg.resultPosition.y + kTitleOffsetY };
+    const Vector2 stageOrigin { titleOrigin.x, titleOrigin.y + kStageOffsetY };
+    const Vector2 scoreOrigin { titleOrigin.x, titleOrigin.y + kScoreOffsetY };
+    const Vector2 defeatedOrigin { titleOrigin.x, titleOrigin.y + kDefeatedOffsetY };
     const Vector2 returnOrigin { titleOrigin.x, cfg.resultPosition.y + cfg.resultSize.y };
-    clearTitleBand_ = CreateResultBand(titleOrigin, width + 24.0f, 88.0f, FeatherBand::Navy);
-    clearStageBand_ = CreateResultBand(stageOrigin, width - 50.0f, 37.0f, FeatherBand::Cyan);
-    clearScoreBand_ = CreateResultBand(scoreOrigin, width, 57.0f, FeatherBand::Navy);
-    clearDefeatedBand_ = CreateResultBand(defeatedOrigin, width - 20.0f, 54.0f, FeatherBand::Navy);
-    clearReturnBand_ = CreateResultBand(returnOrigin, width - 40.0f, 42.0f, FeatherBand::Navy);
-    clearTitleText_ = CreateResultText(cfg.titleText, titleOrigin, kLeftAnchor, 55.0f, cfg.resultWhite);
+    clearTitleBand_ = CreateResultBand(titleOrigin, width + kTitleBandWidthPadding, kTitleBandHeight, FeatherBand::Navy);
+    clearStageBand_ = CreateResultBand(stageOrigin, width - kStageBandWidthInset, kStageBandHeight, FeatherBand::Cyan);
+    clearScoreBand_ = CreateResultBand(scoreOrigin, width, kScoreBandHeight, FeatherBand::Navy);
+    clearDefeatedBand_ = CreateResultBand(defeatedOrigin, width - kDefeatedBandWidthInset, kDefeatedBandHeight, FeatherBand::Navy);
+    clearReturnBand_ = CreateResultBand(returnOrigin, width - kReturnBandWidthInset, kReturnBandHeight, FeatherBand::Navy);
+    clearTitleText_ = CreateResultText(cfg.titleText, titleOrigin, kLeftAnchor, kTitleFontSize, cfg.resultWhite);
     const std::string* stageName = &stageSettings_.name;
     if (stageName->empty()) { stageName = &stageId_; }
-    clearStageText_ = CreateResultText(*stageName, stageOrigin, kLeftAnchor, 20.0f, kResultInk);
-    clearScoreLabel_ = CreateResultText(cfg.scoreLabel, scoreOrigin, kLeftAnchor, 22.0f, kResultAccent);
+    clearStageText_ = CreateResultText(*stageName, stageOrigin, kLeftAnchor, kStageFontSize, kResultInk);
+    clearScoreLabel_ = CreateResultText(cfg.scoreLabel, scoreOrigin, kLeftAnchor, kScoreLabelFontSize, kResultAccent);
     clearScoreValue_ = CreateResultText(std::to_string(scoreHud_.GetScore()),
-        GetBandPoint(scoreOrigin, width - 26.0f), kRightAnchor, 32.0f, cfg.resultWhite);
-    clearDefeatedLabel_ = CreateResultText(cfg.defeatedLabel, defeatedOrigin, kLeftAnchor, 20.0f, kResultAccent);
+        GetBandPoint(scoreOrigin, width - kScoreValueRightInset), kRightAnchor, kScoreValueFontSize, cfg.resultWhite);
+    clearDefeatedLabel_ = CreateResultText(cfg.defeatedLabel, defeatedOrigin, kLeftAnchor, kDefeatedLabelFontSize, kResultAccent);
     clearDefeatedValue_ = CreateResultText(std::to_string(defeatedTargetCount_),
-        GetBandPoint(defeatedOrigin, width - 46.0f), kRightAnchor, 27.0f, cfg.resultWhite);
+        GetBandPoint(defeatedOrigin, width - kDefeatedValueRightInset), kRightAnchor, kDefeatedValueFontSize, cfg.resultWhite);
     clearReturnText_ = CreateResultText(cfg.returnPromptKeyboard,
-        returnOrigin, kLeftAnchor, 18.0f, cfg.resultWhite);
+        returnOrigin, kLeftAnchor, kReturnFontSize, cfg.resultWhite);
 
     clearIllustration_ = std::make_unique<Sprite>();
     clearIllustration_->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/VictoryClear.png");
@@ -274,11 +318,11 @@ void GamePlayScene::UpdateClearPresentation()
 
     if (!hasSkippedClearResults_ && resultSeconds >= -kAnticipationSeconds && resultSeconds < kFlashFallSeconds) {
         if (resultSeconds < 0.0f) {
-            const float opacity = 0.42f * GetAnticipation(resultSeconds) * (1.0f - GetStrike(resultSeconds));
-            clearFadeSprite_->SetColor({ 0.002f, 0.012f, 0.045f, opacity });
+            const float opacity = kAnticipationFadeMaxOpacity * GetAnticipation(resultSeconds) * (1.0f - GetStrike(resultSeconds));
+            clearFadeSprite_->SetColor({ kAnticipationFadeRgb.x, kAnticipationFadeRgb.y, kAnticipationFadeRgb.z, opacity });
         } else {
             const float fade = Easing::SmoothStep((resultSeconds - kFlashHoldSeconds) / (kFlashFallSeconds - kFlashHoldSeconds));
-            clearFadeSprite_->SetColor({ 0.86f, 1.0f, 1.0f, 1.0f - fade });
+            clearFadeSprite_->SetColor({ kImpactFlashRgb.x, kImpactFlashRgb.y, kImpactFlashRgb.z, 1.0f - fade });
         }
     }
     if (!hasSkippedClearResults_ && resultSeconds >= 0.0f && resultSeconds - deltaTimeSeconds < kSettleSeconds) {
@@ -312,7 +356,7 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
     const float presentationFov = cfg.presentationFov;
     constexpr float kPi = std::numbers::pi_v<float>;
     const float progress = std::clamp(clearPresentationSeconds_ / cfg.cameraMoveSeconds, 0.0f, 1.0f);
-    const float blend = progress * progress * (3.0f - 2.0f * progress);
+    const float blend = Easing::SmoothStep(progress);
 
     const Vector3& forward = clearFlightDirection_;
     const float flightDistance = clearFlightSpeedUnitsPerSecond_ * clearPresentationSeconds_;
@@ -323,8 +367,8 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
     if (shot) {
         constexpr float kCameraJoinSeconds = 0.20f;
         const float t = std::clamp(clearPresentationSeconds_ / kCameraJoinSeconds, 0.0f, 1.0f);
-        const float join = t * t * (3.0f - 2.0f * t);
-        camera_->SetNearClip(0.05f);
+        const float join = Easing::SmoothStep(t);
+        camera_->SetNearClip(kVictoryCameraNearClip);
         camera_->SetTranslate(Lerp(clearCameraStartPosition_ + flightOffset, shot->position, join));
         camera_->SetRotate({
             MathUtility::LerpAngleRadians(clearCameraStartRotation_.x, shot->rotation.x, join),
@@ -332,7 +376,7 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
             MathUtility::LerpAngleRadians(clearCameraStartRotation_.z, shot->rotation.z, join)
         });
         const float resultSeconds = clearPresentationSeconds_ - cfg.cameraMoveSeconds;
-        const float zoom = std::lerp(1.0f - 0.065f * GetAnticipation(resultSeconds), kImpactZoom, GetStrike(resultSeconds));
+        const float zoom = std::lerp(1.0f - kAnticipationZoomOutAmount * GetAnticipation(resultSeconds), kImpactZoom, GetStrike(resultSeconds));
         const float fov = 2.0f * std::atan(std::tan(shot->verticalFovRadians * 0.5f) / zoom);
         camera_->SetFovY(std::lerp(clearCameraStartFov_, fov, join));
         camera_->Update();
@@ -349,21 +393,21 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
     const float startRight = Dot(startOffset, right);
     const float startForward = Dot(startOffset, forward);
     const float startAngle = std::atan2(startRight, startForward);
-    const float angleDelta = std::remainder(kPi * 0.25f - startAngle, 2.0f * kPi);
+    const float angleDelta = std::remainder(kPi * kFallbackCameraAngleRatio - startAngle, 2.0f * kPi);
     const float angle = startAngle + angleDelta * blend;
 
     const Vector3 scale = player_->GetScale();
-    const float radius = (std::max)(4.5f, clearPlayerBoundsRadius_ *
+    const float radius = (std::max)(kFallbackCameraMinRadius, clearPlayerBoundsRadius_ *
         (std::max)({ std::abs(scale.x), std::abs(scale.y), std::abs(scale.z) }));
     const float halfFov = (std::min)(presentationFov * 0.5f,
         std::atan(std::tan(presentationFov * 0.5f) * camera_->GetAspectRatio()));
-    const float distance = radius * 1.45f / std::sin(halfFov);
+    const float distance = radius * kFallbackCameraDistanceFactor / std::sin(halfFov);
     const float horizontalDistance = std::lerp(std::hypot(startRight, startForward), distance, blend);
-    const float height = std::lerp(Dot(startOffset, up), distance * 0.18f, blend);
+    const float height = std::lerp(Dot(startOffset, up), distance * kFallbackCameraHeightRatio, blend);
     const Vector3 cameraPosition = center + (right * std::sin(angle) + forward * std::cos(angle)) * horizontalDistance +
         up * height;
     const Vector3 screenRight = Normalize(Cross(Vector3 { 0.0f, 1.0f, 0.0f }, center - cameraPosition));
-    const Vector3 resultTarget = center - screenRight * (distance * 0.20f);
+    const Vector3 resultTarget = center - screenRight * (distance * kFallbackCameraTargetRightShiftRatio);
     camera_->SetFovY(std::lerp(clearCameraStartFov_, presentationFov, blend));
     camera_->LookAt(cameraPosition, Lerp(clearCameraStartTarget_ + flightOffset, resultTarget, blend));
     camera_->Update();

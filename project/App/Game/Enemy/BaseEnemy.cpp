@@ -7,6 +7,7 @@
 #include "App/Game/Enemy/Debug/BaseEnemyDebugView.h"
 #endif
 #include "Engine/3D/Object3d.h"
+#include "Engine/Math/MathUtility.h"
 #include "Engine/audio/SoundManager.h"
 
 #include "Engine/3D/Object3dManager.h"
@@ -19,6 +20,24 @@
 #include "App/Game/Enemy/Bullet/EnemyBulletManager.h"
 #include <cmath>
 #include <algorithm>
+
+namespace {
+constexpr float kDefaultNormalMapStrength = 0.2f;
+constexpr float kDefaultRoughness = 0.38f;
+constexpr float kDefaultMetallic = 0.60f;
+constexpr float kDefaultSpecularStrength = 0.75f;
+constexpr float kAppearanceRoughness = 0.25f;
+constexpr float kAppearanceMetallic = 0.15f;
+constexpr float kAppearanceSpecularStrength = 0.65f;
+constexpr float kAppearancePartBoundsMargin = 0.002f;
+constexpr float kEyeTravelRadiusRatioX = 0.80f;
+constexpr float kEyeTravelMaxX = 0.14f;
+constexpr float kEyeTravelRadiusRatioY = 0.55f;
+constexpr float kEyeTravelMaxY = 0.10f;
+constexpr float kAppearancePhasePerX = 0.37f;
+constexpr float kAppearancePhasePerZ = 0.13f;
+constexpr float kEyeSmoothingRate = 14.0f;
+}
 
 EnemyBulletManager* BaseEnemy::bulletManager_ = nullptr;
 
@@ -70,12 +89,12 @@ void BaseEnemy::Initialize(Model* model)
         Object3dManager::GetInstance());
     object_->SetEnableLighting(true);
     object_->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
-    object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", 0.2f);
+    object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", kDefaultNormalMapStrength);
     object_->SetCastShadow(true);
     object_->SetReceiveShadow(true);
     transform_.scale = GetEnemySettingsConfig().common.defaultScale;
     object_->SetModel(model);
-    object_->SetSurfaceProperties(0.38f, 0.60f, 0.75f);
+    object_->SetSurfaceProperties(kDefaultRoughness, kDefaultMetallic, kDefaultSpecularStrength);
 
     object_->SetScale(transform_.scale);
     object_->SetRotate(transform_.rotate);
@@ -133,7 +152,7 @@ void BaseEnemy::SetAppearance(Model* model)
     object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     object_->SetEnableLighting(true);
     object_->SetNormalMapStrength(0.0f);
-    object_->SetSurfaceProperties(0.25f, 0.15f, 0.65f);
+    object_->SetSurfaceProperties(kAppearanceRoughness, kAppearanceMetallic, kAppearanceSpecularStrength);
 }
 // 本体と追加パーツに適用する材質を変更する。
 void BaseEnemy::SetAppearanceMaterial(const std::string& materialPath)
@@ -155,20 +174,20 @@ void BaseEnemy::AddAppearancePart(Model* model, EnemyAppearancePart motion)
     for (const MeshPrimitive& primitive : model->GetModelData().primitives) {
         for (const VertexData& vertex : primitive.vertices) {
             const Vector4& position = vertex.position;
-            vertexRadius = (std::max)(vertexRadius, std::sqrt(position.x * position.x + position.y * position.y + position.z * position.z));
+            vertexRadius = (std::max)(vertexRadius, Vector3Length({ position.x, position.y, position.z }));
         }
     }
     std::vector<EnemyCollisionPart> collisionParts;
     GetCollisionParts(collisionParts);
     if (!collisionParts.empty()) {
         const float scale = (std::max)({ transform_.scale.x, transform_.scale.y, transform_.scale.z, 0.0001f });
-        part.maxTranslate_ = (std::max)(0.0f, collisionParts.front().radius / scale - vertexRadius - kEnemyAppearanceBodyHover - 0.002f);
+        part.maxTranslate_ = (std::max)(0.0f, collisionParts.front().radius / scale - vertexRadius - kEnemyAppearanceBodyHover - kAppearancePartBoundsMargin);
     }
     if (motion == EnemyAppearancePart::Eye) {
         const float pupilRadius = model->GetBoundsRadius();
         appearanceEyeAnchor_ = model->GetBoundsCenter();
-        appearanceEyeTravel_ = { (std::min)(pupilRadius * 0.80f, 0.14f),
-            (std::min)(pupilRadius * 0.55f, 0.10f), 0 };
+        appearanceEyeTravel_ = { (std::min)(pupilRadius * kEyeTravelRadiusRatioX, kEyeTravelMaxX),
+            (std::min)(pupilRadius * kEyeTravelRadiusRatioY, kEyeTravelMaxY), 0 };
     }
     part.object_ = std::make_unique<Object3d>();
     part.object_->Initialize(Object3dManager::GetInstance());
@@ -183,7 +202,7 @@ void BaseEnemy::AddAppearancePart(Model* model, EnemyAppearancePart motion)
     part.object_->SetTranslate(transform_.translate);
     part.object_->Update();
     appearanceParts_.push_back(std::move(part));
-    appearancePhaseRadians_ = transform_.translate.x * 0.37f + transform_.translate.z * 0.13f;
+    appearancePhaseRadians_ = transform_.translate.x * kAppearancePhasePerX + transform_.translate.z * kAppearancePhasePerZ;
 }
 
 // 視線・揺れ・反動による移動を計算し、本体に追従するパーツの姿勢へ反映する。
@@ -200,8 +219,8 @@ void BaseEnemy::UpdateAppearanceParts(const Vector3& renderScale, float deltaSec
         (appearanceEyeAnchor_.z + bodyOffset.z) * transform_.scale.z };
     const Vector3 localTarget = MatrixMath::Transform(appearanceTarget_ - transform_.translate, MatrixMath::Transpose(rotation)) - localEyeAnchor;
     const Vector3 desiredEyeOffset = CalculateEnemyEyeTranslate(localTarget, appearanceEyeTravel_);
-    const float smoothing = 1.0f - std::exp(-14.0f * deltaSeconds);
-    appearanceEyeOffset_ += (desiredEyeOffset - appearanceEyeOffset_) * smoothing;
+    appearanceEyeOffset_ = MathUtility::ApproachExp(
+        appearanceEyeOffset_, desiredEyeOffset, kEyeSmoothingRate, deltaSeconds);
     object_->SetTranslate(transform_.translate + MatrixMath::Transform(bodyOffset, localToWorld));
     for (AppearancePart& part : appearanceParts_) {
         const Vector3 desiredOffset = CalculateEnemyPartTranslate(part.motion_, appearanceTimeSeconds_,
@@ -347,8 +366,8 @@ void BaseEnemy::Move()
         Vector3 target = waypoints_[currentWaypointIndex_];
         Vector3 currentPos = GetPosition();
 
-        Vector3 dir = { target.x - currentPos.x, target.y - currentPos.y, target.z - currentPos.z };
-        float distance = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
+        Vector3 dir = target - currentPos;
+        float distance = Vector3Length(dir);
 
         if (distance < 0.5f) {
             currentWaypointIndex_ = (currentWaypointIndex_ + 1) % waypoints_.size();

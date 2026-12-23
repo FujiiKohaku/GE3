@@ -7,6 +7,7 @@
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/Logger/Logger.h"
+#include "Engine/Math/Easing.h"
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 #include <cmath>
 #include <algorithm>
@@ -160,7 +161,7 @@ float FearWormCoilBarrageState::CalculateFormationBlend(float elapsedSeconds)
         blend = 1.0f - std::clamp(
             (elapsedSeconds - releaseStartSeconds) / coil.releaseDurationSeconds, 0.0f, 1.0f);
     }
-    return blend * blend * (3.0f - 2.0f * blend);
+    return Easing::SmoothStep(blend);
 }
 
 // 発射の状態かを返す。

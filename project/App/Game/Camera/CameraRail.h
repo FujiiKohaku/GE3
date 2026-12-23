@@ -1,6 +1,7 @@
 #pragma once
 
 #include "App/Game/Stage/Rail.h"
+#include "Engine/Math/Easing.h"
 #include <algorithm>
 #include <cmath>
 
@@ -60,7 +61,7 @@ public:
         if (isZero(points[index]) && isZero(points[index + 1])) { return {}; }
         float t = (distance - distances_[index]) / (distances_[index + 1] - distances_[index]);
         // 各対応点で速度を緩め、離脱・合流を滑らかにする。
-        t = t * t * (3.0f - 2.0f * t);
+        t = Easing::SmoothStep(t);
         return GetPosition((static_cast<float>(index) + t) /
             static_cast<float>(distances_.size() - 1));
     }

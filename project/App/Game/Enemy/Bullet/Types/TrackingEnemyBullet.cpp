@@ -1,5 +1,6 @@
 // 一定時間プレイヤーを追尾し、その後は現在の方向へ進む敵弾を扱う。
 #include "App/Game/Enemy/Bullet/Types/TrackingEnemyBullet.h"
+#include "App/Game/Common/GameTiming.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/math/MathStruct.h"
 #include "Engine/Time/TimeManager.h"
@@ -16,16 +17,21 @@ constexpr float kTrackingRate = 0.060f;      // 従来値から20%上げた追�
 constexpr float kTrackingDuration = 1.50f;   // 追尾する最大時間（秒）
 constexpr float kPassCheckDelay = 0.25f;     // プレイヤー方向へ向き直るまで通過判定を待つ
 constexpr float kMaximumLeadSeconds = 1.0f;
+constexpr Vector3 kBulletScale { 0.45f, 0.45f, 0.45f };
+constexpr float kMaxLifeTimeSeconds = 20.0f;
+constexpr float kCollisionRadius = 1.8f;
+constexpr int kDamage = 2;
+constexpr float kMinOrientationSpeed = 0.001f;
 }
 
 // 追尾時間や旋回に使う状態を初期化し、追尾弾の見た目を設定する。
 void TrackingEnemyBullet::Initialize(Model* model)
 {
-    transform_.scale = { 0.45f, 0.45f, 0.45f }; // ミサイルらしく少し目立たせる
+    transform_.scale = kBulletScale; // ミサイルらしく少し目立たせる
     // 追尾終了後もプレイヤー後方へ抜けるまでは飛び続ける。
-    SetMaxLifeTime(20.0f);
-    SetCollisionRadius(1.8f);
-    SetDamage(2);                                // 追尾ミサイルなので通常弾より少し高ダメージ
+    SetMaxLifeTime(kMaxLifeTimeSeconds);
+    SetCollisionRadius(kCollisionRadius);
+    SetDamage(kDamage);                                // 追尾ミサイルなので通常弾より少し高ダメージ
 
     EnemyBullet::Initialize(model);
     SetPixelShaderPath("resources/Shaders/3D/Object3D/DanmakuBullet/Render.PS.hlsl");
@@ -45,7 +51,7 @@ void TrackingEnemyBullet::Update()
     EnemyBullet::Update();
 
     // 進行方向を向くように回転を設定
-    if (Vector3Length(velocity_) > 0.001f) {
+    if (Vector3Length(velocity_) > kMinOrientationSpeed) {
         Vector3 dir = NormalizeSafe(velocity_);
         transform_.rotate.x = -std::asin(dir.y);
         transform_.rotate.y = std::atan2(dir.x, dir.z);
@@ -108,7 +114,7 @@ void TrackingEnemyBullet::Move()
 
                 // レール上の実測速度から接近時間を見積もり、現在位置より先を狙う。
                 const Vector3 directDirection = NormalizeSafe(toPlayer);
-                const float cruiseSpeed = kMissileMaxSpeed * 60.0f * timeScale;
+                const float cruiseSpeed = kMissileMaxSpeed * GameTiming::kReferenceFramesPerSecond * timeScale;
                 const float closingSpeed = cruiseSpeed - Dot(targetRailVelocity, directDirection);
                 const float leadSeconds = (std::min)(kMaximumLeadSeconds,
                     Vector3Length(toPlayer) / (std::max)(closingSpeed, 1.0f));
@@ -117,12 +123,12 @@ void TrackingEnemyBullet::Move()
                     ? NormalizeSafe(aimOffset) : directDirection;
                 Vector3 targetVelocity = targetDirection * currentSpeed;
 
-                const float trackingBlend = 1.0f - std::pow(1.0f - kTrackingRate, deltaTimeSeconds * 60.0f);
+                const float trackingBlend = GameTiming::CalculateFollowBlend(kTrackingRate, deltaTimeSeconds);
                 velocity_ = Lerp(velocity_, targetVelocity, trackingBlend);
             }
         }
     }
 
     // 座標更新
-    transform_.translate += velocity_ * (deltaTimeSeconds * 60.0f);
+    transform_.translate += velocity_ * GameTiming::CalculateReferenceStep(deltaTimeSeconds);
 }

@@ -5,6 +5,7 @@
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/Light/LightManager.h"
 #include "Engine/Logger/Logger.h"
+#include "Engine/Math/Easing.h"
 #include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
 #include <algorithm>
 
@@ -32,8 +33,8 @@ void StageUnderwaterPresentation::UpdateFog(float cameraHeight, float deltaTimeS
     }
 
     const auto& cfg = GetGameplaySettingsConfig().underwater;
-    const float depthRatio = std::clamp((surfaceHeight_ - cameraHeight) / cfg.blendDepth, 0.0f, 1.0f);
-    blend_ = depthRatio * depthRatio * (3.0f - 2.0f * depthRatio);
+    const float depthRatio = (surfaceHeight_ - cameraHeight) / cfg.blendDepth;
+    blend_ = Easing::SmoothStep(depthRatio);
     elapsedSeconds_ += deltaTimeSeconds;
     volume->SetUnderwaterAppearance(surfaceHeight_, blend_, elapsedSeconds_);
     if (!isFogEnabled) { return; }

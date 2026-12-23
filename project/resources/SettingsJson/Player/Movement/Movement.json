@@ -15,7 +15,15 @@
     "height_correction_response_per_second": "高度補正ピッチへ近づける追従の速さ（毎秒）。大きくすると境界の押し戻しが強くなります。",
     "min_mouse_sensitivity": "設定画面や内部処理で許可するマウス感度の下限値。",
     "max_mouse_sensitivity": "設定画面や内部処理で許可するマウス感度の上限値。",
-    "mouse_flight_response_per_second": "全方向飛行時のマウス操舵の追従速度（毎秒）。大きくするとマウス位置へ即座に反応し、小さくすると滑らかになります。"
+    "default_mouse_sensitivity": "外部から設定される前に使う既定のマウス感度。",
+    "mouse_flight_response_per_second": "全方向飛行時のマウス操舵の追従速度（毎秒）。大きくするとマウス位置へ即座に反応し、小さくすると滑らかになります。",
+    "rail_move_limit_x": "レール基準位置から左右方向へ移動できる最大距離（ワールド単位）。",
+    "rail_move_limit_y": "レール基準位置から上下方向へ移動できる最大距離（ワールド単位）。",
+    "clamp_margin_x": "画面端の左右に残す余白（UIピクセル単位）。",
+    "clamp_margin_y": "画面端の上下に残す余白（UIピクセル単位）。",
+    "bounds_half_width": "画面内収まり補正に使う機体の半幅（ワールド単位）。",
+    "bounds_half_height": "画面内収まり補正に使う機体の半高さ（ワールド単位）。",
+    "autopilot_center_rate_per_second": "オートパイロット時に機体を画面中央へ戻す追従速度（毎秒）。"
   },
   "cruise_speed": 0.5,
   "rail_steering_speed": 0.2,
@@ -31,5 +39,13 @@
   "height_correction_response_per_second": 4.0,
   "min_mouse_sensitivity": 0.5,
   "max_mouse_sensitivity": 2.0,
-  "mouse_flight_response_per_second": 13.4
+  "default_mouse_sensitivity": 1.0,
+  "mouse_flight_response_per_second": 13.4,
+  "rail_move_limit_x": 20.0,
+  "rail_move_limit_y": 15.0,
+  "clamp_margin_x": 10.0,
+  "clamp_margin_y": 10.0,
+  "bounds_half_width": 1.5,
+  "bounds_half_height": 1.0,
+  "autopilot_center_rate_per_second": 10.0
 }

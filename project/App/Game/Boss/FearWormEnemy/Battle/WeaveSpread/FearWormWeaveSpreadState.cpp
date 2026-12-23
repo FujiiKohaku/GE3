@@ -1,4 +1,5 @@
 #include "FearWormWeaveSpreadState.h"
+#include "Engine/Math/MathUtility.h"
 #include "App/Game/Config/BossSettingsConfig.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
@@ -57,11 +58,9 @@ void FearWormWeaveSpreadState::Exit(FearWormBattleState&, FearWormEnemy&)
 void FearWormWeaveSpreadState::FireSpreadBullets(FearWormBattleState& battle, FearWormEnemy& boss, const Vector3& position,
     const Vector3& direction)
 {
-    Vector3 referenceUp = { 0.0f, 1.0f, 0.0f };
-    if (std::abs(direction.y) > 0.99f) {
-        referenceUp = { 0.0f, 0.0f, 1.0f };
-    }
-    const Vector3 right = NormalizeSafe(Cross(referenceUp, direction));
+    Vector3 right {};
+    Vector3 up {};
+    MathUtility::BuildOrthonormalBasis(direction, right, up);
     const float spreadAngle = GetBossSettingsConfig().fearWorm.attacks.weaveSpread.spreadAngleRadians;
     for (int32_t shotIndex = -1; shotIndex <= 1; shotIndex++) {
         const float angle = static_cast<float>(shotIndex) * spreadAngle;

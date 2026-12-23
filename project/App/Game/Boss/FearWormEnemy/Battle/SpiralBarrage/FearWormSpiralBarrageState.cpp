@@ -6,9 +6,17 @@
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/3D/Object3d.h"
+#include "Engine/Math/MathUtility.h"
 #include <cmath>
 #include "../State/FearWormTiming.h"
 #include <algorithm>
+
+namespace {
+constexpr float kSpiralAngleSpeedRadiansPerSecond = 2.5f;
+constexpr float kBarrageAngleSpeedRadiansPerSecond = 4.0f;
+constexpr float kSpreadWaveFrequency = 2.5f;
+constexpr float kSpreadHalfRange = 0.22f;
+}
 
 // フィアワームらせん弾幕の状態を初期状態に戻す。
 void FearWormSpiralBarrageState::Reset()
@@ -32,8 +40,8 @@ void FearWormSpiralBarrageState::Update(FearWormBattleState& battle, FearWormEne
 {
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
     elapsedSeconds_ += deltaTimeSeconds;
-    spiralAngle_ += deltaTimeSeconds * 2.5f * boss.GetAttackMovementSpeedRate();
-    barrageAngle_ += deltaTimeSeconds * 4.0f;
+    spiralAngle_ += deltaTimeSeconds * kSpiralAngleSpeedRadiansPerSecond * boss.GetAttackMovementSpeedRate();
+    barrageAngle_ += deltaTimeSeconds * kBarrageAngleSpeedRadiansPerSecond;
     const FearWormMovementContext context = battle.CreateMovementContext(boss);
     battle.UpdateBattleMovement(boss, CalculateTarget(context, elapsedSeconds_, spiralAngle_));
     if (battle.CanFire(boss)) {
@@ -73,14 +81,11 @@ void FearWormSpiralBarrageState::FireBarrage(FearWormBattleState& battle, FearWo
     Vector3 toPlayer = NormalizeSafe(playerPos - headPos);
 
     // toPlayer に直交する直交座標系 (right, up) を構築
-    Vector3 tempUp = { 0.0f, 1.0f, 0.0f };
-    if (std::abs(toPlayer.y) > 0.99f) {
-        tempUp = { 1.0f, 0.0f, 0.0f };
-    }
-    Vector3 right = NormalizeSafe(Cross(tempUp, toPlayer));
-    Vector3 up = NormalizeSafe(Cross(toPlayer, right));
+    Vector3 right {};
+    Vector3 up {};
+    MathUtility::BuildOrthonormalBasis(toPlayer, right, up);
 
-    float spread = (std::sin(barrageAngle_ * 2.5f) * 0.22f) + 0.22f; // 0.0(正確に狙う)〜0.44(周囲に拡散)を変動させる
+    float spread = (std::sin(barrageAngle_ * kSpreadWaveFrequency) * kSpreadHalfRange) + kSpreadHalfRange; // 0.0(正確に狙う)〜0.44(周囲に拡散)を変動させる
 
     // プレイヤー方向を軸とした直交平面上で対角線上に広がる2つの螺旋オフセットベクトル
     Vector3 offset1 = right * (std::cos(barrageAngle_) * spread) + up * (std::sin(barrageAngle_) * spread);

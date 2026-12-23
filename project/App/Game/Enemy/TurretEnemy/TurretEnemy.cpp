@@ -1,4 +1,5 @@
 #include "TurretEnemy.h"
+#include "App/Game/Common/GameTiming.h"
 #include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Enemy/Bullet/Types/TurretEnemyBullet.h"
@@ -10,6 +11,13 @@
 #include <limits>
 
 namespace {
+constexpr float kPartRoughness = 0.4f;
+constexpr float kPartMetallic = 0.35f;
+constexpr float kPartSpecularStrength = 0.65f;
+constexpr float kMinAimDistance = 0.001f;
+constexpr float kMuzzleFlashMinScale = 0.55f;
+constexpr float kMuzzleFlashScaleGain = 0.65f;
+constexpr Vector3 kMuzzleFlashColorRgb { 1.8f, 1.35f, 2.0f };
 
 // タレット描画のパーツを更新する。
 void UpdateTurretRenderPart(Object3d* object, const Matrix4x4& world, const Vector3& origin, float hitScale)
@@ -40,7 +48,7 @@ void TurretEnemy::ConfigurePart(Object3d& object, Model* model)
     object.SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
     object.SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     object.SetNormalMapStrength(0.0f);
-    object.SetSurfaceProperties(0.4f, 0.35f, 0.65f);
+    object.SetSurfaceProperties(kPartRoughness, kPartMetallic, kPartSpecularStrength);
     object.SetCastShadow(true);
     object.SetReceiveShadow(true);
 }
@@ -73,7 +81,7 @@ void TurretEnemy::Initialize(Model* baseModel, Model* yawModel, Model* barrelMod
     NormalEnemySettings appliedSettings = settings;
     if (!IsValidNormalEnemySettings(appliedSettings)) { appliedSettings = {}; }
     InitializeHealth(appliedSettings.hp);
-    fireIntervalSeconds_ = static_cast<float>(appliedSettings.fireIntervalFrames) / 60.0f;
+    fireIntervalSeconds_ = static_cast<float>(appliedSettings.fireIntervalFrames) / GameTiming::kReferenceFramesPerSecond;
     bulletSpeedPerFrame_ = appliedSettings.bulletSpeedPerFrame;
     SetPlayer(player);
     bulletModel_ = bulletModel;
@@ -174,7 +182,7 @@ void TurretEnemy::Attack()
     const float distance = Vector3Length(toPlayer);
     const Vector3 toEnemy = transform_.translate - player->GetTranslate();
     const bool isInRange = IsEnemyAhead(toEnemy, player->GetFlightForward()) &&
-        distance >= 0.001f && distance <= kEnemyShootingRange;
+        distance >= kMinAimDistance && distance <= kEnemyShootingRange;
     bool isAligned = false;
     if (isInRange) { isAligned = Dot(toPlayer * (1.0f / distance), pose_.forward) >= GetEnemySettingsConfig().turret.aimToleranceCosine; }
     const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
@@ -199,10 +207,10 @@ void TurretEnemy::UpdateAnimation()
     if (wasRecoiling) { UpdatePose(); }
     if (shotElapsedSeconds_ < TurretShotFeedback::kFlashDurationSeconds) {
         const float flashRatio = 1.0f - shotElapsedSeconds_ / TurretShotFeedback::kFlashDurationSeconds;
-        const float flashScale = 0.55f + flashRatio * 0.65f;
+        const float flashScale = kMuzzleFlashMinScale + flashRatio * kMuzzleFlashScaleGain;
         muzzleFlashObject_->SetTranslate(shotMuzzlePosition_);
         muzzleFlashObject_->SetScale({ flashScale, flashScale, flashScale });
-        muzzleFlashObject_->SetColor({ 1.8f, 1.35f, 2.0f, flashRatio });
+        muzzleFlashObject_->SetColor({ kMuzzleFlashColorRgb.x, kMuzzleFlashColorRgb.y, kMuzzleFlashColorRgb.z, flashRatio });
         muzzleFlashObject_->Update();
     }
 }

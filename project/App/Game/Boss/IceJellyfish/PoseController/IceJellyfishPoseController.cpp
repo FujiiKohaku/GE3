@@ -1,5 +1,6 @@
 #include "IceJellyfishPoseController.h"
 #include "../IceJellyfish.h"
+#include "Engine/Math/MathUtility.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -72,7 +73,7 @@ constexpr Vector4 kCoreColor = { 2.8f, 1.25f, 0.25f, 1.0f };
 constexpr Vector4 kTentacleColor = { 0.55f, 0.80f, 1.0f, kBodyAlpha };
 constexpr Vector3 kCoreOffset = { 0.0f, -2.0f, 0.0f };
 
-constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+constexpr float kTwoPi = MathUtility::kTwoPi;
 constexpr float kBellWaveAmplitude = 1.5f;
 constexpr float kTentacleWaveAmplitude = 0.12f;
 
@@ -203,9 +204,10 @@ void IceJellyfishPoseController::Update(IceJellyfish& boss, float deltaTimeSecon
             if (!softPoseInitialized_) {
                 softDirections_[tentacle][segment] = down;
             } else if (poseDelta > 0.0f) {
-                const float follow = 1.0f - std::exp(-(kRootFollowRate - tipWeight * kFollowRateTipReduction) * poseDelta);
+                const float follow = MathUtility::ExpDecayBlend(
+                    kRootFollowRate - tipWeight * kFollowRateTipReduction, poseDelta);
                 softDirections_[tentacle][segment] = Normalize(
-                    softDirections_[tentacle][segment] * (1.0f - follow) + down * follow);
+                    Lerp(softDirections_[tentacle][segment], down, follow));
             }
             down = softDirections_[tentacle][segment];
             const Vector3 up = down * -1.0f;

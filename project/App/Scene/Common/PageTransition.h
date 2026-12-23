@@ -3,6 +3,7 @@
 
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
+#include "Engine/Math/Easing.h"
 #include <algorithm>
 #include <memory>
 #include <cmath>
@@ -79,7 +80,7 @@ public:
         }
         elapsedTime_ += deltaTime;
         const float progress = std::clamp(elapsedTime_ / duration_, 0.0f, 1.0f);
-        const float eased = progress * progress * (3.0f - 2.0f * progress);
+        const float eased = Easing::SmoothStep(progress);
         Vector4 fadedColor = color_;
         fadedColor.w = color_.w * (1.0f - eased);
         sprite_->SetColor(fadedColor);

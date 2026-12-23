@@ -5,6 +5,7 @@
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Audio/SoundManager.h"
 #include "Engine/Effect/EffectManager.h"
+#include "Engine/Math/MathUtility.h"
 #include "Engine/Math/MatrixMath.h"
 #include <algorithm>
 #include <cmath>
@@ -17,6 +18,17 @@ constexpr size_t kBreakFlashShaderRow = 0;
 constexpr size_t kImpactTimeShaderColumn = 3;
 constexpr Vector3 kFrontDirection { 0.0f, 0.0f, 1.0f };
 constexpr float kMinDirectionLengthSquared = 0.000001f;
+constexpr float kMinShardFadeDurationSeconds = 0.001f;
+constexpr float kHeavyDeflectDashSparkTangentOffset = 1.2f;
+constexpr Vector2 kHeavyDeflectExplosionSparkOffsets[] = {
+    { 0.0f, 0.0f },
+    { 0.7f, 0.4f },
+    { -0.7f, -0.4f },
+    { 0.0f, 1.1f },
+    { 0.0f, -1.1f },
+    { 1.4f, -0.6f },
+    { -1.4f, 0.6f },
+};
 }
 
 // プレイヤーシールドのインスタンスを作る。
@@ -28,22 +40,23 @@ PlayerShield::~PlayerShield() = default;
 void PlayerShield::Initialize(Camera* camera)
 {
     Reset();
+    const auto& shield = GetPlayerSettingsConfig().shield;
     shell_ = std::make_unique<Object3d>();
     shell_->Initialize(Object3dManager::GetInstance());
-    shell_->SetModel(ModelManager::GetInstance()->Load("Debug/Sphere/sphere.obj"));
-    shell_->SetMaterial("resources/Shaders/3D/Object3D/PlayerShield");
-    shell_->SetVertexShaderPath("resources/Shaders/3D/Object3D/PlayerShield/Render.VS.hlsl");
+    shell_->SetModel(ModelManager::GetInstance()->Load(shield.shellModelPath));
+    shell_->SetMaterial(shield.shellMaterialPath);
+    shell_->SetVertexShaderPath(shield.shellVertexShaderPath);
     shell_->SetTransparent(true);
     shell_->SetCastShadow(false);
     shell_->SetReceiveShadow(false);
     shell_->SetRaytracingEnabled(false);
-    Model* shardModel = ModelManager::GetInstance()->Load("Player/ShieldShard.obj");
+    Model* shardModel = ModelManager::GetInstance()->Load(shield.shardModelPath);
     for (BreakShard& shard : breakShards_) {
         shard.object = std::make_unique<Object3d>();
         shard.object->Initialize(Object3dManager::GetInstance());
         shard.object->SetModel(shardModel);
         shard.object->SetEnableLighting(false);
-        shard.object->SetPixelShaderPath("resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl");
+        shard.object->SetPixelShaderPath(shield.shardPixelShaderPath);
         shard.object->SetTransparent(true);
         shard.object->SetTransparentDepthWrite(false);
         shard.object->SetCastShadow(false);
@@ -153,12 +166,14 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
     }
     outward = Normalize(outward);
     // Mirror the impact direction to match the inward-wound sphere mesh.
-    const float impactDuration = isHeavyDeflect ? (shield.impactDurationSeconds * 1.45f) : shield.impactDurationSeconds;
+    const float impactDuration = isHeavyDeflect
+        ? (shield.impactDurationSeconds * shield.heavyDeflectImpactDurationMultiplier)
+        : shield.impactDurationSeconds;
     impacts_[nextImpact_] = { { -outward.x, outward.y, outward.z }, impactDuration };
     nextImpact_ = (nextImpact_ + 1) % impacts_.size();
     if (isHeavyDeflect) {
         // 強弾き時は隣接方向にも衝撃波を重ねてシールド球面の波紋を激しく見せる。
-        Vector3 secondary = Normalize(outward + Vector3{ 0.14f, 0.12f, 0.0f });
+        Vector3 secondary = Normalize(outward + shield.heavyDeflectSecondaryImpactOffset);
         impacts_[nextImpact_] = { { -secondary.x, secondary.y, secondary.z }, impactDuration };
         nextImpact_ = (nextImpact_ + 1) % impacts_.size();
     }
@@ -167,24 +182,20 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
     if (EffectManager* effects = EffectManager::GetInstance(); effects && effects->IsInitialized()) {
         const Vector3 surfacePos = shieldCenter + outward * shield.radius;
         if (isHeavyDeflect) {
-            Vector3 upAxis = (std::abs(outward.y) > 0.9f) ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 1.0f, 0.0f };
-            const Vector3 tangent = Normalize(Cross(upAxis, outward));
-            const Vector3 bitangent = Normalize(Cross(outward, tangent));
+            Vector3 tangent {};
+            Vector3 bitangent {};
+            MathUtility::BuildOrthonormalBasis(outward, tangent, bitangent);
 
             effects->PlayEffect("WormHeadGuard", surfacePos);
             effects->PlayEffect("ExplosionFlash", surfacePos);
             effects->PlayEffect("DashStartShockwave", surfacePos);
             effects->PlayEffect("BlueFireworkSparks", surfacePos);
             effects->PlayEffect("DashStartSpark", surfacePos);
-            effects->PlayEffect("DashStartSpark", surfacePos + tangent * 1.2f);
-            effects->PlayEffect("DashStartSpark", surfacePos - tangent * 1.2f);
-            effects->PlayEffect("ExplosionSparks", surfacePos);
-            effects->PlayEffect("ExplosionSparks", surfacePos + tangent * 0.7f + bitangent * 0.4f);
-            effects->PlayEffect("ExplosionSparks", surfacePos - tangent * 0.7f - bitangent * 0.4f);
-            effects->PlayEffect("ExplosionSparks", surfacePos + bitangent * 1.1f);
-            effects->PlayEffect("ExplosionSparks", surfacePos - bitangent * 1.1f);
-            effects->PlayEffect("ExplosionSparks", surfacePos + tangent * 1.4f - bitangent * 0.6f);
-            effects->PlayEffect("ExplosionSparks", surfacePos - tangent * 1.4f + bitangent * 0.6f);
+            effects->PlayEffect("DashStartSpark", surfacePos + tangent * kHeavyDeflectDashSparkTangentOffset);
+            effects->PlayEffect("DashStartSpark", surfacePos - tangent * kHeavyDeflectDashSparkTangentOffset);
+            for (const Vector2& offset : kHeavyDeflectExplosionSparkOffsets) {
+                effects->PlayEffect("ExplosionSparks", surfacePos + tangent * offset.x + bitangent * offset.y);
+            }
         } else {
             effects->PlayEffect("DashStartSpark", surfacePos);
         }
@@ -192,7 +203,7 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
 
     ++deflectCount_;
     ConsumeHit(playerPosition);
-    if (shell_) { SoundManager::GetInstance()->Play("ShieldDeflect"); }
+    if (shell_) { SoundManager::GetInstance()->Play(shield.deflectSoundName); }
 }
 
 // 接触ヒットが起きたときに状態や表示を反映する。
@@ -255,7 +266,7 @@ void PlayerShield::Draw(const Vector3& playerPosition)
         }
         for (BreakShard& shard : breakShards_) {
             if (!shard.object || age >= shard.lifetime) { continue; }
-            const float fadeDenom = (std::max)(0.001f, shard.lifetime - shield.shardFadeStartSeconds);
+            const float fadeDenom = (std::max)(kMinShardFadeDurationSeconds, shard.lifetime - shield.shardFadeStartSeconds);
             const float fade = 1.0f - std::clamp(
                 (age - shield.shardFadeStartSeconds) / fadeDenom, 0.0f, 1.0f);
             const Vector3 position = breakPosition_ + shard.direction * (shield.radius + shard.speed * age);

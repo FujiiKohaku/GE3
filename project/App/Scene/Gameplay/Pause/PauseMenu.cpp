@@ -8,6 +8,7 @@
 #include "Engine/Capture/GifRecordingManager.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Math/Easing.h"
+#include "Engine/Math/MathUtility.h"
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/Winapp/WinApp.h"
 #include <algorithm>
@@ -21,6 +22,38 @@ constexpr Vector2 kCenterAnchor { 0.5f, 0.5f };
 constexpr Vector2 kLeftAnchor { 0.0f, 0.5f };
 constexpr Vector2 kTopLeftAnchor { 0.0f, 0.0f };
 constexpr float kCenterSlashRotation = 0.28f;
+constexpr float kMinSharedMouseSensitivity = 0.5f;
+constexpr float kMaxSharedMouseSensitivity = 2.0f;
+constexpr float kSensitivityButtonStep = 0.1f;
+constexpr int kRenderQualityCycleCount = 3;
+
+// 選択時バースト羽パーティクル定数
+constexpr float kBurstAirDragRate = 3.4f;
+constexpr float kBurstStrongSpeedScale = 1.25f;
+constexpr float kBurstStrongSizeScale = 1.15f;
+constexpr float kBurstGravityAcceleration = 42.0f;
+constexpr float kBurstFadeInSeconds = 0.05f;
+constexpr float kBurstFadeOutStartRatio = 0.35f;
+constexpr float kBurstFadeOutDurationRatio = 0.65f;
+constexpr float kBurstWidthBaseRatio = 0.72f;
+constexpr float kBurstWidthPopRatio = 0.28f;
+
+// 選択中プレートのリアクション・待機揺れ定数
+constexpr float kSelectionDampingRate = 13.5f;
+constexpr float kSelectionScaleXAmplitude = 0.24f;
+constexpr float kSelectionScaleXFrequency = 19.0f;
+constexpr float kSelectionScaleYAmplitude = 0.22f;
+constexpr float kSelectionScaleYFrequency = 21.0f;
+constexpr float kSelectionSlideDecayRate = 15.0f;
+constexpr float kSelectionTiltAmplitude = -0.045f;
+constexpr float kSelectionTiltFrequency = 17.0f;
+constexpr float kSelectionIdleFloatAmplitude = 1.4f;
+constexpr float kSelectionIdleFloatFrequency = 2.4f;
+constexpr float kSelectionIdleTiltAmplitude = 0.006f;
+constexpr float kSelectionIdleTiltFrequency = 1.9f;
+constexpr float kSelectionFlashBaseScale = 1.02f;
+constexpr float kSelectionFlashExpandScale = 0.14f;
+constexpr float kSelectionRowSlideFollowRatio = 0.42f;
 
 // ポーズスプライトを作成する。
 std::unique_ptr<Sprite> CreatePauseSprite(const Vector2& position, const Vector2& size, const Vector4& color)
@@ -99,7 +132,7 @@ void CycleRenderQuality(int direction)
     if (direction < 0) {
         step = 2;
     }
-    const int nextQuality = (static_cast<int>(currentQuality) + step) % 3;
+    const int nextQuality = (static_cast<int>(currentQuality) + step) % kRenderQualityCycleCount;
     renderer->SetRenderQualityPreset(static_cast<RenderQualityPreset>(nextQuality));
 }
 
@@ -277,12 +310,12 @@ float PauseMenu::GetSharedMouseSensitivity()
 
 void PauseMenu::SetSharedMouseSensitivity(float sensitivity)
 {
-    gSharedMouseSensitivity = std::clamp(sensitivity, 0.5f, 2.0f);
+    gSharedMouseSensitivity = std::clamp(sensitivity, kMinSharedMouseSensitivity, kMaxSharedMouseSensitivity);
 }
 
 float PauseMenu::AdjustSharedMouseSensitivity(float amount)
 {
-    gSharedMouseSensitivity = std::clamp(gSharedMouseSensitivity + amount, 0.5f, 2.0f);
+    gSharedMouseSensitivity = std::clamp(gSharedMouseSensitivity + amount, kMinSharedMouseSensitivity, kMaxSharedMouseSensitivity);
     return gSharedMouseSensitivity;
 }
 
@@ -336,20 +369,20 @@ void PauseMenu::UpdateSelectionBurst()
         }
         const float t = selectionReactTimeSeconds_;
         const float ratio = t / spec.durationSeconds;
-        const float dragTravel = (1.0f - std::exp(-3.4f * t)) / 3.4f;
+        const float dragTravel = MathUtility::AirDragIntegral(kBurstAirDragRate, t);
         float speedScale = 1.0f;
         float sizeScale = 1.0f;
         if (selectionReactStrong_) {
-            speedScale = 1.25f;
-            sizeScale = 1.15f;
+            speedScale = kBurstStrongSpeedScale;
+            sizeScale = kBurstStrongSizeScale;
         }
         const float x = selectionReactOrigin_.x + spec.startPositionPixels.x + spec.velocityPixelsPerSecond.x * speedScale * dragTravel;
         const float y = selectionReactOrigin_.y + spec.startPositionPixels.y +
-            spec.velocityPixelsPerSecond.y * speedScale * dragTravel + 42.0f * t * t;
-        const float fadeIn = Easing::SmoothStep(t / 0.05f);
-        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - 0.35f) / 0.65f);
+            spec.velocityPixelsPerSecond.y * speedScale * dragTravel + kBurstGravityAcceleration * t * t;
+        const float fadeIn = Easing::SmoothStep(t / kBurstFadeInSeconds);
+        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - kBurstFadeOutStartRatio) / kBurstFadeOutDurationRatio);
         const float rot = spec.baseRotationRadians + spec.spinRadiansPerSecond * dragTravel;
-        const float width = spec.sizePixels * sizeScale * (0.72f + 0.28f * fadeIn);
+        const float width = spec.sizePixels * sizeScale * (kBurstWidthBaseRatio + kBurstWidthPopRatio * fadeIn);
         sprite.SetPosition({ x, y });
         sprite.SetSize({ width, width * 0.5f });
         sprite.SetRotation(rot);
@@ -445,9 +478,9 @@ bool PauseMenu::HandleMouseInput(const Input& input)
     if (!hasClicked) { return false; }
 
     if (hit.adjustment != 0 || state_->HasSensitivityControls(hit.row)) {
-        float amount = 0.1f;
+        float amount = kSensitivityButtonStep;
         if (hit.adjustment < 0) {
-            amount = -0.1f;
+            amount = -kSensitivityButtonStep;
         }
         state_->AdjustSensitivity(context_, amount);
         TriggerSelectionReaction(GetPauseRowRect(state_->GetType(), selection_, settings_.layout.rows), true);
@@ -528,14 +561,14 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
             if (selectionReactStrong_) {
                 reactStrength = selection.strongReactionScale;
             }
-            const float damp = std::exp(-13.5f * rt);
-            const float scaleX = 1.0f - 0.24f * reactStrength * damp * std::cos(19.0f * rt);
-            const float scaleY = 1.0f + 0.22f * reactStrength * damp * std::cos(21.0f * rt);
-            const float slideIn = selection.slideStartOffsetXPixels * reactStrength * std::exp(-15.0f * rt);
-            const float reactTilt = -0.045f * reactStrength * damp * std::cos(17.0f * rt);
+            const float damp = std::exp(-kSelectionDampingRate * rt);
+            const float scaleX = 1.0f - kSelectionScaleXAmplitude * reactStrength * damp * std::cos(kSelectionScaleXFrequency * rt);
+            const float scaleY = 1.0f + kSelectionScaleYAmplitude * reactStrength * damp * std::cos(kSelectionScaleYFrequency * rt);
+            const float slideIn = selection.slideStartOffsetXPixels * reactStrength * std::exp(-kSelectionSlideDecayRate * rt);
+            const float reactTilt = kSelectionTiltAmplitude * reactStrength * damp * std::cos(kSelectionTiltFrequency * rt);
             const float wingTimeSeconds = transition_.GetWingTimeSeconds();
-            const float idleFloatY = 1.4f * std::sin(wingTimeSeconds * 2.4f);
-            const float idleTilt = 0.006f * std::cos(wingTimeSeconds * 1.9f);
+            const float idleFloatY = kSelectionIdleFloatAmplitude * std::sin(wingTimeSeconds * kSelectionIdleFloatFrequency);
+            const float idleTilt = kSelectionIdleTiltAmplitude * std::cos(wingTimeSeconds * kSelectionIdleTiltFrequency);
             const float baseWidth = rect.width + selection.featherExtraWidthPixels;
             const Vector2 featherCenter{ rect.x + rect.width * 0.5f + selection.featherCenterOffsetXPixels + slideIn,
                 rect.y + rect.height * 0.5f + idleFloatY };
@@ -546,9 +579,9 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
             selectedRowFeatherSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
             selectedRowFeatherSprite_->Update();
 
-            const float flashRatio = std::clamp(rt / selection.flashDurationSeconds, 0.0f, 1.0f);
+            const float flashRatio = Easing::Clamp01(rt / selection.flashDurationSeconds);
             const float flashAlpha = (1.0f - Easing::SmoothStep(flashRatio)) * selection.flashColor.w;
-            const float flashScale = 1.02f + 0.14f * (1.0f - Easing::EaseInCubic(1.0f - flashRatio));
+            const float flashScale = kSelectionFlashBaseScale + kSelectionFlashExpandScale * (1.0f - Easing::EaseInCubic(1.0f - flashRatio));
             selectedRowFlashSprite_->SetPosition(featherCenter);
             selectedRowFlashSprite_->SetSize({ baseWidth * flashScale, selection.featherHeightPixels * flashScale });
             selectedRowFlashSprite_->SetRotation(reactTilt + idleTilt);
@@ -556,7 +589,7 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
                 selection.flashColor.z, flashAlpha });
             selectedRowFlashSprite_->Update();
 
-            rowSlideX = slideIn * 0.42f;
+            rowSlideX = slideIn * kSelectionRowSlideFollowRatio;
             selectedSlideOffset = rowSlideX;
         } else {
             sprite.SetColor(style.unselectedRowColor);
@@ -591,16 +624,16 @@ void PauseMenu::UpdateDisplay(const Input* input, float mouseSensitivity,
 
         if (hasGauge) {
             rowHasGauge_[row] = true;
-            float normalized = std::clamp(displayInput.mouseSensitivity / 2.0f, 0.0f, 1.0f);
+            float normalized = Easing::Clamp01(displayInput.mouseSensitivity / kMaxSharedMouseSensitivity);
             int minLit = 1;
             if (page == PauseViewState::Controller) {
-                normalized = std::clamp(displayInput.padSensitivity / 2.0f, 0.0f, 1.0f);
+                normalized = Easing::Clamp01(displayInput.padSensitivity / kMaxSharedMouseSensitivity);
             } else if (page == PauseViewState::Audio) {
                 minLit = 0;
                 if (row == 0) {
-                    normalized = std::clamp(displayInput.bgmVolume, 0.0f, 1.0f);
+                    normalized = Easing::Clamp01(displayInput.bgmVolume);
                 } else {
-                    normalized = std::clamp(displayInput.seVolume, 0.0f, 1.0f);
+                    normalized = Easing::Clamp01(displayInput.seVolume);
                 }
             }
             const int litSegments = std::clamp(

@@ -4,17 +4,28 @@
 #include "App/Game/Enemy/Bullet/Types/SwarmPulseBullet.h"
 
 #include "Engine/math/MathStruct.h"
+#include "Engine/math/MathUtility.h"
 #include "Engine/Time/TimeManager.h"
 #include <cmath>
+
+namespace {
+constexpr Vector3 kBulletScale { 0.22f, 0.22f, 0.22f };
+constexpr float kMaxLifeTimeSeconds = 20.0f;
+constexpr float kCollisionRadius = 1.0f;
+constexpr int kDamage = 1;
+constexpr Vector4 kBulletColor { 1.0f, 0.0f, 0.0f, 1.0f };
+constexpr float kVerticalWaveRatio = 0.55f;
+constexpr float kSpinSpeedRadiansPerSecond = 13.2f;
+}
 
 // 群れ用の弾の色や材質と、波状移動の初期状態を準備する。
 void SwarmPulseBullet::Initialize(Model* model)
 {
-    transform_.scale = { 0.22f, 0.22f, 0.22f };
+    transform_.scale = kBulletScale;
     // 波状軌道の途中で時間切れにならないよう余裕を持たせる。
-    SetMaxLifeTime(20.0f);
-    SetCollisionRadius(1.0f);
-    SetDamage(1);
+    SetMaxLifeTime(kMaxLifeTimeSeconds);
+    SetCollisionRadius(kCollisionRadius);
+    SetDamage(kDamage);
 
     EnemyBullet::Initialize(model);
     SetEnableLighting(false);
@@ -22,7 +33,7 @@ void SwarmPulseBullet::Initialize(Model* model)
     SetTransparent(true);
     SetTransparentDepthWrite(true);
     SetCastShadow(false);
-    SetColor({ 1.0f, 0.0f, 0.0f, 1.0f });
+    SetColor(kBulletColor);
 }
 
 // 位置を設定する。
@@ -37,17 +48,7 @@ void SwarmPulseBullet::SetSwarmVelocity(const Vector3& velocity)
 {
     velocity_ = velocity;
 
-    Vector3 forward = Normalize(velocity_);
-    Vector3 referenceUp = { 0.0f, 1.0f, 0.0f };
-    waveSide_ = Normalize(Cross(referenceUp, forward));
-    if (IsNearlyZero(waveSide_)) {
-        waveSide_ = { 1.0f, 0.0f, 0.0f };
-    }
-
-    waveUp_ = Normalize(Cross(forward, waveSide_));
-    if (IsNearlyZero(waveUp_)) {
-        waveUp_ = referenceUp;
-    }
+    MathUtility::BuildOrthonormalBasis(velocity_, waveSide_, waveUp_);
 }
 
 // 弾ごとの揺れの開始角度を設定し、弾幕にずれを付ける。
@@ -73,10 +74,10 @@ void SwarmPulseBullet::Move()
 
     float waveAngle = waveTime_ * waveFrequency_ + wavePhase_;
     float sideOffset = std::sin(waveAngle) * waveAmplitude_;
-    float upOffset = std::cos(waveAngle) * waveAmplitude_ * 0.55f;
+    float upOffset = std::cos(waveAngle) * waveAmplitude_ * kVerticalWaveRatio;
 
     transform_.translate = pathPosition_;
     transform_.translate += waveSide_ * sideOffset;
     transform_.translate += waveUp_ * upOffset;
-    transform_.rotate.z += 13.2f * deltaTimeSeconds;
+    transform_.rotate.z += kSpinSpeedRadiansPerSecond * deltaTimeSeconds;
 }

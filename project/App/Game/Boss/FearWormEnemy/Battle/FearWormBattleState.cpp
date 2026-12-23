@@ -8,6 +8,7 @@
 #include "Engine/Time/TimeManager.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Effect/EffectManager.h"
+#include "Engine/Math/Easing.h"
 #include "Engine/Math/MathStruct.h"
 #include <algorithm>
 #include <cmath>
@@ -91,7 +92,7 @@ void FearWormBattleState::UpdateBattleMovement(FearWormEnemy& boss, const Vector
             (std::max)(0.0f, movementTransitionRemainingSeconds_ - deltaTimeSeconds);
         const float transitionSeconds = GetBossSettingsConfig().fearWorm.core.movementTransitionSeconds;
         const float progress = 1.0f - movementTransitionRemainingSeconds_ / transitionSeconds;
-        const float blend = progress * progress * (3.0f - 2.0f * progress);
+        const float blend = Easing::SmoothStep(progress);
         nextPosition = Lerp(position + transitionStartVelocity_ * deltaTimeSeconds, nextPosition, blend);
     }
     SetHeadPosition(boss, nextPosition);

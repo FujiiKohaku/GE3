@@ -1,18 +1,32 @@
 #include "DashEnemy.h"
+#include "App/Game/Common/GameTiming.h"
 #include "App/Game/Config/EnemySettingsConfig.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Time/TimeManager.h"
+#include "Engine/math/MathUtility.h"
 #include "Engine/math/MatrixMath.h"
 #include "Engine/Logger/Logger.h"
 
 namespace {
 constexpr float kBodyModelScale = DashEnemy::kBodySize * 0.5f;
+constexpr float kUpAxisParallelThreshold = 0.99f;
+constexpr float kMinForwardLength = 0.001f;
+constexpr float kWarningSideLateralOffset = 3.3f;
+constexpr float kWarningCenterLineWidth = 0.28f;
+constexpr float kWarningSideLineWidth = 0.10f;
+constexpr float kWarningLockedAlpha = 0.95f;
+constexpr float kWarningIdleAlpha = 0.5f;
+constexpr float kWarningSideAlpha = 0.32f;
+constexpr float kDashTrailMaxLength = 12.0f;
+constexpr float kDashTrailWidth = 1.5f;
+constexpr float kDashTrailAlpha = 0.22f;
+constexpr float kCubeBoundingSphereRadiusRatio = 0.8660254f; // sqrt(3) / 2
 
 // 線の始点・向き・長さ・幅から、描画に使うワールド行列を作る。
 Matrix4x4 LineWorld(const Vector3& start, const Vector3& direction, float length, float width)
 {
-    const Vector3 axis = std::abs(direction.y) > 0.99f ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };
+    const Vector3 axis = std::abs(direction.y) > kUpAxisParallelThreshold ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };
     const Vector3 right = Normalize(Cross(axis, direction));
     const Vector3 up = Normalize(Cross(direction, right));
     const Vector3 axes[] { right * width, up * width, direction * length };
@@ -74,11 +88,11 @@ void DashEnemy::Update()
     const float seconds = TimeManager::GetInstance()->GetDeltaTime();
     DashTarget target;
     target.position = player->GetTranslate();
-    target.velocity = player->GetAutomaticWorldVelocity() * 60.0f;
+    target.velocity = player->GetAutomaticWorldVelocity() * GameTiming::kReferenceFramesPerSecond;
     target.forward = player->GetFlightForward();
-    if (Vector3Length(target.forward) < 0.001f) { target.forward = { 0, 0, 1 }; }
+    if (Vector3Length(target.forward) < kMinForwardLength) { target.forward = { 0, 0, 1 }; }
     target.forward = Normalize(target.forward);
-    const Vector3 axis = std::abs(target.forward.y) > 0.99f ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };
+    const Vector3 axis = std::abs(target.forward.y) > kUpAxisParallelThreshold ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };
     target.right = Normalize(Cross(axis, target.forward));
     target.up = Normalize(Cross(target.forward, target.right));
     const Vector3 offset = player->GetRailOffset();
@@ -109,27 +123,28 @@ void DashEnemy::UpdateVisuals()
     if (motion_.phase == DashPhase::Dash) { color = dashCfg.dashColor; }
     object_->SetColor(color);
     object_->SetTranslate(motion_.position);
-    const Vector3& facing = motion_.direction;
-    const float horizontal = std::hypot(facing.x, facing.z);
-    object_->SetRotate({ -std::atan2(facing.y, horizontal), -std::atan2(facing.x, facing.z), 0.0f });
+    object_->SetRotate(MathUtility::DirectionToPitchYaw(motion_.direction));
     object_->Update();
     if (motion_.IsWarning()) {
-        const Vector3 axis = std::abs(motion_.direction.y) > 0.99f ? Vector3 { 1, 0, 0 } : Vector3 { 0, 1, 0 };
-        const Vector3 right = Normalize(Cross(axis, motion_.direction));
+        Vector3 right {};
+        Vector3 up {};
+        MathUtility::BuildOrthonormalBasis(motion_.direction, right, up);
         for (size_t index = 0; index < warningObjects_.size(); ++index) {
-            const float lateral = index == 0 ? 0.0f : index == 1 ? -3.3f : 3.3f;
+            const float lateral = index == 0 ? 0.0f : index == 1 ? -kWarningSideLateralOffset : kWarningSideLateralOffset;
             warningObjects_[index]->SetCustomWorldMatrix(LineWorld(motion_.position + right * lateral,
-                motion_.direction, warningLength_, index == 0 ? 0.28f : 0.10f));
-            const float alpha = index == 0 ? (motion_.phase == DashPhase::Locked ? 0.95f : 0.5f) : 0.32f;
+                motion_.direction, warningLength_, index == 0 ? kWarningCenterLineWidth : kWarningSideLineWidth));
+            const float alpha = index == 0
+                ? (motion_.phase == DashPhase::Locked ? kWarningLockedAlpha : kWarningIdleAlpha)
+                : kWarningSideAlpha;
             warningObjects_[index]->SetColor({ 1, 0, 0, alpha });
             warningObjects_[index]->Update();
         }
     }
     if (motion_.phase == DashPhase::Dash) {
-        const float length = (std::min)(12.0f, motion_.elapsed * motion_.settings.dashSpeed);
+        const float length = (std::min)(kDashTrailMaxLength, motion_.elapsed * motion_.settings.dashSpeed);
         trail_->SetCustomWorldMatrix(LineWorld(motion_.position - motion_.direction * length,
-            motion_.direction, length, 1.5f));
-        trail_->SetColor({ 1, 0, 0, 0.22f });
+            motion_.direction, length, kDashTrailWidth));
+        trail_->SetColor({ 1, 0, 0, kDashTrailAlpha });
         trail_->Update();
     }
 }
@@ -181,7 +196,7 @@ void DashEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
     part.isBox = true;
     part.position = motion_.position;
     part.box = CollisionManager::MakeOBB(part.position, { kBodySize, kBodySize, kBodySize }, {});
-    part.radius = kBodySize * 0.8660254f;
+    part.radius = kBodySize * kCubeBoundingSphereRadiusRatio;
     parts.push_back(part);
 }
 

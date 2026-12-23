@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/Math/Easing.h"
 #include "Engine/Math/ValueValidation.h"
 
 #include "Engine/LevelEditor/LevelData.h"
@@ -39,7 +40,7 @@ public:
         if (elapsedSeconds < settings.entryDurationSeconds) {
             float progress = elapsedSeconds / settings.entryDurationSeconds;
             if (progress < 0.0f) { progress = 0.0f; }
-            const float smoothProgress = progress * progress * (3.0f - 2.0f * progress);
+            const float smoothProgress = Easing::SmoothStep(progress);
             sample.position.x += entryDirection * settings.sideTravelDistance * (1.0f - smoothProgress);
             return sample;
         }

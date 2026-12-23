@@ -1,5 +1,9 @@
 {
   "_comment": "プレイヤーの武器（アサルト・ホーミングミサイル）の威力・連射・発熱・誘導性能を調整できます。保存後、ステージに入り直すと反映されます。_comment は説明用です。",
+  "_field_comments": {
+    "bullet_model_path": "プレイヤー弾の描画に使うモデルパス（resources/Models 基準）。"
+  },
+  "bullet_model_path": "Enemy/Bullet/LowPolySphere/lowPolySphere.obj",
   "assault": {
     "_comment": {
       "fire_interval_seconds": "アサルト1発ごとの発射間隔（秒）。0.05で秒間20発。小さくすると連射が速くなります。",
@@ -17,7 +21,12 @@
       "cold_bullet_color": "熱量0%のときの弾の色 [赤, 緑, 青, 不透明度]（各0〜1）。",
       "hot_bullet_color": "熱量100%（オーバーヒート）のときの弾の色 [赤, 緑, 青, 不透明度]（各0〜1）。",
       "tracer_color": "通常弾の初期化時に設定する基本トレーサー色 [赤, 緑, 青, 不透明度]（各0〜1）。",
-      "tracer_scale": "通常弾モデルの表示スケール [X, Y, Z]。Zを大きくすると細長い光線弾になります。"
+      "tracer_scale": "通常弾モデルの表示スケール [X, Y, Z]。Zを大きくすると細長い光線弾になります。",
+      "vibration_left_base": "アサルト射撃時のゲームパッド左モーター（低周波）の基本振動強度（0〜1）。",
+      "vibration_left_heat_scale": "熱量ゲージの2乗に比例して左モーターへ上乗せする振動強度（0〜1）。",
+      "vibration_right_base": "アサルト射撃時のゲームパッド右モーター（高周波）の基本振動強度（0〜1）。",
+      "vibration_right_heat_scale": "熱量ゲージに比例して右モーターへ上乗せする振動強度（0〜1）。",
+      "shot_sound_name": "アサルト射撃時に再生するSE名。"
     },
     "fire_interval_seconds": 0.05,
     "bullet_speed": 5.8,
@@ -34,7 +43,12 @@
     "cold_bullet_color": [0.12, 0.48, 1.0, 1.0],
     "hot_bullet_color": [0.85, 0.015, 0.008, 1.0],
     "tracer_color": [0.12, 0.48, 1.0, 1.0],
-    "tracer_scale": [0.36, 0.36, 0.50]
+    "tracer_scale": [0.36, 0.36, 0.50],
+    "vibration_left_base": 0.08,
+    "vibration_left_heat_scale": 0.72,
+    "vibration_right_base": 0.12,
+    "vibration_right_heat_scale": 0.78,
+    "shot_sound_name": "AssaultShot"
   },
   "homing": {
     "_comment": {
@@ -50,7 +64,8 @@
       "target_snap_distance": "通過フレームで敵との最短距離がこの値以下なら確実に命中位置へスナップする距離。",
       "max_target_pass_count": "敵の横を通り過ぎたときに自爆するまでの許容通過回数（1以上の整数）。",
       "trail_offset": "ミサイル本体から後方へどれだけずらして航跡エフェクトを出すか。",
-      "tracer_color": "ホーミングミサイルの基本色 [赤, 緑, 青, 不透明度]（各0〜1）。"
+      "tracer_color": "ホーミングミサイルの基本色 [赤, 緑, 青, 不透明度]（各0〜1）。",
+      "shot_sound_name": "ホーミングミサイル発射時に再生するSE名。"
     },
     "max_lock_count": 6,
     "fire_interval_seconds": 16.0,
@@ -64,6 +79,7 @@
     "target_snap_distance": 10.0,
     "max_target_pass_count": 2,
     "trail_offset": 2.0,
-    "tracer_color": [0.12, 0.48, 1.0, 1.0]
+    "tracer_color": [0.12, 0.48, 1.0, 1.0],
+    "shot_sound_name": "MissileShot"
   }
 }

@@ -1,4 +1,5 @@
 #include "SettingsUi.h"
+#include "Engine/Math/MathUtility.h"
 #include "App/Game/Player/Aim/PlayerAim.h"
 #include "App/Game/UI/HudFrame.h"
 #include "App/Scene/Gameplay/Pause/PauseMenu.h"
@@ -54,6 +55,59 @@ constexpr int kSensitivityGaugeSegments = 10;
 // 右側の黒パネルは、中央のシアン斜線の右側だけぴったり覆う位置に配置する。
 constexpr Vector2 kRightBackdropCenter { 1119.26f, 208.00f };
 constexpr Vector2 kRightBackdropSize { 1100.0f, 1560.0f };
+
+// フォント・レイアウト・ゲージ配置定数
+constexpr float kShortcutFontSize = 20.0f;
+constexpr Vector2 kDiagonalAccentSize { 14.0f, 1020.0f };
+constexpr float kHeadingUnderlineY = 218.0f;
+constexpr Vector2 kHeadingUnderlineSize { 148.0f, 4.0f };
+constexpr float kHeadingY = 166.0f;
+constexpr float kHeadingFontSize = 52.0f;
+constexpr float kHintFontSize = 14.0f;
+constexpr Vector2 kGaugeSegmentSize { 8.0f, 14.0f };
+constexpr float kGaugeSegmentRotationRadians = 0.24f;
+constexpr float kRowLabelFontSize = 22.0f;
+constexpr float kDetailFontSize = 14.0f;
+constexpr float kAdjustmentLabelFontSize = 24.0f;
+constexpr float kSensitivityStep = 0.1f;
+constexpr float kMaxSensitivityScale = 2.0f;
+constexpr float kGaugeLeftInset = 36.0f;
+constexpr float kGaugeSegmentStep = 11.2f;
+constexpr float kGaugeValueRightInset = 52.0f;
+constexpr float kUiTimeWrapSeconds = 24.0f;
+constexpr float kIdleSelectionReactTimeSeconds = 10.0f;
+constexpr float kControlsRevealAmountThreshold = 0.85f;
+
+// 選択バースト羽・選択中プレートリアクション定数
+constexpr float kBurstAirDragRate = 3.4f;
+constexpr float kBurstStrongSpeedScale = 1.25f;
+constexpr float kBurstStrongSizeScale = 1.15f;
+constexpr float kBurstGravityAcceleration = 42.0f;
+constexpr float kBurstFadeInSeconds = 0.05f;
+constexpr float kBurstFadeOutStartRatio = 0.35f;
+constexpr float kBurstFadeOutDurationRatio = 0.65f;
+constexpr float kBurstWidthBaseRatio = 0.72f;
+constexpr float kBurstWidthPopRatio = 0.28f;
+constexpr Vector4 kBurstFeatherColor { 0.94f, 0.98f, 1.0f, 0.90f };
+constexpr float kSelectionStrongReactionScale = 1.25f;
+constexpr float kSelectionDampingRate = 13.5f;
+constexpr float kSelectionScaleXAmplitude = 0.24f;
+constexpr float kSelectionScaleXFrequency = 19.0f;
+constexpr float kSelectionScaleYAmplitude = 0.22f;
+constexpr float kSelectionScaleYFrequency = 21.0f;
+constexpr float kSelectionSlideStartOffsetX = -24.0f;
+constexpr float kSelectionSlideDecayRate = 15.0f;
+constexpr float kSelectionTiltAmplitude = -0.045f;
+constexpr float kSelectionTiltFrequency = 17.0f;
+constexpr float kSelectionIdleFloatAmplitude = 1.4f;
+constexpr float kSelectionIdleFloatFrequency = 2.4f;
+constexpr float kSelectionIdleTiltAmplitude = 0.006f;
+constexpr float kSelectionIdleTiltFrequency = 1.9f;
+constexpr float kSelectionFlashDurationSeconds = 0.22f;
+constexpr float kSelectionFlashMaxAlpha = 0.85f;
+constexpr float kSelectionFlashBaseScale = 1.02f;
+constexpr float kSelectionFlashExpandScale = 0.14f;
+constexpr float kSelectionRowSlideFollowRatio = 0.42f;
 
 struct TitleSelectionBurstSpec {
     Vector2 startOffset;
@@ -151,7 +205,7 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
     settingsShortcutText_->Initialize(fontPath);
     settingsShortcutText_->SetText("TAB  設定");
     settingsShortcutText_->SetPosition(kShortcutTextPosition);
-    settingsShortcutText_->SetFontSize(20.0f);
+    settingsShortcutText_->SetFontSize(kShortcutFontSize);
     settingsShortcutText_->SetColor(kShortcutTextColor);
     settingsShortcutText_->SetOutlineWidth(1.0f);
 
@@ -161,14 +215,14 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
     settingsBackdrop_->SetRotation(kCenterSlashRotation);
     settingsBackdrop_->Update();
 
-    settingsAccent_ = CreateSolidSprite(texturePath, { kCenterSlashX, kCenterSlashY }, { 14.0f, 1020.0f },
+    settingsAccent_ = CreateSolidSprite(texturePath, { kCenterSlashX, kCenterSlashY }, kDiagonalAccentSize,
         { kSettingsDiagonalAccentColor.x, kSettingsDiagonalAccentColor.y, kSettingsDiagonalAccentColor.z, 0.0f });
     settingsAccent_->SetAnchorPoint(kCenterAnchor);
     settingsAccent_->SetRotation(kCenterSlashRotation);
     settingsAccent_->Update();
 
-    headingUnderlineSprite_ = CreateSolidSprite(texturePath, { CalculateSlashAlignedX(218.0f), 218.0f },
-        { 148.0f, 4.0f }, { HudFrame::kPlayerActionCyan.x, HudFrame::kPlayerActionCyan.y,
+    headingUnderlineSprite_ = CreateSolidSprite(texturePath, { CalculateSlashAlignedX(kHeadingUnderlineY), kHeadingUnderlineY },
+        kHeadingUnderlineSize, { HudFrame::kPlayerActionCyan.x, HudFrame::kPlayerActionCyan.y,
         HudFrame::kPlayerActionCyan.z, 0.0f });
 
     const auto& initialState = GetPauseState(PauseViewState::Settings);
@@ -177,14 +231,14 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
     const auto lastRow = GetPauseRowRect(PauseViewState::Settings, initialState.GetRowCount() - 1);
     const float dividerY = lastRow.y + lastRow.height + kSettingsDividerGap;
 
-    headingText_ = CreateUiText(fontPath, kLeftAnchor, { CalculateSlashAlignedX(166.0f), 166.0f },
-        52.0f, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
+    headingText_ = CreateUiText(fontPath, kLeftAnchor, { CalculateSlashAlignedX(kHeadingY), kHeadingY },
+        kHeadingFontSize, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
     headingText_->SetText(initialDisplay.title);
     headingText_->Update();
 
     hintText_ = CreateUiText(fontPath, kTopLeftAnchor,
         { CalculateSlashAlignedX(dividerY + kSettingsHintGap), dividerY + kSettingsHintGap },
-        14.0f, { kHintColor.x, kHintColor.y, kHintColor.z, 0.0f });
+        kHintFontSize, { kHintColor.x, kHintColor.y, kHintColor.z, 0.0f });
     hintText_->SetMaxWidth(firstRow.width);
     hintText_->Update();
 
@@ -217,10 +271,10 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
 
     for (auto& rowGauge : sensitivityGaugeSprites_) {
         for (auto& segment : rowGauge) {
-            segment = CreateSolidSprite(texturePath, {}, { 8.0f, 14.0f },
+            segment = CreateSolidSprite(texturePath, {}, kGaugeSegmentSize,
                 { kGaugeInactiveColor.x, kGaugeInactiveColor.y, kGaugeInactiveColor.z, 0.0f });
             segment->SetAnchorPoint(kCenterAnchor);
-            segment->SetRotation(0.24f);
+            segment->SetRotation(kGaugeSegmentRotationRadians);
             segment->Update();
         }
     }
@@ -232,11 +286,11 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
         rowSprites_[row] = CreateSolidSprite(texturePath, { rect.x, rect.y }, { rect.width, rect.height },
             { kUnselectedRowColor.x, kUnselectedRowColor.y, kUnselectedRowColor.z, 0.0f });
         rowTexts_[row] = CreateUiText(fontPath, kLeftAnchor, { rect.x + kRowLabelInset, centerY },
-            22.0f, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
+            kRowLabelFontSize, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
         detailSprites_[row] = CreateSolidSprite(texturePath, { detail.x, detail.y }, { detail.width, detail.height },
             { kDetailColor.x, kDetailColor.y, kDetailColor.z, 0.0f });
         detailTexts_[row] = CreateUiText(fontPath, kCenterAnchor, { detail.x + detail.width * 0.5f, centerY },
-            14.0f, { kDetailTextColor.x, kDetailTextColor.y, kDetailTextColor.z, 0.0f });
+            kDetailFontSize, { kDetailTextColor.x, kDetailTextColor.y, kDetailTextColor.z, 0.0f });
         rowTexts_[row]->SetText(initialDisplay.rows[row]);
         rowTexts_[row]->Update();
         detailTexts_[row]->SetText(initialDisplay.rowDetails[row]);
@@ -255,7 +309,7 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
             { kAdjustmentColor.x, kAdjustmentColor.y, kAdjustmentColor.z, 0.0f });
         adjustmentTexts_[index] = CreateUiText(fontPath, kCenterAnchor,
             { rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f },
-            24.0f, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
+            kAdjustmentLabelFontSize, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
         adjustmentTexts_[index]->SetText(buttonLabel);
         adjustmentTexts_[index]->Update();
     }
@@ -265,7 +319,7 @@ void SettingsUi::Reset()
 {
     wantsClose_ = false;
     controlsRevealed_ = false;
-    selectionReactTime_ = 10.0f;
+    selectionReactTime_ = kIdleSelectionReactTimeSeconds;
     selectionReactStrong_ = false;
     state_->Exit(context_);
     state_ = &GetPauseState(PauseViewState::Settings);
@@ -323,9 +377,9 @@ bool SettingsUi::HandleMouseInput(const Input& input)
     if (!hasClicked) { return false; }
 
     if (hit.adjustment != 0 || state_->HasSensitivityControls(hit.row)) {
-        float amount = 0.1f;
+        float amount = kSensitivityStep;
         if (hit.adjustment < 0) {
-            amount = -0.1f;
+            amount = -kSensitivityStep;
         }
         state_->AdjustSensitivity(context_, amount);
         SoundManager::GetInstance()->Play("UiSelect");
@@ -389,25 +443,26 @@ void SettingsUi::UpdateSelectionBurst(float slideOffsetX, float alpha)
         }
         const float t = selectionReactTime_;
         const float ratio = t / spec.duration;
-        const float dragTravel = (1.0f - std::exp(-3.4f * t)) / 3.4f;
+        const float dragTravel = MathUtility::AirDragIntegral(kBurstAirDragRate, t);
         float speedScale = 1.0f;
         float sizeScale = 1.0f;
         if (selectionReactStrong_) {
-            speedScale = 1.25f;
-            sizeScale = 1.15f;
+            speedScale = kBurstStrongSpeedScale;
+            sizeScale = kBurstStrongSizeScale;
         }
         const float x = selectionReactOrigin_.x + slideOffsetX + spec.startOffset.x +
             spec.velocity.x * speedScale * dragTravel;
         const float y = selectionReactOrigin_.y + spec.startOffset.y +
-            spec.velocity.y * speedScale * dragTravel + 42.0f * t * t;
-        const float fadeIn = Easing::SmoothStep(t / 0.05f);
-        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - 0.35f) / 0.65f);
+            spec.velocity.y * speedScale * dragTravel + kBurstGravityAcceleration * t * t;
+        const float fadeIn = Easing::SmoothStep(t / kBurstFadeInSeconds);
+        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - kBurstFadeOutStartRatio) / kBurstFadeOutDurationRatio);
         const float rot = spec.baseRotation + spec.spinRate * dragTravel;
-        const float width = spec.size * sizeScale * (0.72f + 0.28f * fadeIn);
+        const float width = spec.size * sizeScale * (kBurstWidthBaseRatio + kBurstWidthPopRatio * fadeIn);
         sprite.SetPosition({ x, y });
         sprite.SetSize({ width, width * 0.5f });
         sprite.SetRotation(rot);
-        sprite.SetColor({ 0.94f, 0.98f, 1.0f, 0.90f * fadeIn * fadeOut * alpha });
+        sprite.SetColor({ kBurstFeatherColor.x, kBurstFeatherColor.y, kBurstFeatherColor.z,
+            kBurstFeatherColor.w * fadeIn * fadeOut * alpha });
     }
 }
 
@@ -415,8 +470,8 @@ void SettingsUi::UpdateSelectionBurst(float slideOffsetX, float alpha)
 void SettingsUi::Update(const Input* input, float settingsAmount, float titleOffset,
     float titleAlpha, float deltaTimeSeconds)
 {
-    uiTime_ = std::fmod(uiTime_ + deltaTimeSeconds, 24.0f);
-    selectionReactTime_ = (std::min)(selectionReactTime_ + deltaTimeSeconds, 10.0f);
+    uiTime_ = std::fmod(uiTime_ + deltaTimeSeconds, kUiTimeWrapSeconds);
+    selectionReactTime_ = (std::min)(selectionReactTime_ + deltaTimeSeconds, kIdleSelectionReactTimeSeconds);
 
     bool isGamepad = false;
     if (input) {
@@ -434,9 +489,9 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
     settingsShortcutText_->SetOutlineColor({ 0.0f, 0.0f, 0.0f, titleAlpha });
     settingsShortcutText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, kTextShadowAlpha * titleAlpha });
 
-    const float alpha = std::clamp(settingsAmount, 0.0f, 1.0f);
+    const float alpha = Easing::Clamp01(settingsAmount);
     const float slideOffsetX = (1.0f - settingsAmount) * kSlideTravelX;
-    if (!controlsRevealed_ && settingsAmount >= 0.85f) {
+    if (!controlsRevealed_ && settingsAmount >= kControlsRevealAmountThreshold) {
         controlsRevealed_ = true;
         TriggerSelectionReaction(GetPauseRowRect(state_->GetType(), selection_), false);
     }
@@ -448,7 +503,7 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
     settingsAccent_->SetPosition({ kCenterSlashX + slideOffsetX, kCenterSlashY });
     settingsAccent_->SetColor(
         { kSettingsDiagonalAccentColor.x, kSettingsDiagonalAccentColor.y, kSettingsDiagonalAccentColor.z, alpha });
-    headingUnderlineSprite_->SetPosition({ CalculateSlashAlignedX(218.0f) + slideOffsetX, 218.0f });
+    headingUnderlineSprite_->SetPosition({ CalculateSlashAlignedX(kHeadingUnderlineY) + slideOffsetX, kHeadingUnderlineY });
     headingUnderlineSprite_->SetColor(
         { HudFrame::kPlayerActionCyan.x, HudFrame::kPlayerActionCyan.y, HudFrame::kPlayerActionCyan.z, alpha });
 
@@ -489,15 +544,15 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
             const float rt = selectionReactTime_;
             float reactStrength = 1.0f;
             if (selectionReactStrong_) {
-                reactStrength = 1.25f;
+                reactStrength = kSelectionStrongReactionScale;
             }
-            const float damp = std::exp(-13.5f * rt);
-            const float scaleX = 1.0f - 0.24f * reactStrength * damp * std::cos(19.0f * rt);
-            const float scaleY = 1.0f + 0.22f * reactStrength * damp * std::cos(21.0f * rt);
-            const float slideIn = -24.0f * reactStrength * std::exp(-15.0f * rt);
-            const float reactTilt = -0.045f * reactStrength * damp * std::cos(17.0f * rt);
-            const float idleFloatY = 1.4f * std::sin(uiTime_ * 2.4f);
-            const float idleTilt = 0.006f * std::cos(uiTime_ * 1.9f);
+            const float damp = std::exp(-kSelectionDampingRate * rt);
+            const float scaleX = 1.0f - kSelectionScaleXAmplitude * reactStrength * damp * std::cos(kSelectionScaleXFrequency * rt);
+            const float scaleY = 1.0f + kSelectionScaleYAmplitude * reactStrength * damp * std::cos(kSelectionScaleYFrequency * rt);
+            const float slideIn = kSelectionSlideStartOffsetX * reactStrength * std::exp(-kSelectionSlideDecayRate * rt);
+            const float reactTilt = kSelectionTiltAmplitude * reactStrength * damp * std::cos(kSelectionTiltFrequency * rt);
+            const float idleFloatY = kSelectionIdleFloatAmplitude * std::sin(uiTime_ * kSelectionIdleFloatFrequency);
+            const float idleTilt = kSelectionIdleTiltAmplitude * std::cos(uiTime_ * kSelectionIdleTiltFrequency);
             const float baseWidth = rect.width + kSelectedFeatherExtraWidth;
             const Vector2 featherCenter{
                 rect.x + rect.width * 0.5f + kSelectedFeatherCenterBiasX + slideOffsetX + slideIn,
@@ -508,16 +563,16 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
             selectedRowFeatherSprite_->SetRotation(reactTilt + idleTilt);
             selectedRowFeatherSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
 
-            const float flashRatio = std::clamp(rt / 0.22f, 0.0f, 1.0f);
-            const float flashAlpha = (1.0f - Easing::SmoothStep(flashRatio)) * 0.85f * alpha;
-            const float flashScale = 1.02f + 0.14f * Easing::EaseOutCubic(flashRatio);
+            const float flashRatio = Easing::Clamp01(rt / kSelectionFlashDurationSeconds);
+            const float flashAlpha = (1.0f - Easing::SmoothStep(flashRatio)) * kSelectionFlashMaxAlpha * alpha;
+            const float flashScale = kSelectionFlashBaseScale + kSelectionFlashExpandScale * Easing::EaseOutCubic(flashRatio);
             selectedRowFlashSprite_->SetPosition(featherCenter);
             selectedRowFlashSprite_->SetSize({ baseWidth * flashScale, kSelectedFeatherHeight * flashScale });
             selectedRowFlashSprite_->SetRotation(reactTilt + idleTilt);
             selectedRowFlashSprite_->SetColor(
                 { kSelectionFlashColor.x, kSelectionFlashColor.y, kSelectionFlashColor.z, flashAlpha });
 
-            rowSlideX = slideIn * 0.42f;
+            rowSlideX = slideIn * kSelectionRowSlideFollowRatio;
             selectedSlideOffset = rowSlideX;
         }
         sprite.SetColor({ kUnselectedRowColor.x, kUnselectedRowColor.y, kUnselectedRowColor.z,
@@ -550,23 +605,23 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
 
         if (hasGauge) {
             rowHasGauge_[row] = true;
-            float normalized = std::clamp(displayInput.mouseSensitivity / 2.0f, 0.0f, 1.0f);
+            float normalized = Easing::Clamp01(displayInput.mouseSensitivity / kMaxSensitivityScale);
             int minLit = 1;
             if (page == PauseViewState::Controller) {
-                normalized = std::clamp(displayInput.padSensitivity / 2.0f, 0.0f, 1.0f);
+                normalized = Easing::Clamp01(displayInput.padSensitivity / kMaxSensitivityScale);
             } else if (page == PauseViewState::Audio) {
                 minLit = 0;
                 if (row == 0) {
-                    normalized = std::clamp(displayInput.bgmVolume, 0.0f, 1.0f);
+                    normalized = Easing::Clamp01(displayInput.bgmVolume);
                 } else {
-                    normalized = std::clamp(displayInput.seVolume, 0.0f, 1.0f);
+                    normalized = Easing::Clamp01(displayInput.seVolume);
                 }
             }
             const int litSegments = std::clamp(
                 static_cast<int>(std::lround(normalized * static_cast<float>(kSensitivityGaugeSegments))),
                 minLit, kSensitivityGaugeSegments);
-            const float gaugeLeft = detail.x + slideOffsetX + rowSlideX + 36.0f;
-            const float segmentStep = 11.2f;
+            const float gaugeLeft = detail.x + slideOffsetX + rowSlideX + kGaugeLeftInset;
+            const float segmentStep = kGaugeSegmentStep;
             for (int seg = 0; seg < kSensitivityGaugeSegments; ++seg) {
                 auto& bar = *sensitivityGaugeSprites_[row][seg];
                 bar.SetPosition({ gaugeLeft + static_cast<float>(seg) * segmentStep, centerY });
@@ -577,7 +632,7 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
                     bar.SetColor({ kGaugeInactiveColor.x, kGaugeInactiveColor.y, kGaugeInactiveColor.z, alpha });
                 }
             }
-            detailTexts_[row]->SetPosition({ detail.x + slideOffsetX + rowSlideX + detail.width - 52.0f, centerY });
+            detailTexts_[row]->SetPosition({ detail.x + slideOffsetX + rowSlideX + detail.width - kGaugeValueRightInset, centerY });
         } else {
             detailTexts_[row]->SetPosition({ detail.x + slideOffsetX + rowSlideX + detail.width * 0.5f, centerY });
         }
@@ -605,7 +660,7 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
     }
 
     headingText_->SetText(display.title);
-    headingText_->SetPosition({ CalculateSlashAlignedX(166.0f) + slideOffsetX, 166.0f });
+    headingText_->SetPosition({ CalculateSlashAlignedX(kHeadingY) + slideOffsetX, kHeadingY });
     headingText_->SetColor({ kLabelColor.x, kLabelColor.y, kLabelColor.z, alpha });
 
     std::string hint = display.hint;

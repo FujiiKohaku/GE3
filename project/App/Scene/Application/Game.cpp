@@ -56,6 +56,16 @@ namespace {
 #if defined(ENABLE_DEVELOPMENT_TOOLS)
 bool gIsWebPanelStarted = false;
 #endif
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+constexpr float kDebugStepFrameSeconds = 1.0f / 60.0f;
+constexpr DWORD kArchitectureMapProcessTimeoutMs = 3000;
+#endif
+#if defined(_DEBUG) || defined(ENABLE_PERFORMANCE_LOG)
+constexpr double kPerformanceLogIntervalSeconds = 1.0;
+constexpr double kFileTimeTicksPerSecond = 10000000.0;
+constexpr double kPercentScale = 100.0;
+constexpr double kMillisecondsPerSecond = 1000.0;
+#endif
 // 前回のフレームからの経過時間を計測し、初期化処理の所要時間をログに出力する。
 void CheckInitializeTime(const char* name, std::chrono::steady_clock::time_point& prevTime)
 {
@@ -306,7 +316,7 @@ void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
         Logger::Log(paused ? "[DevTool] Paused" : "[DevTool] Resumed");
     };
     devCallbacks.stepOneFrame = []() {
-        TimeManager::GetInstance()->RequestDebugStepFrame(1.0f / 60.0f);
+        TimeManager::GetInstance()->RequestDebugStepFrame(kDebugStepFrameSeconds);
         Logger::Log("[DevTool] Step 1 frame");
     };
     devCallbacks.reloadAllSettings = []() {
@@ -358,7 +368,7 @@ void Game::Initialize(bool showWindow, bool shouldStartFullscreen)
             PROCESS_INFORMATION pi {};
             if (CreateProcessW(nullptr, cmdLine.data(), nullptr, nullptr, FALSE,
                 CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
-                WaitForSingleObject(pi.hProcess, 3000);
+                WaitForSingleObject(pi.hProcess, kArchitectureMapProcessTimeoutMs);
                 CloseHandle(pi.hProcess);
                 CloseHandle(pi.hThread);
             }
@@ -695,7 +705,7 @@ void Game::UpdatePerformanceLog()
 
     const double elapsedSeconds =
         std::chrono::duration<double>(now - performanceLogStartTime_).count();
-    if (elapsedSeconds < 1.0) {
+    if (elapsedSeconds < kPerformanceLogIntervalSeconds) {
         return;
     }
 
@@ -707,7 +717,7 @@ void Game::UpdatePerformanceLog()
     }
     const double availableProcessTime =
         elapsedSeconds *
-        10000000.0 *
+        kFileTimeTicksPerSecond *
         static_cast<double>(performanceLogProcessorCount_);
 
     double processCpuUsage = 0.0;
@@ -715,7 +725,7 @@ void Game::UpdatePerformanceLog()
         processCpuUsage =
             static_cast<double>(processTimeDelta) /
             availableProcessTime *
-            100.0;
+            kPercentScale;
     }
 
     const double fps =
@@ -723,7 +733,7 @@ void Game::UpdatePerformanceLog()
         elapsedSeconds;
     const double averageFrameTimeMs =
         elapsedSeconds *
-        1000.0 /
+        kMillisecondsPerSecond /
         static_cast<double>(performanceLogFrameCount_);
 
     Logger::Log(std::format(

@@ -5,6 +5,7 @@
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "Engine/Effect/EffectManager.h"
+#include "Engine/Math/MathUtility.h"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -17,7 +18,7 @@ constexpr Vector4 kBulletColor = { 1.0f, 0.0f, 0.0f, 1.0f };
 constexpr Vector3 kCenterBulletScale = { 0.46f, 0.46f, 0.95f };
 constexpr Vector3 kRingBulletScale = { 0.42f, 0.42f, 0.90f };
 
-constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+constexpr float kTwoPi = MathUtility::kTwoPi;
 }
 
 // アイスジェリーフィッシュパルス弾幕攻撃を初期状態に戻す。

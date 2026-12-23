@@ -5,6 +5,19 @@
 #include <cmath>
 #include <utility>
 
+namespace {
+constexpr float kBasePhaseSpeed = 0.32f;
+constexpr size_t kSpeedVariationBandCount = 3;
+constexpr float kSpeedVariationStep = 0.035f;
+constexpr float kPhaseOffsetStep = 2.17f;
+constexpr size_t kFormationLaneCount = 5;
+constexpr float kFormationCenterLaneOffset = 2.0f;
+constexpr float kFormationLaneSpacing = 24.0f;
+constexpr float kSideSwayAmplitude = 12.0f;
+constexpr float kBaseAheadDistance = 95.0f;
+constexpr float kLaneAheadSpacing = 34.0f;
+}
+
 // Seabirdsを初期化する。
 void Seabirds::Initialize()
 {
@@ -39,10 +52,13 @@ void Seabirds::UpdateMotion(const Vector3& railPosition, const Vector3& forward,
     elapsedSeconds_ += deltaTimeSeconds;
     const float yaw = -std::atan2(forward.x, forward.z);
     for (size_t index = 0; index < birds_.size(); ++index) {
-        const float phase = elapsedSeconds_ * (0.32f + static_cast<float>(index % 3) * 0.035f) +
-            static_cast<float>(index) * 2.17f;
-        const float side = (static_cast<float>(index % 5) - 2.0f) * 24.0f + std::sin(phase) * 12.0f;
-        const float ahead = 95.0f + static_cast<float>(index % 5) * 34.0f;
+        const float phase =
+            elapsedSeconds_ * (kBasePhaseSpeed + static_cast<float>(index % kSpeedVariationBandCount) * kSpeedVariationStep) +
+            static_cast<float>(index) * kPhaseOffsetStep;
+        const float side =
+            (static_cast<float>(index % kFormationLaneCount) - kFormationCenterLaneOffset) * kFormationLaneSpacing +
+            std::sin(phase) * kSideSwayAmplitude;
+        const float ahead = kBaseAheadDistance + static_cast<float>(index % kFormationLaneCount) * kLaneAheadSpacing;
         Vector3 position = railPosition + forward * ahead + railRight * side;
         position.y = seaHeight + cfg.heightAboveSea +
             static_cast<float>(index % heightBandCount) * cfg.heightBandSpacing +

@@ -6,6 +6,8 @@
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/Effect/EffectManager.h"
+#include "Engine/Math/Easing.h"
+#include "Engine/Math/MathUtility.h"
 #include <algorithm>
 #include <cmath>
 #include "../State/FearWormTiming.h"
@@ -19,6 +21,31 @@ constexpr float kChargeLockProgress = 0.76f;
 constexpr float kCameraOcclusionInnerPadding = 1.0f;
 constexpr float kCameraOcclusionOuterPadding = 7.0f;
 constexpr float kCameraOcclusionMinVisibility = 0.22f;
+constexpr float kUpAxisParallelThreshold = 0.999f;
+constexpr float kCoreLayerRadiusRate = 0.72f;
+constexpr float kLockedBlinkFrequency = 52.0f;
+constexpr float kNormalBlinkFrequency = 22.0f;
+constexpr float kLockedBlinkBase = 0.15f;
+constexpr float kLockedBlinkContrastScale = 1.85f;
+constexpr float kNormalBlinkBase = 0.35f;
+constexpr float kNormalBlinkContrastScale = 1.05f;
+constexpr float kStreamCycleBaseSpeed = 1.5f;
+constexpr float kStreamCycleProgressSpeed = 1.4f;
+constexpr float kStreamMaxRadiusBase = 24.0f;
+constexpr float kStreamMaxRadiusShrink = 6.0f;
+constexpr float kStreamAzimuthTimeSpeed = 2.2f;
+constexpr float kStreamAzimuthCycleTwist = 1.4f;
+constexpr float kStreamForwardBiasBase = 0.25f;
+constexpr float kStreamForwardBiasWaveAmp = 0.35f;
+constexpr float kStreamBaseLength = 5.0f;
+constexpr float kStreamRemainingLengthScale = 7.0f;
+constexpr float kStreamLengthMinProgressScale = 0.65f;
+constexpr float kStreamLengthProgressGain = 0.35f;
+constexpr float kStreamBaseRadius = 0.14f;
+constexpr float kStreamProgressRadiusGain = 0.16f;
+constexpr float kStreamBaseIntensity = 0.55f;
+constexpr float kStreamProgressIntensityGain = 0.95f;
+constexpr float kStreamMinRadius = 0.01f;
 
 Vector4 ScaleBeamColor(const Vector4& baseColor, float visibility)
 {
@@ -33,7 +60,7 @@ Vector4 ScaleBeamColor(const Vector4& baseColor, float visibility)
 Matrix4x4 MakeAxisRotation(const Vector3& axisDirection)
 {
     Vector3 referenceUp = { 0.0f, 1.0f, 0.0f };
-    if (std::abs(axisDirection.y) > 0.999f) {
+    if (std::abs(axisDirection.y) > kUpAxisParallelThreshold) {
         referenceUp = { 0.0f, 0.0f, 1.0f };
     }
     const Vector3 right = NormalizeSafe(Cross(referenceUp, axisDirection));
@@ -63,25 +90,15 @@ float CalculateCameraVisibility(const Vector3& beamOrigin, const Vector3& beamDi
     if (camera == nullptr) {
         return 1.0f;
     }
-    const Matrix4x4& cameraWorld = camera->GetWorldMatrix();
-    const Vector3 cameraPosition = {
-        cameraWorld.m[3][0],
-        cameraWorld.m[3][1],
-        cameraWorld.m[3][2]
-    };
-    const Vector3 beamVector = beamDirection * beamLength;
-    const float beamLengthSquared = Vector3LengthSquared(beamVector);
-    float projection = 0.0f;
-    if (beamLengthSquared > 0.0f) {
-        projection = std::clamp(Dot(cameraPosition - beamOrigin, beamVector) / beamLengthSquared, 0.0f, 1.0f);
-    }
-    const Vector3 closestPosition = beamOrigin + beamVector * projection;
-    const float cameraDistance = std::sqrt(Vector3LengthSquared(cameraPosition - closestPosition));
+    const Vector3 cameraPosition = MathUtility::GetMatrixTranslation(camera->GetWorldMatrix());
+    const Vector3 closestPosition = MathUtility::ClosestPointOnSegment(
+        cameraPosition, beamOrigin, beamOrigin + beamDirection * beamLength);
+    const float cameraDistance = Vector3Length(cameraPosition - closestPosition);
     const float beamRadius = beamWidth * 0.5f;
     const float innerDistance = beamRadius + kCameraOcclusionInnerPadding;
     const float outerDistance = beamRadius + kCameraOcclusionOuterPadding;
-    const float t = std::clamp((cameraDistance - innerDistance) / (outerDistance - innerDistance), 0.0f, 1.0f);
-    const float smooth = t * t * (3.0f - 2.0f * t);
+    const float t = Easing::InverseLerp(innerDistance, outerDistance, cameraDistance);
+    const float smooth = Easing::SmoothStep(t);
     return kCameraOcclusionMinVisibility + (1.0f - kCameraOcclusionMinVisibility) * smooth;
 }
 }
@@ -153,7 +170,7 @@ void FearWormBeam::SetDimensions(float length, float width)
 void FearWormBeam::SetChargeVisual(bool isCharging, float progress, float elapsedSeconds)
 {
     isCharging_ = isCharging;
-    chargeProgress_ = std::clamp(progress, 0.0f, 1.0f);
+    chargeProgress_ = Easing::Clamp01(progress);
     chargeElapsedSeconds_ = elapsedSeconds;
 }
 
@@ -189,7 +206,7 @@ void FearWormBeam::UpdateVisual(float deltaTimeSeconds)
             layer->SetColor(ScaleBeamColor(baseColor, cameraVisibility));
             layer->Update();
         };
-        updateLayer(object_.get(), 0.72f, kCoreBaseColor);
+        updateLayer(object_.get(), kCoreLayerRadiusRate, kCoreBaseColor);
         updateLayer(glowObject_.get(), 1.0f, kGlowBaseColor);
         return;
     }
@@ -200,23 +217,23 @@ void FearWormBeam::UpdateVisual(float deltaTimeSeconds)
 
     // チャージ中の強めの点滅係数（発射直前に高速点滅へ切り替える）。
     const bool isLocked = chargeProgress_ >= kChargeLockProgress;
-    const float blinkFrequency = isLocked ? 52.0f : 22.0f;
+    const float blinkFrequency = isLocked ? kLockedBlinkFrequency : kNormalBlinkFrequency;
     const float blinkWave = 0.5f + 0.5f * std::sin(chargeElapsedSeconds_ * blinkFrequency);
     const float blinkContrast = blinkWave * blinkWave;
     const float blinkStrength = isLocked
-        ? (0.15f + 1.85f * blinkContrast)
-        : (0.35f + 1.05f * blinkContrast);
+        ? (kLockedBlinkBase + kLockedBlinkContrastScale * blinkContrast)
+        : (kNormalBlinkBase + kNormalBlinkContrastScale * blinkContrast);
 
     // 周囲から口元へ向かってエネルギーが吸い込まれるストリーム演出。
-    constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+    constexpr float kTwoPi = MathUtility::kTwoPi;
     Vector3 referenceUp = { 0.0f, 1.0f, 0.0f };
-    if (std::abs(direction_.y) > 0.999f) {
+    if (std::abs(direction_.y) > kUpAxisParallelThreshold) {
         referenceUp = { 0.0f, 0.0f, 1.0f };
     }
     const Vector3 beamRight = NormalizeSafe(Cross(referenceUp, direction_));
     const Vector3 beamUp = Cross(direction_, beamRight);
-    const float cycleSpeed = 1.5f + 1.4f * chargeProgress_;
-    const float maxRadius = 24.0f - 6.0f * chargeProgress_;
+    const float cycleSpeed = kStreamCycleBaseSpeed + kStreamCycleProgressSpeed * chargeProgress_;
+    const float maxRadius = kStreamMaxRadiusBase - kStreamMaxRadiusShrink * chargeProgress_;
 
     for (size_t index = 0; index < chargeStreams_.size(); ++index) {
         Object3d* stream = chargeStreams_[index].get();
@@ -225,24 +242,25 @@ void FearWormBeam::UpdateVisual(float deltaTimeSeconds)
         }
         const float ratio = static_cast<float>(index) / static_cast<float>(chargeStreams_.size());
         const float cycle = std::fmod(chargeElapsedSeconds_ * cycleSpeed + ratio, 1.0f);
-        const float azimuth = ratio * kTwoPi + chargeElapsedSeconds_ * 2.2f + cycle * 1.4f;
+        const float azimuth = ratio * kTwoPi + chargeElapsedSeconds_ * kStreamAzimuthTimeSpeed + cycle * kStreamAzimuthCycleTwist;
         const float radialSign = (index % 2 == 0) ? 1.0f : -1.0f;
-        const float forwardBias = 0.25f + 0.35f * std::sin(ratio * kTwoPi * 2.0f) * radialSign;
+        const float forwardBias = kStreamForwardBiasBase + kStreamForwardBiasWaveAmp * std::sin(ratio * kTwoPi * 2.0f) * radialSign;
         const Vector3 dirFromMuzzle = NormalizeSafe(
             beamRight * std::cos(azimuth) + beamUp * std::sin(azimuth) + direction_ * forwardBias);
         const Vector3 inwardDirection = { -dirFromMuzzle.x, -dirFromMuzzle.y, -dirFromMuzzle.z };
         const float remaining = 1.0f - cycle;
         const float headRadius = maxRadius * remaining * remaining;
-        const float streamLength = (5.0f + 7.0f * remaining) * (0.65f + 0.35f * chargeProgress_);
+        const float streamLength = (kStreamBaseLength + kStreamRemainingLengthScale * remaining) *
+            (kStreamLengthMinProgressScale + kStreamLengthProgressGain * chargeProgress_);
         const Vector3 startPosition = position_ + dirFromMuzzle * (headRadius + streamLength);
         const float envelope = std::sin(cycle * std::numbers::pi_v<float>);
-        const float streamRadius = (0.14f + 0.16f * chargeProgress_) * envelope;
-        const float streamIntensity = (0.55f + 0.95f * chargeProgress_) * envelope * blinkStrength;
+        const float streamRadius = (kStreamBaseRadius + kStreamProgressRadiusGain * chargeProgress_) * envelope;
+        const float streamIntensity = (kStreamBaseIntensity + kStreamProgressIntensityGain * chargeProgress_) * envelope * blinkStrength;
 
         const Matrix4x4 streamScale = MatrixMath::Matrix4x4MakeScaleMatrix({
-            (std::max)(streamRadius, 0.01f),
+            (std::max)(streamRadius, kStreamMinRadius),
             (std::max)(streamLength, kMinimumDrawLength),
-            (std::max)(streamRadius, 0.01f)
+            (std::max)(streamRadius, kStreamMinRadius)
         });
         const Matrix4x4 streamRotation = MakeAxisRotation(inwardDirection);
         const Matrix4x4 streamTranslation = MatrixMath::MakeTranslateMatrix(startPosition);
@@ -260,14 +278,8 @@ bool FearWormBeam::IntersectsSphere(const Vector3& spherePosition, float sphereR
     if (length_ <= 0.0f || width_ <= 0.0f) {
         return false;
     }
-    const Vector3 beamVector = direction_ * length_;
-    const Vector3 toSphere = spherePosition - position_;
-    const float beamLengthSquared = Vector3LengthSquared(beamVector);
-    float projection = 0.0f;
-    if (beamLengthSquared > 0.0f) {
-        projection = std::clamp(Dot(toSphere, beamVector) / beamLengthSquared, 0.0f, 1.0f);
-    }
-    const Vector3 closestPosition = position_ + beamVector * projection;
+    const Vector3 closestPosition = MathUtility::ClosestPointOnSegment(
+        spherePosition, position_, position_ + direction_ * length_);
     const float distanceSquared = Vector3LengthSquared(spherePosition - closestPosition);
     const float hitRadius = width_ * 0.5f + sphereRadius;
     return distanceSquared <= hitRadius * hitRadius;

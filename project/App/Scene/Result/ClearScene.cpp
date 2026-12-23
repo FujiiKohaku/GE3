@@ -16,6 +16,17 @@
 
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "Engine/audio/SoundManager.h"
+
+namespace {
+constexpr const char* kFontPath = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
+constexpr Vector2 kGuidePosition { 640.0f, 650.0f };
+constexpr Vector2 kCenterAnchor { 0.5f, 0.5f };
+constexpr float kGuideFontSize = 26.0f;
+constexpr float kGuideOutlineWidth = 1.0f;
+constexpr Vector3 kCameraPosition { 0.0f, 0.0f, -10.0f };
+constexpr Vector2 kScreenSize { 1280.0f, 720.0f };
+}
+
 ClearScene::ClearScene() = default;
 ClearScene::~ClearScene() = default;
 
@@ -23,18 +34,18 @@ ClearScene::~ClearScene() = default;
 void ClearScene::Initialize()
 {
     returnGuideText_ = std::make_unique<Text>();
-    returnGuideText_->Initialize("resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
-    returnGuideText_->SetPosition({ 640.0f, 650.0f });
-    returnGuideText_->SetAnchorPoint({ 0.5f, 0.5f });
-    returnGuideText_->SetFontSize(26.0f);
-    returnGuideText_->SetOutlineWidth(1.0f);
+    returnGuideText_->Initialize(kFontPath);
+    returnGuideText_->SetPosition(kGuidePosition);
+    returnGuideText_->SetAnchorPoint(kCenterAnchor);
+    returnGuideText_->SetFontSize(kGuideFontSize);
+    returnGuideText_->SetOutlineWidth(kGuideOutlineWidth);
     ReloadAssetCatalogConfig();
     ReloadAudioSettingsConfig();
     RegisterAudioSoundGroup("Clear");
     SoundManager::GetInstance()->Play("StageClear");
     camera_ = std::make_unique<Camera>();
     camera_->Initialize();
-    camera_->SetTranslate({ 0.0f, 0.0f, -10.0f });
+    camera_->SetTranslate(kCameraPosition);
     camera_->SetRotate({ 0.0f, 0.0f, 0.0f });
     camera_->Update();
     Object3dManager::GetInstance()->SetDefaultCamera(camera_.get());
@@ -45,7 +56,7 @@ void ClearScene::Initialize()
 
     titleSprite_ = std::make_unique<Sprite>();
     titleSprite_->Initialize(SpriteManager::GetInstance(), ResolveTextureAssetPath("ClearLogo"));
-    titleSprite_->SetSize({ 1280.0f, 720.0f });
+    titleSprite_->SetSize(kScreenSize);
 }
 
 // クリア画面の入力を受け付け、選ばれた画面への遷移を予約する。

@@ -5,6 +5,7 @@
 #include "Engine/Development/DevelopmentToolWindow.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Winapp/WinApp.h"
+#include "Engine/math/MathUtility.h"
 #include "Engine/math/MatrixMath.h"
 #include <algorithm>
 #include <cmath>
@@ -45,7 +46,7 @@ Vector2 PlayerAim::UpdateDirectGamepadControl(const Input& input, float deltaTim
     }
 
     //FPSに依存せず指定した速さで目標に近づくためにやっている計算
-    const float followRate = 1.0f - std::exp(-aimSpeedPerSecond * (std::max)(0.0f, deltaTimeSeconds));
+    const float dt = (std::max)(0.0f, deltaTimeSeconds);
     const float sensitivity = GetGamepadAimSensitivity();
 
     //感度を-1.0から1.0の値でクランプする
@@ -57,8 +58,8 @@ Vector2 PlayerAim::UpdateDirectGamepadControl(const Input& input, float deltaTim
 
 
     // 3D空間の狙い先を求めるため、照準入力を滑らかに更新する。
-    directGamepadAimInput_.x += (targetAimInput.x - directGamepadAimInput_.x) * followRate;
-    directGamepadAimInput_.y += (targetAimInput.y - directGamepadAimInput_.y) * followRate;
+    directGamepadAimInput_.x = MathUtility::ApproachExp(directGamepadAimInput_.x, targetAimInput.x, aimSpeedPerSecond, dt);
+    directGamepadAimInput_.y = MathUtility::ApproachExp(directGamepadAimInput_.y, targetAimInput.y, aimSpeedPerSecond, dt);
     return steering;
 }
 

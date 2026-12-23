@@ -4,6 +4,13 @@
 #include "Engine/2D/SpriteManager.h"
 #include <string>
 
+namespace {
+constexpr float kLabelLetterSpacing = 1.2f;
+constexpr float kValueLetterSpacing = 0.8f;
+constexpr float kValueOutlineWidth = 0.8f;
+constexpr float kLeadingZeroGapPixels = 1.5f;
+}
+
 // スコアHUDを初期化する。
 void ScoreHud::Initialize(const char* fontPath)
 {
@@ -23,7 +30,7 @@ void ScoreHud::Initialize(const char* fontPath)
     labelText_->SetText(cfg.labelText);
     labelText_->SetPosition(cfg.labelPosition);
     labelText_->SetFontSize(cfg.labelFontSize);
-    labelText_->SetLetterSpacing(1.2f);
+    labelText_->SetLetterSpacing(kLabelLetterSpacing);
     labelText_->SetColor(cfg.labelColor);
     labelText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.0f });
     labelText_->Update();
@@ -32,7 +39,7 @@ void ScoreHud::Initialize(const char* fontPath)
     leadingZerosText_->Initialize(fontPath);
     leadingZerosText_->SetAnchorPoint({ 1.0f, 0.5f });
     leadingZerosText_->SetFontSize(cfg.valueFontSize);
-    leadingZerosText_->SetLetterSpacing(0.8f);
+    leadingZerosText_->SetLetterSpacing(kValueLetterSpacing);
     leadingZerosText_->SetColor(cfg.leadingZeroColor);
 
     valueText_ = std::make_unique<Text>();
@@ -40,9 +47,9 @@ void ScoreHud::Initialize(const char* fontPath)
     valueText_->SetAnchorPoint({ 1.0f, 0.5f });
     valueText_->SetPosition(cfg.valueRightPosition);
     valueText_->SetFontSize(cfg.valueFontSize);
-    valueText_->SetLetterSpacing(0.8f);
+    valueText_->SetLetterSpacing(kValueLetterSpacing);
     valueText_->SetColor(cfg.activeValueColor);
-    valueText_->SetOutlineWidth(0.8f);
+    valueText_->SetOutlineWidth(kValueOutlineWidth);
 
     RefreshScoreTexts();
 }
@@ -63,7 +70,7 @@ void ScoreHud::RefreshScoreTexts()
     }
     const float activeWidth = valueText_->Measure().x;
     leadingZerosText_->SetText(leadingZeros);
-    leadingZerosText_->SetPosition({ cfg.valueRightPosition.x - activeWidth - 1.5f, cfg.valueRightPosition.y });
+    leadingZerosText_->SetPosition({ cfg.valueRightPosition.x - activeWidth - kLeadingZeroGapPixels, cfg.valueRightPosition.y });
     leadingZerosText_->Update();
 }
 

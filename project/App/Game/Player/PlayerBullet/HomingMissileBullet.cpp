@@ -88,8 +88,7 @@ void HomingMissileBullet::UpdateTrailPosition()
 
 	Vector3 trailPosition = transform_.translate;
 
-	float velocityLength = std::sqrt(
-		velocity_.x * velocity_.x + velocity_.y * velocity_.y + velocity_.z * velocity_.z);
+	float velocityLength = Vector3Length(velocity_);
 
 	if (velocityLength > kMinTrailVelocityLength) {
 		const float trailOffset = GetPlayerSettingsConfig().weapons.homing.trailOffset;
@@ -154,7 +153,7 @@ void HomingMissileBullet::Move()
 				homing.homingStrength +
 				(homing.closeHomingStrength - homing.homingStrength) * closeRatio;
 			const float blend = GameTiming::CalculateFollowBlend(steeringStrength, TimeManager::GetInstance()->GetDeltaTime());
-			velocity_ = Normalize(velocity_ * (1.0f - blend) + desiredVelocity * blend) * speed;
+			velocity_ = Normalize(Lerp(velocity_, desiredVelocity, blend)) * speed;
 
 			const Vector3 frameMovement = velocity_ * frameScale;
 			const Vector3 afterMoveToTarget = toTarget - frameMovement;

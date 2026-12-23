@@ -1,5 +1,6 @@
 #pragma once
 #include "Engine/LevelEditor/LevelData.h"
+#include "Engine/math/Easing.h"
 #include "Engine/math/EngineStruct.h"
 #include <array>
 #include <algorithm>
@@ -120,7 +121,7 @@ struct DashEnemyMotion {
                 sample.right * offsetX + sample.up * offsetY;
             if (phase == DashPhase::Entry) {
                 const float t = std::clamp(elapsed / settings.entrySeconds, 0.0f, 1.0f);
-                const float blend = t * t * (3.0f - 2.0f * t);
+                const float blend = Easing::SmoothStep(t);
                 position = entryStart + (staging - entryStart) * blend;
             } else if (phase == DashPhase::Tracking) {
                 position = staging;

@@ -20,7 +20,7 @@ inline Vector3 CalculateEnemyEyeTranslate(const Vector3& localTarget, const Vect
 // 追加パーツが本体から離れすぎないよう、移動量の長さを制限する。
 inline Vector3 LimitEnemyPartTranslate(const Vector3& offset, float maxDistance)
 {
-    const float distance = std::sqrt(offset.x * offset.x + offset.y * offset.y + offset.z * offset.z);
+    const float distance = Vector3Length(offset);
     if (distance <= maxDistance || distance <= 0.000001f) { return offset; }
     const float factor = (std::max)(maxDistance, 0.0f) / distance;
     return { offset.x * factor, offset.y * factor, offset.z * factor };

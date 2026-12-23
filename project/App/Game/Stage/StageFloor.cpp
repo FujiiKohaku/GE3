@@ -16,6 +16,21 @@
 
 namespace {
 constexpr size_t kBossSceneryClusterCount = 20;
+constexpr float kBossSceneryDistanceJitter = 46.0f;
+constexpr float kBossSceneryMinSideDistance = 72.0f;
+constexpr float kBossSceneryMaxSideDistance = 142.0f;
+constexpr float kBossSceneryMinHeightOffset = 0.35f;
+constexpr float kBossSceneryMaxHeightOffset = 1.40f;
+constexpr float kBossSceneryMinScale = 0.80f;
+constexpr float kBossSceneryMaxScale = 1.55f;
+constexpr float kBossSceneryMinBrightness = 0.72f;
+constexpr float kBossSceneryMaxBrightness = 0.96f;
+constexpr size_t kBossSceneryMinPartCount = 2;
+constexpr float kBossSceneryMinFirstDistance = 46.0f;
+constexpr float kBossSceneryPreSpawnMargin = 90.0f;
+constexpr float kBossSceneryFarClipMargin = 120.0f;
+constexpr float kDefaultPlaneTileWidth = 100.0f;
+constexpr float kDefaultPlaneTileLength = 360.0f;
 constexpr const char* kReefClusterModel = "Environment/Ocean/reef_cluster.obj";
 constexpr const char* kCoralGardenModel = "Environment/Ocean/coral_garden.obj";
 constexpr const char* kRockArchModel = "Environment/Ocean/rock_arch.obj";
@@ -63,17 +78,17 @@ struct BossSceneryPlacement {
 std::array<BossSceneryPlacement, kBossSceneryClusterCount> GenerateBossSceneryPlacements(
     float bossSpawnDistance, std::mt19937& randomEngine)
 {
-    std::uniform_real_distribution<float> distanceJitter(-46.0f, 46.0f);
-    std::uniform_real_distribution<float> sideDistance(72.0f, 142.0f);
-    std::uniform_real_distribution<float> heightOffset(0.35f, 1.40f);
+    std::uniform_real_distribution<float> distanceJitter(-kBossSceneryDistanceJitter, kBossSceneryDistanceJitter);
+    std::uniform_real_distribution<float> sideDistance(kBossSceneryMinSideDistance, kBossSceneryMaxSideDistance);
+    std::uniform_real_distribution<float> heightOffset(kBossSceneryMinHeightOffset, kBossSceneryMaxHeightOffset);
     std::uniform_real_distribution<float> yaw(-std::numbers::pi_v<float>, std::numbers::pi_v<float>);
-    std::uniform_real_distribution<float> scale(0.80f, 1.55f);
-    std::uniform_real_distribution<float> brightness(0.72f, 0.96f);
+    std::uniform_real_distribution<float> scale(kBossSceneryMinScale, kBossSceneryMaxScale);
+    std::uniform_real_distribution<float> brightness(kBossSceneryMinBrightness, kBossSceneryMaxBrightness);
     std::uniform_int_distribution<size_t> layoutIndex(0, std::size(kBossSceneryLayouts) - 1);
-    std::uniform_int_distribution<size_t> partCount(2, std::size(kBossSceneryLayouts[0]));
+    std::uniform_int_distribution<size_t> partCount(kBossSceneryMinPartCount, std::size(kBossSceneryLayouts[0]));
     std::bernoulli_distribution chooseLeft;
 
-    const float firstDistance = (std::max)(46.0f, bossSpawnDistance - 90.0f);
+    const float firstDistance = (std::max)(kBossSceneryMinFirstDistance, bossSpawnDistance - kBossSceneryPreSpawnMargin);
     std::array<BossSceneryPlacement, kBossSceneryClusterCount> placements {};
     float sideSign = 1.0f;
     for (size_t index = 0; index < placements.size(); ++index) {
@@ -141,7 +156,8 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
         return;
     }
 
-    Model* model = ModelManager::GetInstance()->CreatePlane(settings.floorTexture, 100.0f, 360.0f);
+    Model* model = ModelManager::GetInstance()->CreatePlane(
+        settings.floorTexture, kDefaultPlaneTileWidth, kDefaultPlaneTileLength);
     plane_ = std::make_unique<Object3d>();
     plane_->Initialize(Object3dManager::GetInstance());
     plane_->SetModel(model);
@@ -270,7 +286,8 @@ void StageFloor::DrawPlane()
 void StageFloor::DrawBossScenery(const Camera& camera, float railDistance)
 {
     const auto& cfg = GetGimmickSettingsConfig().stageFloor;
-    const float maxDrawDistanceAhead = (std::max)(cfg.bossSceneryDrawDistanceAhead, camera.GetFarClip() + 120.0f);
+    const float maxDrawDistanceAhead =
+        (std::max)(cfg.bossSceneryDrawDistanceAhead, camera.GetFarClip() + kBossSceneryFarClipMargin);
     for (const BossSceneryCluster& cluster : bossScenery_) {
         const float distanceAhead = cluster.railDistance - railDistance;
         if (distanceAhead > maxDrawDistanceAhead) { break; }

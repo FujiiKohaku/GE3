@@ -11,14 +11,49 @@
 
 namespace {
 constexpr size_t kMainSegmentCount = 18;
-constexpr size_t kSegmentsPerArc = kMainSegmentCount + 6;
-constexpr size_t kTotalSegmentCount = kSegmentsPerArc * 2;
+constexpr size_t kBranchCount = 3;
+constexpr size_t kSegmentsPerBranch = 2;
+constexpr size_t kArcCount = 2;
+constexpr size_t kSegmentsPerArc = kMainSegmentCount + kBranchCount * kSegmentsPerBranch;
+constexpr size_t kTotalSegmentCount = kSegmentsPerArc * kArcCount;
 constexpr size_t kVerticesPerSegment = 8;
+
+constexpr float kJitterSeedPoint = 127.1f;
+constexpr float kJitterSeedShape = 311.7f;
+constexpr float kJitterSeedArc = 74.7f;
+constexpr float kJitterHashMultiplier = 43758.5453f;
+
+constexpr float kBodyRoughness = 0.4f;
+constexpr float kBodyMetallic = 0.25f;
+constexpr float kBodySpecularStrength = 0.5f;
+
+constexpr size_t kBranchStartPointIndex = 4;
+constexpr size_t kBranchPointStride = 5;
+constexpr float kBranchJitterArcOffset = 5.0f;
+constexpr float kBranchMidOffsetX = 0.18f;
+constexpr float kBranchMidJitterY = 0.2f;
+constexpr float kBranchEndOffsetX = 0.45f;
+constexpr float kBranchEndJitterY = 0.4f;
+constexpr float kBranchMidSegmentWidth = 0.055f;
+constexpr float kBranchEndSegmentWidth = 0.035f;
+
+constexpr float kDischargeAlphaBase = 0.9f;
+constexpr float kDischargeAlphaFlickerAmplitude = 0.1f;
+constexpr float kDischargeAlphaFlickerSpeed = 73.0f;
+
+constexpr float kEmitterIdleBrightness = 0.08f;
+constexpr float kEmitterWarningMinBrightness = 0.4f;
+constexpr float kEmitterWarningBrightnessGain = 2.6f;
+constexpr float kEmitterDischargeBrightness = 4.0f;
+constexpr float kEmitterColorGreenRatio = 0.5f;
+constexpr float kEmitterColorBlueRatio = 0.25f;
 
 // ジッターを計算する。
 float CalculateJitter(float pointIndex, float shapeIndex, float arcIndex)
 {
-    const float value = std::sin(pointIndex * 127.1f + shapeIndex * 311.7f + arcIndex * 74.7f) * 43758.5453f;
+    const float value = std::sin(
+        pointIndex * kJitterSeedPoint + shapeIndex * kJitterSeedShape + arcIndex * kJitterSeedArc) *
+        kJitterHashMultiplier;
     return (value - std::floor(value)) * 2.0f - 1.0f;
 }
 }
@@ -58,7 +93,7 @@ void ElectricGate::Initialize(const Vector3& position, float yawRadians, float s
     body_->SetScale({ scale, scale, scale });
     body_->SetTranslate(position);
     body_->SetRotate({ 0.0f, yawRadians, 0.0f });
-    body_->SetSurfaceProperties(0.4f, 0.25f, 0.5f);
+    body_->SetSurfaceProperties(kBodyRoughness, kBodyMetallic, kBodySpecularStrength);
     body_->Update();
     emitters_ = std::make_unique<Object3d>();
     emitters_->Initialize(Object3dManager::GetInstance());
@@ -136,7 +171,7 @@ void ElectricGate::UpdateDischarge()
 {
     const auto& cfg = GetGimmickSettingsConfig().electricGate;
     const float shapeIndex = std::floor(elapsedSeconds_ / cfg.shapeIntervalSeconds);
-    for (size_t arcIndex = 0; arcIndex < 2; ++arcIndex) {
+    for (size_t arcIndex = 0; arcIndex < kArcCount; ++arcIndex) {
         const float height = cfg.lowerArcHeight + static_cast<float>(arcIndex) * cfg.arcHeightInterval;
         std::array<Vector3, kMainSegmentCount + 1> points {};
         for (size_t pointIndex = 0; pointIndex <= kMainSegmentCount; ++pointIndex) {
@@ -152,13 +187,16 @@ void ElectricGate::UpdateDischarge()
         for (size_t segmentIndex = 0; segmentIndex < kMainSegmentCount; ++segmentIndex) {
             WriteSegment(points[segmentIndex], points[segmentIndex + 1], cfg.arcVisualWidth, firstSegment + segmentIndex);
         }
-        for (size_t branchIndex = 0; branchIndex < 3; ++branchIndex) {
-            const Vector3 start = points[4 + branchIndex * 5];
-            const float jitter = CalculateJitter(static_cast<float>(branchIndex), shapeIndex, static_cast<float>(arcIndex) + 5.0f);
-            const Vector3 middle = start + Vector3 { 0.18f, jitter * 0.2f, 0.0f };
-            const Vector3 end = start + Vector3 { 0.45f, jitter * 0.4f, 0.0f };
-            WriteSegment(start, middle, 0.055f, firstSegment + kMainSegmentCount + branchIndex * 2);
-            WriteSegment(middle, end, 0.035f, firstSegment + kMainSegmentCount + branchIndex * 2 + 1);
+        for (size_t branchIndex = 0; branchIndex < kBranchCount; ++branchIndex) {
+            const Vector3 start = points[kBranchStartPointIndex + branchIndex * kBranchPointStride];
+            const float jitter = CalculateJitter(
+                static_cast<float>(branchIndex), shapeIndex, static_cast<float>(arcIndex) + kBranchJitterArcOffset);
+            const Vector3 middle = start + Vector3 { kBranchMidOffsetX, jitter * kBranchMidJitterY, 0.0f };
+            const Vector3 end = start + Vector3 { kBranchEndOffsetX, jitter * kBranchEndJitterY, 0.0f };
+            WriteSegment(start, middle, kBranchMidSegmentWidth,
+                firstSegment + kMainSegmentCount + branchIndex * kSegmentsPerBranch);
+            WriteSegment(middle, end, kBranchEndSegmentWidth,
+                firstSegment + kMainSegmentCount + branchIndex * kSegmentsPerBranch + 1);
         }
     }
 }
@@ -181,20 +219,24 @@ void ElectricGate::Update(const Vector3& playerPosition, float deltaTimeSeconds)
     if (!IsDischarging()) { return; }
     UpdateDischarge();
     discharge_->SetColor({ cfg.dischargeColor.x, cfg.dischargeColor.y, cfg.dischargeColor.z,
-        0.9f + 0.1f * std::sin(elapsedSeconds_ * 73.0f) });
+        kDischargeAlphaBase + kDischargeAlphaFlickerAmplitude * std::sin(elapsedSeconds_ * kDischargeAlphaFlickerSpeed) });
     discharge_->Update();
 }
 
 // エミッターの色を更新する。
 void ElectricGate::UpdateEmitterColor()
 {
-    float brightness = 0.08f;
+    float brightness = kEmitterIdleBrightness;
     if (cycle_.GetState() == ElectricGateState::Warning) {
-        brightness = 0.4f + 2.6f * cycle_.GetWarningProgress();
+        brightness = kEmitterWarningMinBrightness + kEmitterWarningBrightnessGain * cycle_.GetWarningProgress();
     } else if (IsDischarging()) {
-        brightness = 4.0f;
+        brightness = kEmitterDischargeBrightness;
     }
-    emitters_->SetColor({ brightness, brightness * 0.5f, brightness * 0.25f, 1.0f });
+    emitters_->SetColor({
+        brightness,
+        brightness * kEmitterColorGreenRatio,
+        brightness * kEmitterColorBlueRatio,
+        1.0f });
 }
 
 // 電撃ゲートを描画する。
@@ -231,7 +273,7 @@ bool ElectricGate::CheckDischargeCollision(const Vector3& gatePosition, float ya
     // 揺れる主放電が収まる2本の固定帯で判定する。枝分かれの火花は演出のみ。
     const Vector3 size { cfg.arcHalfWidth * 2.0f * scale,
         (cfg.arcJitterHeight * 2.0f + cfg.arcVisualWidth) * scale, cfg.arcVisualWidth * scale };
-    for (size_t arcIndex = 0; arcIndex < 2; ++arcIndex) {
+    for (size_t arcIndex = 0; arcIndex < kArcCount; ++arcIndex) {
         Vector3 center = gatePosition;
         center.y += (cfg.lowerArcHeight + static_cast<float>(arcIndex) * cfg.arcHeightInterval) * scale;
         const OBB dischargeBox = CollisionManager::MakeOBB(center, size, { 0.0f, yawRadians, 0.0f });

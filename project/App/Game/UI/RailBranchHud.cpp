@@ -6,15 +6,31 @@
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/FontManager.h"
 #include "Engine/Camera/Camera.h"
+#include "Engine/Math/MathUtility.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Winapp/WinApp.h"
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace {
 constexpr float kScreenWidth = static_cast<float>(WinApp::kClientWidth);
 constexpr float kScreenHeight = static_cast<float>(WinApp::kClientHeight);
 constexpr Vector2 kCenteredAnchor { 0.5f, 0.5f };
+constexpr float kUnselectedFrameOpacity = 0.44f;
+constexpr float kSelectedFrameOpacity = 0.94f;
+constexpr float kRouteLabelFontSize = 28.0f;
+constexpr float kStatusDefaultFontSize = 23.0f;
+constexpr float kStatusConfirmedFontSize = 30.0f;
+constexpr Vector4 kStatusTextColor { 0.7f, 0.95f, 1.0f, 1.0f };
+constexpr float kMergeStatusExtraDistance = 140.0f;
+constexpr float kStatusIdleYRatio = 0.17f;
+constexpr float kStatusActiveYRatio = 0.085f;
+constexpr float kTwoPi = MathUtility::kTwoPi;
+constexpr float kArrowWaveLiftPixels = 6.0f;
+constexpr float kArrowIdleAlpha = 0.82f;
+constexpr float kArrowConfirmLiftPixels = 9.0f;
+constexpr float kPulseExtraHeightPixels = 42.0f;
 
 Vector2 GetUpperLabelPosition(const RailBranchHudSettingsConfig& cfg)
 {
@@ -43,8 +59,8 @@ float PulseExpansion(float remaining)
 // フレーム強調を設定する。
 void SetFrameHighlight(const std::vector<std::unique_ptr<Sprite>>& frame, bool isSelected)
 {
-    float opacity = 0.44f;
-    if (isSelected) { opacity = 0.94f; }
+    float opacity = kUnselectedFrameOpacity;
+    if (isSelected) { opacity = kSelectedFrameOpacity; }
     for (const auto& part : frame) {
         Vector4 color = part->GetColor();
         color.w = opacity;
@@ -116,7 +132,7 @@ void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
     upperText_ = std::make_unique<Text>();
     upperText_->Initialize(fontPath);
     upperText_->SetText(cfg.upperRouteLabel);
-    upperText_->SetFontSize(28.0f);
+    upperText_->SetFontSize(kRouteLabelFontSize);
     upperText_->SetAnchorPoint(kCenteredAnchor);
     upperText_->SetPosition(upperLabelPosition);
     upperText_->SetOutlineWidth(2.0f);
@@ -124,16 +140,16 @@ void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
     lowerText_ = std::make_unique<Text>();
     lowerText_->Initialize(fontPath);
     lowerText_->SetText(cfg.lowerRouteLabel);
-    lowerText_->SetFontSize(28.0f);
+    lowerText_->SetFontSize(kRouteLabelFontSize);
     lowerText_->SetAnchorPoint(kCenteredAnchor);
     lowerText_->SetPosition(lowerLabelPosition);
     lowerText_->SetOutlineWidth(2.0f);
     lowerText_->Update();
     statusText_ = std::make_unique<Text>();
     statusText_->Initialize(fontPath);
-    statusText_->SetFontSize(23.0f);
+    statusText_->SetFontSize(kStatusDefaultFontSize);
     statusText_->SetAnchorPoint(kCenteredAnchor);
-    statusText_->SetColor({ 0.7f, 0.95f, 1.0f, 1.0f });
+    statusText_->SetColor(kStatusTextColor);
     statusText_->SetOutlineWidth(2.0f);
     // 最長の案内文でバッファを確保し、選択表示時や海底への切替時の新規確保を避ける。
     statusText_->SetText(cfg.underwaterStatusText);
@@ -184,15 +200,15 @@ void RailBranchHud::Update(const StageRail& stageRail, const RailBranchSettings&
     } else if (stageRail.IsLowerRouteActive(distance)) {
         status = &cfg.underwaterStatusText;
     } else if (stageRail.IsLowerRouteSelected() &&
-        distance < branchSettings.endDistance + 140.0f) {
+        distance < branchSettings.endDistance + kMergeStatusExtraDistance) {
         status = &cfg.mergeStatusText;
     }
-    float statusSize = 23.0f;
-    if (confirmationSeconds_ > 0.0f) { statusSize = 30.0f; }
+    float statusSize = kStatusDefaultFontSize;
+    if (confirmationSeconds_ > 0.0f) { statusSize = kStatusConfirmedFontSize; }
     statusText_->SetFontSize(statusSize);
     statusText_->SetText(*status);
-    float statusY = kScreenHeight * 0.17f;
-    if (isPreviewVisible || confirmationSeconds_ > 0.0f) { statusY = kScreenHeight * 0.085f; }
+    float statusY = kScreenHeight * kStatusIdleYRatio;
+    if (isPreviewVisible || confirmationSeconds_ > 0.0f) { statusY = kScreenHeight * kStatusActiveYRatio; }
     statusText_->SetPosition({ kScreenWidth * 0.5f, statusY });
     statusText_->Update();
 }
@@ -203,7 +219,7 @@ void RailBranchHud::UpdateDirectionArrows(bool isLowerSelected, float confirmati
     const Vector2 upperLabelPosition = GetUpperLabelPosition(cfg);
     const Vector2 lowerLabelPosition = GetLowerLabelPosition(cfg);
     const float phase = arrowTime_ / cfg.arrowCycleSeconds;
-    const float wave = 0.5f - 0.5f * std::cos(phase * 6.2831853f);
+    const float wave = 0.5f - 0.5f * std::cos(phase * kTwoPi);
     for (bool isLower : { false, true }) {
         const bool selected = isLower == isLowerSelected;
         if (!selected && confirmationStrength > 0.0f) { continue; }
@@ -214,12 +230,12 @@ void RailBranchHud::UpdateDirectionArrows(bool isLowerSelected, float confirmati
         const float size = selected ? cfg.selectedArrowSize : cfg.idleArrowSize;
         // Keep both arrows in a fixed left margin, clear of the labels and aiming area.
         center.x -= (cfg.routeFrameSize.x + cfg.selectedArrowSize) * 0.5f + cfg.arrowGap;
-        float lift = selected ? 6.0f * wave : 0.0f;
-        color.w = selected ? 1.0f : 0.82f;
+        float lift = selected ? kArrowWaveLiftPixels * wave : 0.0f;
+        color.w = selected ? 1.0f : kArrowIdleAlpha;
         if (confirmationStrength > 0.0f) {
             // Follow the pulse's outer edge instead of crossing its moving border.
             center.x -= 0.5f * cfg.pulseExtraWidth * PulseExpansion(confirmationStrength);
-            lift += 9.0f * (1.0f - confirmationStrength);
+            lift += kArrowConfirmLiftPixels * (1.0f - confirmationStrength);
             color.w = confirmationStrength;
         }
         center.y += isLower ? lift : -lift;
@@ -242,7 +258,7 @@ void RailBranchHud::UpdateConfirmationPulse()
     const float remaining = confirmationSeconds_ / cfg.confirmationDurationSeconds;
     const float expansion = PulseExpansion(remaining);
     color.w = remaining;
-    const Vector2 size{ cfg.routeFrameSize.x + cfg.pulseExtraWidth * expansion, cfg.routeFrameSize.y + 42.0f * expansion };
+    const Vector2 size{ cfg.routeFrameSize.x + cfg.pulseExtraWidth * expansion, cfg.routeFrameSize.y + kPulseExtraHeightPixels * expansion };
     const Vector2 topLeft{ center.x - size.x * 0.5f, center.y - size.y * 0.5f };
     constexpr float kPulseBorderThickness = 5.0f;
     confirmationPulse_[0]->SetPosition(topLeft);

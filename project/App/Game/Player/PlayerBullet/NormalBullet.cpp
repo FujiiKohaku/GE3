@@ -1,6 +1,7 @@
 #include "NormalBullet.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Effect/EffectManager.h"
+#include "Engine/Math/MathUtility.h"
 #include <cmath>
 
 // 両翼から交互に撃つアサルトの威力を設定倍率で調整する。
@@ -32,12 +33,7 @@ void NormalBullet::Initialize(Model* model)
 // への飛行を揃える。
 void NormalBullet::AlignToFlight(const Vector3& velocity)
 {
-	const float horizontalSpeed = std::hypot(velocity.x, velocity.z);
-	transform_.rotate = {
-		-std::atan2(velocity.y, horizontalSpeed),
-		-std::atan2(velocity.x, velocity.z),
-		0.0f
-	};
+	transform_.rotate = MathUtility::DirectionToPitchYaw(velocity);
 }
 
 // 共通の移動と寿命処理を使い、通常弾を進める。

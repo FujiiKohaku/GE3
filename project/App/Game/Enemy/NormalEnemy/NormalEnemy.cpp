@@ -74,7 +74,7 @@ void NormalEnemy::SetBulletSpeed(float bulletSpeed)
 // 射撃の間隔を設定する。
 void NormalEnemy::SetFireInterval(int32_t fireIntervalFrames)
 {
-    fireIntervalSeconds_ = static_cast<float>(fireIntervalFrames) / 60.0f;
+    fireIntervalSeconds_ = static_cast<float>(fireIntervalFrames) / GameTiming::kReferenceFramesPerSecond;
 }
 
 // 攻撃の発動条件を確認し、この敵の攻撃処理を進める。

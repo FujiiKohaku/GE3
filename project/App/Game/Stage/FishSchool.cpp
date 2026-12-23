@@ -9,6 +9,14 @@
 
 namespace {
 constexpr float kQuarterTurnRadians = std::numbers::pi_v<float> * 0.5f;
+constexpr float kWaveFrequency = 3.2f;
+constexpr float kWavePhaseStep = 1.37f;
+constexpr size_t kFormationColumnCount = 6;
+constexpr float kFormationCenterColumnOffset = 2.5f;
+constexpr float kFormationSideSpacing = 1.7f;
+constexpr float kFormationBaseAheadDistance = 34.0f;
+constexpr float kFormationColumnAheadSpacing = 7.0f;
+constexpr float kFormationRowAheadSpacing = 4.0f;
 }
 
 // 魚の群れを初期化する。
@@ -67,10 +75,12 @@ void FishSchool::UpdateMotion(const Vector3& railPosition, const Vector3& forwar
 
     const size_t depthBandCount = static_cast<size_t>(cfg.depthBandCount);
     for (size_t index = 0; index < fish_.size(); ++index) {
-        const float phase = crossingSeconds_ * 3.2f + static_cast<float>(index) * 1.37f;
-        const float formationSide = (static_cast<float>(index % 6) - 2.5f) * 1.7f;
-        const float ahead = 34.0f + static_cast<float>(index % 6) * 7.0f +
-            static_cast<float>(index / 6) * 4.0f;
+        const float phase = crossingSeconds_ * kWaveFrequency + static_cast<float>(index) * kWavePhaseStep;
+        const float formationSide =
+            (static_cast<float>(index % kFormationColumnCount) - kFormationCenterColumnOffset) * kFormationSideSpacing;
+        const float ahead = kFormationBaseAheadDistance +
+            static_cast<float>(index % kFormationColumnCount) * kFormationColumnAheadSpacing +
+            static_cast<float>(index / kFormationColumnCount) * kFormationRowAheadSpacing;
         const float wave = std::sin(phase);
         Vector3 position = railPosition + forward * ahead + railRight * (travel + formationSide);
         position.y = seaHeight + cfg.heightOffset + (std::max)(0.0f, wave) * cfg.jumpHeight +

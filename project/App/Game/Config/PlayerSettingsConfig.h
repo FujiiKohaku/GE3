@@ -1,8 +1,11 @@
 #pragma once
 
 #include "Engine/math/MathStruct.h"
+#include "Engine/math/MathUtility.h"
 #include <cstddef>
 #include <numbers>
+#include <string>
+#include <vector>
 
 // プレイヤー本体（HP・無敵・姿勢・死亡落下）の設定。
 struct PlayerCoreSettings {
@@ -10,14 +13,21 @@ struct PlayerCoreSettings {
     float invincibleDurationSeconds = 1.0f;
     float invincibilityBlinkStepsPerSecond = 15.0f;
     Vector3 initialPosition { 0.0f, -2.0f, 0.0f };
+    Vector3 initialScale { 1.0f, 1.0f, 1.0f };
+    Vector3 initialRotation { 0.0f, 0.0f, 0.0f };
     Vector3 exhaustLocalPosition { 0.0f, 0.0f, -1.0f };
+    std::string damageSoundName = "PlayerDamage";
+    std::string healSoundName = "HealPickup";
+    std::string jetEffectName = "Jet";
+    std::string jetSparkEffectName = "JetSpark";
+    std::vector<std::string> deathExplosionEffects { "ExplosionSmoke", "ExplosionFlame", "ExplosionSparks" };
     float jetSpeed = 4.0f;
     float jetSparkSpeed = 10.0f;
     float aimRailResponse = 1.5f;
     float maxVisualBankRadians = 0.38f;
-    float forwardLeanRadians = 8.0f * std::numbers::pi_v<float> / 180.0f;
+    float forwardLeanRadians = MathUtility::DegreesToRadians(8.0f);
     float verticalVisualPitchRatio = 0.18f;
-    float maxVerticalVisualPitchRadians = 5.0f * std::numbers::pi_v<float> / 180.0f;
+    float maxVerticalVisualPitchRadians = MathUtility::DegreesToRadians(5.0f);
     float flightVisualScale = 2.5f;
     float cruiseHipHeight = 1.02f;
     float levelingBlend = 0.08f;
@@ -30,7 +40,7 @@ struct PlayerCoreSettings {
     float deathFallAccelerationPerSecondSquared = 2.0f;
     float deathFinalForwardSpeedRatio = 0.70f;
     float deathPitchBlendSeconds = 0.70f;
-    float deathDivePitchRadians = 25.0f * std::numbers::pi_v<float> / 180.0f;
+    float deathDivePitchRadians = MathUtility::DegreesToRadians(25.0f);
 };
 
 // プレイヤー移動（レール飛行・全方向飛行・マウス/スティック応答）の設定。
@@ -47,9 +57,17 @@ struct PlayerMovementSettings {
     float heightCorrectionBand = 12.0f;
     float heightCorrectionPitchRadians = 0.25f;
     float heightCorrectionResponsePerSecond = 4.0f;
+    float defaultMouseSensitivity = 1.0f;
     float minMouseSensitivity = 0.5f;
     float maxMouseSensitivity = 2.0f;
     float mouseFlightResponsePerSecond = 13.4f;
+    float railMoveLimitX = 20.0f;
+    float railMoveLimitY = 15.0f;
+    float clampMarginX = 10.0f;
+    float clampMarginY = 10.0f;
+    float boundsHalfWidth = 1.5f;
+    float boundsHalfHeight = 1.0f;
+    float autopilotCenterRatePerSecond = 10.0f;
 };
 
 // プレイヤー照準（レティクル・ダイレクトエイム・パッド感度）の設定。
@@ -93,6 +111,11 @@ struct PlayerAssaultWeaponSettings {
     Vector4 hotBulletColor { 0.85f, 0.015f, 0.008f, 1.0f };
     Vector4 tracerColor { 0.12f, 0.48f, 1.0f, 1.0f };
     Vector3 tracerScale { 0.36f, 0.36f, 0.50f };
+    float vibrationLeftBase = 0.08f;
+    float vibrationLeftHeatScale = 0.72f;
+    float vibrationRightBase = 0.12f;
+    float vibrationRightHeatScale = 0.78f;
+    std::string shotSoundName = "AssaultShot";
 };
 
 // ホーミングミサイルの設定。
@@ -110,9 +133,11 @@ struct PlayerHomingWeaponSettings {
     int maxTargetPassCount = 2;
     float trailOffset = 2.0f;
     Vector4 tracerColor { 0.12f, 0.48f, 1.0f, 1.0f };
+    std::string shotSoundName = "MissileShot";
 };
 
 struct PlayerWeaponsSettings {
+    std::string bulletModelPath = "Enemy/Bullet/LowPolySphere/lowPolySphere.obj";
     PlayerAssaultWeaponSettings assault;
     PlayerHomingWeaponSettings homing;
 };
@@ -142,10 +167,19 @@ struct PlayerShieldSettings {
     float minShardLifetimeSeconds = 0.32f;
     Vector3 patternColor { 0.06f, 0.66f, 0.96f };
     Vector3 shardColor { 0.46f, 1.35f, 1.95f };
+    float heavyDeflectImpactDurationMultiplier = 1.45f;
+    Vector3 heavyDeflectSecondaryImpactOffset { 0.14f, 0.12f, 0.0f };
+    std::string shellModelPath = "Debug/Sphere/sphere.obj";
+    std::string shellMaterialPath = "resources/Shaders/3D/Object3D/PlayerShield";
+    std::string shellVertexShaderPath = "resources/Shaders/3D/Object3D/PlayerShield/Render.VS.hlsl";
+    std::string shardModelPath = "Player/ShieldShard.obj";
+    std::string shardPixelShaderPath = "resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl";
+    std::string deflectSoundName = "ShieldDeflect";
 };
 
 // 左右の浮遊砲台。設定ファイルの角度は読み込み時にラジアンへ変換する。
 struct PlayerWingPodSettings {
+    std::string modelPath = "Player/WingPod.obj";
     Vector3 muzzleOffset {};
     float scale = 1.0f;
     float pitchRadians = 0.0f;
@@ -159,8 +193,18 @@ struct PlayerWingPodSettings {
     float minAimDot = 0.5f;
 };
 
+// 操舵に連動して傾く四肢ジョイントの設定。
+struct PlayerLimbResponseSettings {
+    std::string joint;
+    Vector3 axis { 0.0f, 0.0f, 1.0f };
+    float lateralDegrees = 0.0f;
+    float verticalDegrees = 0.0f;
+};
+
 // プレイヤー機体の質感・熱量エッジ演出・見た目追従応答の設定。
 struct PlayerVisualSettings {
+    std::string bodyMaterialPath = "resources/Shaders/3D/Object3D/ShadowStandard";
+    std::string bodyNormalMapPath = "resources/Textures/Normals/metal_detail.png";
     float normalMapStrength = 0.25f;
     float bodyRoughness = 0.30f;
     float bodyMetallic = 0.72f;
@@ -196,6 +240,30 @@ struct PlayerVisualSettings {
     float hitReactFadeOutSeconds = 0.18f;
     // 墜落クリップが最大ウェイトへ立ち上がるまでの落下進行割合（0〜1）。
     float deathFallFadeInProgress = 0.10f;
+    // オーバーヒート中の熱量エッジ最低強度（0〜1）。
+    float overheatEdgeMinIntensity = 0.25f;
+    // 4方向姿勢クリップが入力ありとみなす正規化ウェイトのしきい値。
+    float cruiseClipInputThreshold = 0.025f;
+    // 設定画面演出でポーズ補間が完了する進行割合（0〜1）。
+    float settingsPoseBlendEndProgress = 0.16f;
+    // 設定画面演出で機体トランスフォーム補間が完了する進行割合（0〜1）。
+    float settingsTransformBlendEndProgress = 0.62f;
+    // クリアカメラの平滑化半径（フレーム数）。
+    int victoryCameraSmoothRadiusFrames = 5;
+    // クリアカメラのガウス平滑化シグマ（フレーム数）。
+    float victoryCameraSmoothSigmaFrames = 1.35f;
+    std::string settingsOpenAnimationPath = "Characters/AI_Android/AI_Android_Settings_Open.gltf";
+    std::string whiteWingActionsPath = "Characters/AI_Android/AI_Android_White_Wing_Actions.gltf";
+    std::vector<PlayerLimbResponseSettings> limbResponses {
+        { "J_Bip_L_LowerArm", { 0.0f, 0.0f, 1.0f }, 5.0f, -3.0f },
+        { "J_Bip_R_LowerArm", { 0.0f, 0.0f, 1.0f }, 5.0f, 3.0f },
+        { "J_Bip_L_Hand",     { 0.0f, 0.0f, 1.0f }, 3.0f, -2.0f },
+        { "J_Bip_R_Hand",     { 0.0f, 0.0f, 1.0f }, 3.0f, 2.0f },
+        { "J_Bip_L_LowerLeg", { 1.0f, 0.0f, 0.0f }, 9.0f, 10.0f },
+        { "J_Bip_R_LowerLeg", { 1.0f, 0.0f, 0.0f }, -9.0f, 10.0f },
+        { "J_Bip_L_Foot",     { 1.0f, 0.0f, 0.0f }, 5.0f, 5.0f },
+        { "J_Bip_R_Foot",     { 1.0f, 0.0f, 0.0f }, -5.0f, 5.0f },
+    };
 };
 
 // プレイヤーHUD（ゲージ・武器パネル・武器切替ポップアップ・HP配色）の設定。

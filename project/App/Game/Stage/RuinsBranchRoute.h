@@ -26,7 +26,7 @@ struct RuinsBranchSettings {
             if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) { return false; }
             if (i > 0) {
                 const auto d = p - controlPoints[i - 1];
-                length += std::sqrt(d.x*d.x + d.y*d.y + d.z*d.z);
+                length += Vector3Length(d);
             }
         }
         return length > 1.0f;

@@ -25,6 +25,25 @@ constexpr Vector4 kAccentColor { 0.325f, 0.847f, 0.910f, 0.95f };
 constexpr ArrivalPanelPart kArrivalPanelParts[] = {
     { kCompactFrameTexture, { 0.0f, 0.0f }, { 760.0f, 108.0f }, 0.0f, { 1.0f, 1.0f, 1.0f, 0.96f } },
 };
+constexpr float kBodyRoughness = 0.4f;
+constexpr float kBodyMetallic = 0.4f;
+constexpr float kBodySpecularStrength = 0.5f;
+constexpr Vector3 kBoundaryColorRgb { 0.08f, 0.8f, 1.0f };
+constexpr float kInitialArrivalFontSize = 54.0f;
+constexpr float kIdlePulseSpeed = 2.0f;
+constexpr float kIdleGlowBaseStrength = 1.4f;
+constexpr float kIdleGlowAmplitude = 0.2f;
+constexpr float kActivatedBoundaryInitialAlpha = 0.28f;
+constexpr float kActivatedGlowBaseStrength = 1.3f;
+constexpr float kActivatedGlowBurstStrength = 2.0f;
+constexpr float kHudBaseScale = 0.88f;
+constexpr float kReferenceWidthPixels = 1920.0f;
+constexpr float kReferenceHeightPixels = 1080.0f;
+constexpr float kArrivalPanelCenterYRatio = 0.39f;
+constexpr float kArrivalFlashDurationSeconds = 0.18f;
+constexpr float kArrivalTextOffsetX = 16.0f;
+constexpr float kArrivalTextOffsetY = -2.0f;
+constexpr float kArrivalTextBaseFontSize = 42.0f;
 }
 
 // セーブ地点のインスタンスを作る。
@@ -48,7 +67,7 @@ void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& pla
     body_->SetTranslate(settings_.position);
     body_->SetRotate({ 0.0f, settings_.yawRadians, 0.0f });
     body_->SetEnableLighting(true);
-    body_->SetSurfaceProperties(0.4f, 0.4f, 0.5f);
+    body_->SetSurfaceProperties(kBodyRoughness, kBodyMetallic, kBodySpecularStrength);
     body_->Update();
     glow_ = std::make_unique<Object3d>();
     glow_->Initialize(Object3dManager::GetInstance());
@@ -66,7 +85,7 @@ void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& pla
     boundary_->SetRotate({ 0.0f, settings_.yawRadians, 0.0f });
     boundary_->SetScale({ cfg.boundaryHalfWidth * 2.0f * settings_.scale.x,
         cfg.boundaryHeight * settings_.scale.y, 1.0f });
-    boundary_->SetColor({ 0.08f, 0.8f, 1.0f, cfg.boundaryOpacity });
+    boundary_->SetColor({ kBoundaryColorRgb.x, kBoundaryColorRgb.y, kBoundaryColorRgb.z, cfg.boundaryOpacity });
     boundary_->SetEnableLighting(false);
     boundary_->SetTransparent(true);
     boundary_->Update();
@@ -74,7 +93,7 @@ void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& pla
     arrivalText_->Initialize("resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
     arrivalText_->SetText(cfg.arrivalText);
     arrivalText_->SetAnchorPoint({ 0.5f, 0.5f });
-    arrivalText_->SetFontSize(54.0f);
+    arrivalText_->SetFontSize(kInitialArrivalFontSize);
     arrivalText_->Update();
     arrivalPanel_.clear();
     for (const auto& part : kArrivalPanelParts) {
@@ -129,25 +148,27 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
         arrivalRemainingSeconds_ = cfg.arrivalDurationSeconds;
     }
     previousPlayerPosition_ = playerPosition;
-    float boundaryAlpha = cfg.boundaryOpacity
-        + cfg.boundaryOpacityAmplitude * std::sin(animationTimeSeconds_ * 2.0f);
-    float glowStrength = 1.4f + 0.2f * std::sin(animationTimeSeconds_ * 2.0f);
+    const float idlePulse = std::sin(animationTimeSeconds_ * kIdlePulseSpeed);
+    float boundaryAlpha = cfg.boundaryOpacity + cfg.boundaryOpacityAmplitude * idlePulse;
+    float glowStrength = kIdleGlowBaseStrength + kIdleGlowAmplitude * idlePulse;
     if (hasActivated_) {
         const float activationSeconds = cfg.arrivalDurationSeconds - arrivalRemainingSeconds_;
-        boundaryAlpha = 0.28f * (std::max)(0.0f, 1.0f - activationSeconds / cfg.boundaryFadeSeconds);
-        glowStrength = 1.3f + 2.0f * (std::max)(0.0f, 1.0f - activationSeconds / cfg.boundaryFadeSeconds);
+        const float fadeRatio = (std::max)(0.0f, 1.0f - activationSeconds / cfg.boundaryFadeSeconds);
+        boundaryAlpha = kActivatedBoundaryInitialAlpha * fadeRatio;
+        glowStrength = kActivatedGlowBaseStrength + kActivatedGlowBurstStrength * fadeRatio;
     }
     glow_->SetColor({ glowStrength, glowStrength, glowStrength, 1.0f });
-    boundary_->SetColor({ 0.08f, 0.8f, 1.0f, boundaryAlpha });
+    boundary_->SetColor({ kBoundaryColorRgb.x, kBoundaryColorRgb.y, kBoundaryColorRgb.z, boundaryAlpha });
     if (arrivalRemainingSeconds_ > 0.0f) {
         // Sprite and Text both draw in the fixed UI coordinate space.
         constexpr float kClientWidthPixels = static_cast<float>(WinApp::kClientWidth);
         constexpr float kClientHeightPixels = static_cast<float>(WinApp::kClientHeight);
-        const float hudScale = 0.88f * (std::min)(kClientWidthPixels / 1920.0f, kClientHeightPixels / 1080.0f);
-        const Vector2 center { kClientWidthPixels * 0.5f, kClientHeightPixels * 0.39f };
+        const float hudScale = kHudBaseScale * (std::min)(
+            kClientWidthPixels / kReferenceWidthPixels, kClientHeightPixels / kReferenceHeightPixels);
+        const Vector2 center { kClientWidthPixels * 0.5f, kClientHeightPixels * kArrivalPanelCenterYRatio };
         const float opacity = (std::min)(1.0f, arrivalRemainingSeconds_ / cfg.arrivalFadeSeconds);
         const float flash = (std::max)(0.0f, 1.0f -
-            (cfg.arrivalDurationSeconds - arrivalRemainingSeconds_) / 0.18f);
+            (cfg.arrivalDurationSeconds - arrivalRemainingSeconds_) / kArrivalFlashDurationSeconds);
         for (size_t i = 0; i < arrivalPanel_.size(); ++i) {
             const auto& part = kArrivalPanelParts[i];
             auto& sprite = arrivalPanel_[i];
@@ -162,8 +183,8 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
             sprite->SetSize({ part.size.x * hudScale, part.size.y * hudScale });
             sprite->Update();
         }
-        arrivalText_->SetPosition({ center.x + 16.0f * hudScale, center.y - 2.0f * hudScale });
-        const float fontSize = 42.0f * hudScale;
+        arrivalText_->SetPosition({ center.x + kArrivalTextOffsetX * hudScale, center.y + kArrivalTextOffsetY * hudScale });
+        const float fontSize = kArrivalTextBaseFontSize * hudScale;
         if (arrivalText_->GetFontSize() != fontSize) { arrivalText_->SetFontSize(fontSize); }
         arrivalText_->SetColor({ 1.0f, 1.0f, 1.0f, opacity });
         arrivalText_->Update();

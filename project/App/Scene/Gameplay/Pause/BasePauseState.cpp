@@ -5,6 +5,8 @@
 namespace {
 // Named tuning values; keep literals and their types unchanged.
 constexpr float kGetDisplayDisplayRowsOffset = 0.5f;
+constexpr float kSettingAdjustStep = 0.1f;
+constexpr float kPercentScale = 100.0f;
 constexpr bool kShowGraphicsSettings = false;
 }
 
@@ -63,8 +65,8 @@ public:
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
-        if (input.left) AdjustSensitivity(context, -0.1f);
-        if (input.right) AdjustSensitivity(context, 0.1f);
+        if (input.left) AdjustSensitivity(context, -kSettingAdjustStep);
+        if (input.right) AdjustSensitivity(context, kSettingAdjustStep);
         if (input.back) {
             if (context.menuActions[2]) {
                 context.changeState(PauseViewState::Menu, 2);
@@ -96,7 +98,7 @@ public:
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "設定", { "コントローラー", "上下操作", "マウス感度", "音量", "ゲームを終了する" },
             "↑↓ 選択 / ←→ 調整 / ENTER 決定 / TAB 再開",
-            { "", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * 100.0f + 0.5f)) + "%", "", "" } };
+            { "", "通常", std::to_string(static_cast<int>(input.mouseSensitivity * kPercentScale + kGetDisplayDisplayRowsOffset)) + "%", "", "" } };
         if (input.gamepad) {
             display.hint = "十字キー 選択・調整 / A 決定 / B 再開";
         }
@@ -117,8 +119,8 @@ public:
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
-        if (input.left) AdjustSensitivity(context, -0.1f);
-        if (input.right) AdjustSensitivity(context, 0.1f);
+        if (input.left) AdjustSensitivity(context, -kSettingAdjustStep);
+        if (input.right) AdjustSensitivity(context, kSettingAdjustStep);
         if (input.back) context.changeState(PauseViewState::Settings, 0);
         else if (input.confirm) Activate(context);
     }
@@ -142,7 +144,7 @@ public:
         std::string pitchLabel = "通常";
         if (input.invertedPitch) { pitchLabel = "反転"; }
         display.rows = { "照準感度", "上下操作", "戻る" };
-        display.rowDetails = { std::to_string(static_cast<int>(input.padSensitivity * 100.0f + 0.5f)) + "%",
+        display.rowDetails = { std::to_string(static_cast<int>(input.padSensitivity * kPercentScale + kGetDisplayDisplayRowsOffset)) + "%",
             pitchLabel, "" };
         return display;
     }
@@ -242,8 +244,8 @@ public:
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
-        if (input.left) AdjustSensitivity(context, -0.1f);
-        if (input.right) AdjustSensitivity(context, 0.1f);
+        if (input.left) AdjustSensitivity(context, -kSettingAdjustStep);
+        if (input.right) AdjustSensitivity(context, kSettingAdjustStep);
         if (input.back) {
             context.changeState(PauseViewState::Settings, 3);
         } else if (input.confirm) {
@@ -275,8 +277,8 @@ public:
         }
         display.rows = { "BGM音量", "SE音量", "戻る" };
         display.rowDetails = {
-            std::to_string(static_cast<int>(input.bgmVolume * 100.0f + 0.5f)) + "%",
-            std::to_string(static_cast<int>(input.seVolume * 100.0f + 0.5f)) + "%",
+            std::to_string(static_cast<int>(input.bgmVolume * kPercentScale + kGetDisplayDisplayRowsOffset)) + "%",
+            std::to_string(static_cast<int>(input.seVolume * kPercentScale + kGetDisplayDisplayRowsOffset)) + "%",
             ""
         };
         return display;

@@ -12,23 +12,23 @@
 #include <algorithm>
 
 namespace {
-constexpr const char* kSettingsOpenAnimationPath = "Characters/AI_Android/AI_Android_Settings_Open.gltf";
 constexpr const char* kSettingsCameraNode = "SettingsTransitionCamera";
 constexpr float kVictoryFps = 30.0f;
 
 // 前後のキーを対称に評価し、ポーズに対するカメラの遅れを作らずに速度の段差をならす。
 Matrix4x4 SampleVictoryCamera(PlayAnimation& sampler, const NodeAnimation& channel, float timeSeconds, float durationSeconds)
 {
-    constexpr int kRadiusFrames = 5;
-    constexpr float kSigmaFrames = 1.35f;
+    const auto& visual = GetPlayerSettingsConfig().visual;
+    const int radiusFrames = visual.victoryCameraSmoothRadiusFrames;
+    const float sigmaFrames = visual.victoryCameraSmoothSigmaFrames;
     const float frame = timeSeconds * kVictoryFps;
     const int center = static_cast<int>(std::floor(frame));
     const auto reference = sampler.CalculateValue(channel.rotation, timeSeconds);
     Vector3 position {};
     Quaternion rotation { 0.0f, 0.0f, 0.0f, 0.0f };
     float totalWeight = 0.0f;
-    for (int key = center - kRadiusFrames; key <= center + kRadiusFrames; ++key) {
-        const float distance = (static_cast<float>(key) - frame) / kSigmaFrames;
+    for (int key = center - radiusFrames; key <= center + radiusFrames; ++key) {
+        const float distance = (static_cast<float>(key) - frame) / sigmaFrames;
         const float weight = std::exp(-0.5f * distance * distance);
         const float sampleSeconds = std::clamp(static_cast<float>(key) / kVictoryFps, 0.0f, durationSeconds);
         auto sample = sampler.CalculateValue(channel.rotation, sampleSeconds);
@@ -44,11 +44,9 @@ constexpr std::array<Vector3, 2> kSettingsWingLandmarks{{
     { 0.884335f, 1.336787f, -0.261909f },
     { 0.853060f, 1.323522f, -0.262118f },
 }};
-constexpr const char* kWhiteWingActionsPath = "Characters/AI_Android/AI_Android_White_Wing_Actions.gltf";
 
 // 角度変換・共通閾値
-constexpr float kDegreesToRadians = std::numbers::pi_v<float> / 180.0f;
-constexpr float kDegreesToHalfRadians = std::numbers::pi_v<float> / 360.0f;
+constexpr float kDegreesToHalfRadians = MathUtility::kDegreesToRadians * 0.5f;
 constexpr float kMinVisualBankDivisor = 0.001f;
 constexpr float kMinClipWeightThreshold = 0.001f;
 constexpr float kInactiveHitClipTime = -1.0f;
@@ -61,9 +59,6 @@ constexpr std::array<float, 4> kCruiseClipPeakTimes{
     14.0f / kClipSourceFps,
     12.0f / kClipSourceFps,
 };
-constexpr float kCruiseClipInputThreshold = 0.025f;
-constexpr float kSettingsPoseBlendEndProgress = 0.16f;
-constexpr float kSettingsTransformBlendEndProgress = 0.62f;
 
 // 関節ヒンジ回転を適用する。
 void ApplyJointHingeRotation(Skeleton& skeleton, int32_t jointIndex, const Quaternion& baseRotation,
@@ -116,30 +111,14 @@ void PlayerAnimation::Initialize(const std::string& flightModelPath, std::option
         if (skeleton.GetJointMap().contains("Wing_Flap_L")) {
             constexpr uint32_t kVictoryClipIndex = 1;
             victoryAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", flightModelPath, kVictoryClipIndex);
-            settingsOpenAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", kSettingsOpenAnimationPath);
+            settingsOpenAnimation_ = AnimationLoder::LoadAnimationFile("resources/Models", visual.settingsOpenAnimationPath);
             for (uint32_t i = 0; i < flightClips_.size(); ++i) {
                 if (i == UnusedFlightClip) { continue; }
-                flightClips_[i] = AnimationLoder::LoadAnimationFile("resources/Models", kWhiteWingActionsPath, i);
+                flightClips_[i] = AnimationLoder::LoadAnimationFile("resources/Models", visual.whiteWingActionsPath, i);
             }
         }
-        struct LimbResponse {
-            const char* name;
-            Vector3 axis;
-            float lateralDegrees;
-            float verticalDegrees;
-        };
-        constexpr LimbResponse kLimbResponses[] = {
-            { "J_Bip_L_LowerArm", { 0, 0, 1 }, 5.0f, -3.0f },
-            { "J_Bip_R_LowerArm", { 0, 0, 1 }, 5.0f, 3.0f },
-            { "J_Bip_L_Hand",     { 0, 0, 1 }, 3.0f, -2.0f },
-            { "J_Bip_R_Hand",     { 0, 0, 1 }, 3.0f, 2.0f },
-            { "J_Bip_L_LowerLeg", { 1, 0, 0 }, 9.0f, 10.0f },
-            { "J_Bip_R_LowerLeg", { 1, 0, 0 }, -9.0f, 10.0f },
-            { "J_Bip_L_Foot",     { 1, 0, 0 }, 5.0f, 5.0f },
-            { "J_Bip_R_Foot",     { 1, 0, 0 }, -5.0f, 5.0f },
-        };
-        for (const auto& response : kLimbResponses) {
-            const auto jointIndex = FindJointIndex(skeleton, response.name);
+        for (const auto& response : visual.limbResponses) {
+            const auto jointIndex = FindJointIndex(skeleton, response.joint);
             if (!jointIndex) { continue; }
             cruiseLimbJoints_.push_back({ *jointIndex, response.axis,
                 response.lateralDegrees, response.verticalDegrees });
@@ -155,7 +134,7 @@ void PlayerAnimation::Initialize(const std::string& flightModelPath, std::option
                 if (!jointIndex) { continue; }
                 const auto& rest = skeleton.GetJoints()[*jointIndex].GetTransform();
                 wingFinJoints_.push_back({ *jointIndex, rest.rotate, rest.translate,
-                    degrees * kDegreesToRadians, side == 'R' });
+                    MathUtility::DegreesToRadians(degrees), side == 'R' });
             }
         }
     }
@@ -313,7 +292,7 @@ void PlayerAnimation::AdvanceFlightClips(float deltaTime)
     const auto weights = CalculateCruiseClipWeights(CalculateNormalizedBank());
     for (size_t i = 0; i < weights.size(); ++i) {
         auto& time = flightClipTimes_[kCruisePoseClips[i]];
-        const bool hasInput = weights[i] > kCruiseClipInputThreshold;
+        const bool hasInput = weights[i] > visual.cruiseClipInputThreshold;
         const float target = hasInput ? kCruiseClipPeakTimes[i] : 0.0f;
         const float response = hasInput ? visual.cruiseClipEngageResponse : visual.cruiseClipReturnResponse;
         time = MathUtility::ApproachExp(time, target, response, deltaTime);
@@ -354,7 +333,7 @@ void PlayerAnimation::ApplyCruisePose(Skeleton& skeleton)
 
     const float progress = settingsPresentationProgress_;
     const float time = progress * settingsOpenAnimation_.duration;
-    const float blend = Easing::SmoothStep(progress / kSettingsPoseBlendEndProgress);
+    const float blend = Easing::SmoothStep(progress / visual.settingsPoseBlendEndProgress);
     ApplyFlightClip(skeleton, settingsOpenAnimation_, time, blend);
 }
 
@@ -440,11 +419,7 @@ std::optional<PlayerAnimation::VictoryCamera> PlayerAnimation::UpdateVictory(flo
     const auto cameraWorld = MatrixMath::Multiply(
         MatrixMath::Multiply(MatrixMath::MakeRotateYMatrix(std::numbers::pi_v<float>), cameraLocal),
         flightVisual_->GetObject()->GetWorldMatrix());
-    const Vector3 right = Normalize(MathUtility::TransformDirection({ 1.0f, 0.0f, 0.0f }, cameraWorld));
-    const Vector3 up = Normalize(MathUtility::TransformDirection({ 0.0f, 1.0f, 0.0f }, cameraWorld));
-    const Vector3 forward = Normalize(MathUtility::TransformDirection({ 0.0f, 0.0f, 1.0f }, cameraWorld));
-    const Vector3 rotation { std::atan2(up.z, forward.z), std::asin(std::clamp(right.z, -1.0f, 1.0f)),
-        std::atan2(-right.y, right.x) };
+    const Vector3 rotation = MathUtility::ExtractEulerAngles(cameraWorld);
 
     // Assimpが取り込まないVictoryFingerGun.extras.verticalFovRadians。37コマ目以降は固定。
     constexpr std::array kVerticalFovRadians {
@@ -498,12 +473,8 @@ void PlayerAnimation::SetSettingsPresentation(Camera* camera, float progress, bo
         MatrixMath::Multiply(MatrixMath::Inverse(authoredCamera), MatrixMath::Matrix4x4MakeScaleMatrix(saved.scale)),
         camera->GetWorldMatrix());
     const Vector3 position = MathUtility::GetMatrixTranslation(modelWorld);
-    const Vector3 right = Normalize(MathUtility::TransformDirection({ 1.0f, 0.0f, 0.0f }, modelWorld));
-    const Vector3 up = Normalize(MathUtility::TransformDirection({ 0.0f, 1.0f, 0.0f }, modelWorld));
-    const Vector3 forward = Normalize(MathUtility::TransformDirection({ 0.0f, 0.0f, 1.0f }, modelWorld));
-    const Vector3 angle{ std::atan2(up.z, forward.z), std::asin(std::clamp(right.z, -1.0f, 1.0f)),
-        std::atan2(-right.y, right.x) };
-    const float blend = Easing::SmoothStep(progress / kSettingsTransformBlendEndProgress);
+    const Vector3 angle = MathUtility::ExtractEulerAngles(modelWorld);
+    const float blend = Easing::SmoothStep(progress / GetPlayerSettingsConfig().visual.settingsTransformBlendEndProgress);
     visual->SetTranslate(saved.translate + (position - saved.translate) * blend);
     visual->SetRotate({
         MathUtility::LerpAngleRadians(saved.rotate.x, angle.x, blend),

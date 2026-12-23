@@ -168,12 +168,115 @@ const Vector3 kStageConfirmTarget = { 0.0f, 7.0f, -48.0f };
 const Vector3 kSettingsEye = { -78.0f, 34.0f, -58.0f };
 const Vector3 kSettingsTarget = { -24.0f, 3.0f, -4.0f };
 
+// カメラ・ライト・フォグ・シャドウ基本定数
+constexpr float kDefaultCameraFovY = 0.64f;
+constexpr float kCameraFarClip = 3000.0f;
+constexpr float kHangarSecondPathSpan = kHangarSecondPathEnd - kHangarFirstPathEnd;
+constexpr float kHangarFinalPathSpan = 1.0f - kHangarSecondPathEnd;
+constexpr Vector4 kWindowSpotLightColor { 1.0f, 0.86f, 0.65f, 1.0f };
+constexpr Vector3 kWindowSpotLightPosition { 14.0f, 22.0f, 4.0f };
+constexpr Vector3 kWindowSpotLightDirection { -0.30f, -0.28f, -0.91f };
+constexpr float kWindowSpotLightIntensity = 5.0f;
+constexpr float kWindowSpotLightDistance = 100.0f;
+constexpr float kWindowSpotLightCosAngle = 0.97f;
+constexpr float kWindowSpotLightCosFalloffStart = 0.99f;
+constexpr Vector3 kFloorFogCenter { 0.0f, 1.0f, -30.0f };
+constexpr Vector3 kFloorFogHalfExtents { 45.0f, 5.0f, 70.0f };
+constexpr float kFloorFogBaseDensity = 0.0015f;
+constexpr float kFloorFogFrozenDensity = 0.006f;
+constexpr Vector3 kWindowFogCenter { 0.0f, 10.0f, -22.0f };
+constexpr Vector3 kWindowFogHalfExtents { 18.0f, 10.0f, 26.0f };
+constexpr float kWindowFogBaseDensity = 0.0015f;
+constexpr float kWindowFogFrozenDensity = 0.0025f;
+constexpr float kWindowFogEdgeSoftness = 5.0f;
+constexpr float kShadowCasterMargin = 180.0f;
+constexpr float kShadowStrength = 0.70f;
+constexpr float kShadowNormalBias = 0.12f;
+constexpr Vector3 kHangarSunBaseColor { 0.98f, 0.80f, 0.64f };
+constexpr Vector3 kHangarAmbientBaseColor { 0.34f, 0.42f, 0.56f };
+constexpr float kHangarAmbientBaseIntensity = 0.32f;
+constexpr float kFrozenAmbientIntensity = 0.28f;
+constexpr Vector3 kHangarSceneFogColor { 0.22f, 0.38f, 0.54f };
+constexpr Vector3 kFrozenSceneFogColor { 0.58f, 0.80f, 0.96f };
+
+// UIサイズ・フォントサイズ・演出タイムライン定数
+constexpr Vector2 kFullScreenSize { 1280.0f, 720.0f };
+constexpr float kLogoFontSize = 70.0f;
+constexpr float kPushToStartFontSize = 26.0f;
+constexpr Vector2 kStagePanelSize { 720.0f, 240.0f };
+constexpr float kStageHeaderFontSize = 22.0f;
+constexpr float kStageNameFontSize = 36.0f;
+constexpr float kStageDescriptionFontSize = 16.0f;
+constexpr float kStageDescriptionLineSpacing = 4.0f;
+constexpr float kStagePageFontSize = 20.0f;
+constexpr float kStageControlsFontSize = 17.0f;
+constexpr float kSimulationScanThickness = 3.0f;
+constexpr float kSimulationTextFontSize = 26.0f;
+constexpr float kMaxUpdateDeltaSeconds = 1.0f / 20.0f;
+
+// ステージルーム切替・バネ揺れ・カメラ演出定数
+constexpr float kRoomSettleMinSpan = 0.01f;
+constexpr float kRoomSpringHalfCycles = 5.0f;
+constexpr float kRoomSpringDecayRate = 4.2f;
+constexpr float kRoomOutgoingEndProgress = 0.46f;
+constexpr float kRoomIncomingStartProgress = 0.32f;
+constexpr float kRoomIncomingDurationProgress = 0.52f;
+constexpr float kRoomSlideDistance = 62.0f;
+constexpr float kRoomFrozenEnterStartProgress = 0.18f;
+constexpr float kRoomFrozenEnterSpanProgress = 0.62f;
+constexpr float kRoomFrozenLeaveEndProgress = 0.52f;
+constexpr float kRoomOutgoingVisibleEndProgress = 0.56f;
+constexpr float kRoomIncomingVisibleStartProgress = 0.30f;
+constexpr Vector3 kSimulationCameraControlA { 120.0f, 45.0f, 38.0f };
+constexpr Vector3 kSimulationCameraControlB { 28.0f, 15.0f, 30.0f };
+constexpr Vector3 kSimulationCameraEndEye { 10.0f, 8.0f, 14.0f };
+constexpr Vector3 kSimulationCameraEndTarget { 0.0f, 3.0f, -5.0f };
+constexpr float kSimulationFovZoomAmount = 0.10f;
+constexpr float kSimulationScanStartProgress = 0.15f;
+constexpr float kSimulationScanSpanProgress = 0.65f;
+constexpr float kStageCameraBreatheFreq = 1.3f;
+constexpr float kStageCameraBreatheAmp = 0.08f;
+constexpr float kRoomImpactStartProgress = 0.80f;
+constexpr float kRoomImpactSpanProgress = 0.20f;
+constexpr float kRoomImpactEnvelopeDecay = 0.35f;
+constexpr float kRoomImpactShakeCyclesX = 4.0f;
+constexpr float kRoomImpactShakeAmpX = 0.24f;
+constexpr float kRoomImpactShakeCyclesY = 5.0f;
+constexpr float kRoomImpactShakePhaseY = 0.8f;
+constexpr float kRoomImpactShakeAmpY = 0.11f;
+constexpr float kRoomImpactTargetFollowX = 0.32f;
+constexpr float kRoomImpactTargetFollowY = 0.18f;
+constexpr float kStageConfirmFovZoomAmount = 0.08f;
+constexpr float kSettingsCameraWhipEyeX = 10.0f;
+constexpr float kSettingsCameraWhipTargetX = 6.0f;
+
+// インターフェース遷移定数
+constexpr float kStageEnterUiStartProgress = 0.74f;
+constexpr float kStageEnterUiSpanProgress = 0.26f;
+constexpr float kStageEnterTitleExitEndProgress = 0.22f;
+constexpr float kStageLeaveUiEndProgress = 0.35f;
+constexpr float kStageLeaveTitleReturnStartProgress = 0.55f;
+constexpr float kStageLeaveTitleReturnSpanProgress = 0.45f;
+constexpr float kTitleExitSlideOffsetX = -520.0f;
+constexpr float kLogoExitRotationRadians = -0.035f;
+constexpr float kPromptBlinkBaseAlpha = 0.58f;
+constexpr float kPromptBlinkAmpAlpha = 0.42f;
+constexpr float kPromptBlinkFreq = 3.2f;
+constexpr float kFrozenFogPulseBase = 0.045f;
+constexpr float kFrozenFogPulseAmp = 0.012f;
+constexpr float kFrozenFogPulseFreq = 0.85f;
+constexpr float kStagePanelHiddenY = 790.0f;
+constexpr float kStagePanelVisibleY = 558.0f;
+constexpr float kRoomPanelKickAmpRadians = 0.012f;
+constexpr float kRoomUiEnterSpanProgress = 0.54f;
+constexpr float kStageTextTopOffsetFromPanel = 112.0f;
+
 // 格納庫目の経路を評価する。
 Vector3 EvaluateHangarEyePath(float pathTime)
 {
     pathTime = std::clamp(pathTime, 0.0f, 1.0f);
     if (pathTime < kHangarFirstPathEnd) {
-        const float localTime = pathTime / 0.52f;
+        const float localTime = pathTime / kHangarFirstPathEnd;
         return CubicBezier(
             kOverviewEye,
             kHangarOrbitFirstControlA,
@@ -182,7 +285,7 @@ Vector3 EvaluateHangarEyePath(float pathTime)
             localTime);
     }
     if (pathTime < kHangarSecondPathEnd) {
-        const float localTime = (pathTime - 0.52f) / 0.26f;
+        const float localTime = (pathTime - kHangarFirstPathEnd) / kHangarSecondPathSpan;
         return CubicBezier(
             kHangarOrbitMidEye,
             kHangarOrbitSecondControlA,
@@ -191,7 +294,7 @@ Vector3 EvaluateHangarEyePath(float pathTime)
             localTime);
     }
 
-    const float localTime = (pathTime - 0.78f) / 0.22f;
+    const float localTime = (pathTime - kHangarSecondPathEnd) / kHangarFinalPathSpan;
     return CubicBezier(
         kHangarOpeningEye,
         { 0.0f, kHangarFinalControlAY, kHangarFinalControlAZ },
@@ -225,8 +328,7 @@ float FindHangarPathTimeByDistance(float distanceProgress)
         const float time = static_cast<float>(index) / kSampleCount;
         const Vector3 current = EvaluateHangarEyePath(time);
         const Vector3 delta = current - previous;
-        totalLength += std::sqrt(
-            delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        totalLength += Vector3Length(delta);
         previous = current;
     }
 
@@ -237,8 +339,7 @@ float FindHangarPathTimeByDistance(float distanceProgress)
         const float currentTime = static_cast<float>(index) / kSampleCount;
         const Vector3 current = EvaluateHangarEyePath(currentTime);
         const Vector3 delta = current - previous;
-        const float segmentLength = std::sqrt(
-            delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        const float segmentLength = Vector3Length(delta);
         if (accumulated + segmentLength >= targetLength) {
             float segmentProgress = 0.0f;
             if (segmentLength > 0.0001f) {
@@ -286,8 +387,8 @@ void TitleScene::Initialize()
 
     camera_ = std::make_unique<Camera>();
     camera_->Initialize();
-    camera_->SetFovY(0.64f);
-    camera_->SetFarClip(3000.0f);
+    camera_->SetFovY(kDefaultCameraFovY);
+    camera_->SetFarClip(kCameraFarClip);
     camera_->LookAt(kOverviewEye, kOverviewTarget);
     camera_->Update();
     Object3dManager::GetInstance()->SetDefaultCamera(camera_.get());
@@ -296,9 +397,9 @@ void TitleScene::Initialize()
     // Light enters the open upper frame and falls diagonally across the hangar.
     LightManager* lights = LightManager::GetInstance();
     windowLightHandle_ = lights->AddSpotLight(
-        { 1.0f, 0.86f, 0.65f, 1.0f }, { 14.0f, 22.0f, 4.0f },
-        { -0.30f, -0.28f, -0.91f }, 5.0f, 100.0f, 1.0f, 0.97f);
-    lights->SetSpotLightCosFalloffStart(windowLightHandle_, 0.99f);
+        kWindowSpotLightColor, kWindowSpotLightPosition,
+        kWindowSpotLightDirection, kWindowSpotLightIntensity, kWindowSpotLightDistance, 1.0f, kWindowSpotLightCosAngle);
+    lights->SetSpotLightCosFalloffStart(windowLightHandle_, kWindowSpotLightCosFalloffStart);
     lights->SetSpotLightShadowEnabled(windowLightHandle_, true);
     lights->SetSpotLightVolumetricEnabled(windowLightHandle_, true);
     InitializeInterface();
@@ -318,17 +419,17 @@ void TitleScene::Initialize()
         FogVolumeSettings& floorFog = fogPreset.volumes[0];
         floorFog.isEnabled = true;
         floorFog.shape = FogVolumeShape::Box;
-        floorFog.center = { 0.0f, 1.0f, -30.0f };
-        floorFog.halfExtents = { 45.0f, 5.0f, 70.0f };
-        floorFog.density = 0.0015f;
+        floorFog.center = kFloorFogCenter;
+        floorFog.halfExtents = kFloorFogHalfExtents;
+        floorFog.density = kFloorFogBaseDensity;
         floorFog.edgeSoftness = 3.0f;
         FogVolumeSettings& windowFog = fogPreset.volumes[1];
         windowFog.isEnabled = true;
         windowFog.shape = FogVolumeShape::Box;
-        windowFog.center = { 0.0f, 10.0f, -22.0f };
-        windowFog.halfExtents = { 18.0f, 10.0f, 26.0f };
-        windowFog.density = 0.0015f;
-        windowFog.edgeSoftness = 5.0f;
+        windowFog.center = kWindowFogCenter;
+        windowFog.halfExtents = kWindowFogHalfExtents;
+        windowFog.density = kWindowFogBaseDensity;
+        windowFog.edgeSoftness = kWindowFogEdgeSoftness;
         fogVolumeManager->ApplyPreset(fogPreset);
     }
 
@@ -536,14 +637,14 @@ void TitleScene::InitializeInterface()
     StartupTimingScope startupScope("Title.Interface");
     atmosphereTint_ = std::make_unique<Sprite>();
     atmosphereTint_->Initialize(SpriteManager::GetInstance(), kWhiteTexture);
-    atmosphereTint_->SetSize({ 1280.0f, 720.0f });
+    atmosphereTint_->SetSize(kFullScreenSize);
     atmosphereTint_->SetColor(kInitializeInterfaceAtmosphereTintColor);
 
     logoText_ = std::make_unique<Text>();
     logoText_->Initialize(kDefaultFont);
     logoText_->SetText("OVERFLOW");
     logoText_->SetPosition(kInitializeInterfaceLogoTextPosition);
-    logoText_->SetFontSize(70.0f);
+    logoText_->SetFontSize(kLogoFontSize);
     logoText_->SetLetterSpacing(2.0f);
     logoText_->SetColor(kInitializeInterfaceLogoTextColor);
     logoText_->SetOutlineWidth(kLogoOutlineWidth);
@@ -553,7 +654,7 @@ void TitleScene::InitializeInterface()
     pushToStartText_->Initialize(kDefaultFont);
     pushToStartText_->SetText("PRESS SPACE  /  GAME START");
     pushToStartText_->SetPosition(kInitializeInterfacePushToStartTextPosition);
-    pushToStartText_->SetFontSize(26.0f);
+    pushToStartText_->SetFontSize(kPushToStartFontSize);
     pushToStartText_->SetLetterSpacing(1.0f);
     pushToStartText_->SetOutlineWidth(1.0f);
     settingsUi_.Initialize(kDefaultFont, kWhiteTexture);
@@ -579,27 +680,27 @@ void TitleScene::InitializeStageSelection()
     stagePanel_ = std::make_unique<Sprite>();
     stagePanel_->Initialize(SpriteManager::GetInstance(), kWhiteTexture);
     stagePanel_->SetAnchorPoint({ 0.5f, 0.5f });
-    stagePanel_->SetSize({ 720.0f, 240.0f });
+    stagePanel_->SetSize(kStagePanelSize);
     stagePanel_->SetColor(kInitializeStageSelectionStagePanelColor);
 
     frozenFogOverlay_ = std::make_unique<Sprite>();
     frozenFogOverlay_->Initialize(
         SpriteManager::GetInstance(), kWhiteTexture);
-    frozenFogOverlay_->SetSize({ 1280.0f, 720.0f });
+    frozenFogOverlay_->SetSize(kFullScreenSize);
     frozenFogOverlay_->SetColor(kInitializeStageSelectionFrozenFogOverlayColor);
 
     stageHeaderText_ = std::make_unique<Text>();
     stageHeaderText_->Initialize(kDefaultFont);
     stageHeaderText_->SetText("MISSION HANGAR");
     stageHeaderText_->SetAnchorPoint({ 0.5f, 0.0f });
-    stageHeaderText_->SetFontSize(22.0f);
+    stageHeaderText_->SetFontSize(kStageHeaderFontSize);
     stageHeaderText_->SetLetterSpacing(2.0f);
     stageHeaderText_->SetColor(kInitializeStageSelectionStageHeaderTextColor);
 
     stageNameText_ = std::make_unique<Text>();
     stageNameText_->Initialize(kDefaultFont);
     stageNameText_->SetAnchorPoint({ 0.5f, 0.0f });
-    stageNameText_->SetFontSize(36.0f);
+    stageNameText_->SetFontSize(kStageNameFontSize);
     stageNameText_->SetMaxWidth(kStageNameMaxWidth);
     stageNameText_->SetHorizontalAlignment(TextHorizontalAlignment::Center);
     stageNameText_->SetColor(kInitializeStageSelectionStageNameTextColor);
@@ -608,16 +709,16 @@ void TitleScene::InitializeStageSelection()
     stageDescriptionText_ = std::make_unique<Text>();
     stageDescriptionText_->Initialize(kDefaultFont);
     stageDescriptionText_->SetAnchorPoint({ 0.5f, 0.0f });
-    stageDescriptionText_->SetFontSize(16.0f);
+    stageDescriptionText_->SetFontSize(kStageDescriptionFontSize);
     stageDescriptionText_->SetMaxWidth(kStageDescriptionMaxWidth);
     stageDescriptionText_->SetHorizontalAlignment(TextHorizontalAlignment::Center);
-    stageDescriptionText_->SetLineSpacing(4.0f);
+    stageDescriptionText_->SetLineSpacing(kStageDescriptionLineSpacing);
     stageDescriptionText_->SetColor(kInitializeStageSelectionStageDescriptionTextColor);
 
     stagePageText_ = std::make_unique<Text>();
     stagePageText_->Initialize(kDefaultFont);
     stagePageText_->SetAnchorPoint({ 0.5f, 0.0f });
-    stagePageText_->SetFontSize(20.0f);
+    stagePageText_->SetFontSize(kStagePageFontSize);
     stagePageText_->SetColor(kInitializeStageSelectionStagePageTextColor);
 
     stageControlsText_ = std::make_unique<Text>();
@@ -625,7 +726,7 @@ void TitleScene::InitializeStageSelection()
     stageControlsText_->SetText(
         "A / D  SELECT     SPACE  DEPLOY     BACKSPACE  OVERVIEW");
     stageControlsText_->SetAnchorPoint({ 0.5f, 0.0f });
-    stageControlsText_->SetFontSize(17.0f);
+    stageControlsText_->SetFontSize(kStageControlsFontSize);
     stageControlsText_->SetColor(kInitializeStageSelectionStageControlsTextColor);
 
     currentStageIndex_ = 0;
@@ -708,10 +809,10 @@ void TitleScene::UpdateStageRoomObjectGroup(
     for (StageRoomObject& roomObject : roomObjects) {
         const float delayedSettle = Easing::Clamp01(
             (settleAmount - roomObject.delay) /
-            (std::max)(0.01f, 1.0f - roomObject.delay));
+            (std::max)(kRoomSettleMinSpan, 1.0f - roomObject.delay));
         const float spring =
-            std::sin(delayedSettle * 5.0f * std::numbers::pi_v<float>) *
-            std::exp(-4.2f * delayedSettle);
+            std::sin(delayedSettle * kRoomSpringHalfCycles * std::numbers::pi_v<float>) *
+            std::exp(-kRoomSpringDecayRate * delayedSettle);
 
         Vector3 position = roomObject.basePosition;
         position.x += offsetX * roomObject.motionScale;
@@ -748,8 +849,8 @@ void TitleScene::UpdateStageRoomTransition(float deltaTime)
     stageRoomTransitionTime_ += deltaTime;
     const float progress = Easing::Clamp01(
         stageRoomTransitionTime_ / GetTitleSettingsConfig().transitions.stageRoomTransitionDurationSeconds);
-    const float outgoingProgress = Easing::SmoothStep(progress / 0.46f);
-    const float incomingProgress = Easing::Clamp01((progress - 0.32f) / 0.52f);
+    const float outgoingProgress = Easing::SmoothStep(progress / kRoomOutgoingEndProgress);
+    const float incomingProgress = Easing::Clamp01((progress - kRoomIncomingStartProgress) / kRoomIncomingDurationProgress);
     const float incomingEase = Easing::SmoothStep(incomingProgress);
     const float direction = static_cast<float>(stageRoomTransitionDirection_);
 
@@ -762,7 +863,7 @@ void TitleScene::UpdateStageRoomTransition(float deltaTime)
             FindStageRoomObjects(stages_[previousStageIndex_].id)) {
         UpdateStageRoomObjectGroup(
             *outgoing,
-            -direction * 62.0f * outgoingProgress,
+            -direction * kRoomSlideDistance * outgoingProgress,
             0.0f,
             -direction);
     }
@@ -770,12 +871,12 @@ void TitleScene::UpdateStageRoomTransition(float deltaTime)
             FindStageRoomObjects(stages_[nextStageIndex_].id)) {
         UpdateStageRoomObjectGroup(
             *incoming,
-            direction * 62.0f * (1.0f - incomingEase),
+            direction * kRoomSlideDistance * (1.0f - incomingEase),
             incomingProgress,
             direction);
     }
 
-    if (!stageRoomSelectionSwapped_ && progress >= 0.46f) {
+    if (!stageRoomSelectionSwapped_ && progress >= kRoomOutgoingEndProgress) {
         currentStageIndex_ = nextStageIndex_;
         stageRoomSelectionSwapped_ = true;
         RefreshStageSelectionText();
@@ -786,9 +887,9 @@ void TitleScene::UpdateStageRoomTransition(float deltaTime)
     const bool enteringFrozen =
         stages_[nextStageIndex_].id == "stage03";
     if (enteringFrozen) {
-        frozenRoomAmount_ = Easing::SmoothStep((progress - 0.18f) / 0.62f);
+        frozenRoomAmount_ = Easing::SmoothStep((progress - kRoomFrozenEnterStartProgress) / kRoomFrozenEnterSpanProgress);
     } else if (leavingFrozen) {
-        frozenRoomAmount_ = 1.0f - Easing::SmoothStep(progress / 0.52f);
+        frozenRoomAmount_ = 1.0f - Easing::SmoothStep(progress / kRoomFrozenLeaveEndProgress);
     } else {
         frozenRoomAmount_ = 0.0f;
     }
@@ -809,7 +910,7 @@ void TitleScene::Update()
 {
     FpsMonitor::GetInstance().SetContext("Title");
     const float deltaTime =
-        (std::min)(TimeManager::GetInstance()->GetDeltaTime(), 1.0f / 20.0f);
+        (std::min)(TimeManager::GetInstance()->GetDeltaTime(), kMaxUpdateDeltaSeconds);
     idleTime_ += deltaTime;
 
     if (!currentState_) ChangeState(viewState_);
@@ -868,28 +969,28 @@ void TitleScene::InitializeTutorialAnimation()
 
     simulationTint_ = std::make_unique<Sprite>();
     simulationTint_->Initialize(SpriteManager::GetInstance(), kWhiteTexture);
-    simulationTint_->SetSize({ 1280.0f, 720.0f });
+    simulationTint_->SetSize(kFullScreenSize);
     simulationScan_ = std::make_unique<Sprite>();
     simulationScan_->Initialize(SpriteManager::GetInstance(), kWhiteTexture);
-    simulationScan_->SetSize({ 1280.0f, 3.0f });
+    simulationScan_->SetSize({ kFullScreenSize.x, kSimulationScanThickness });
     simulationText_ = std::make_unique<Text>();
     simulationText_->Initialize(kDefaultFont);
     simulationText_->SetText("SIMULATION INITIALIZING");
     simulationText_->SetAnchorPoint({ 0.5f, 0.5f });
     simulationText_->SetPosition(kInitializeTutorialAnimationSimulationTextPosition);
-    simulationText_->SetFontSize(26.0f);
+    simulationText_->SetFontSize(kSimulationTextFontSize);
 }
 
 // Stateが決めた進行度を、訓練への出発演出へ反映する。
 void TitleScene::UpdateTutorialStartPresentation(float progress)
 {
     const float eased = Easing::SmoothStep(progress);
-    camera_->LookAt(CubicBezier(simulationStartEye_, { 120.0f, 45.0f, 38.0f },
-        { 28.0f, 15.0f, 30.0f }, { 10.0f, 8.0f, 14.0f }, eased),
-        Lerp(kOverviewTarget, { 0.0f, 3.0f, -5.0f }, eased));
-    camera_->SetFovY(0.64f - 0.10f * eased);
+    camera_->LookAt(CubicBezier(simulationStartEye_, kSimulationCameraControlA,
+        kSimulationCameraControlB, kSimulationCameraEndEye, eased),
+        Lerp(kOverviewTarget, kSimulationCameraEndTarget, eased));
+    camera_->SetFovY(kDefaultCameraFovY - kSimulationFovZoomAmount * eased);
     camera_->Update();
-    const float scan = Easing::SmoothStep(Easing::Clamp01((progress - 0.15f) / 0.65f));
+    const float scan = Easing::SmoothStep(Easing::Clamp01((progress - kSimulationScanStartProgress) / kSimulationScanSpanProgress));
     aircraft_->SetColor({ 1.0f - kUpdateTutorialStartPresentationAircraftColorRed * scan, 1.0f, 1.0f + kUpdateTutorialStartPresentationAircraftColorBlue * scan, 1.0f });
     simulationScan_->SetPosition({ 0.0f, -kSimulationScanStartYMagnitude + kSimulationScanTravelDistance * scan });
     simulationScan_->SetColor({ kUpdateTutorialStartPresentationSimulationScanColorRed, kUpdateTutorialStartPresentationSimulationScanColorGreen, 1.0f, kUpdateTutorialStartPresentationSimulationScanColorAlpha * std::sin(progress * std::numbers::pi_v<float>) });
@@ -973,7 +1074,7 @@ void TitleScene::UpdateStageSelectTransitionCamera(float distanceProgress)
     const Vector3 target = EvaluateHangarTargetPath(pathTime);
     camera_->LookAt(eye, target);
     // 移動中にズーム感を混ぜず、純粋なカメラ移動として見せる。
-    camera_->SetFovY(0.64f);
+    camera_->SetFovY(kDefaultCameraFovY);
     camera_->Update();
 }
 
@@ -981,7 +1082,7 @@ void TitleScene::UpdateStageSelectTransitionCamera(float distanceProgress)
 void TitleScene::UpdateStageSelection(float deltaTime)
 {
     (void)deltaTime;
-    const float breathe = std::sin(idleTime_ * 1.3f) * 0.08f;
+    const float breathe = std::sin(idleTime_ * kStageCameraBreatheFreq) * kStageCameraBreatheAmp;
     Vector3 eye = {
         kStageEntryEye.x,
         kStageEntryEye.y + breathe,
@@ -992,23 +1093,23 @@ void TitleScene::UpdateStageSelection(float deltaTime)
     if (stageRoomTransitionActive_) {
         const float progress = Easing::Clamp01(
             stageRoomTransitionTime_ / kStageRoomTransitionDuration);
-        if (progress >= 0.80f) {
+        if (progress >= kRoomImpactStartProgress) {
             const float impactProgress =
-                Easing::Clamp01((progress - 0.80f) / 0.20f);
+                Easing::Clamp01((progress - kRoomImpactStartProgress) / kRoomImpactSpanProgress);
             const float envelope =
                 std::sin(impactProgress * std::numbers::pi_v<float>) *
-                (1.0f - impactProgress * 0.35f);
+                (1.0f - impactProgress * kRoomImpactEnvelopeDecay);
             const float horizontalShake =
-                std::sin(impactProgress * 4.0f *
-                    std::numbers::pi_v<float>) * 0.24f * envelope;
+                std::sin(impactProgress * kRoomImpactShakeCyclesX *
+                    std::numbers::pi_v<float>) * kRoomImpactShakeAmpX * envelope;
             const float verticalShake =
-                std::sin(impactProgress * 5.0f *
-                    std::numbers::pi_v<float> + 0.8f) *
-                0.11f * envelope;
+                std::sin(impactProgress * kRoomImpactShakeCyclesY *
+                    std::numbers::pi_v<float> + kRoomImpactShakePhaseY) *
+                kRoomImpactShakeAmpY * envelope;
             eye.x += horizontalShake;
             eye.y += verticalShake;
-            target.x -= horizontalShake * 0.32f;
-            target.y -= verticalShake * 0.18f;
+            target.x -= horizontalShake * kRoomImpactTargetFollowX;
+            target.y -= verticalShake * kRoomImpactTargetFollowY;
         }
     }
 
@@ -1023,7 +1124,7 @@ void TitleScene::UpdateStageConfirmationCamera(float progress)
     camera_->LookAt(
         Lerp(kStageEntryEye, kStageConfirmEye, eased),
         Lerp(kStageEntryTarget, kStageConfirmTarget, eased));
-    camera_->SetFovY(0.64f - 0.08f * eased);
+    camera_->SetFovY(kDefaultCameraFovY - kStageConfirmFovZoomAmount * eased);
     camera_->Update();
 }
 
@@ -1034,8 +1135,8 @@ void TitleScene::UpdateSettingsTransitionCamera(float settingsAmount, float prog
     const float whip = std::sin(progress * std::numbers::pi_v<float>);
     Vector3 eye = Lerp(kOverviewEye, kSettingsEye, settingsAmount);
     Vector3 target = Lerp(kOverviewTarget, kSettingsTarget, settingsAmount);
-    eye.x += whipDirection * whip * 10.0f;
-    target.x += whipDirection * whip * 6.0f;
+    eye.x += whipDirection * whip * kSettingsCameraWhipEyeX;
+    target.x += whipDirection * whip * kSettingsCameraWhipTargetX;
     camera_->LookAt(eye, target);
     camera_->Update();
 }
@@ -1061,13 +1162,13 @@ void TitleScene::UpdateInterface(float deltaTime)
     } else if (viewState_ == ViewState::EnteringStageSelect) {
         const float progress =
             Easing::Clamp01(animationTime_ / trans.stageEnterDurationSeconds);
-        stageAmount = Easing::EaseOutBack((progress - 0.74f) / 0.26f);
-        stageTitleExit = Easing::SmoothStep(progress / 0.22f);
+        stageAmount = Easing::EaseOutBack((progress - kStageEnterUiStartProgress) / kStageEnterUiSpanProgress);
+        stageTitleExit = Easing::SmoothStep(progress / kStageEnterTitleExitEndProgress);
     } else if (viewState_ == ViewState::LeavingStageSelect) {
         const float progress =
             Easing::Clamp01(animationTime_ / trans.stageReturnDurationSeconds);
-        stageAmount = 1.0f - Easing::SmoothStep(progress / 0.35f);
-        stageTitleExit = 1.0f - Easing::SmoothStep((progress - 0.55f) / 0.45f);
+        stageAmount = 1.0f - Easing::SmoothStep(progress / kStageLeaveUiEndProgress);
+        stageTitleExit = 1.0f - Easing::SmoothStep((progress - kStageLeaveTitleReturnStartProgress) / kStageLeaveTitleReturnSpanProgress);
     } else if (viewState_ == ViewState::ConfirmingStage) {
         stageAmount = 1.0f - Easing::SmoothStep(
             Easing::Clamp01(animationTime_ / trans.stageConfirmDurationSeconds));
@@ -1087,16 +1188,16 @@ void TitleScene::UpdateInterface(float deltaTime)
 
     const float titleExit =
         Easing::Clamp01((std::max)(stageTitleExit, settingsAmount));
-    const float titleOffset = -520.0f * titleExit;
+    const float titleOffset = kTitleExitSlideOffsetX * titleExit;
     const float titleAlpha = 1.0f - Easing::Clamp01(titleExit);
     logoText_->SetPosition({ kUpdateInterfaceLogoTextPositionX + titleOffset, kUpdateInterfaceLogoTextPositionY });
-    logoText_->SetRotation(-0.035f * titleExit);
+    logoText_->SetRotation(kLogoExitRotationRadians * titleExit);
     logoText_->SetColor({ kUpdateInterfaceLogoTextColorRed, kUpdateInterfaceLogoTextColorGreen, 1.0f, titleAlpha });
     logoText_->SetOutlineColor({ 0.0f, 0.0f, 0.0f, titleAlpha });
     logoText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, kLogoShadowAlpha * titleAlpha });
 
     const float promptAlpha =
-        (0.58f + 0.42f * std::sin(idleTime_ * 3.2f)) * titleAlpha;
+        (kPromptBlinkBaseAlpha + kPromptBlinkAmpAlpha * std::sin(idleTime_ * kPromptBlinkFreq)) * titleAlpha;
     pushToStartText_->SetPosition({ kStartPromptBaseX + titleOffset * kStartPromptExitOffsetScale, kStartPromptY });
     pushToStartText_->SetColor({ kUpdateInterfacePushToStartTextColorRed, kUpdateInterfacePushToStartTextColorGreen, 1.0f, promptAlpha });
     pushToStartText_->SetOutlineColor({ 0.0f, 0.0f, 0.0f, promptAlpha });
@@ -1105,12 +1206,12 @@ void TitleScene::UpdateInterface(float deltaTime)
 
     // 格納庫内の端末表示。カメラが入口を越えてから起動する。
     const float stageAlpha = Easing::Clamp01(stageAmount);
-    const float fogPulse = 0.045f + 0.012f * std::sin(idleTime_ * 0.85f);
+    const float fogPulse = kFrozenFogPulseBase + kFrozenFogPulseAmp * std::sin(idleTime_ * kFrozenFogPulseFreq);
     frozenFogOverlay_->SetColor({
         kUpdateInterfaceFrozenFogOverlayColorRed, kUpdateInterfaceFrozenFogOverlayColorGreen, 1.0f,
         fogPulse * frozenRoomAmount_ * stageAlpha });
     const float stagePanelY =
-        790.0f + (558.0f - 790.0f) * stageAmount;
+        kStagePanelHiddenY + (kStagePanelVisibleY - kStagePanelHiddenY) * stageAmount;
     stagePanel_->SetPosition({ kUpdateInterfaceStagePanelPositionX, stagePanelY });
     float roomUiAlpha = 1.0f;
     float roomUiOffset = 0.0f;
@@ -1120,20 +1221,20 @@ void TitleScene::UpdateInterface(float deltaTime)
             stageRoomTransitionTime_ / kStageRoomTransitionDuration);
         const float direction =
             static_cast<float>(stageRoomTransitionDirection_);
-        if (progress >= 0.80f) {
+        if (progress >= kRoomImpactStartProgress) {
             const float impactProgress =
-                Easing::Clamp01((progress - 0.80f) / 0.20f);
+                Easing::Clamp01((progress - kRoomImpactStartProgress) / kRoomImpactSpanProgress);
             panelKick = direction *
                 std::sin(impactProgress * 3.0f *
                     std::numbers::pi_v<float>) *
-                (1.0f - impactProgress) * 0.012f;
+                (1.0f - impactProgress) * kRoomPanelKickAmpRadians;
         }
         if (progress < kUpdateInterfaceProgressThreshold) {
-            const float exit = Easing::SmoothStep(progress / 0.46f);
+            const float exit = Easing::SmoothStep(progress / kRoomOutgoingEndProgress);
             roomUiAlpha = 1.0f - exit;
             roomUiOffset = -direction * kUpdateInterfaceRoomUiOffsetMultiplier * exit;
         } else {
-            const float enter = Easing::Clamp01((progress - 0.46f) / 0.54f);
+            const float enter = Easing::Clamp01((progress - kRoomOutgoingEndProgress) / kRoomUiEnterSpanProgress);
             const float uiEase = Easing::SmoothStep(enter);
             roomUiAlpha = uiEase;
             roomUiOffset =
@@ -1144,7 +1245,7 @@ void TitleScene::UpdateInterface(float deltaTime)
         (1.0f - stageAlpha) * kUpdateInterfaceStagePanelRotationMultiplier + panelKick);
     stagePanel_->SetColor({ kUpdateInterfaceStagePanelColorRed, kUpdateInterfaceStagePanelColorGreen, kUpdateInterfaceStagePanelColorBlue, kUpdateInterfaceStagePanelColorAlpha * stageAlpha });
 
-    const float stageTextY = stagePanelY - 112.0f;
+    const float stageTextY = stagePanelY - kStageTextTopOffsetFromPanel;
     stageHeaderText_->SetPosition({ kUpdateInterfaceStageHeaderTextPositionX, stageTextY + kUpdateInterfaceStageHeaderTextPositionY });
     stageHeaderText_->SetColor(
         { kUpdateInterfaceStageHeaderTextColorRed, kUpdateInterfaceStageHeaderTextColorGreen, 1.0f, stageAlpha });
@@ -1297,8 +1398,8 @@ bool TitleScene::SubmitRaytracingScene(DxrRenderer& renderer) {
     if (!stages_.empty()) {
         if (stageRoomTransitionActive_) {
             float progress = Easing::Clamp01(stageRoomTransitionTime_ / kStageRoomTransitionDuration);
-            if (progress < 0.56f) { SubmitRaytracingRoom(FindStageRoomObjects(stages_[previousStageIndex_].id), renderer); }
-            if (progress >= 0.30f) { SubmitRaytracingRoom(FindStageRoomObjects(stages_[nextStageIndex_].id), renderer); }
+            if (progress < kRoomOutgoingVisibleEndProgress) { SubmitRaytracingRoom(FindStageRoomObjects(stages_[previousStageIndex_].id), renderer); }
+            if (progress >= kRoomIncomingVisibleStartProgress) { SubmitRaytracingRoom(FindStageRoomObjects(stages_[nextStageIndex_].id), renderer); }
         } else { SubmitRaytracingRoom(FindStageRoomObjects(stages_[currentStageIndex_].id), renderer); }
     }
     return true;
@@ -1312,11 +1413,11 @@ void TitleScene::DrawVisibleRoomObjects(ShadowMapRenderer* shadows)
         if (stageRoomTransitionActive_) {
             const float progress = Easing::Clamp01(
                 stageRoomTransitionTime_ / kStageRoomTransitionDuration);
-            if (progress < 0.56f) {
+            if (progress < kRoomOutgoingVisibleEndProgress) {
                 DrawRoomObjects(
                     FindStageRoomObjects(stages_[previousStageIndex_].id), shadows);
             }
-            if (progress >= 0.30f) {
+            if (progress >= kRoomIncomingVisibleStartProgress) {
                 DrawRoomObjects(
                     FindStageRoomObjects(stages_[nextStageIndex_].id), shadows);
             }
@@ -1342,9 +1443,9 @@ ShadowSettings TitleScene::GetShadowSettings() const
     ShadowSettings settings;
     settings.enabled = true;
     settings.distance = kShadowDistance;
-    settings.casterMargin = 180.0f;
-    settings.strength = 0.70f;
-    settings.normalBias = 0.12f;
+    settings.casterMargin = kShadowCasterMargin;
+    settings.strength = kShadowStrength;
+    settings.normalBias = kShadowNormalBias;
     settings.pcfRadius = 1.0f;
     return settings;
 }
@@ -1367,28 +1468,28 @@ void TitleScene::UpdateSceneLighting()
         fogVolumeManager->SetColor(Lerp(kHangarFogColor,
             kFrozenFogColor, frozenAmount));
         FogVolumeSettings floorFog = fogVolumeManager->GetVolumes()[0];
-        floorFog.density = std::lerp(0.0015f, 0.006f, frozenAmount);
+        floorFog.density = std::lerp(kFloorFogBaseDensity, kFloorFogFrozenDensity, frozenAmount);
         fogVolumeManager->SetVolume(0, floorFog);
         FogVolumeSettings windowFog = fogVolumeManager->GetVolumes()[1];
-        windowFog.density = std::lerp(0.0015f, 0.0025f, frozenAmount);
+        windowFog.density = std::lerp(kWindowFogBaseDensity, kWindowFogFrozenDensity, frozenAmount);
         fogVolumeManager->SetVolume(1, windowFog);
     }
     const auto ice = VisualPresetLibrary::GetInstance().GetLighting("stage03");
-    const Vector3 color = Lerp(Vector3 { 0.98f, 0.80f, 0.64f },
+    const Vector3 color = Lerp(kHangarSunBaseColor,
         Vector3 { ice.color.x, ice.color.y, ice.color.z }, frozenAmount);
-    const Vector3 ambient = Lerp(Vector3 { 0.34f, 0.42f, 0.56f },
+    const Vector3 ambient = Lerp(kHangarAmbientBaseColor,
         Vector3 { ice.ambient.x, ice.ambient.y, ice.ambient.z }, frozenAmount);
     LightManager* lights = LightManager::GetInstance();
     lights->SetDirectional({ color.x, color.y, color.z, 1.0f },
         kHangarSunDirection, std::lerp(kHangarSunIntensity, ice.intensity, frozenAmount));
     lights->SetAmbientColor(ambient);
-    lights->SetAmbientIntensity(std::lerp(0.32f, 0.28f, frozenAmount));
+    lights->SetAmbientIntensity(std::lerp(kHangarAmbientBaseIntensity, kFrozenAmbientIntensity, frozenAmount));
     lights->SetSpotLightColor(windowLightHandle_, {
         std::lerp(1.0f, kUpdateSceneLightingLightsSpotLightColorGreen, frozenAmount),
         std::lerp(kHangarWindowLightGreen, kFrozenWindowLightGreen, frozenAmount),
         std::lerp(kHangarWindowLightBlue, 1.0f, frozenAmount), 1.0f });
-    const Vector3 fog = Lerp(Vector3 { 0.22f, 0.38f, 0.54f },
-        Vector3 { 0.58f, 0.80f, 0.96f }, frozenAmount);
+    const Vector3 fog = Lerp(kHangarSceneFogColor,
+        kFrozenSceneFogColor, frozenAmount);
     SceneManager::GetInstance()->SetSceneFogColor({ fog.x, fog.y, fog.z, 1.0f });
 }
 

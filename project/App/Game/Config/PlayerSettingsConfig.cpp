@@ -14,7 +14,7 @@ constexpr const char* kWingPodSettingsPath = "resources/SettingsJson/Player/Wing
 constexpr const char* kVisualSettingsPath = "resources/SettingsJson/Player/Visual/Visual.json";
 constexpr const char* kHudSettingsPath = "resources/SettingsJson/Player/Hud/Hud.json";
 
-constexpr float kDegreesToRadians = std::numbers::pi_v<float> / 180.0f;
+constexpr float kDegreesToRadians = MathUtility::kDegreesToRadians;
 
 bool LoadJsonObject(const char* path, nlohmann::json& outRoot) { return JsonReadHelper::LoadJsonObject(path, outRoot, "PlayerSettingsConfig"); }
 float ReadFloat(const nlohmann::json& j, const char* key, float fallback) { return JsonReadHelper::GetFloat(j, key, fallback); }
@@ -23,6 +23,26 @@ int ReadInt(const nlohmann::json& j, const char* key, int fallback) { return Jso
 Vector2 ReadVector2(const nlohmann::json& j, const char* key, const Vector2& fallback) { return JsonReadHelper::GetVector2(j, key, fallback); }
 Vector3 ReadVector3(const nlohmann::json& j, const char* key, const Vector3& fallback) { return JsonReadHelper::GetVector3(j, key, fallback); }
 Vector4 ReadVector4(const nlohmann::json& j, const char* key, const Vector4& fallback) { return JsonReadHelper::GetVector4(j, key, fallback); }
+void ReadNonEmptyString(const nlohmann::json& j, const char* key, std::string& out)
+{
+    std::string value;
+    JsonReadHelper::ReadString(j, key, value);
+    if (!value.empty()) { out = std::move(value); }
+}
+
+void ReadStringArray(const nlohmann::json& j, const char* key, std::vector<std::string>& out)
+{
+    if (!j.is_object() || !j.contains(key) || !j[key].is_array()) { return; }
+    std::vector<std::string> parsed;
+    for (const auto& item : j[key]) {
+        if (item.is_string() && !item.get<std::string>().empty()) {
+            parsed.push_back(item.get<std::string>());
+        }
+    }
+    if (!parsed.empty()) {
+        out = std::move(parsed);
+    }
+}
 
 void LoadCoreSettings(PlayerCoreSettings& out)
 {
@@ -32,7 +52,14 @@ void LoadCoreSettings(PlayerCoreSettings& out)
     out.invincibleDurationSeconds = (std::max)(0.0f, ReadFloat(j, "invincible_duration_seconds", out.invincibleDurationSeconds));
     out.invincibilityBlinkStepsPerSecond = (std::max)(0.1f, ReadFloat(j, "invincibility_blink_steps_per_second", out.invincibilityBlinkStepsPerSecond));
     out.initialPosition = ReadVector3(j, "initial_position", out.initialPosition);
+    out.initialScale = ReadVector3(j, "initial_scale", out.initialScale);
+    out.initialRotation = ReadVector3(j, "initial_rotation", out.initialRotation);
     out.exhaustLocalPosition = ReadVector3(j, "exhaust_local_position", out.exhaustLocalPosition);
+    ReadNonEmptyString(j, "damage_sound_name", out.damageSoundName);
+    ReadNonEmptyString(j, "heal_sound_name", out.healSoundName);
+    ReadNonEmptyString(j, "jet_effect_name", out.jetEffectName);
+    ReadNonEmptyString(j, "jet_spark_effect_name", out.jetSparkEffectName);
+    ReadStringArray(j, "death_explosion_effects", out.deathExplosionEffects);
     out.jetSpeed = ReadFloat(j, "jet_speed", out.jetSpeed);
     out.jetSparkSpeed = ReadFloat(j, "jet_spark_speed", out.jetSparkSpeed);
     out.aimRailResponse = ReadFloat(j, "aim_rail_response", out.aimRailResponse);
@@ -73,7 +100,17 @@ void LoadMovementSettings(PlayerMovementSettings& out)
     out.heightCorrectionResponsePerSecond = ReadFloat(j, "height_correction_response_per_second", out.heightCorrectionResponsePerSecond);
     out.minMouseSensitivity = ReadFloat(j, "min_mouse_sensitivity", out.minMouseSensitivity);
     out.maxMouseSensitivity = (std::max)(out.minMouseSensitivity, ReadFloat(j, "max_mouse_sensitivity", out.maxMouseSensitivity));
+    out.defaultMouseSensitivity = std::clamp(
+        ReadFloat(j, "default_mouse_sensitivity", out.defaultMouseSensitivity),
+        out.minMouseSensitivity, out.maxMouseSensitivity);
     out.mouseFlightResponsePerSecond = ReadFloat(j, "mouse_flight_response_per_second", out.mouseFlightResponsePerSecond);
+    out.railMoveLimitX = (std::max)(0.0f, ReadFloat(j, "rail_move_limit_x", out.railMoveLimitX));
+    out.railMoveLimitY = (std::max)(0.0f, ReadFloat(j, "rail_move_limit_y", out.railMoveLimitY));
+    out.clampMarginX = (std::max)(0.0f, ReadFloat(j, "clamp_margin_x", out.clampMarginX));
+    out.clampMarginY = (std::max)(0.0f, ReadFloat(j, "clamp_margin_y", out.clampMarginY));
+    out.boundsHalfWidth = (std::max)(0.0f, ReadFloat(j, "bounds_half_width", out.boundsHalfWidth));
+    out.boundsHalfHeight = (std::max)(0.0f, ReadFloat(j, "bounds_half_height", out.boundsHalfHeight));
+    out.autopilotCenterRatePerSecond = (std::max)(0.01f, ReadFloat(j, "autopilot_center_rate_per_second", out.autopilotCenterRatePerSecond));
 }
 
 void LoadAimSettings(PlayerAimSettings& out)
@@ -107,6 +144,7 @@ void LoadWeaponsSettings(PlayerWeaponsSettings& out)
 {
     nlohmann::json j;
     if (!LoadJsonObject(kWeaponsSettingsPath, j)) { return; }
+    ReadNonEmptyString(j, "bullet_model_path", out.bulletModelPath);
     if (j.contains("assault") && j["assault"].is_object()) {
         const auto& a = j["assault"];
         auto& dst = out.assault;
@@ -126,6 +164,11 @@ void LoadWeaponsSettings(PlayerWeaponsSettings& out)
         dst.hotBulletColor = ReadVector4(a, "hot_bullet_color", dst.hotBulletColor);
         dst.tracerColor = ReadVector4(a, "tracer_color", dst.tracerColor);
         dst.tracerScale = ReadVector3(a, "tracer_scale", dst.tracerScale);
+        dst.vibrationLeftBase = std::clamp(ReadFloat(a, "vibration_left_base", dst.vibrationLeftBase), 0.0f, 1.0f);
+        dst.vibrationLeftHeatScale = std::clamp(ReadFloat(a, "vibration_left_heat_scale", dst.vibrationLeftHeatScale), 0.0f, 1.0f);
+        dst.vibrationRightBase = std::clamp(ReadFloat(a, "vibration_right_base", dst.vibrationRightBase), 0.0f, 1.0f);
+        dst.vibrationRightHeatScale = std::clamp(ReadFloat(a, "vibration_right_heat_scale", dst.vibrationRightHeatScale), 0.0f, 1.0f);
+        ReadNonEmptyString(a, "shot_sound_name", dst.shotSoundName);
     }
     if (j.contains("homing") && j["homing"].is_object()) {
         const auto& h = j["homing"];
@@ -143,6 +186,7 @@ void LoadWeaponsSettings(PlayerWeaponsSettings& out)
         dst.maxTargetPassCount = (std::max)(1, ReadInt(h, "max_target_pass_count", dst.maxTargetPassCount));
         dst.trailOffset = ReadFloat(h, "trail_offset", dst.trailOffset);
         dst.tracerColor = ReadVector4(h, "tracer_color", dst.tracerColor);
+        ReadNonEmptyString(h, "shot_sound_name", dst.shotSoundName);
     }
 }
 
@@ -173,12 +217,21 @@ void LoadShieldSettings(PlayerShieldSettings& out)
     out.minShardLifetimeSeconds = (std::max)(0.01f, ReadFloat(j, "min_shard_lifetime_seconds", out.minShardLifetimeSeconds));
     out.patternColor = ReadVector3(j, "pattern_color", out.patternColor);
     out.shardColor = ReadVector3(j, "shard_color", out.shardColor);
+    out.heavyDeflectImpactDurationMultiplier = (std::max)(0.01f, ReadFloat(j, "heavy_deflect_impact_duration_multiplier", out.heavyDeflectImpactDurationMultiplier));
+    out.heavyDeflectSecondaryImpactOffset = ReadVector3(j, "heavy_deflect_secondary_impact_offset", out.heavyDeflectSecondaryImpactOffset);
+    ReadNonEmptyString(j, "shell_model_path", out.shellModelPath);
+    ReadNonEmptyString(j, "shell_material_path", out.shellMaterialPath);
+    ReadNonEmptyString(j, "shell_vertex_shader_path", out.shellVertexShaderPath);
+    ReadNonEmptyString(j, "shard_model_path", out.shardModelPath);
+    ReadNonEmptyString(j, "shard_pixel_shader_path", out.shardPixelShaderPath);
+    ReadNonEmptyString(j, "deflect_sound_name", out.deflectSoundName);
 }
 
 void LoadWingPodSettings(PlayerWingPodSettings& out)
 {
     nlohmann::json settings;
     if (!LoadJsonObject(kWingPodSettingsPath, settings)) { return; }
+    ReadNonEmptyString(settings, "model_path", out.modelPath);
     out.muzzleOffset = ReadVector3(settings, "muzzle_offset", out.muzzleOffset);
     out.scale = (std::max)(0.01f, ReadFloat(settings, "scale", out.scale));
     out.pitchRadians = ReadFloat(settings, "pitch_degrees", out.pitchRadians / kDegreesToRadians) * kDegreesToRadians;
@@ -197,6 +250,8 @@ void LoadVisualSettings(PlayerVisualSettings& out)
 {
     nlohmann::json j;
     if (!LoadJsonObject(kVisualSettingsPath, j)) { return; }
+    ReadNonEmptyString(j, "body_material_path", out.bodyMaterialPath);
+    ReadNonEmptyString(j, "body_normal_map_path", out.bodyNormalMapPath);
     out.normalMapStrength = std::clamp(ReadFloat(j, "normal_map_strength", out.normalMapStrength), 0.0f, 2.0f);
     out.bodyRoughness = std::clamp(ReadFloat(j, "body_roughness", out.bodyRoughness), 0.0f, 1.0f);
     out.bodyMetallic = std::clamp(ReadFloat(j, "body_metallic", out.bodyMetallic), 0.0f, 1.0f);
@@ -222,6 +277,30 @@ void LoadVisualSettings(PlayerVisualSettings& out)
     out.hitReactFadeInSeconds = (std::max)(0.001f, ReadFloat(j, "hit_react_fade_in_seconds", out.hitReactFadeInSeconds));
     out.hitReactFadeOutSeconds = (std::max)(0.001f, ReadFloat(j, "hit_react_fade_out_seconds", out.hitReactFadeOutSeconds));
     out.deathFallFadeInProgress = std::clamp(ReadFloat(j, "death_fall_fade_in_progress", out.deathFallFadeInProgress), 0.001f, 1.0f);
+    out.overheatEdgeMinIntensity = std::clamp(ReadFloat(j, "overheat_edge_min_intensity", out.overheatEdgeMinIntensity), 0.0f, 1.0f);
+    out.cruiseClipInputThreshold = std::clamp(ReadFloat(j, "cruise_clip_input_threshold", out.cruiseClipInputThreshold), 0.0f, 1.0f);
+    out.settingsPoseBlendEndProgress = std::clamp(ReadFloat(j, "settings_pose_blend_end_progress", out.settingsPoseBlendEndProgress), 0.001f, 1.0f);
+    out.settingsTransformBlendEndProgress = std::clamp(ReadFloat(j, "settings_transform_blend_end_progress", out.settingsTransformBlendEndProgress), 0.001f, 1.0f);
+    out.victoryCameraSmoothRadiusFrames = (std::max)(0, ReadInt(j, "victory_camera_smooth_radius_frames", out.victoryCameraSmoothRadiusFrames));
+    out.victoryCameraSmoothSigmaFrames = (std::max)(0.01f, ReadFloat(j, "victory_camera_smooth_sigma_frames", out.victoryCameraSmoothSigmaFrames));
+    ReadNonEmptyString(j, "settings_open_animation_path", out.settingsOpenAnimationPath);
+    ReadNonEmptyString(j, "white_wing_actions_path", out.whiteWingActionsPath);
+    if (j.contains("limb_responses") && j["limb_responses"].is_array()) {
+        std::vector<PlayerLimbResponseSettings> parsed;
+        for (const auto& item : j["limb_responses"]) {
+            if (!item.is_object()) { continue; }
+            PlayerLimbResponseSettings entry {};
+            JsonReadHelper::ReadString(item, "joint", entry.joint);
+            if (entry.joint.empty()) { continue; }
+            entry.axis = ReadVector3(item, "axis", entry.axis);
+            entry.lateralDegrees = ReadFloat(item, "lateral_degrees", entry.lateralDegrees);
+            entry.verticalDegrees = ReadFloat(item, "vertical_degrees", entry.verticalDegrees);
+            parsed.push_back(std::move(entry));
+        }
+        if (!parsed.empty()) {
+            out.limbResponses = std::move(parsed);
+        }
+    }
 }
 
 void LoadHudSettings(PlayerHudSettings& out)

@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/math/MathUtility.h"
 #include "Engine/Math/ValueValidation.h"
 
 #include "Engine/LevelEditor/LevelData.h"
@@ -57,7 +58,7 @@ public:
         const Vector3 local = points.exit - points.entry;
         const Vector3 world = right * local.x + up * local.y + forward * local.z;
         if (IsNearlyZero(world)) return {};
-        return {-std::atan2(world.y, std::hypot(world.x, world.z)), -std::atan2(world.x, world.z), 0.0f};
+        return MathUtility::DirectionToPitchYaw(world);
     }
 
     // 予約済み射撃の数を返す。

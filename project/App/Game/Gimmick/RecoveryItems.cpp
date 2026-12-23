@@ -69,8 +69,7 @@ void RecoveryItems::Update(Player& player, float deltaTimeSeconds)
         }
 
         const Vector3 difference = playerPosition - itemPosition;
-        const float distanceSquared =
-            difference.x * difference.x + difference.y * difference.y + difference.z * difference.z;
+        const float distanceSquared = Vector3LengthSquared(difference);
         if (distanceSquared > collisionRadiusSquared || !player.Heal(cfg.healAmount)) {
             continue;
         }

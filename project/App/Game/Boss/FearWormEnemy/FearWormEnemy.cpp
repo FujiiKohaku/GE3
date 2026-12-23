@@ -9,7 +9,9 @@
 #include "Engine/3D/OceanSurface.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Effect/EffectManager.h"
+#include "Engine/Math/Easing.h"
 #include "Engine/Math/MathStruct.h"
+#include "Engine/Math/MathUtility.h"
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -17,6 +19,35 @@
 #include "Engine/math/MatrixMath.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/3D/ModelManager.h"
+
+namespace {
+// 海面航跡・着水波紋の定数
+constexpr float kOceanWakeHorizontalSpeedRef = 20.0f;
+constexpr float kOceanWakeScaleRadiusRatio = 0.7f;
+constexpr float kOceanWakeMinScale = 0.8f;
+constexpr float kOceanWakeMaxScale = 3.5f;
+constexpr float kOceanImpactVerticalSpeedRef = 15.0f;
+constexpr float kOceanImpactMaxStrength = 1.5f;
+constexpr float kOceanPendingImpactMinStrength = 0.005f;
+constexpr float kOceanWakeMinMoveDistanceSquared = 9.0f;
+
+// 登場・頭部開閉・HP歯車ゲージ演出定数
+constexpr float kEntryHeadFacingStartProgress = 0.85f;
+constexpr float kEntryHeadFacingSpanProgress = 0.15f;
+constexpr float kBattleHeadFacingDecayPerSecond = 2.5f;
+constexpr float kHeadOpenSpeedPerSecond = 3.5f;
+constexpr float kHeadPoseMaxIndex = 4.0f;
+constexpr float kGearSurfaceRoughness = 0.3f;
+constexpr float kGearSurfaceMetallic = 0.65f;
+constexpr float kGearSurfaceSpecularStrength = 0.7f;
+constexpr float kGearJoinRecoilAmplitude = 1.1f;
+constexpr float kGearHalfMaxSeparation = 12.0f;
+constexpr Vector3 kGearGaugeBaseRgb { 0.055f, 0.065f, 0.08f };
+constexpr Vector3 kGearDamageFlashRgbScale { 1.4f, 1.45f, 1.55f };
+constexpr Vector3 kHeadHpGearLightRgb { 1.25f, 0.67f, 0.08f };
+constexpr Vector3 kHeadShieldGearLightRgb { 0.05f, 0.85f, 1.25f };
+constexpr float kHpGaugeAnchorExtraHeight = 6.5f;
+}
 
 // コンストラクタ。初期状態を待機状態に設定する。
 FearWormEnemy::FearWormEnemy()
@@ -55,7 +86,7 @@ void FearWormEnemy::UpdateOceanInteraction(OceanSurface& oceanSurface, float del
         const float waterHeight = oceanSurface.GetNaturalHeightAt(segment.position.x, segment.position.z);
         const float currentOffset = segment.position.y - waterHeight;
         const Vector3 movement = segment.position - segment.previousOceanPosition_;
-        const float movementSquared = movement.x * movement.x + movement.y * movement.y + movement.z * movement.z;
+        const float movementSquared = Vector3LengthSquared(movement);
         const bool hasMovementHistory = segment.hasOceanPosition_ && movementSquared < kTeleportDistanceSquared;
         if (hasMovementHistory) {
             segment.oceanWakeElapsedSeconds_ += deltaTimeSeconds;
@@ -85,25 +116,25 @@ void FearWormEnemy::UpdateOceanInteraction(OceanSurface& oceanSurface, float del
             const float contactRadius = std::sqrt((std::max)(0.0f,
                 segment.radius * segment.radius - contactOffset * contactOffset));
             const float contactAmount = contactRadius / (std::max)(segment.radius, 0.001f);
-            const float targetStrength = contactAmount * std::clamp(horizontalSpeed / 20.0f, 0.0f, 1.0f);
+            const float targetStrength = contactAmount * Easing::Clamp01(horizontalSpeed / kOceanWakeHorizontalSpeedRef);
             segment.oceanWakeStrength_ = OceanSurface::FollowWakeValue(
                 segment.oceanWakeStrength_, targetStrength, deltaTimeSeconds);
-            const float stableScale = std::clamp(segment.radius * 0.7f, 0.8f, 3.5f);
+            const float stableScale = std::clamp(segment.radius * kOceanWakeScaleRadiusRatio, kOceanWakeMinScale, kOceanWakeMaxScale);
             if (hasImpact && verticalSpeed > 1.0f) {
                 // Keep a crossing until the shared emission budget can accept it.
                 const float crossingFraction = std::clamp(segment.previousOceanOffset_
                     / (segment.previousOceanOffset_ - currentOffset), 0.0f, 1.0f);
                 segment.pendingOceanImpactPosition_ = segment.previousOceanPosition_ + movement * crossingFraction;
-                segment.pendingOceanImpactStrength_ = std::clamp(verticalSpeed / 15.0f, 0.0f, 1.5f);
+                segment.pendingOceanImpactStrength_ = std::clamp(verticalSpeed / kOceanImpactVerticalSpeedRef, 0.0f, kOceanImpactMaxStrength);
                 segment.pendingOceanImpactScale_ = stableScale;
                 segment.pendingOceanImpactAgeSeconds_ = deltaTimeSeconds * (1.0f - crossingFraction);
             }
-            const bool hasPendingImpact = segment.pendingOceanImpactStrength_ >= 0.005f;
+            const bool hasPendingImpact = segment.pendingOceanImpactStrength_ >= kOceanPendingImpactMinStrength;
             const Vector3 wakeMovement = source - segment.lastOceanWakePosition_;
             const float wakeDistanceSquared = wakeMovement.x * wakeMovement.x + wakeMovement.z * wakeMovement.z;
             if ((contactFraction >= 0.0f || hasPendingImpact) && oceanWakeCooldownSeconds_ <= 0.0f
                 && segment.oceanWakeElapsedSeconds_ >= kSegmentWakeIntervalSeconds
-                && (hasPendingImpact || hasImpact || wakeDistanceSquared >= 9.0f
+                && (hasPendingImpact || hasImpact || wakeDistanceSquared >= kOceanWakeMinMoveDistanceSquared
                     || segment.oceanWakeElapsedSeconds_ >= kStationaryWakeIntervalSeconds)) {
                 OceanSurface::WakeType wakeType = OceanSurface::WakeType::Directional;
                 float strength = segment.oceanWakeStrength_;
@@ -290,11 +321,12 @@ void FearWormEnemy::Update()
     UpdateState();
     constexpr float kGearSpinSpeed = 2.4f;
     if (state_ == BossState::Entry) {
-        const float turnProgress = std::clamp((entryState_.GetHeadTurnProgress() - 0.85f) / 0.15f, 0.0f, 1.0f);
-        entryHeadFacingWeight_ = turnProgress * turnProgress * (3.0f - 2.0f * turnProgress);
+        const float turnProgress = std::clamp(
+            (entryState_.GetHeadTurnProgress() - kEntryHeadFacingStartProgress) / kEntryHeadFacingSpanProgress, 0.0f, 1.0f);
+        entryHeadFacingWeight_ = Easing::SmoothStep(turnProgress);
         headHpGearSpinRadians_ += kGearSpinSpeed * entryState_.GetGearFillProgress() * deltaTimeSeconds;
     } else if (state_ == BossState::Battle) {
-        entryHeadFacingWeight_ = (std::max)(0.0f, entryHeadFacingWeight_ - deltaTimeSeconds * 2.5f);
+        entryHeadFacingWeight_ = (std::max)(0.0f, entryHeadFacingWeight_ - deltaTimeSeconds * kBattleHeadFacingDecayPerSecond);
         headHpGearSpinRadians_ += kGearSpinSpeed * deltaTimeSeconds;
     }
 
@@ -502,9 +534,9 @@ void FearWormEnemy::UpdateSegmentObjects()
         battleState_.actionType_ == FearWormBattleState::ActionType::Beam &&
         (battleState_.beamActionState_.IsAiming() || battleState_.beamActionState_.IsIntimidating());
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
-    const float openStep = (std::max)(0.0f, deltaTimeSeconds) * 3.5f;
-    headOpenAmount_ = std::clamp(headOpenAmount_ + (openHead ? openStep : -openStep), 0.0f, 1.0f);
-    const int nextHeadPose = static_cast<int>(std::round(headOpenAmount_ * 4.0f));
+    const float openStep = (std::max)(0.0f, deltaTimeSeconds) * kHeadOpenSpeedPerSecond;
+    headOpenAmount_ = Easing::Clamp01(headOpenAmount_ + (openHead ? openStep : -openStep));
+    const int nextHeadPose = static_cast<int>(std::round(headOpenAmount_ * kHeadPoseMaxIndex));
     if (nextHeadPose != headPoseIndex_ && !segments_.empty() && segments_[0].object && headPoseModels_[nextHeadPose]) {
         segments_[0].object->SetModel(headPoseModels_[nextHeadPose]);
         headPoseIndex_ = nextHeadPose;
@@ -594,9 +626,8 @@ void FearWormEnemy::UpdateSegmentObjects()
                 const Vector3 toPlayer = player_->GetTranslate() - segment.position;
                 const float playerPitch = -std::atan2(toPlayer.y, std::hypot(toPlayer.x, toPlayer.z));
                 const float playerYaw = -std::atan2(toPlayer.x, toPlayer.z);
-                constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
-                rotate.x += std::remainder(playerPitch - rotate.x, kFullTurn) * entryHeadFacingWeight_;
-                rotate.y += std::remainder(playerYaw - rotate.y, kFullTurn) * entryHeadFacingWeight_;
+                rotate.x = MathUtility::LerpAngleRadians(rotate.x, playerPitch, entryHeadFacingWeight_);
+                rotate.y = MathUtility::LerpAngleRadians(rotate.y, playerYaw, entryHeadFacingWeight_);
             }
         }
 
@@ -659,7 +690,7 @@ void FearWormEnemy::InitializeHeadHpGear()
         object->SetEnableLighting(lighting);
         object->SetCastShadow(false);
         object->SetReceiveShadow(false);
-        object->SetSurfaceProperties(0.3f, 0.65f, 0.7f);
+        object->SetSurfaceProperties(kGearSurfaceRoughness, kGearSurfaceMetallic, kGearSurfaceSpecularStrength);
         return object;
     };
     constexpr Vector4 kGearColor { 0.56f, 0.38f, 0.18f, 1.0f };
@@ -701,8 +732,8 @@ void FearWormEnemy::DrawHeadHpGear()
     constexpr float kGearRecoilSeconds = 0.18f;
     float recoil = 0.0f;
     if (isEntering && entryState_.HasJoinedGear()) {
-        const float impactProgress = std::clamp(entryState_.GetGearJoinedSeconds() / kGearRecoilSeconds, 0.0f, 1.0f);
-        recoil = 1.1f * std::sin(std::numbers::pi_v<float> * impactProgress) * (1.0f - impactProgress);
+        const float impactProgress = Easing::Clamp01(entryState_.GetGearJoinedSeconds() / kGearRecoilSeconds);
+        recoil = kGearJoinRecoilAmplitude * std::sin(std::numbers::pi_v<float> * impactProgress) * (1.0f - impactProgress);
     }
     const Matrix4x4 world = CalculateHeadHpGearWorld(recoil);
     const auto drawFrame = [camera](Object3d& frame, const Matrix4x4& matrix) {
@@ -714,7 +745,7 @@ void FearWormEnemy::DrawHeadHpGear()
     const float joinProgress = entryState_.GetGearJoinProgress();
     if (isEntering && joinProgress < 1.0f) {
         const float eased = joinProgress * joinProgress;
-        const float separation = 12.0f * (1.0f - eased);
+        const float separation = kGearHalfMaxSeparation * (1.0f - eased);
         for (size_t index = 0; index < headHpGearFrameHalves_.size(); ++index) {
             const float angle = static_cast<float>(index) * std::numbers::pi_v<float>;
             const float offset = index == 0 ? -separation : separation;
@@ -727,18 +758,18 @@ void FearWormEnemy::DrawHeadHpGear()
     drawFrame(*headHpGearFrame_, MatrixMath::Multiply(MatrixMath::MakeRotateZMatrix(headHpGearSpinRadians_), world));
 
     const auto drawGauge = [&](auto& objects, const auto& flashes, float fraction, const Vector3& light) {
-        const float filledSegments = std::clamp(fraction, 0.0f, 1.0f)
+        const float filledSegments = Easing::Clamp01(fraction)
             * static_cast<float>(kHeadHpGearSegmentCount);
         for (size_t index = 0; index < objects.size(); ++index) {
             Object3d& segment = *objects[index];
-            const float fill = std::clamp(filledSegments - static_cast<float>(index), 0.0f, 1.0f);
-            Vector4 color { 0.055f + light.x * fill, 0.065f + light.y * fill,
-                0.08f + light.z * fill, 1.0f };
+            const float fill = Easing::Clamp01(filledSegments - static_cast<float>(index));
+            Vector4 color { kGearGaugeBaseRgb.x + light.x * fill, kGearGaugeBaseRgb.y + light.y * fill,
+                kGearGaugeBaseRgb.z + light.z * fill, 1.0f };
             const float flash = flashes[index] / kHeadHpGearFlashDurationSeconds;
             constexpr float kDamageFlashBoost = 2.0f;
-            color.x += flash * 1.4f * kDamageFlashBoost;
-            color.y += flash * 1.45f * kDamageFlashBoost;
-            color.z += flash * 1.55f * kDamageFlashBoost;
+            color.x += flash * kGearDamageFlashRgbScale.x * kDamageFlashBoost;
+            color.y += flash * kGearDamageFlashRgbScale.y * kDamageFlashBoost;
+            color.z += flash * kGearDamageFlashRgbScale.z * kDamageFlashBoost;
             const float angle = -2.0f * std::numbers::pi_v<float>
                 * static_cast<float>(index) / static_cast<float>(kHeadHpGearSegmentCount);
             segment.SetCamera(camera);
@@ -749,8 +780,8 @@ void FearWormEnemy::DrawHeadHpGear()
         }
     };
     const float fillProgress = isEntering ? entryState_.GetGearFillProgress() : 1.0f;
-    drawGauge(headHpGearSegments_, headHpGearFlashSeconds_, GetHeadHpFraction() * fillProgress, { 1.25f, 0.67f, 0.08f });
-    drawGauge(headShieldGearSegments_, headShieldGearFlashSeconds_, GetBodyHpFraction() * fillProgress, { 0.05f, 0.85f, 1.25f });
+    drawGauge(headHpGearSegments_, headHpGearFlashSeconds_, GetHeadHpFraction() * fillProgress, kHeadHpGearLightRgb);
+    drawGauge(headShieldGearSegments_, headShieldGearFlashSeconds_, GetBodyHpFraction() * fillProgress, kHeadShieldGearLightRgb);
 }
 
 // 影を落とす対象のモデルを、影用の描画処理へ渡す。
@@ -1023,7 +1054,7 @@ Vector3 FearWormEnemy::GetHpGaugeAnchorPosition() const
         return GetPosition();
     }
     const Vector3 headPosition = segments_[0].position;
-    return { headPosition.x, headPosition.y + segments_[0].radius + 6.5f, headPosition.z };
+    return { headPosition.x, headPosition.y + segments_[0].radius + kHpGaugeAnchorExtraHeight, headPosition.z };
 }
 
 // 登場演出のゲージ充填割合を返す。

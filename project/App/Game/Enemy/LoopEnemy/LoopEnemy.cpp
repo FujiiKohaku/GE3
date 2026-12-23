@@ -1,4 +1,5 @@
 #include "LoopEnemy.h"
+#include "Engine/Math/MathUtility.h"
 #include "App/Game/Config/EnemySettingsConfig.h"
 
 #include "App/Game/Player/Player.h"
@@ -113,10 +114,7 @@ void LoopEnemy::Move()
     transform_.translate = railOrigin_ + railRight_ * (centerOffset_.x + sample.position.x) +
         railUp_ * (centerOffset_.y + sample.position.y) + railForward_ * centerOffset_.z;
     const Vector3 direction = Normalize(railRight_ * sample.velocity.x + railUp_ * sample.velocity.y);
-    const float horizontalLength = std::sqrt(direction.x * direction.x + direction.z * direction.z);
-    transform_.rotate.x = -std::atan2(direction.y, horizontalLength);
-    transform_.rotate.y = -std::atan2(direction.x, direction.z);
-    transform_.rotate.z = 0.0f;
+    transform_.rotate = MathUtility::DirectionToPitchYaw(direction);
 }
 
 // 周回敵を描画する。

@@ -2,6 +2,7 @@
 
 #include "App/Game/Stage/RailHeightRange.h"
 #include "Engine/math/MathStruct.h"
+#include <optional>
 
 class Camera;
 
@@ -25,7 +26,7 @@ public:
     // 飛行範囲へ戻る処理が進行中かを返す。
     bool IsReturningToFlightArea() const { return flightMode_ == FlightMode::Returning; }
     // マウス感度を返す。
-    float GetMouseSensitivity() const { return mouseSensitivity_; }
+    float GetMouseSensitivity() const;
     // 操舵入力を返す。
     const Vector2& GetSteeringInput() const { return steeringInput_; }
     // 操舵入力を設定する。
@@ -103,20 +104,12 @@ private:
     Vector3 railForward_ = { 0.0f, 0.0f, 1.0f };
     Vector3 railOffset_ = { 0.0f, 0.0f, 0.0f };
 
-    float mouseSensitivity_ = 1.0f; // 中央からの照準のずれに掛ける倍率。
+    std::optional<float> mouseSensitivity_; // 外部から設定されたマウス感度。未設定時はJSONの既定値を使う。
     Vector2 steeringInput_ = {}; // 補間済みの入力。Xは右向き、Yは上向きが正で、中央は0。
 
-    float railMoveLimitX_ = 20.0f;
-    float railMoveLimitY_ = 15.0f;
     float railMinimumHeight_ = 0.0f;
     RailHeightRange railHeightRange_;
     enum class HeightLimit { None, Minimum, Range };
     HeightLimit heightLimit_ = HeightLimit::None;
-    // 画面端に残す余白。単位はピクセル。
-    float playerClampMarginX_ = 10.0f;
-    float playerClampMarginY_ = 10.0f;
-    // 補正判定に使う機体の半幅・半高さ。単位はワールド座標。
-    float playerBoundsHalfWidth_ = 1.5f;
-    float playerBoundsHalfHeight_ = 1.0f;
 
 };

@@ -18,7 +18,7 @@ void PlayerWingPods::Initialize(const PlayerAnimation& animation, Camera* camera
         if (!animation.GetAssaultMuzzlePosition(index == 0)) { continue; }
         pod = std::make_unique<Object3d>();
         pod->Initialize(Object3dManager::GetInstance());
-        pod->SetModel(ModelManager::GetInstance()->Load("Player/WingPod.obj"));
+        pod->SetModel(ModelManager::GetInstance()->Load(GetPlayerSettingsConfig().wingPods.modelPath));
         pod->SetCamera(camera);
         pod->SetEnableLighting(false);
         pod->SetCastShadow(false);

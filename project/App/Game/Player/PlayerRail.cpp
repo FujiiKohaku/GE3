@@ -1,4 +1,5 @@
 #include "App/Game/Player/PlayerRail.h"
+#include "Engine/Math/MathUtility.h"
 #include "App/Game/Player/PlayerMovement.h"
 #include "App/Game/Player/PlayerInput.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
@@ -50,11 +51,7 @@ std::optional<Vector3> PlayerRail::CalculateRotation(const Vector3& forward,
     if (forward.x == 0.0f && forward.y == 0.0f && forward.z == 0.0f) {
         return std::nullopt;
     }
-    const float horizontalLength = std::sqrt(forward.x * forward.x + forward.z * forward.z);
-    Vector3 playerRotate {};
-    playerRotate.x = -std::atan2(forward.y, horizontalLength);
-    playerRotate.y = -std::atan2(forward.x, forward.z);
-    playerRotate.z = 0.0f;
+    Vector3 playerRotate = MathUtility::DirectionToPitchYaw(forward);
 
     if (controls.GetControlMode() == PlayerInput::ControlMode::Controller || Input::GetInstance()->IsUsingGamepad()) {
         const float screenWidth = static_cast<float>(

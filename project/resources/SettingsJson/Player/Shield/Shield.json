@@ -23,7 +23,15 @@
     "max_shard_spin": "破壊時に飛び散る破片の最大回転速度（ラジアン/秒）。",
     "min_shard_lifetime_seconds": "各破片が消えるまでの最短寿命（秒）。最長は break_duration_seconds になります。",
     "pattern_color": "シールド球面の基本パターン色 [赤, 緑, 青]（各0〜1以上可）。",
-    "shard_color": "破壊時に飛び散る破片の発光色 [赤, 緑, 青]（1.0を超えるとブルームで強く光ります）。"
+    "shard_color": "破壊時に飛び散る破片の発光色 [赤, 緑, 青]（1.0を超えるとブルームで強く光ります）。",
+    "heavy_deflect_impact_duration_multiplier": "強弾き時のシールド波紋持続時間に掛ける倍率。",
+    "heavy_deflect_secondary_impact_offset": "強弾き時に重ねる2つ目の衝撃波方向のずらしベクトル [X, Y, Z]。",
+    "shell_model_path": "シールド球体に使うモデルパス（resources/Models 基準）。",
+    "shell_material_path": "シールド球体に使うマテリアルディレクトリパス。",
+    "shell_vertex_shader_path": "シールド球体に使う頂点シェーダーパス。",
+    "shard_model_path": "破壊破片に使うモデルパス（resources/Models 基準）。",
+    "shard_pixel_shader_path": "破壊破片に使うピクセルシェーダーパス。",
+    "deflect_sound_name": "弾を弾いたときに再生するSE名。"
   },
   "max_hits": 4,
   "radius": 3.6,
@@ -47,5 +55,13 @@
   "max_shard_spin": 16.0,
   "min_shard_lifetime_seconds": 0.32,
   "pattern_color": [0.06, 0.66, 0.96],
-  "shard_color": [0.46, 1.35, 1.95]
+  "shard_color": [0.46, 1.35, 1.95],
+  "heavy_deflect_impact_duration_multiplier": 1.45,
+  "heavy_deflect_secondary_impact_offset": [0.14, 0.12, 0.0],
+  "shell_model_path": "Debug/Sphere/sphere.obj",
+  "shell_material_path": "resources/Shaders/3D/Object3D/PlayerShield",
+  "shell_vertex_shader_path": "resources/Shaders/3D/Object3D/PlayerShield/Render.VS.hlsl",
+  "shard_model_path": "Player/ShieldShard.obj",
+  "shard_pixel_shader_path": "resources/Shaders/3D/Object3D/Unlit/Render.PS.hlsl",
+  "deflect_sound_name": "ShieldDeflect"
 }

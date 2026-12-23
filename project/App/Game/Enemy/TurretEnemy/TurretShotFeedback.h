@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Engine/math/Easing.h"
 #include "Engine/math/MatrixMath.h"
 #include <algorithm>
 #include <cmath>
@@ -17,7 +18,7 @@ public:
         if (elapsedSeconds <= 0.0f || elapsedSeconds >= kRecoilDurationSeconds) { return 0.0f; }
         if (elapsedSeconds < kRecoilKickSeconds) {
             const float progress = elapsedSeconds / kRecoilKickSeconds;
-            return kRecoilDistance * (1.0f - (1.0f - progress) * (1.0f - progress));
+            return kRecoilDistance * Easing::EaseOutQuad(progress);
         }
         const float progress = (elapsedSeconds - kRecoilKickSeconds) / (kRecoilDurationSeconds - kRecoilKickSeconds);
         return kRecoilDistance * (1.0f - progress) * (1.0f - progress);

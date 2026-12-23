@@ -5,6 +5,20 @@
 #include <numbers>
 
 namespace MathUtility {
+inline constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
+inline constexpr float kDegreesToRadians = std::numbers::pi_v<float> / 180.0f;
+inline constexpr float kRadiansToDegrees = 180.0f / std::numbers::pi_v<float>;
+
+inline constexpr float DegreesToRadians(float degrees)
+{
+    return degrees * kDegreesToRadians;
+}
+
+inline constexpr float RadiansToDegrees(float radians)
+{
+    return radians * kRadiansToDegrees;
+}
+
 inline Vector3 CrossVector(const Vector3& first, const Vector3& second)
 {
     return {
@@ -215,19 +229,112 @@ inline Vector2 Clamp2DWithMargin(
 // 最短回転方向で2つの角度（ラジアン）を補間する。
 inline float LerpAngleRadians(float from, float to, float blend)
 {
-    constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
     return from + std::remainder(to - from, kTwoPi) * blend;
+}
+
+// 指数減衰の補間係数を求める。
+inline float ExpDecayBlend(float response, float deltaTime)
+{
+    return 1.0f - std::exp(-response * deltaTime);
 }
 
 // フレームレートに依存しない指数減衰で現在値を目標値へ近づける。
 inline float ApproachExp(float current, float target, float response, float deltaTime)
 {
-    return std::lerp(current, target, 1.0f - std::exp(-response * deltaTime));
+    return std::lerp(current, target, ExpDecayBlend(response, deltaTime));
+}
+
+inline Vector3 ApproachExp(const Vector3& current, const Vector3& target, float response, float deltaTime)
+{
+    return Lerp(current, target, ExpDecayBlend(response, deltaTime));
+}
+
+// 空気抵抗（指数減衰）による移動距離積分 (1 - exp(-k * t)) / k を求める。
+inline float AirDragIntegral(float dragRate, float elapsedSeconds)
+{
+    if (dragRate <= 0.000001f) {
+        return elapsedSeconds;
+    }
+    return (1.0f - std::exp(-dragRate * elapsedSeconds)) / dragRate;
+}
+
+// 進行方向から右手系の直交基底 (right, up) を構築する。
+inline void BuildOrthonormalBasis(const Vector3& forward, Vector3& outRight, Vector3& outUp)
+{
+    Vector3 normalizedForward = NormalizeSafe(forward);
+    if (IsNearlyZero(normalizedForward)) {
+        normalizedForward = { 0.0f, 0.0f, 1.0f };
+    }
+    const Vector3 referenceUp = (std::abs(normalizedForward.y) > 0.99f)
+        ? Vector3 { 1.0f, 0.0f, 0.0f }
+        : Vector3 { 0.0f, 1.0f, 0.0f };
+    outRight = NormalizeSafe(Cross(referenceUp, normalizedForward));
+    if (IsNearlyZero(outRight)) {
+        outRight = { 1.0f, 0.0f, 0.0f };
+    }
+    outUp = NormalizeSafe(Cross(normalizedForward, outRight));
+    if (IsNearlyZero(outUp)) {
+        outUp = { 0.0f, 1.0f, 0.0f };
+    }
+}
+
+// 方向ベクトルからローカル+Z基準のオイラー角 { pitch, yaw, 0 } を求める。
+inline Vector3 DirectionToPitchYaw(const Vector3& direction)
+{
+    const float horizontalLength = std::hypot(direction.x, direction.z);
+    return {
+        -std::atan2(direction.y, horizontalLength),
+        -std::atan2(direction.x, direction.z),
+        0.0f
+    };
+}
+
+// ピッチ角・ヨー角（ラジアン）から単位方向ベクトルを求める。
+inline Vector3 PitchYawToDirection(float pitchRadians, float yawRadians)
+{
+    const float cosPitch = std::cos(pitchRadians);
+    return {
+        std::sin(yawRadians) * cosPitch,
+        std::sin(pitchRadians),
+        std::cos(yawRadians) * cosPitch
+    };
+}
+
+// 回転を含む変換行列からオイラー角 (pitch, yaw, roll) を抽出する。
+inline Vector3 ExtractEulerAngles(const Matrix4x4& matrix)
+{
+    const Vector3 right = Normalize(TransformDirection({ 1.0f, 0.0f, 0.0f }, matrix));
+    const Vector3 up = Normalize(TransformDirection({ 0.0f, 1.0f, 0.0f }, matrix));
+    const Vector3 forward = Normalize(TransformDirection({ 0.0f, 0.0f, 1.0f }, matrix));
+    return {
+        std::atan2(up.z, forward.z),
+        std::asin(std::clamp(right.z, -1.0f, 1.0f)),
+        std::atan2(-right.y, right.x)
+    };
+}
+
+// 点から線分へ下ろした最近接点のパラメータ (0〜1) を求める。
+inline float ClosestSegmentParameter(
+    const Vector3& point, const Vector3& segmentStart, const Vector3& segmentEnd)
+{
+    const Vector3 segment = segmentEnd - segmentStart;
+    const float lengthSquared = Vector3LengthSquared(segment);
+    if (lengthSquared <= 0.000001f) {
+        return 0.0f;
+    }
+    return std::clamp(Dot(point - segmentStart, segment) / lengthSquared, 0.0f, 1.0f);
+}
+
+// 点から線分上の最近接点を求める。
+inline Vector3 ClosestPointOnSegment(
+    const Vector3& point, const Vector3& segmentStart, const Vector3& segmentEnd)
+{
+    const float t = ClosestSegmentParameter(point, segmentStart, segmentEnd);
+    return segmentStart + (segmentEnd - segmentStart) * t;
 }
 
 inline float ApproachAngleRadians(float current, float target, float maxStepRadians)
 {
-    constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
     const float difference = std::remainder(target - current, kTwoPi);
     const float step = (std::max)(0.0f, maxStepRadians);
     return std::remainder(current + std::clamp(difference, -step, step), kTwoPi);

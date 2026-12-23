@@ -3,6 +3,8 @@
 #include "App/Game/Config/VolumetricCloudConfig.h"
 #include "App/Game/Player/PlayerBullet/PlayerBullet.h"
 #include "App/Game/Config/TutorialSettingsConfig.h"
+#include "Engine/Math/Easing.h"
+#include "Engine/Math/MathUtility.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Screenshot/ScreenshotManager.h"
 // ステージ進行の中心。プレイヤー・敵・ボス・背景・HUD・演出を組み合わせて更新する。
@@ -70,6 +72,8 @@
 #include "Engine/Debug/Profiler/FpsMonitor.h"
 #include "Engine/Logger/Logger.h"
 #include "Engine/Input/Input.h"
+#include "Engine/Math/Easing.h"
+#include "Engine/Math/MathUtility.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Development/DevelopmentToolWindow.h"
 #include "Engine/Development/DevelopmentWebPanel.h"
@@ -118,6 +122,110 @@ constexpr float kInitializeFogPresetParametersHeightFalloffDefault = 0.16f;
 constexpr float kInitializeFootFogCenterY = 4.0f;
 constexpr float kInitializeGetFlightForwardMultiplier = 60.0f;
 constexpr float kInitializeSideOffsetOffset = 8.0f;
+
+// ステージ別のフォグ・ライト・カメラ初期定数
+constexpr float kDefaultVolumetricFogDensity = 0.003f;
+constexpr float kDefaultVolumetricFogMaxDistance = 240.0f;
+constexpr float kTutorialVolumetricFogDensity = 0.0002f;
+constexpr float kStage04VolumetricFogMaxDistance = 1000.0f;
+constexpr Vector3 kStage04FogColor { 0.66f, 0.82f, 0.88f };
+constexpr float kStage04FogBaseHeightOffset = 6.0f;
+constexpr float kStage04FogHeightFalloff = 0.10f;
+constexpr float kStage04FogNoiseScale = 0.045f;
+constexpr float kStage04FogNoiseStrength = 0.9f;
+constexpr Vector3 kStage04FogNoiseVelocity { 4.0f, 0.35f, 1.5f };
+constexpr float kStage04CenterMistHeightOffset = 18.0f;
+constexpr float kStage04CenterMistZ = 20.0f;
+constexpr Vector3 kStage04CenterMistHalfExtents { 100.0f, 28.0f, 85.0f };
+constexpr float kStage04CenterMistDensity = 0.012f;
+constexpr float kStage04CenterMistSoftness = 25.0f;
+constexpr float kStage04WestMistX = -250.0f;
+constexpr float kStage04WestMistHeightOffset = 12.0f;
+constexpr float kStage04WestMistZ = -70.0f;
+constexpr Vector3 kStage04WestMistHalfExtents { 110.0f, 18.0f, 90.0f };
+constexpr float kStage04WestMistDensity = 0.007f;
+constexpr float kStage04WestMistSoftness = 16.0f;
+constexpr float kStage04EastMistX = 280.0f;
+constexpr float kStage04EastMistHeightOffset = 38.0f;
+constexpr float kStage04EastMistZ = 150.0f;
+constexpr Vector3 kStage04EastMistHalfExtents { 95.0f, 40.0f, 110.0f };
+constexpr float kStage04EastMistDensity = 0.009f;
+constexpr float kStage04EastMistSoftness = 32.0f;
+constexpr float kStage04CenterBillowX = 35.0f;
+constexpr float kStage04CenterBillowHeightOffset = 32.0f;
+constexpr float kStage04CenterBillowZ = 40.0f;
+constexpr float kStage04CenterBillowRadius = 45.0f;
+constexpr float kStage04CenterBillowDensity = 0.006f;
+constexpr float kStage04CenterBillowSoftness = 28.0f;
+constexpr float kStage04EastBillowX = 250.0f;
+constexpr float kStage04EastBillowHeightOffset = 58.0f;
+constexpr float kStage04EastBillowZ = 175.0f;
+constexpr float kStage04EastBillowRadius = 50.0f;
+constexpr float kStage04EastBillowDensity = 0.005f;
+constexpr float kStage03VolumetricFogDensity = 0.0006f;
+constexpr float kStage03FogNoiseStrength = 0.10f;
+constexpr Vector3 kStage03FootFogHalfExtents { 75.0f, 5.0f, 75.0f };
+constexpr float kStage03FootFogDensity = 0.0018f;
+constexpr float kStage03FootFogSoftness = 10.0f;
+constexpr Vector3 kStage03LightMistHalfExtents { 45.0f, 35.0f, 45.0f };
+constexpr float kStage03LightMistDensity = 0.0012f;
+constexpr float kStage03LightMistSoftness = 15.0f;
+constexpr float kStage03BossSpotCosFalloffStart = 0.90f;
+constexpr float kAllRangeCameraFarClip = 4000.0f;
+
+// 死亡・レール進行・水柱・雲航跡・射線判定定数
+constexpr float kPlayerDeathExplosionShakeStrength = 0.018f;
+constexpr float kProgressPercentScale = 100.0f;
+constexpr float kReferenceFramesPerSecond = GameTiming::kReferenceFramesPerSecond;
+constexpr float kRuinsEntryCaptureRatio = 0.56f;
+constexpr float kWaterPillarAheadDistance = 200.0f;
+constexpr float kBulletTrailMinStepSquared = 0.000001f;
+constexpr float kLowCloudHeightOffset = 16.0f;
+constexpr float kLowCloudEllipsoidReach = 65.0f;
+constexpr float kBulletTrailMaxDeviationRatioSquared = 0.25f;
+constexpr float kDefaultAssaultBlockFloorHeight = -30.0f;
+
+// チュートリアルHUD・演出定数
+constexpr Vector2 kTutorialTitlePosition { 640.0f, 90.0f };
+constexpr float kTutorialTitleFontSize = 24.0f;
+constexpr Vector2 kTutorialSkipPosition { 1240.0f, 700.0f };
+constexpr float kTutorialSkipFontSize = 18.0f;
+constexpr Vector2 kTutorialExitOverlaySize { 1280.0f, 720.0f };
+constexpr float kTutorialBuildStartZ = -400.0f;
+constexpr float kTutorialBuildSpanZ = 4500.0f;
+constexpr float kTutorialExitFadeDurationSeconds = 0.45f;
+
+// ペイント被弾演出の乱数シード定数
+constexpr int kPaintSeedMax = 9999;
+constexpr float kPaintSeedScale = 0.137f;
+
+// 被弾・シールド演出（振動・色収差・走査線・ひび割れ・ハニカムバイザー）定数
+constexpr float kDamageRumbleLeft = 0.75f;
+constexpr float kDamageRumbleRight = 0.45f;
+constexpr float kDamageRumbleSeconds = 0.22f;
+constexpr float kShieldDeflectRumbleLeft = 0.22f;
+constexpr float kShieldDeflectRumbleRight = 0.48f;
+constexpr float kShieldDeflectRumbleSeconds = 0.09f;
+constexpr float kShieldBreakRumbleLeft = 0.85f;
+constexpr float kShieldBreakRumbleRight = 0.70f;
+constexpr float kShieldBreakRumbleSeconds = 0.28f;
+constexpr float kChromaticAberrationMaxStrength = 1.25f;
+constexpr float kCyberScanlineMaxStrength = 0.72f;
+constexpr float kGlassCrackLowHpBaseIntensity = 0.45f;
+constexpr float kGlassCrackLowHpSeverityScale = 0.35f;
+constexpr float kGlassCrackFlashHpRatioThreshold = 0.65f;
+constexpr float kGlassCrackFlashMaxIntensity = 0.55f;
+constexpr float kGlassCrackVisibilityThreshold = 0.01f;
+constexpr float kGlassCrackMaxIntensity = 0.90f;
+constexpr float kShieldVisorFollowRate = 12.0f;
+constexpr float kShieldBreakMinProgress = 0.002f;
+constexpr float kShieldVisorVisibilityThreshold = 0.01f;
+constexpr float kShieldBreakVisibilityThreshold = 0.001f;
+constexpr float kShieldVisorGlowScale = 0.55f;
+
+// グランドテンプル装飾パーツの質感定数
+constexpr float kGrandTempleColumnNormalMapStrength = 0.20f;
+constexpr float kGrandTempleInlayRoughness = 0.50f;
 constexpr float kInitializeSideOffsetDefault = 8.0f;
 constexpr float kInitializePaintEnemyPositionMultiplier = 2.0f;
 constexpr auto kStageAssetLoadBudget = std::chrono::milliseconds(4);
@@ -502,10 +610,10 @@ void GamePlayScene::Initialize()
     if (VolumetricLightRenderer* volume = SceneManager::GetInstance()->GetVolumetricLightRenderer();
         volume != nullptr && fogVolumeManager != nullptr) {
         FogPreset fogPreset;
-        volume->SetFogDensity(0.003f);
-        volume->SetMaxDistance(240.0f);
+        volume->SetFogDensity(kDefaultVolumetricFogDensity);
+        volume->SetMaxDistance(kDefaultVolumetricFogMaxDistance);
         if (stageId_ == "tutorial") {
-            volume->SetFogDensity(0.0002f);
+            volume->SetFogDensity(kTutorialVolumetricFogDensity);
         }
         if (stageId_ == "stage01") {
             if (!lightCfg.stage01FogEnabled) {
@@ -523,75 +631,75 @@ void GamePlayScene::Initialize()
         } else if (stageId_ == "stage04") {
             // OPEN OCEAN: 全体の霧を止め、局所的な海霧の濃淡を確認する。
             volume->SetFogDensity(0.0f);
-            volume->SetMaxDistance(1000.0f);
+            volume->SetMaxDistance(kStage04VolumetricFogMaxDistance);
             fogPreset.parameters.isEnabled = true;
-            fogPreset.parameters.color = { 0.66f, 0.82f, 0.88f };
-            fogPreset.parameters.baseHeight = stageSettings_.floorHeight + 6.0f;
+            fogPreset.parameters.color = kStage04FogColor;
+            fogPreset.parameters.baseHeight = stageSettings_.floorHeight + kStage04FogBaseHeightOffset;
             fogPreset.parameters.heightDensity = 0.0f;
-            fogPreset.parameters.heightFalloff = 0.10f;
+            fogPreset.parameters.heightFalloff = kStage04FogHeightFalloff;
             // 大きな濃淡が横風と緩い上昇流で動くようにする。
-            fogPreset.parameters.noiseScale = 0.045f;
-            fogPreset.parameters.noiseStrength = 0.9f;
-            fogPreset.parameters.noiseVelocity = { 4.0f, 0.35f, 1.5f };
+            fogPreset.parameters.noiseScale = kStage04FogNoiseScale;
+            fogPreset.parameters.noiseStrength = kStage04FogNoiseStrength;
+            fogPreset.parameters.noiseVelocity = kStage04FogNoiseVelocity;
 
             FogVolumeSettings& centerMist = fogPreset.volumes[0];
             centerMist.isEnabled = true;
             centerMist.shape = FogVolumeShape::Box;
-            centerMist.center = { 0.0f, stageSettings_.floorHeight + 18.0f, 20.0f };
-            centerMist.halfExtents = { 100.0f, 28.0f, 85.0f };
-            centerMist.density = 0.012f;
-            centerMist.edgeSoftness = 25.0f;
+            centerMist.center = { 0.0f, stageSettings_.floorHeight + kStage04CenterMistHeightOffset, kStage04CenterMistZ };
+            centerMist.halfExtents = kStage04CenterMistHalfExtents;
+            centerMist.density = kStage04CenterMistDensity;
+            centerMist.edgeSoftness = kStage04CenterMistSoftness;
 
             FogVolumeSettings& westMist = fogPreset.volumes[1];
             westMist = centerMist;
-            westMist.center = { -250.0f, stageSettings_.floorHeight + 12.0f, -70.0f };
-            westMist.halfExtents = { 110.0f, 18.0f, 90.0f };
-            westMist.density = 0.007f;
-            westMist.edgeSoftness = 16.0f;
+            westMist.center = { kStage04WestMistX, stageSettings_.floorHeight + kStage04WestMistHeightOffset, kStage04WestMistZ };
+            westMist.halfExtents = kStage04WestMistHalfExtents;
+            westMist.density = kStage04WestMistDensity;
+            westMist.edgeSoftness = kStage04WestMistSoftness;
 
             FogVolumeSettings& eastMist = fogPreset.volumes[2];
             eastMist = centerMist;
-            eastMist.center = { 280.0f, stageSettings_.floorHeight + 38.0f, 150.0f };
-            eastMist.halfExtents = { 95.0f, 40.0f, 110.0f };
-            eastMist.density = 0.009f;
-            eastMist.edgeSoftness = 32.0f;
+            eastMist.center = { kStage04EastMistX, stageSettings_.floorHeight + kStage04EastMistHeightOffset, kStage04EastMistZ };
+            eastMist.halfExtents = kStage04EastMistHalfExtents;
+            eastMist.density = kStage04EastMistDensity;
+            eastMist.edgeSoftness = kStage04EastMistSoftness;
 
             // 球状の霧を重ね、平らな上端に盛り上がりと濃い部分を作る。
             FogVolumeSettings& centerBillow = fogPreset.volumes[3];
             centerBillow.isEnabled = true;
             centerBillow.shape = FogVolumeShape::Sphere;
-            centerBillow.center = { 35.0f, stageSettings_.floorHeight + 32.0f, 40.0f };
-            centerBillow.radius = 45.0f;
-            centerBillow.density = 0.006f;
-            centerBillow.edgeSoftness = 28.0f;
+            centerBillow.center = { kStage04CenterBillowX, stageSettings_.floorHeight + kStage04CenterBillowHeightOffset, kStage04CenterBillowZ };
+            centerBillow.radius = kStage04CenterBillowRadius;
+            centerBillow.density = kStage04CenterBillowDensity;
+            centerBillow.edgeSoftness = kStage04CenterBillowSoftness;
 
             FogVolumeSettings& eastBillow = fogPreset.volumes[4];
             eastBillow = centerBillow;
-            eastBillow.center = { 250.0f, stageSettings_.floorHeight + 58.0f, 175.0f };
-            eastBillow.radius = 50.0f;
-            eastBillow.density = 0.005f;
+            eastBillow.center = { kStage04EastBillowX, stageSettings_.floorHeight + kStage04EastBillowHeightOffset, kStage04EastBillowZ };
+            eastBillow.radius = kStage04EastBillowRadius;
+            eastBillow.density = kStage04EastBillowDensity;
         } else if (stageId_ == "stage03") {
             // Keep the ice air clear while retaining a faint cold haze.
-            volume->SetFogDensity(0.0006f);
+            volume->SetFogDensity(kStage03VolumetricFogDensity);
             fogPreset.parameters.isEnabled = true;
             fogPreset.parameters.color = lightCfg.frozenFogColor;
             fogPreset.parameters.noiseScale = kInitializeFogPresetParametersNoiseScaleDefault;
-            fogPreset.parameters.noiseStrength = 0.10f;
+            fogPreset.parameters.noiseStrength = kStage03FogNoiseStrength;
             fogPreset.parameters.noiseVelocity = lightCfg.frozenFogNoiseVelocity;
             FogVolumeSettings& footFog = fogPreset.volumes[0];
             footFog.isEnabled = true;
             footFog.shape = FogVolumeShape::Box;
             footFog.center = { stageSettings_.bossPosition.x, kInitializeFootFogCenterY, stageSettings_.bossPosition.z };
-            footFog.halfExtents = { 75.0f, 5.0f, 75.0f };
-            footFog.density = 0.0018f;
-            footFog.edgeSoftness = 10.0f;
+            footFog.halfExtents = kStage03FootFogHalfExtents;
+            footFog.density = kStage03FootFogDensity;
+            footFog.edgeSoftness = kStage03FootFogSoftness;
             FogVolumeSettings& lightMist = fogPreset.volumes[1];
             lightMist.isEnabled = true;
             lightMist.shape = FogVolumeShape::Box;
             lightMist.center = stageSettings_.bossPosition + kInitializeLightMistCenter;
-            lightMist.halfExtents = { 45.0f, 35.0f, 45.0f };
-            lightMist.density = 0.0012f;
-            lightMist.edgeSoftness = 15.0f;
+            lightMist.halfExtents = kStage03LightMistHalfExtents;
+            lightMist.density = kStage03LightMistDensity;
+            lightMist.edgeSoftness = kStage03LightMistSoftness;
         }
         fogVolumeManager->ApplyPreset(fogPreset);
     }
@@ -600,7 +708,7 @@ void GamePlayScene::Initialize()
         const Vector3 bossPosition = stageSettings_.bossPosition;
         bossSpotLightHandle_ = lights->AddSpotLight(lightCfg.bossSpotLightColor,
             bossPosition + lightCfg.bossSpotLightOffset, lightCfg.bossSpotLightDirection, lightCfg.bossSpotLightIntensity, lightCfg.bossSpotLightDistance, lightCfg.bossSpotLightDecay, lightCfg.bossSpotLightCosAngle);
-        lights->SetSpotLightCosFalloffStart(bossSpotLightHandle_, 0.90f);
+        lights->SetSpotLightCosFalloffStart(bossSpotLightHandle_, kStage03BossSpotCosFalloffStart);
         lights->SetSpotLightShadowEnabled(bossSpotLightHandle_, true);
         lights->SetSpotLightVolumetricEnabled(bossSpotLightHandle_, true);
         bossPointLightHandle_ = lights->AddPointLight(lightCfg.bossPointLightColor,
@@ -711,7 +819,7 @@ void GamePlayScene::Initialize()
     if (stageSettings_.allRangeMode) {
         player_->EnableAllRangeMode(stageSettings_.flightAreaRadius,
             stageSettings_.flightMinHeight, stageSettings_.flightMaxHeight);
-        camera_->SetFarClip(4000.0f);
+        camera_->SetFarClip(kAllRangeCameraFarClip);
         camera_->LookAt(playerStartPos - player_->GetFlightForward() * gameplayCamera_.GetBackwardOffset() +
             Vector3 { 0.0f, GameplayCameraController::kAllRangeUpwardOffset, 0.0f }, playerStartPos + player_->GetFlightForward() * kInitializeGetFlightForwardMultiplier);
         camera_->Update();
@@ -991,7 +1099,7 @@ void GamePlayScene::Update()
             if (player_->TryPlayDeathExplosion()) {
                 cameraShakeTime_ = damageCfg.cameraShakeTimeSeconds;
                 cameraShakeDuration_ = damageCfg.cameraShakeDurationSeconds;
-                cameraShakeStrength_ = 0.018f;
+                cameraShakeStrength_ = kPlayerDeathExplosionShakeStrength;
             }
 
             playerDeathAfterExplosionTimer_ +=
@@ -1000,7 +1108,7 @@ void GamePlayScene::Update()
                 ResetGameplayPostEffects();
                 const float totalLength = stageRail_ ? stageRail_->GetTotalLength() : 0.0f;
                 const float progressPercent = totalLength > 0.0f
-                    ? std::clamp(railDistance_ / totalLength * 100.0f, 0.0f, 100.0f)
+                    ? std::clamp(railDistance_ / totalLength * kProgressPercentScale, 0.0f, kProgressPercentScale)
                     : 0.0f;
                 SceneManager::GetInstance()->RequestGameOverScene(stageId_, scoreHud_.GetScore(), progressPercent, isStageOpeningActive_);
                 return;
@@ -1477,8 +1585,8 @@ void GamePlayScene::Update()
     ImGui::SliderFloat("Falloff Start (deg)", &spotFalloffStartDeg, 1.0f, spotAngleDeg - 1.0f);
 
     // cos に変換
-    float cosAngle = std::cos(spotAngleDeg * std::numbers::pi_v<float> / 180.0f);
-    float cosFalloffStart = std::cos(spotFalloffStartDeg * std::numbers::pi_v<float> / 180.0f);
+    float cosAngle = std::cos(MathUtility::DegreesToRadians(spotAngleDeg));
+    float cosFalloffStart = std::cos(MathUtility::DegreesToRadians(spotFalloffStartDeg));
 
     // OFF のとき
     float sI = 0.0f;
@@ -1516,7 +1624,7 @@ float GamePlayScene::AdvanceRailDistance()
         return railDistance_;
     }
     // 次フレームのレール上の進行距離を計算
-    const float frameScale = TimeManager::GetInstance()->GetDeltaTime() * 60.0f;
+    const float frameScale = TimeManager::GetInstance()->GetDeltaTime() * kReferenceFramesPerSecond;
     if (IsConnectedTrainingActive()) {
         return AdvanceConnectedTrainingDistance(frameScale);
     }
@@ -1633,15 +1741,15 @@ StageRailPose GamePlayScene::UpdateRuinsEntry(float nextRailDistance)
     constexpr float kLoopRadius = 18.0f;
     constexpr float kLoopStart = 0.12f;
     constexpr float kLoopEnd = 0.84f;
-    constexpr float kFullTurn = 2.0f * std::numbers::pi_v<float>;
-    const float centeredProgress = progress * progress * (3.0f - 2.0f * progress);
+    constexpr float kFullTurn = MathUtility::kTwoPi;
+    const float centeredProgress = Easing::SmoothStep(progress);
     const Vector3 railOffset = ruinsEntryStartOffset_ * (1.0f - centeredProgress);
-    const float loopProgress = std::clamp((progress - kLoopStart) / (kLoopEnd - kLoopStart), 0.0f, 1.0f);
+    const float loopProgress = Easing::InverseLerp(kLoopStart, kLoopEnd, progress);
     // 頂点を後ろにずらして上りを長めに取り、下りに勢いをつける。
     constexpr float kDescentBias = 0.45f;
     const float easedProgress = loopProgress * std::lerp(1.0f - kDescentBias, 1.0f, loopProgress);
     const float easedRate = 1.0f - kDescentBias + 2.0f * kDescentBias * loopProgress;
-    const float phase = kFullTurn * easedProgress * easedProgress * (3.0f - 2.0f * easedProgress);
+    const float phase = kFullTurn * Easing::SmoothStep(easedProgress);
     const float phaseRate = kFullTurn * 6.0f * easedProgress * (1.0f - easedProgress) * easedRate /
         ((kLoopEnd - kLoopStart) * entryLength);
     const float loopForward = kLoopRadius * std::sin(phase);
@@ -1661,7 +1769,7 @@ StageRailPose GamePlayScene::UpdateRuinsEntry(float nextRailDistance)
 
     static const bool shouldCaptureRuinsEntry =
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos;
-    const float captureDistance = flowCfg.ruinsEntryStartDistance + entryLength * 0.56f;
+    const float captureDistance = flowCfg.ruinsEntryStartDistance + entryLength * kRuinsEntryCaptureRatio;
     if (shouldCaptureRuinsEntry && railDistance_ < captureDistance && nextRailDistance >= captureDistance) {
         Logger::Log("[RuinsEntrySmoke] Capture the top of the vertical loop");
         ScreenshotManager::GetInstance()->RequestCapture(true, false);
@@ -1723,8 +1831,8 @@ void GamePlayScene::InitializeWaterPillars()
     };
 
     for (const Placement& placement : kPlacements) {
-        const float pillarDistance = placement.triggerDistance + 200.0f +
-            placement.delaySeconds * railSpeed_ * 60.0f;
+        const float pillarDistance = placement.triggerDistance + kWaterPillarAheadDistance +
+            placement.delaySeconds * railSpeed_ * kReferenceFramesPerSecond;
         const StageRailPose pose = stageRail_->GetPose(pillarDistance);
         Vector3 position = pose.position + pose.right * placement.sideOffset;
         position.y = stageSettings_.floorHeight;
@@ -1749,15 +1857,15 @@ void UpdateBulletTrails(CloudWake& wake, const Player& player, const VolumetricC
         const Vector3 end = bullet->GetPosition();
         const Vector3 step = end - start;
         const float stepSquared = Dot(step, step);
-        if (stepSquared < 0.000001f) { continue; }
+        if (stepSquared < kBulletTrailMinStepSquared) { continue; }
         const float radius = clouds.bulletHoleRadius;
         const bool crossesUpper = (std::max)(start.y, end.y) + radius >= seaLevel + clouds.bottomHeight &&
             (std::min)(start.y, end.y) - radius <= seaLevel + clouds.topHeight;
-        const Vector3 center {0, seaLevel + 16.0f, clouds.lowCloudCenterZ};
+        const Vector3 center {0, seaLevel + kLowCloudHeightOffset, clouds.lowCloudCenterZ};
         const Vector3 offset = center - start;
         const Vector3 closest = offset - step * std::clamp(Dot(offset, step) / stepSquared, 0.0f, 1.0f);
         // Enclose the low cloud ellipsoid and include the edge of the projectile wake.
-        const float reach = 65.0f + radius;
+        const float reach = kLowCloudEllipsoidReach + radius;
         const bool crossesLow = clouds.lowCloudCenterZ >= 0 && Dot(closest, closest) <= reach * reach;
         if (!crossesLow && !crossesUpper) { continue; }
 
@@ -1771,7 +1879,7 @@ void UpdateBulletTrails(CloudWake& wake, const Player& player, const VolumetricC
             const Vector3 path = start - trail.start;
             const float projection = Dot(path, step);
             const float deviationSquared = Dot(path, path) - projection * projection / stepSquared;
-            if (projection >= 0 && deviationSquared < radius * radius * 0.25f) {
+            if (projection >= 0 && deviationSquared < radius * radius * kBulletTrailMaxDeviationRatioSquared) {
                 slot = &trail;
                 origin = trail.start;
                 break;
@@ -1786,7 +1894,7 @@ bool GamePlayScene::IsAssaultPathBlocked(const Sphere& bullet, const Vector3& mo
 {
     if (!gameplayCollisionSystem_ || !stageRail_) { return true; }
     const auto* floor = stageFloor_.GetCollisionPlane();
-    float floorHeight = -30.0f;
+    float floorHeight = kDefaultAssaultBlockFloorHeight;
     if (floor) { floorHeight = floor->GetTranslate().y; }
     return gameplayCollisionSystem_->IsPlayerShotBlocked(bullet, movement, destructibleLevelObjects_,
         floorHeight, !stageRail_->IsLowerRouteActive(railDistance_), levelObjects_);
@@ -2142,9 +2250,9 @@ void GamePlayScene::InitializeTutorialHud()
 {
     tutorialTitleText_ = std::make_unique<Text>();
     tutorialTitleText_->Initialize(kDefaultFont);
-    tutorialTitleText_->SetPosition({ 640.0f, 90.0f });
+    tutorialTitleText_->SetPosition(kTutorialTitlePosition);
     tutorialTitleText_->SetAnchorPoint({ 0.5f, 0.5f });
-    tutorialTitleText_->SetFontSize(24.0f);
+    tutorialTitleText_->SetFontSize(kTutorialTitleFontSize);
     tutorialTitleText_->SetColor(kInitializeTutorialPresentationTextColor);
 
     tutorialCommPanel_ = std::make_unique<TutorialCommPanel>();
@@ -2154,9 +2262,9 @@ void GamePlayScene::InitializeTutorialHud()
 
     tutorialSkipText_ = std::make_unique<Text>();
     tutorialSkipText_->Initialize(kDefaultFont);
-    tutorialSkipText_->SetPosition({ 1240.0f, 700.0f });
+    tutorialSkipText_->SetPosition(kTutorialSkipPosition);
     tutorialSkipText_->SetAnchorPoint({ 1.0f, 0.5f });
-    tutorialSkipText_->SetFontSize(18.0f);
+    tutorialSkipText_->SetFontSize(kTutorialSkipFontSize);
     tutorialSkipText_->SetColor(kInitializeTutorialPresentationTextColor);
 }
 
@@ -2202,14 +2310,14 @@ void GamePlayScene::InitializeTutorialPresentation()
     InitializeTutorialHud();
     tutorialExitOverlay_ = std::make_unique<Sprite>();
     tutorialExitOverlay_->Initialize(SpriteManager::GetInstance(), "resources/Textures/white.png");
-    tutorialExitOverlay_->SetSize({ 1280.0f, 720.0f });
+    tutorialExitOverlay_->SetSize(kTutorialExitOverlaySize);
     tutorialExitOverlay_->SetColor(kInitializeTutorialPresentationTutorialExitOverlayColor);
     tutorialExitOverlay_->Update();
     // 最初の描画からデータ空間を構築中の状態にする。
     for (auto& object : levelObjects_) {
         if (object->GetModelFilePath().starts_with("Environment/Tutorial/")) {
             object->SetVertexShaderPath("resources/Shaders/3D/Object3D/TutorialBuild.VS.hlsl");
-            object->SetVertexShaderParameters({ -400.0f, 0.0f, 0.0f, 0.0f });
+            object->SetVertexShaderParameters({ kTutorialBuildStartZ, 0.0f, 0.0f, 0.0f });
         }
     }
     UpdateTutorialPresentation();
@@ -2258,9 +2366,9 @@ bool GamePlayScene::UpdateTutorialPresentation()
         const float previousTime = tutorialIntroTime_;
         tutorialIntroTime_ += TimeManager::GetInstance()->GetUnscaledDeltaTime();
         if (previousTime < introDuration) {
-            const float progress = std::clamp(tutorialIntroTime_ / introDuration, 0.0f, 1.0f);
-            const float eased = progress * progress * (3.0f - 2.0f * progress);
-            const float buildZ = -400.0f + 4500.0f * eased;
+            const float progress = Easing::Clamp01(tutorialIntroTime_ / introDuration);
+            const float eased = Easing::SmoothStep(progress);
+            const float buildZ = kTutorialBuildStartZ + kTutorialBuildSpanZ * eased;
             for (auto& object : levelObjects_) {
                 if (object->GetModelFilePath().starts_with("Environment/Tutorial/")) {
                     object->SetVertexShaderParameters({ buildZ, 0.0f, 0.0f, 0.0f });
@@ -2286,8 +2394,8 @@ bool GamePlayScene::UpdateTutorialPresentation()
         return false;
     }
     tutorialExitTime_ += TimeManager::GetInstance()->GetUnscaledDeltaTime();
-    const float progress = std::clamp(tutorialExitTime_ / 0.45f, 0.0f, 1.0f);
-    const float alpha = progress * progress * (3.0f - 2.0f * progress);
+    const float progress = Easing::Clamp01(tutorialExitTime_ / kTutorialExitFadeDurationSeconds);
+    const float alpha = Easing::SmoothStep(progress);
     tutorialExitOverlay_->SetColor({ kUpdateTutorialPresentationTutorialExitOverlayColorRed, kUpdateTutorialPresentationTutorialExitOverlayColorGreen, kUpdateTutorialPresentationTutorialExitOverlayColorBlue, alpha });
     tutorialExitOverlay_->Update();
     if (progress >= 1.0f && !tutorialExitQueued_) {
@@ -2490,11 +2598,11 @@ void GamePlayScene::StartPaintHitEffect()
     };
     static std::mt19937 randomEngine(std::random_device {}());
     std::uniform_int_distribution<int> colorDistribution(0, 5);
-    std::uniform_int_distribution<int> seedDistribution(0, 9999);
+    std::uniform_int_distribution<int> seedDistribution(0, kPaintSeedMax);
     std::uniform_int_distribution<int> patternDistribution(0, 9);
     const int colorIndex = colorDistribution(randomEngine);
     const float randomSeed =
-        static_cast<float>(seedDistribution(randomEngine)) * 0.137f;
+        static_cast<float>(seedDistribution(randomEngine)) * kPaintSeedScale;
 
     int patternType = 0;
     const int roll = patternDistribution(randomEngine);
@@ -2628,10 +2736,9 @@ void GamePlayScene::ApplyDevelopmentLighting()
     lightManager->SetSpotLightIntensity(spotEnabled_ ? spotIntensity_ : 0.0f);
     lightManager->SetSpotLightDistance(spotDistance_);
     lightManager->SetSpotLightDecay(spotDecay_);
-    lightManager->SetSpotLightCosAngle(std::cos(spotAngleDeg_ * std::numbers::pi_v<float> / 180.0f));
-    lightManager->SetSpotLightCosFalloffStart(std::cos(
-        std::clamp(spotFalloffStartDeg_, 1.0f, (std::max)(1.0f, spotAngleDeg_ - 1.0f)) *
-        std::numbers::pi_v<float> / 180.0f));
+    lightManager->SetSpotLightCosAngle(std::cos(MathUtility::DegreesToRadians(spotAngleDeg_)));
+    lightManager->SetSpotLightCosFalloffStart(std::cos(MathUtility::DegreesToRadians(
+        std::clamp(spotFalloffStartDeg_, 1.0f, (std::max)(1.0f, spotAngleDeg_ - 1.0f)))));
 }
 
 // ステージに指定された照明・霧・画面効果のプリセットを適用する。
@@ -2753,7 +2860,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
         visorGlitchRemainingSeconds_ = (std::max)(visorGlitchRemainingSeconds_, kDamageGlitchDuration);
         visorGlitchDamageTint_ = 1.0f;
         visorCrackFlashRemainingSeconds_ = kVisorCrackFlashDuration;
-        TriggerGameplayRumble(0.75f, 0.45f, 0.22f);
+        TriggerGameplayRumble(kDamageRumbleLeft, kDamageRumbleRight, kDamageRumbleSeconds);
         // ボス演出など、すでに強い揺れがある場合は弱い被弾シェイクで上書きしない。
         if (cameraShakeTime_ <= 0.0f || cameraShakeStrength_ <= kPlayerDamageShakeStrength) {
             cameraShakeTime_ = kPlayerDamageShakeDurationSeconds;
@@ -2772,7 +2879,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
     if (hasLastShieldCounters_) {
         if (deflectCount > lastShieldDeflectCount_) {
             shieldDeflectPulseRemainingSeconds_ = kShieldDeflectPulseDuration;
-            TriggerGameplayRumble(0.22f, 0.48f, 0.09f);
+            TriggerGameplayRumble(kShieldDeflectRumbleLeft, kShieldDeflectRumbleRight, kShieldDeflectRumbleSeconds);
         }
         if (breakCount > lastShieldBreakCount_) {
             shieldBreakEffectRemainingSeconds_ = kShieldBreakEffectDuration;
@@ -2781,7 +2888,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
             if (!hasTakenDamage) {
                 visorGlitchDamageTint_ = 0.0f;
             }
-            TriggerGameplayRumble(0.85f, 0.70f, 0.28f);
+            TriggerGameplayRumble(kShieldBreakRumbleLeft, kShieldBreakRumbleRight, kShieldBreakRumbleSeconds);
             if (cameraShakeTime_ <= 0.0f || cameraShakeStrength_ <= kShieldBreakShakeStrength) {
                 cameraShakeTime_ = kShieldBreakShakeDuration;
                 cameraShakeDuration_ = kShieldBreakShakeDuration;
@@ -2816,7 +2923,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
     // 被弾・シールドブレイク時の短いRGB色収差
     if (damageChromaticRemainingSeconds_ > 0.0f) {
         const float chromaticRatio = std::clamp(damageChromaticRemainingSeconds_ / kShieldBreakChromaticDuration, 0.0f, 1.0f);
-        sceneManager->SetPostEffectParameters(PostEffectType::ChromaticAberration, { chromaticRatio * 1.25f, 0.0f, 0.0f });
+        sceneManager->SetPostEffectParameters(PostEffectType::ChromaticAberration, { chromaticRatio * kChromaticAberrationMaxStrength, 0.0f, 0.0f });
         sceneManager->AddPostEffect(PostEffectType::ChromaticAberration, PostEffectStage::AfterParticle);
     } else {
         sceneManager->RemovePostEffect(PostEffectType::ChromaticAberration);
@@ -2825,7 +2932,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
     // 被弾・シールドブレイク時の走査線ノイズ
     if (visorGlitchRemainingSeconds_ > 0.0f) {
         const float glitchRatio = std::clamp(visorGlitchRemainingSeconds_ / kShieldBreakGlitchDuration, 0.0f, 1.0f);
-        sceneManager->SetPostEffectParameters(PostEffectType::CyberScanline, { glitchRatio * 0.72f, visorGlitchDamageTint_, 0.0f });
+        sceneManager->SetPostEffectParameters(PostEffectType::CyberScanline, { glitchRatio * kCyberScanlineMaxStrength, visorGlitchDamageTint_, 0.0f });
         sceneManager->AddPostEffect(PostEffectType::CyberScanline, PostEffectStage::AfterParticle);
     } else {
         visorGlitchDamageTint_ = 0.0f;
@@ -2839,14 +2946,14 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
         const float lowHpSeverity = 1.0f - std::clamp(
             static_cast<float>(currentHp - 1) / static_cast<float>((std::max)(1, damageCfg.lowHpWarningThreshold)),
             0.0f, 1.0f);
-        glassCrackIntensity = 0.45f + 0.35f * lowHpSeverity;
+        glassCrackIntensity = kGlassCrackLowHpBaseIntensity + kGlassCrackLowHpSeverityScale * lowHpSeverity;
     }
-    if (visorCrackFlashRemainingSeconds_ > 0.0f && currentHp > 0 && hpRatio <= 0.65f) {
+    if (visorCrackFlashRemainingSeconds_ > 0.0f && currentHp > 0 && hpRatio <= kGlassCrackFlashHpRatioThreshold) {
         const float flashRatio = visorCrackFlashRemainingSeconds_ / kVisorCrackFlashDuration;
-        glassCrackIntensity = (std::max)(glassCrackIntensity, 0.55f * flashRatio);
+        glassCrackIntensity = (std::max)(glassCrackIntensity, kGlassCrackFlashMaxIntensity * flashRatio);
     }
-    if (glassCrackIntensity > 0.01f) {
-        sceneManager->SetPostEffectParameters(PostEffectType::GlassCrack, { std::clamp(glassCrackIntensity, 0.0f, 0.90f), 0.0f, 0.0f });
+    if (glassCrackIntensity > kGlassCrackVisibilityThreshold) {
+        sceneManager->SetPostEffectParameters(PostEffectType::GlassCrack, { std::clamp(glassCrackIntensity, 0.0f, kGlassCrackMaxIntensity), 0.0f, 0.0f });
         sceneManager->AddPostEffect(PostEffectType::GlassCrack, PostEffectStage::AfterParticle);
     } else {
         sceneManager->RemovePostEffect(PostEffectType::GlassCrack);
@@ -2854,16 +2961,17 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
 
     // シールド展開・弾き・ブレイク破砕時の画面端ハニカムバイザー演出
     const float shieldVisorTarget = player_->IsShieldActive() ? 1.0f : 0.0f;
-    const float shieldVisorFollow = 1.0f - std::exp(-12.0f * deltaTimeSeconds);
-    shieldVisorGlow_ += (shieldVisorTarget - shieldVisorGlow_) * shieldVisorFollow;
+    shieldVisorGlow_ = MathUtility::ApproachExp(
+        shieldVisorGlow_, shieldVisorTarget, kShieldVisorFollowRate, deltaTimeSeconds);
     const float deflectPulse = shieldDeflectPulseRemainingSeconds_ / kShieldDeflectPulseDuration;
     const float breakProgress = (shieldBreakEffectRemainingSeconds_ > 0.0f)
-        ? std::clamp(1.0f - (shieldBreakEffectRemainingSeconds_ / kShieldBreakEffectDuration), 0.002f, 1.0f)
+        ? std::clamp(1.0f - (shieldBreakEffectRemainingSeconds_ / kShieldBreakEffectDuration), kShieldBreakMinProgress, 1.0f)
         : 0.0f;
-    if (shieldVisorGlow_ > 0.01f || deflectPulse > 0.01f || breakProgress > 0.001f) {
+    if (shieldVisorGlow_ > kShieldVisorVisibilityThreshold || deflectPulse > kShieldVisorVisibilityThreshold ||
+        breakProgress > kShieldBreakVisibilityThreshold) {
         sceneManager->SetPostEffectParameters(
             PostEffectType::HexShield,
-            { shieldVisorGlow_ * 0.55f, deflectPulse, breakProgress });
+            { shieldVisorGlow_ * kShieldVisorGlowScale, deflectPulse, breakProgress });
         sceneManager->AddPostEffect(PostEffectType::HexShield, PostEffectStage::AfterParticle);
     } else {
         sceneManager->RemovePostEffect(PostEffectType::HexShield);
@@ -3103,9 +3211,9 @@ void GamePlayScene::CreateLevelObjects(const LevelData& levelData)
             // Render-only parts: do not register the original temple's colliders a second time.
             if (isGrandTemple) {
                 auto columns = createVisual(kGrandTempleColumns);
-                columns->SetNormalMap(kGrandTempleNormalMap, 0.20f);
+                columns->SetNormalMap(kGrandTempleNormalMap, kGrandTempleColumnNormalMapStrength);
                 auto inlays = createVisual(kGrandTempleInlays);
-                inlays->SetRoughness(0.50f);
+                inlays->SetRoughness(kGrandTempleInlayRoughness);
                 for (Object3d* part : { columns.get(), inlays.get() }) {
                     applyLevelShadows(*part);
                     part->Update();

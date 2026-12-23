@@ -9,6 +9,17 @@
 #include "Engine/PostEffect/PostEffectManager.h"
 #include "Engine/Renderer/Renderer.h"
 
+namespace {
+constexpr Vector4 kDefaultSceneClearColor { 0.4f, 0.7f, 1.0f, 1.0f };
+constexpr Vector4 kDefaultSceneFogColor { 0.58f, 0.80f, 0.96f, 1.0f };
+constexpr DistanceFogData kDefaultSceneDistanceFog { 380.0f, 720.0f, 1.0f, 1.2f };
+constexpr int kMinRadialBlurSampleCount = 8;
+constexpr int kMaxRadialBlurSampleCount = 128;
+constexpr float kMaxCameraShakeStrength = 0.05f;
+constexpr float kMinSceneExposure = 0.1f;
+constexpr float kMaxSceneExposure = 4.0f;
+}
+
 // ポストエフェクトマネージャーを返す。
 PostEffectManager* SceneManager::GetPostEffectManager() const
 {
@@ -69,9 +80,9 @@ void SceneManager::Update()
         radialBlurSettings_ = {};
         effectParameters_.clear();
         // 時間帯を持たないシーンに、前シーンの空色を残さない。
-        sceneClearColor_ = { 0.4f, 0.7f, 1.0f, 1.0f };
-        sceneFogColor_ = { 0.58f, 0.80f, 0.96f, 1.0f };
-        SetSceneDistanceFog({ 380.0f, 720.0f, 1.0f, 1.2f });
+        sceneClearColor_ = kDefaultSceneClearColor;
+        sceneFogColor_ = kDefaultSceneFogColor;
+        SetSceneDistanceFog(kDefaultSceneDistanceFog);
         scene_ = std::move(nextScene_);
         scene_->Initialize();
         ++sceneRevision_;
@@ -220,7 +231,9 @@ bool SceneManager::SetRadialBlurSettings(const RadialBlurSettings& settings)
 {
     if (!std::isfinite(settings.width) || !std::isfinite(settings.impulseStrength) ||
         settings.width < 0.0f || settings.width > 1.0f || settings.impulseStrength < 0.0f ||
-        settings.impulseStrength > 1.0f || settings.sampleCount < 8 || settings.sampleCount > 128) { return false; }
+        settings.impulseStrength > 1.0f ||
+        settings.sampleCount < kMinRadialBlurSampleCount ||
+        settings.sampleCount > kMaxRadialBlurSampleCount) { return false; }
     radialBlurSettings_ = settings;
     return true;
 }
@@ -277,8 +290,8 @@ void SceneManager::SetCameraShakeStrength(float strength)
         cameraShakeStrength_ = 0.0f;
     }
 
-    if (cameraShakeStrength_ > 0.05f) {
-        cameraShakeStrength_ = 0.05f;
+    if (cameraShakeStrength_ > kMaxCameraShakeStrength) {
+        cameraShakeStrength_ = kMaxCameraShakeStrength;
     }
 }
 
@@ -303,7 +316,7 @@ ShadowSettings SceneManager::GetShadowSettings() const
 
 // 現在のシーンを表示するときの露出を設定する。
 void SceneManager::SetSceneExposure(float exposure) {
-    if (!std::isfinite(exposure) || exposure < 0.1f || exposure > 4.0f) { return; }
+    if (!std::isfinite(exposure) || exposure < kMinSceneExposure || exposure > kMaxSceneExposure) { return; }
     sceneExposure_ = exposure;
     ++sceneExposureRevision_;
 }

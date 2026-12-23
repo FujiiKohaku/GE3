@@ -3,9 +3,27 @@
 #include "../FearWormEnemy.h"
 #include "../Battle/Movement/FearWormMovement.h"
 #include "App/Game/Player/Player.h"
+#include "Engine/Math/Bezier.h"
+#include "Engine/Math/Easing.h"
 #include "Engine/Time/TimeManager.h"
 #include <algorithm>
 #include <cmath>
+
+namespace {
+constexpr float kMinDirectionLengthSquared = 0.000001f;
+constexpr float kTurnLiftHeight = 11.0f;
+constexpr float kTurnFirstControlDivisor = 6.0f;
+constexpr float kTurnLastControlZRatio = 0.8f;
+constexpr float kEntrySubmergeDepthY = 12.0f;
+constexpr float kEntryArcExtraHeight = 25.0f;
+constexpr float kEntryArcMinHeight = 50.0f;
+constexpr float kEntryWaveFreq = 5.2f;
+constexpr float kEntryWaveSegmentPhaseStep = 0.70f;
+constexpr float kEntryLateralWaveAmp = 6.0f;
+constexpr float kEntryVerticalWavePhaseOffset = 0.9f;
+constexpr float kEntryVerticalWaveAmp = 1.8f;
+constexpr float kEntryForwardWaveAmp = 2.0f;
+}
 
 // フィアワーム登場状態のインスタンスを作る。
 FearWormEntryState::FearWormEntryState() = default;
@@ -114,15 +132,14 @@ void FearWormEntryState::UpdateSegmentPositions(FearWormEnemy& boss)
     const Vector3 battlePosition = FearWormMovement::CalculateOrbitTarget(movementContext);
     if (elapsedSeconds_ > durationSeconds_) {
         const float progress = GetHeadTurnProgress();
-        const float pathProgress = progress * progress * (3.0f - 2.0f * progress);
+        const float pathProgress = Easing::SmoothStep(progress);
         const Vector3 headPosition = battlePosition + CalculateTurnOffset(pathProgress);
         const Vector3 awayFromPlayer = headPosition - boss.player_->GetTranslate();
-        const Vector3 rearDirection = Vector3LengthSquared(awayFromPlayer) > 0.000001f
+        const Vector3 rearDirection = Vector3LengthSquared(awayFromPlayer) > kMinDirectionLengthSquared
             ? Normalize(awayFromPlayer) : Vector3 { 0.0f, 0.0f, 1.0f };
         constexpr float kAlignStartProgress = 0.72f;
-        const float alignProgress = std::clamp(
-            (progress - kAlignStartProgress) / (1.0f - kAlignStartProgress), 0.0f, 1.0f);
-        const float alignBlend = alignProgress * alignProgress * (3.0f - 2.0f * alignProgress);
+        const float alignProgress = (progress - kAlignStartProgress) / (1.0f - kAlignStartProgress);
+        const float alignBlend = Easing::SmoothStep(alignProgress);
         // 胴体と尾は頭と同じ軌道を、部位間隔に応じて遅れてたどる。
         boss.segments_[0].position = headPosition;
         for (size_t index = 1; index < boss.segments_.size(); ++index) {
@@ -151,19 +168,17 @@ Vector3 FearWormEntryState::CalculateTurnOffset(float pathProgress)
         return { 0.0f, 0.0f, pathProgress * kEntryTurnPathLength };
     }
     const float lift = std::sin(kPi * pathProgress);
-    const float height = 11.0f * lift * lift;
+    const float height = kTurnLiftHeight * lift * lift;
     if (pathProgress <= kArcEnd) {
         const float angle = 2.0f * kPi * pathProgress;
         return { kEntryTurnRadius * (1.0f - std::cos(angle)), height, kEntryTurnRadius * std::sin(angle) };
     }
     // 円弧の接線を引き継ぎ、最後は自機側へ向かうベジェ曲線。
     const float t = (pathProgress - kArcEnd) / (1.0f - kArcEnd);
-    const float u = 1.0f - t;
     const Vector3 arcEnd { kEntryTurnRadius, 0.0f, -kEntryTurnRadius };
-    const Vector3 firstControl = arcEnd - Vector3 { kEntryTurnRadius * kPi / 6.0f, 0.0f, 0.0f };
-    const Vector3 lastControl { 0.0f, 0.0f, 0.8f * kEntryTurnRadius };
-    return arcEnd * (u * u * u) + firstControl * (3.0f * u * u * t)
-        + lastControl * (3.0f * u * t * t) + Vector3 { 0.0f, height, 0.0f };
+    const Vector3 firstControl = arcEnd - Vector3 { kEntryTurnRadius * kPi / kTurnFirstControlDivisor, 0.0f, 0.0f };
+    const Vector3 lastControl { 0.0f, 0.0f, kTurnLastControlZRatio * kEntryTurnRadius };
+    return CubicBezier(arcEnd, firstControl, lastControl, Vector3 {}, t) + Vector3 { 0.0f, height, 0.0f };
 }
 
 // 登場継続時間秒を計算する。
@@ -203,19 +218,19 @@ Vector3 FearWormEntryState::CalculateEntryPosition(const Vector3& surfacePositio
 {
     float flightRate = std::clamp((elapsedSeconds - kEntryShadowDurationSeconds
         - static_cast<float>(segmentIndex) * kEntrySegmentDelaySeconds) / kEntryFlightDurationSeconds, 0.0f, 1.0f);
-    float easedRate = flightRate * flightRate * (3.0f - 2.0f * flightRate);
+    float easedRate = Easing::SmoothStep(flightRate);
     Vector3 target = battlePosition;
     target.z -= static_cast<float>(segmentIndex) * segmentSpacing;
     Vector3 start = surfacePosition;
-    start.y -= 12.0f;
-    float arcHeight = (std::max)(battlePosition.y - surfacePosition.y + 25.0f, 50.0f);
+    start.y -= kEntrySubmergeDepthY;
+    float arcHeight = (std::max)(battlePosition.y - surfacePosition.y + kEntryArcExtraHeight, kEntryArcMinHeight);
     float arcEnvelope = std::sin(flightRate * std::numbers::pi_v<float>);
     float waveEnvelope = arcEnvelope * arcEnvelope;
-    float wavePhase = elapsedSeconds * 5.2f - static_cast<float>(segmentIndex) * 0.70f;
+    float wavePhase = elapsedSeconds * kEntryWaveFreq - static_cast<float>(segmentIndex) * kEntryWaveSegmentPhaseStep;
     // 頭の横位置は中央に保ち、胴体と尾だけ左右にうねらせる。
-    float lateralWave = segmentIndex == 0 ? 0.0f : std::sin(wavePhase) * 6.0f * waveEnvelope;
-    float verticalWave = std::sin(wavePhase + 0.9f) * 1.8f * waveEnvelope;
-    float forwardWave = std::cos(wavePhase) * 2.0f * waveEnvelope;
+    float lateralWave = segmentIndex == 0 ? 0.0f : std::sin(wavePhase) * kEntryLateralWaveAmp * waveEnvelope;
+    float verticalWave = std::sin(wavePhase + kEntryVerticalWavePhaseOffset) * kEntryVerticalWaveAmp * waveEnvelope;
+    float forwardWave = std::cos(wavePhase) * kEntryForwardWaveAmp * waveEnvelope;
     return {
         start.x + (target.x - start.x) * easedRate + lateralWave,
         start.y + (target.y - start.y) * easedRate + arcEnvelope * arcHeight + verticalWave,

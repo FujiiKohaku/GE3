@@ -110,8 +110,8 @@ void Player::InitializeModel(Model* model)
     const auto& visual = GetPlayerSettingsConfig().visual;
     object_ = std::make_unique<Object3d>();
     object_->Initialize(Object3dManager::GetInstance());
-    object_->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
-    object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", visual.normalMapStrength);
+    object_->SetMaterial(visual.bodyMaterialPath);
+    object_->SetNormalMap(visual.bodyNormalMapPath, visual.normalMapStrength);
     object_->SetCastShadow(true);
     object_->SetReceiveShadow(true);
     object_->SetEnableLighting(true);
@@ -125,9 +125,10 @@ void Player::InitializeModel(Model* model)
 
 void Player::InitializeFlightPose()
 {
-    transform_.scale = { 1.0f, 1.0f, 1.0f };
-    transform_.rotate = { 0.0f, 0.0f, 0.0f };
-    transform_.translate = GetPlayerSettingsConfig().core.initialPosition;
+    const auto& core = GetPlayerSettingsConfig().core;
+    transform_.scale = core.initialScale;
+    transform_.rotate = core.initialRotation;
+    transform_.translate = core.initialPosition;
     movement_.InitializeMovement(transform_);
 
     // 初回描画前に飛行ポーズを適用
@@ -228,7 +229,7 @@ bool Player::ApplyDamage(int damage)
         return false;
     }
     if (!health_.ApplyDamage(damage)) { return false; }
-    SoundManager::GetInstance()->Play("PlayerDamage");
+    SoundManager::GetInstance()->Play(GetPlayerSettingsConfig().core.damageSoundName);
     if (health_.IsDead()) {
         // 死亡状態への移行に合わせ、シールドとロックオンを解除する。
         ChangeState(State::Dead);
@@ -241,7 +242,7 @@ bool Player::ApplyDamage(int damage)
 bool Player::Heal(int amount)
 {
     if (!health_.Heal(amount)) { return false; }
-    SoundManager::GetInstance()->Play("HealPickup");
+    SoundManager::GetInstance()->Play(GetPlayerSettingsConfig().core.healSoundName);
     return true;
 }
 
