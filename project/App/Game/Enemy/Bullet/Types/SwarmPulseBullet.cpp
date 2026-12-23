@@ -1,31 +1,22 @@
 // 群れの敵が撃つ弾。進行方向に対して横へ揺れる軌道を計算する。
 #include "App/Game/Common/GameTiming.h"
+#include "App/Game/Config/EnemySettingsConfig.h"
 #include "Engine/Time/TimeManager.h"
 #include "App/Game/Enemy/Bullet/Types/SwarmPulseBullet.h"
 
 #include "Engine/math/MathStruct.h"
 #include "Engine/math/MathUtility.h"
-#include "Engine/Time/TimeManager.h"
 #include <cmath>
-
-namespace {
-constexpr Vector3 kBulletScale { 0.22f, 0.22f, 0.22f };
-constexpr float kMaxLifeTimeSeconds = 20.0f;
-constexpr float kCollisionRadius = 1.0f;
-constexpr int kDamage = 1;
-constexpr Vector4 kBulletColor { 1.0f, 0.0f, 0.0f, 1.0f };
-constexpr float kVerticalWaveRatio = 0.55f;
-constexpr float kSpinSpeedRadiansPerSecond = 13.2f;
-}
 
 // 群れ用の弾の色や材質と、波状移動の初期状態を準備する。
 void SwarmPulseBullet::Initialize(Model* model)
 {
-    transform_.scale = kBulletScale;
+    const auto& cfg = GetEnemySettingsConfig().swarmPulseBullet;
+    transform_.scale = cfg.scale;
     // 波状軌道の途中で時間切れにならないよう余裕を持たせる。
-    SetMaxLifeTime(kMaxLifeTimeSeconds);
-    SetCollisionRadius(kCollisionRadius);
-    SetDamage(kDamage);
+    SetMaxLifeTime(cfg.maxLifeTimeSeconds);
+    SetCollisionRadius(cfg.collisionRadius);
+    SetDamage(cfg.damage);
 
     EnemyBullet::Initialize(model);
     SetEnableLighting(false);
@@ -33,7 +24,7 @@ void SwarmPulseBullet::Initialize(Model* model)
     SetTransparent(true);
     SetTransparentDepthWrite(true);
     SetCastShadow(false);
-    SetColor(kBulletColor);
+    SetColor(cfg.color);
 }
 
 // 位置を設定する。
@@ -72,12 +63,13 @@ void SwarmPulseBullet::Move()
     pathPosition_.y += velocity_.y * referenceStep;
     pathPosition_.z += velocity_.z * referenceStep;
 
+    const auto& cfg = GetEnemySettingsConfig().swarmPulseBullet;
     float waveAngle = waveTime_ * waveFrequency_ + wavePhase_;
     float sideOffset = std::sin(waveAngle) * waveAmplitude_;
-    float upOffset = std::cos(waveAngle) * waveAmplitude_ * kVerticalWaveRatio;
+    float upOffset = std::cos(waveAngle) * waveAmplitude_ * cfg.verticalWaveRatio;
 
     transform_.translate = pathPosition_;
     transform_.translate += waveSide_ * sideOffset;
     transform_.translate += waveUp_ * upOffset;
-    transform_.rotate.z += kSpinSpeedRadiansPerSecond * deltaTimeSeconds;
+    transform_.rotate.z += cfg.spinSpeedRadiansPerSecond * deltaTimeSeconds;
 }

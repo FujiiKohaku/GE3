@@ -47,6 +47,35 @@ struct MoveEnemyTypeConfig {
     float bulletSpeed = 0.80f;
 };
 
+struct SwarmEnemyFormationConfig {
+    float spiralSpinSpeed = 2.4f;
+    float spiralRadiusX = 4.5f;
+    float spiralRadiusY = 8.0f;
+    float spiralDepthZ = 3.0f;
+    float wallSpacingX = 2.5f;
+    float wallSpacingY = 6.0f;
+    float wallWaveFreqZ = 3.0f;
+    float wallWaveAmpZ = 1.2f;
+    float glyphHalfWidth = 9.0f;
+    float glyphTopY = 8.0f;
+    float glyphBottomY = -6.0f;
+    float glyphHeightSpan = 14.0f;
+    float diamondSpacingX = 2.6f;
+    float diamondTopY = 8.0f;
+    float diamondSpacingY = 4.0f;
+    float waveTimeSpeed = 2.8f;
+    float waveSpacingX = 1.45f;
+    float waveAmpY = 6.5f;
+    float waveAmpZ = 2.2f;
+    float arrowBaseOffsetX = -10.0f;
+    float arrowSpanX = 13.0f;
+    float arrowHalfHeightY = 8.0f;
+    Vector4 glyphArrowColor { 1.0f, 0.25f, 0.82f, 1.0f };
+    Vector4 diamondColor { 1.0f, 0.82f, 0.18f, 1.0f };
+    Vector4 waveColor { 0.35f, 1.0f, 0.30f, 1.0f };
+    Vector4 defaultColor { 0.20f, 0.95f, 1.0f, 1.0f };
+};
+
 struct SwarmEnemyTypeConfig {
     float hp = 1.0f;
     Vector3 scale { 0.58f, 0.58f, 0.58f };
@@ -58,6 +87,38 @@ struct SwarmEnemyTypeConfig {
     float attackIntervalBaseSeconds = 0.90f;
     float initialAttackDelayBaseSeconds = 0.35f;
     int32_t maximumShots = 2;
+    float predictionRatio = 0.45f;
+    float stage01FirstShotDelaySeconds = 0.65f;
+    float stage01ShotSpacingSeconds = 0.25f;
+    float rollSwingFreq = 4.0f;
+    float rollSwingAmpRadians = 0.28f;
+    SwarmEnemyFormationConfig formation;
+};
+
+struct TrackingEnemyBulletConfig {
+    float launchDurationSeconds = 0.45f;
+    float launchUpSpeed = 0.55f;
+    float missileStartSpeed = 0.15f;
+    float missileMaxSpeed = 1.35f;
+    float accelDurationSeconds = 1.50f;
+    float trackingRate = 0.060f;
+    float trackingDurationSeconds = 1.50f;
+    float passCheckDelaySeconds = 0.25f;
+    float maximumLeadSeconds = 1.0f;
+    Vector3 scale { 0.45f, 0.45f, 0.45f };
+    float maxLifeTimeSeconds = 20.0f;
+    float collisionRadius = 1.8f;
+    int32_t damage = 2;
+};
+
+struct SwarmPulseBulletConfig {
+    Vector3 scale { 0.22f, 0.22f, 0.22f };
+    float maxLifeTimeSeconds = 20.0f;
+    float collisionRadius = 1.0f;
+    int32_t damage = 1;
+    Vector4 color { 1.0f, 0.0f, 0.0f, 1.0f };
+    float verticalWaveRatio = 0.55f;
+    float spinSpeedRadiansPerSecond = 13.2f;
 };
 
 struct PaintShooterEnemyTypeConfig {
@@ -111,6 +172,8 @@ struct EnemySettingsConfig {
     LoopEnemyTypeConfig loop;
     PaceEnemyTypeConfig pace;
     TurretEnemyTypeConfig turret;
+    TrackingEnemyBulletConfig trackingBullet;
+    SwarmPulseBulletConfig swarmPulseBullet;
 };
 
 // 読み込み済みの通常敵設定を返す（初回は自動読み込み）。

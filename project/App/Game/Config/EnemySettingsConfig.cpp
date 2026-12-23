@@ -75,6 +75,45 @@ void LoadEnemyTypes(EnemySettingsConfig& dst)
         ReadFloat(s, "AttackIntervalBaseSeconds", dst.swarm.attackIntervalBaseSeconds, 0.05f);
         ReadFloat(s, "InitialAttackDelayBaseSeconds", dst.swarm.initialAttackDelayBaseSeconds, 0.0f);
         ReadIntMin(s, "MaximumShots", dst.swarm.maximumShots, 0);
+        ReadFloat(s, "PredictionRatio", dst.swarm.predictionRatio, 0.0f);
+        ReadFloat(s, "Stage01FirstShotDelaySeconds", dst.swarm.stage01FirstShotDelaySeconds, 0.0f);
+        ReadFloat(s, "Stage01ShotSpacingSeconds", dst.swarm.stage01ShotSpacingSeconds, 0.0f);
+        ReadFloat(s, "RollSwingFreq", dst.swarm.rollSwingFreq, 0.0f);
+        ReadFloat(s, "RollSwingAmpRadians", dst.swarm.rollSwingAmpRadians, 0.0f);
+        if (const auto fit = s.find("Formations"); fit != s.end() && fit->is_object()) {
+            const auto& f = *fit;
+            auto& fm = dst.swarm.formation;
+            ReadFloat(f, "SpiralSpinSpeed", fm.spiralSpinSpeed);
+            ReadFloat(f, "SpiralRadiusX", fm.spiralRadiusX, 0.0f);
+            ReadFloat(f, "SpiralRadiusY", fm.spiralRadiusY, 0.0f);
+            ReadFloat(f, "SpiralDepthZ", fm.spiralDepthZ, 0.0f);
+            ReadFloat(f, "WallSpacingX", fm.wallSpacingX, 0.0f);
+            ReadFloat(f, "WallSpacingY", fm.wallSpacingY, 0.0f);
+            ReadFloat(f, "WallWaveFreqZ", fm.wallWaveFreqZ, 0.0f);
+            ReadFloat(f, "WallWaveAmpZ", fm.wallWaveAmpZ, 0.0f);
+            ReadFloat(f, "GlyphHalfWidth", fm.glyphHalfWidth, 0.0f);
+            ReadFloat(f, "GlyphTopY", fm.glyphTopY);
+            ReadFloat(f, "GlyphBottomY", fm.glyphBottomY);
+            ReadFloat(f, "GlyphHeightSpan", fm.glyphHeightSpan, 0.0f);
+            ReadFloat(f, "DiamondSpacingX", fm.diamondSpacingX, 0.0f);
+            ReadFloat(f, "DiamondTopY", fm.diamondTopY);
+            ReadFloat(f, "DiamondSpacingY", fm.diamondSpacingY, 0.0f);
+            ReadFloat(f, "WaveTimeSpeed", fm.waveTimeSpeed);
+            ReadFloat(f, "WaveSpacingX", fm.waveSpacingX, 0.0f);
+            ReadFloat(f, "WaveAmpY", fm.waveAmpY, 0.0f);
+            ReadFloat(f, "WaveAmpZ", fm.waveAmpZ, 0.0f);
+            ReadFloat(f, "ArrowBaseOffsetX", fm.arrowBaseOffsetX);
+            ReadFloat(f, "ArrowSpanX", fm.arrowSpanX, 0.0f);
+            ReadFloat(f, "ArrowHalfHeightY", fm.arrowHalfHeightY, 0.0f);
+        }
+        if (const auto cit = s.find("Colors"); cit != s.end() && cit->is_object()) {
+            const auto& c = *cit;
+            auto& fm = dst.swarm.formation;
+            ReadVec4(c, "GlyphArrow", fm.glyphArrowColor);
+            ReadVec4(c, "Diamond", fm.diamondColor);
+            ReadVec4(c, "Wave", fm.waveColor);
+            ReadVec4(c, "Default", fm.defaultColor);
+        }
     }
     if (const auto it = root.find("PaintShooterEnemy"); it != root.end() && it->is_object()) {
         const auto& p = *it;
@@ -114,6 +153,34 @@ void LoadEnemyTypes(EnemySettingsConfig& dst)
         const auto& t = *it;
         ReadFloat(t, "PassedDistance", dst.turret.passedDistance, 0.0f);
         ReadFloat(t, "AimToleranceCosine", dst.turret.aimToleranceCosine, -1.0f);
+    }
+    if (const auto it = root.find("TrackingEnemyBullet"); it != root.end() && it->is_object()) {
+        const auto& tb = *it;
+        auto& out = dst.trackingBullet;
+        ReadFloat(tb, "LaunchDurationSeconds", out.launchDurationSeconds, 0.01f);
+        ReadFloat(tb, "LaunchUpSpeed", out.launchUpSpeed, 0.0f);
+        ReadFloat(tb, "MissileStartSpeed", out.missileStartSpeed, 0.01f);
+        ReadFloat(tb, "MissileMaxSpeed", out.missileMaxSpeed, 0.01f);
+        ReadFloat(tb, "AccelDurationSeconds", out.accelDurationSeconds, 0.01f);
+        ReadFloat(tb, "TrackingRate", out.trackingRate, 0.0f);
+        ReadFloat(tb, "TrackingDurationSeconds", out.trackingDurationSeconds, 0.01f);
+        ReadFloat(tb, "PassCheckDelaySeconds", out.passCheckDelaySeconds, 0.0f);
+        ReadFloat(tb, "MaximumLeadSeconds", out.maximumLeadSeconds, 0.0f);
+        ReadVec3(tb, "Scale", out.scale);
+        ReadFloat(tb, "MaxLifeTimeSeconds", out.maxLifeTimeSeconds, 0.1f);
+        ReadFloat(tb, "CollisionRadius", out.collisionRadius, 0.05f);
+        ReadIntMin(tb, "Damage", out.damage, 0);
+    }
+    if (const auto it = root.find("SwarmPulseBullet"); it != root.end() && it->is_object()) {
+        const auto& sp = *it;
+        auto& out = dst.swarmPulseBullet;
+        ReadVec3(sp, "Scale", out.scale);
+        ReadFloat(sp, "MaxLifeTimeSeconds", out.maxLifeTimeSeconds, 0.1f);
+        ReadFloat(sp, "CollisionRadius", out.collisionRadius, 0.05f);
+        ReadIntMin(sp, "Damage", out.damage, 0);
+        ReadVec4(sp, "Color", out.color);
+        ReadFloat(sp, "VerticalWaveRatio", out.verticalWaveRatio, 0.0f);
+        ReadFloat(sp, "SpinSpeedRadiansPerSecond", out.spinSpeedRadiansPerSecond);
     }
 }
 } // namespace

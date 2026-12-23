@@ -47,7 +47,42 @@
     "FadeOutDurationSeconds": 0.70,
     "AttackIntervalBaseSeconds": 0.90,
     "InitialAttackDelayBaseSeconds": 0.35,
-    "MaximumShots": 2
+    "MaximumShots": 2,
+    "PredictionRatio": 0.45,
+    "Stage01FirstShotDelaySeconds": 0.65,
+    "Stage01ShotSpacingSeconds": 0.25,
+    "RollSwingFreq": 4.0,
+    "RollSwingAmpRadians": 0.28,
+    "Formations": {
+      "SpiralSpinSpeed": 2.4,
+      "SpiralRadiusX": 4.5,
+      "SpiralRadiusY": 8.0,
+      "SpiralDepthZ": 3.0,
+      "WallSpacingX": 2.5,
+      "WallSpacingY": 6.0,
+      "WallWaveFreqZ": 3.0,
+      "WallWaveAmpZ": 1.2,
+      "GlyphHalfWidth": 9.0,
+      "GlyphTopY": 8.0,
+      "GlyphBottomY": -6.0,
+      "GlyphHeightSpan": 14.0,
+      "DiamondSpacingX": 2.6,
+      "DiamondTopY": 8.0,
+      "DiamondSpacingY": 4.0,
+      "WaveTimeSpeed": 2.8,
+      "WaveSpacingX": 1.45,
+      "WaveAmpY": 6.5,
+      "WaveAmpZ": 2.2,
+      "ArrowBaseOffsetX": -10.0,
+      "ArrowSpanX": 13.0,
+      "ArrowHalfHeightY": 8.0
+    },
+    "Colors": {
+      "GlyphArrow": [1.0, 0.25, 0.82, 1.0],
+      "Diamond": [1.0, 0.82, 0.18, 1.0],
+      "Wave": [0.35, 1.0, 0.30, 1.0],
+      "Default": [0.20, 0.95, 1.0, 1.0]
+    }
   },
   "PaintShooterEnemy": {
     "Hp": 7.0,
@@ -81,5 +116,29 @@
   "TurretEnemy": {
     "PassedDistance": 40.0,
     "AimToleranceCosine": 0.9961947
+  },
+  "TrackingEnemyBullet": {
+    "LaunchDurationSeconds": 0.45,
+    "LaunchUpSpeed": 0.55,
+    "MissileStartSpeed": 0.15,
+    "MissileMaxSpeed": 1.35,
+    "AccelDurationSeconds": 1.50,
+    "TrackingRate": 0.060,
+    "TrackingDurationSeconds": 1.50,
+    "PassCheckDelaySeconds": 0.25,
+    "MaximumLeadSeconds": 1.0,
+    "Scale": [0.45, 0.45, 0.45],
+    "MaxLifeTimeSeconds": 20.0,
+    "CollisionRadius": 1.8,
+    "Damage": 2
+  },
+  "SwarmPulseBullet": {
+    "Scale": [0.22, 0.22, 0.22],
+    "MaxLifeTimeSeconds": 20.0,
+    "CollisionRadius": 1.0,
+    "Damage": 1,
+    "Color": [1.0, 0.0, 0.0, 1.0],
+    "VerticalWaveRatio": 0.55,
+    "SpinSpeedRadiansPerSecond": 13.2
   }
 }
