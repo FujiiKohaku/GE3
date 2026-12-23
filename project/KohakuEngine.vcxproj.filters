@@ -16,10 +16,16 @@
     <ClCompile Include="Engine\Development\DevelopmentWebPanel.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Development\DevelopmentJsonEditor.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Development\DevelopmentToolWindow.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClInclude Include="Engine\Development\DevelopmentWebPanel.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Development\DevelopmentJsonEditor.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Development\DevelopmentToolWindow.h">
@@ -366,6 +372,9 @@
       <Filter>Player</Filter>
     </ClCompile>
     <ClCompile Include="App\Game\Player\PlayerAnimation.cpp">
+      <Filter>Player</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Player\PlayerWingPods.cpp">
       <Filter>Player</Filter>
     </ClCompile>
     <ClCompile Include="App\Game\Player\PlayerEffect.cpp">
@@ -930,6 +939,9 @@
       <Filter>Player</Filter>
     </ClInclude>
     <ClInclude Include="App\Game\Player\PlayerAnimation.h">
+      <Filter>Player</Filter>
+    </ClInclude>
+    <ClInclude Include="App\Game\Player\PlayerWingPods.h">
       <Filter>Player</Filter>
     </ClInclude>
     <ClInclude Include="App\Game\Player\PlayerEffect.h">

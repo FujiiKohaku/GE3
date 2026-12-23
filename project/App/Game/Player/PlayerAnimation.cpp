@@ -173,7 +173,12 @@ std::optional<Vector3> PlayerAnimation::GetAssaultMuzzlePosition(bool isLeft) co
 
     const Vector3 modelPosition = MatrixMath::Transform(
         Vector3{}, skeleton.GetJoints()[*jointIndex].GetSkeletonSpaceMatrix());
-    return MatrixMath::Transform(modelPosition, flightVisual_->GetObject()->GetWorldMatrix());
+    // 描画と発射で同じ位置を使用。左右共通の正のXは機体の外側を指す。
+    const auto& settings = GetPlayerSettingsConfig();
+    Vector3 offset = settings.wingPods.muzzleOffset;
+    if (isLeft) { offset.x = -offset.x; }
+    return MatrixMath::Transform(modelPosition + offset * (1.0f / settings.core.flightVisualScale),
+        flightVisual_->GetObject()->GetWorldMatrix());
 }
 
 // 機体のピッチ角に見た目用の倍率・上限・前傾角を適用する。

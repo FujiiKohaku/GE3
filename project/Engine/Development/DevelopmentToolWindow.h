@@ -4,6 +4,7 @@
 
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
 #include <Windows.h>
+#include "DevelopmentJsonEditor.h"
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -143,6 +144,7 @@ private:
     HWND splineViewTopBtnHwnd_ = nullptr;
     HWND splineViewSideBtnHwnd_ = nullptr;
     HWND splineStatusHwnd_ = nullptr;
+    DevelopmentJsonEditor jsonEditor_;
     HFONT font_ = nullptr;
     HFONT smallFont_ = nullptr;
     DevelopmentToolCallbacks callbacks_ {};

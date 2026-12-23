@@ -1,0 +1,27 @@
+{
+  "_comment": "翼の下の浮遊砲台。Develop版で保存後にF5を押すと反映。発射位置を固定する場合は muzzle_offset をゼロのままにする。",
+  "_field_comments": {
+    "muzzle_offset": "左右の銃口ボーンからの追加移動量 [外側, 上, 前]。機体基準のゲーム内距離。砲台とアサルト弾の発射位置が一緒に移動する。",
+    "scale": "銃口を中心にしたモデルの倍率。1で原寸。",
+    "pitch_degrees": "銃口を支点にした前後の傾き（度）。正で後部が上がる。",
+    "roll_degrees": "左右対称の開き角（度）。0で真下、90で真横。",
+    "hover_rate_radians_per_second": "浮遊の速さ（ラジアン毎秒）。約6.28で1秒に1周期。",
+    "phase_difference_degrees": "左右の揺れの位相差（度）。0で同期、180で逆位相。",
+    "hover_roll_degrees": "左右の揺れ幅（度）。0で停止。",
+    "hover_pitch_degrees": "前後の揺れ幅（度）。0で停止。",
+    "recoil_degrees": "アサルト発射側の反動角（度）。0で反動なし。",
+    "recoil_decay_per_second": "反動が戻る速さ。大きいほど早く戻る。",
+    "aim_limit_degrees": "砲台が照準に追従する機体正面からの限界角（0〜89度）。範囲外では正面を向く。弾道には影響しない。"
+  },
+  "muzzle_offset": [0.65, -0.30, 0.45],
+  "scale": 1.0,
+  "pitch_degrees": 0.0,
+  "roll_degrees": 38.38817,
+  "hover_rate_radians_per_second": 3.6,
+  "phase_difference_degrees": 48.70141,
+  "hover_roll_degrees": 2.40642,
+  "hover_pitch_degrees": 2.00535,
+  "recoil_degrees": 6.87549,
+  "recoil_decay_per_second": 18.0,
+  "aim_limit_degrees": 60.0
+}

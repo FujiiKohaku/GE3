@@ -44,6 +44,7 @@ enum ControlId : WORD {
     kComboStageSelect = 1024,
     kBtnStageJump = 1025,
     kBtnReturnTitle = 1026,
+    kBtnEditJson = 1027,
 };
 } // namespace
 
@@ -117,6 +118,7 @@ void DevelopmentToolWindow::Initialize(HWND gameHwnd, DevelopmentToolCallbacks c
 
 void DevelopmentToolWindow::Finalize()
 {
+    jsonEditor_.Finalize();
     if (hwnd_ != nullptr) {
         DestroyWindow(hwnd_);
         hwnd_ = nullptr;
@@ -170,6 +172,7 @@ void DevelopmentToolWindow::Show()
 
 void DevelopmentToolWindow::Hide()
 {
+    jsonEditor_.Hide();
     if (hwnd_ == nullptr) {
         return;
     }
@@ -347,7 +350,8 @@ void DevelopmentToolWindow::CreateControls()
     autopilotButtonHwnd_ = makeButton(L"自動操縦: OFF", margin, y, halfWidth, 32, kBtnAutopilot);
     makeButton(L"デバッグUI切替 (F10)", margin + halfWidth + 8, y, halfWidth, 32, kBtnToggleDebugUi);
     y += 38;
-    makeButton(L"JSON 全設定リロード (F5)", margin, y, fullWidth, 30, kBtnReloadJson);
+    makeButton(L"JSON リロード (F5)", margin, y, halfWidth, 30, kBtnReloadJson);
+    makeButton(L"JSON 編集...", margin + halfWidth + 8, y, halfWidth, 30, kBtnEditJson);
     y += 38;
 
     makeLabel(L"■ 戦闘テスト支援（ゲームプレイ中）", margin, y, fullWidth, 20);
@@ -457,6 +461,9 @@ void DevelopmentToolWindow::HandleCommand(WORD controlId)
         break;
     case kBtnStepFrame:
         if (callbacks_.stepOneFrame) { callbacks_.stepOneFrame(); }
+        break;
+    case kBtnEditJson:
+        jsonEditor_.Show(hwnd_, font_, callbacks_.reloadAllSettings);
         break;
     case kBtnReloadJson:
         if (callbacks_.reloadAllSettings) { callbacks_.reloadAllSettings(); }

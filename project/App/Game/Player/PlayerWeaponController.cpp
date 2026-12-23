@@ -8,7 +8,6 @@
 #include "App/Game/Common/CombatTarget.h"
 #include "Engine/Time/TimeManager.h"
 #include "App/Game/Enemy/BaseEnemy.h"
-#include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
 #include <algorithm>
 #include "Engine/audio/SoundManager.h"
 #include "Engine/Camera/Camera.h"
@@ -440,12 +439,11 @@ std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::Fin
 		const auto& candidate = candidates[index];
 		if (assaultSight_->IsAssaultPathBlocked({rayOrigin, 0.0f}, candidate.position - rayOrigin)) { continue; }
 		Vector3 point = candidate.position;
-		const auto* swarm = dynamic_cast<const SwarmEnemy*>(candidate.target);
-		if (swarm && settings.coneRayLeadRatio > 0) {
+		if (settings.coneRayLeadRatio > 0) {
 			const float speedPerSecond = speedPerFrame * GameTiming::kReferenceFramesPerSecond;
 			for (int iteration = 0; iteration < 2; ++iteration) {
 				const float seconds = Vector3Length(point - muzzle.center) / speedPerSecond;
-				point = candidate.position + swarm->PredictDisplacement(seconds * settings.coneRayLeadRatio);
+				point = candidate.position + candidate.target->PredictDisplacement(seconds * settings.coneRayLeadRatio);
 			}
 		}
 		if (assaultSight_->IsAssaultPathBlocked(muzzle, point - muzzle.center)) { continue; }
@@ -524,6 +522,15 @@ const char* PlayerWeaponController::GetCurrentWeaponName() const
 	if (currentWeapon_ == WeaponType::HomingMissile) { return "ホーミングミサイル"; }
 	return "アサルト";
 }
+// 演出中も発射済みのミサイルの追尾先を維持し、新規のロックだけ解除する。
+void PlayerWeaponController::UpdateWithoutInput(float deltaTimeSeconds)
+{
+	ResetHomingLock();
+	UpdateCooldowns(deltaTimeSeconds);
+	UpdateAssaultHeat(deltaTimeSeconds, false);
+	UpdateBullets();
+}
+
 // 所有しているプレイヤー弾を更新し、命中や寿命で消滅した弾を取り除く。
 void PlayerWeaponController::UpdateBullets()
 {

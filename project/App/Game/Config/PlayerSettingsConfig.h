@@ -63,7 +63,7 @@ struct PlayerAimSettings {
     float coneRayHalfAngleDegrees = 3.0f;
     float coneRayBlendWidthDegrees = 1.5f;
     float coneRayMaxDistance = 250.0f;
-    float coneRayLeadRatio = 1.0f;
+    float coneRayLeadRatio = 0.5f;
     float defaultGamepadAimSensitivity = 0.85f;
     float minGamepadAimSensitivity = 0.5f;
     float maxGamepadAimSensitivity = 2.0f;
@@ -142,6 +142,21 @@ struct PlayerShieldSettings {
     float minShardLifetimeSeconds = 0.32f;
     Vector3 patternColor { 0.06f, 0.66f, 0.96f };
     Vector3 shardColor { 0.46f, 1.35f, 1.95f };
+};
+
+// 左右の浮遊砲台。設定ファイルの角度は読み込み時にラジアンへ変換する。
+struct PlayerWingPodSettings {
+    Vector3 muzzleOffset {};
+    float scale = 1.0f;
+    float pitchRadians = 0.0f;
+    float rollRadians = 0.67f;
+    float hoverRateRadiansPerSecond = 3.6f;
+    float phaseDifferenceRadians = 0.85f;
+    float hoverRollRadians = 0.042f;
+    float hoverPitchRadians = 0.035f;
+    float recoilRadians = 0.12f;
+    float recoilDecayPerSecond = 18.0f;
+    float minAimDot = 0.5f;
 };
 
 // プレイヤー機体の質感・熱量エッジ演出・見た目追従応答の設定。
@@ -238,6 +253,7 @@ struct PlayerSettingsConfig {
     PlayerAimSettings aim;
     PlayerWeaponsSettings weapons;
     PlayerShieldSettings shield;
+    PlayerWingPodSettings wingPods;
     PlayerVisualSettings visual;
     PlayerHudSettings hud;
 };

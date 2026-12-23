@@ -15,7 +15,6 @@
 #include "Engine/Camera/Camera.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Winapp/WinApp.h"
-#include <numbers>
 #include <utility>
 #include "Engine/3D/Object3dManager.h"
 #include <cassert>
@@ -39,6 +38,9 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
     shield_.Initialize(camera_);
     InitializeFlightPose();
     InitializeAim();
+    isSettingsPoseActive_ = false;
+    wingPods_.Initialize(animation_, camera_);
+    wingPods_.Update(animation_, transform_.scale, GetAimPoint(), 0.0f, false, false);
 }
 
 void Player::Update()
@@ -64,7 +66,14 @@ void Player::Update()
 // 描画用カメラが確定した後、照準を投影して武器と弾を更新する。
 void Player::UpdateAfterCamera(float deltaTimeSeconds)
 {
-    if (!object_ || state_ != State::Battle || deltaTimeSeconds <= 0.0f) { return; }
+    if (!object_ || deltaTimeSeconds <= 0.0f) { return; }
+    if (IsCinematic()) {
+        health_.UpdateInvincibility(deltaTimeSeconds);
+        shield_.Update(false, deltaTimeSeconds, &transform_.translate);
+        weaponController_.UpdateWithoutInput(deltaTimeSeconds);
+        return;
+    }
+    if (state_ != State::Battle) { return; }
     Input* input = Input::GetInstance();
     if (input == nullptr) { return; }
 
@@ -76,7 +85,10 @@ void Player::UpdateAfterCamera(float deltaTimeSeconds)
         }
     }
     ApplyTransform();
+    const bool wasNextShotLeft = weaponController_.IsNextAssaultShotLeft();
     UpdateWeapons(input, isDebugMode_);
+    const bool hasFiredAssault = wasNextShotLeft != weaponController_.IsNextAssaultShotLeft();
+    wingPods_.Update(animation_, transform_.scale, GetAimPoint(), deltaTimeSeconds, hasFiredAssault, wasNextShotLeft);
     object_->Update();
 #ifdef _DEBUG
     weaponController_.DrawAimDebugLines();
@@ -210,6 +222,7 @@ Vector3 Player::UpdateWeaponHeatEffects(float deltaTimeSeconds)
 // HP側の被弾判定を行い、死亡した場合は移動とロックオンも停止する。
 bool Player::ApplyDamage(int damage)
 {
+    if (IsCinematic()) { return false; }
     if (shield_.IsActive()) {
         if (damage > 0) { shield_.OnContactHit(transform_.translate); }
         return false;
@@ -394,6 +407,7 @@ void Player::SetCamera(Camera* camera)
     movement_.SetCamera(camera);
     weaponController_.SetCamera(camera);
     shield_.SetCamera(camera);
+    wingPods_.SetCamera(camera);
     if (object_ != nullptr) {
         object_->SetCamera(camera);
     }
@@ -485,6 +499,7 @@ void Player::EndCinematic()
 
 void Player::SetSettingsPresentation(float progress, bool isActive)
 {
+    isSettingsPoseActive_ = isActive;
     animation_.SetSettingsPresentation(camera_, progress, isActive);
 }
 
@@ -541,6 +556,7 @@ void Player::DrawModel()
         SkinningObject3dManager::GetInstance()->PreDraw();
         visualActor->Draw();
         Object3dManager::GetInstance()->PreDraw();
+        if (state_ == State::Battle && !isSettingsPoseActive_) { wingPods_.Draw(); }
     } else {
         object_->Draw();
     }

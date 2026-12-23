@@ -265,9 +265,9 @@ private:
     // ステージ1の浮上完了地点へ移動する確認用処理。
     void WarpToSurfaceExit();
     // レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
-    StageRailPose UpdatePlayerTransform(float railDistance);
+    StageRailPose UpdatePlayerTransform(float railDistance, bool isRuinsEntry = false);
     // 大遺跡の手前で、既存の進路に沿いながら機体を縦の弧で飛ばす。
-    bool UpdateRuinsEntry();
+    StageRailPose UpdateRuinsEntry(float nextRailDistance);
     // 機体とレールに追従する視点を作り、旋回によるカメラ演出を加える。
     void UpdateCamera(const Vector3& position, const Vector3& forward,
         const Vector3& railRight, const Vector3& railUp, float railDistance);

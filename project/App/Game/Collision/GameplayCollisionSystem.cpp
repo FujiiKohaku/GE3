@@ -116,6 +116,12 @@ void CheckEnemyBulletsAgainstPlayer(
             continue;
         }
 
+        // 演出中も接触した弾は消費し、ペイントやシールドへの影響を残さない。
+        if (player.IsCinematic()) {
+            bullet->SetDead();
+            continue;
+        }
+
         if (isShieldActive) {
             player.OnShieldBulletHit(bulletSphere.center + movement * playerHit.time, movement);
             events.hasShieldDeflectedBullet = true;

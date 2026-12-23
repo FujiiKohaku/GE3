@@ -62,7 +62,7 @@ public:
     void SetAppearance(Model* model) override;
     // 見た目に対応する現在の位置と半径を、当たり判定として書き出す。
     void GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const override;
-    Vector3 PredictDisplacement(float flightSeconds) const;
+    Vector3 PredictDisplacement(float flightSeconds) const override;
 
 private:
     // 群れ隊形テストを実行する。

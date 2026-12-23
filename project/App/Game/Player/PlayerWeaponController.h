@@ -60,6 +60,7 @@ public:
     bool FireBullet();
     // 所有しているプレイヤー弾を更新し、消滅した弾を取り除く。
     void UpdateBullets();
+    void UpdateWithoutInput(float deltaTimeSeconds);
     // 弾を描画する。
     void DrawBullets();
     // レイトレーシングの描画対象に登録する。
@@ -68,6 +69,7 @@ public:
     const std::vector<std::unique_ptr<PlayerBullet>>& GetBullets() const { return bullets_; }
     // 射撃発射済みを返す。
     uint64_t GetShotsFired() const { return shotsFired_; }
+    bool IsNextAssaultShotLeft() const { return isNextAssaultShotLeft_; }
     // 現在の候補一覧を共有データへ反映し、弾が対象の生存を確認できるようにする。
     void SetHomingTargets(const std::vector<CombatTarget*>& targets);
     void SetAssaultSight(IAssaultSight* sight) { assaultSight_ = sight; }

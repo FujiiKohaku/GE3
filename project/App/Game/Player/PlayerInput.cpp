@@ -3,10 +3,16 @@
 #include "App/Game/Player/PlayerMovement.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Input/Input.h"
+#include "Engine/Development/DevelopmentToolWindow.h"
 
 // 使用中のパッドを優先し、パッドでなければ設定された操作方式を選ぶ。
 PlayerInput::ControlInputType PlayerInput::GetControlInputType(const Input& input) const
 {
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (DevelopmentToolWindow::GetInstance().IsAutopilotEnabled()) {
+        return ControlInputType::Mouse;
+    }
+#endif
     if (input.IsUsingGamepad()) {
         return ControlInputType::Gamepad;
     }
@@ -37,6 +43,12 @@ PlayerInput::ControlInput PlayerInput::UpdateAimSteering(const Vector2& screenSi
 PlayerInput::ControlInput PlayerInput::GetControlInput(const Input& input, const Vector2& screenSizePixels,
     bool isAllRangeMode, float deltaTimeSeconds)
 {
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+    if (DevelopmentToolWindow::GetInstance().IsAutopilotEnabled()) {
+        movement_.ResetSteering();
+        return { {}, 1.0f };
+    }
+#endif
     const ControlInputType inputType = GetControlInputType(input);
     if (inputType == ControlInputType::Gamepad) {
         return GetDirectGamepadControl(input, deltaTimeSeconds);

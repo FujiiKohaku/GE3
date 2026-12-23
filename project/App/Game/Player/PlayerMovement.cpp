@@ -2,6 +2,7 @@
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "Engine/Camera/Camera.h"
+#include "Engine/Development/DevelopmentToolWindow.h"
 #include "Engine/WinApp/WinApp.h"
 #include <algorithm>
 #include <cmath>
@@ -404,6 +405,30 @@ void PlayerMovement::UpdateMovement(EulerTransform& transform, const Vector2& st
             * GameTiming::CalculateReferenceStep(deltaTimeSeconds);
         nextRailOffset.y += steering.y * railSteeringSpeed * railResponse
             * GameTiming::CalculateReferenceStep(deltaTimeSeconds);
+#if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
+        if (DevelopmentToolWindow::GetInstance().IsAutopilotEnabled()) {
+            // カメラの中心線と自機の移動平面の交点を目標にする。
+            Vector2 target{};
+            if (camera_) {
+                const auto& view = camera_->GetViewMatrix();
+                const Vector3 direction{ view.m[0][2], view.m[1][2], view.m[2][2] };
+                const Vector3 origin = camera_->GetTranslate() - railBasePosition_;
+                const float alignment = Dot(direction, railForward_);
+                constexpr float kMinAlignment = 0.25f;
+                if (alignment > kMinAlignment) {
+                    const float distance = (railOffset_.z - Dot(origin, railForward_)) / alignment;
+                    if (distance > 0.0f) {
+                        const Vector3 center = origin + direction * distance;
+                        target = { Dot(center, railRight_), Dot(center, railUp_) };
+                    }
+                }
+            }
+            constexpr float kCenterRatePerSecond = 10.0f;
+            const float blend = 1.0f - std::exp(-kCenterRatePerSecond * deltaTimeSeconds);
+            nextRailOffset.x += (target.x - railOffset_.x) * blend;
+            nextRailOffset.y += (target.y - railOffset_.y) * blend;
+        }
+#endif
         railOffset_ = ClampRailOffsetToScreen(nextRailOffset);
     }
     transform.rotate.z = 0.0f;

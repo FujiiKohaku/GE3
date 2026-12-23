@@ -1,5 +1,6 @@
 // 指定した進行距離でボスを生成・所有し、戦闘更新とレール延長を仲介する。
 #include "BossEncounterController.h"
+#include "Engine/Time/TimeManager.h"
 
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
 #include "App/Game/Boss/IceJellyfish/IceJellyfish.h"
@@ -74,7 +75,9 @@ void BossEncounterController::Update(float railDistance)
     }
 
     const bool wasMadMode = activeBoss_->IsMadModeActive();
+    const Vector3 startPosition = activeBoss_->GetPosition();
     activeBoss_->Update();
+    activeBoss_->RecordMotion(startPosition, TimeManager::GetInstance()->GetDeltaTime());
     didEnterMadModeThisFrame_ = activeBoss_->IsMadModeActive() && !wasMadMode;
 
     if (activeBoss_->IsDead()) {

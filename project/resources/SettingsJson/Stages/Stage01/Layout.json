@@ -3,38 +3,20 @@
     {
       "distance": 18,
       "formation": 1,
-      "direction": 1,
+      "direction": -1,
       "count": 6,
       "heightOffset": 11,
       "forwardDistance": 98,
       "crossingSpeed": 22
     },
     {
-      "distance": 1640,
-      "formation": 1,
-      "direction": -1,
-      "count": 12,
-      "heightOffset": 5,
-      "forwardDistance": 105,
-      "crossingSpeed": 20
-    },
-    {
       "distance": 2390,
       "formation": 0,
-      "direction": 1,
-      "count": 18,
+      "direction": -1,
+      "count": 12,
       "heightOffset": 2,
       "forwardDistance": 103,
       "crossingSpeed": 17
-    },
-    {
-      "distance": 3150,
-      "formation": 1,
-      "direction": -1,
-      "count": 12,
-      "heightOffset": 4,
-      "forwardDistance": 110,
-      "crossingSpeed": 21
     },
     {
       "distance": 4150,
@@ -58,7 +40,7 @@
       "distance": 6500,
       "formation": 0,
       "direction": 1,
-      "count": 18,
+      "count": 12,
       "heightOffset": 2,
       "forwardDistance": 110,
       "crossingSpeed": 17
@@ -80,15 +62,6 @@
       "heightOffset": 3,
       "forwardDistance": 112,
       "crossingSpeed": 19
-    },
-    {
-      "distance": 10250,
-      "formation": 1,
-      "direction": -1,
-      "count": 18,
-      "heightOffset": 3,
-      "forwardDistance": 108,
-      "crossingSpeed": 17
     }
   ],
   "scene": [
@@ -42588,6 +42561,498 @@
           -254,
           11030,
           -5
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_OpeningDive",
+      "type": "EnemySpawn",
+      "file_name": "StrafeEnemy",
+      "level": 1,
+      "strafeEnemy": {
+        "entrySide": "right",
+        "activationDistance": 126,
+        "durationSeconds": 2.65,
+        "forwardOffset": 106.0,
+        "offsetY": 12.0,
+        "sideDistance": 58,
+        "entryPoint": [
+          58,
+          22,
+          122
+        ],
+        "exitPoint": [
+          -58,
+          2,
+          90
+        ],
+        "shotCount": 1,
+        "fireStartProgress": 0.44,
+        "fireEndProgress": 0.61
+      },
+      "transform": {
+        "translation": [
+          0,
+          610,
+          -20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_OpeningClimb",
+      "type": "EnemySpawn",
+      "file_name": "StrafeEnemy",
+      "level": 1,
+      "strafeEnemy": {
+        "entrySide": "left",
+        "activationDistance": 126,
+        "durationSeconds": 2.45,
+        "forwardOffset": 105.5,
+        "offsetY": 10.5,
+        "sideDistance": 58,
+        "entryPoint": [
+          -58,
+          2,
+          95
+        ],
+        "exitPoint": [
+          58,
+          19,
+          116
+        ],
+        "shotCount": 1,
+        "fireStartProgress": 0.44,
+        "fireEndProgress": 0.61
+      },
+      "transform": {
+        "translation": [
+          0,
+          708,
+          -20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_FirstEscort",
+      "type": "EnemySpawn",
+      "file_name": "PaceEnemy",
+      "level": 1,
+      "paceEnemy": {
+        "entrySide": "left",
+        "activationDistance": 126,
+        "entryDurationSeconds": 0.85,
+        "holdDurationSeconds": 1.85,
+        "exitDurationSeconds": 0.85,
+        "forwardOffset": 100,
+        "offsetX": -9,
+        "offsetY": 8,
+        "swayAmplitude": 5,
+        "swayPeriodSeconds": 2.6,
+        "sideTravelDistance": 58
+      },
+      "transform": {
+        "translation": [
+          0,
+          956,
+          -20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_BranchDive",
+      "type": "EnemySpawn",
+      "file_name": "StrafeEnemy",
+      "level": 1,
+      "strafeEnemy": {
+        "entrySide": "right",
+        "activationDistance": 126,
+        "durationSeconds": 2.1,
+        "forwardOffset": 105.5,
+        "offsetY": 10.5,
+        "sideDistance": 58,
+        "entryPoint": [
+          58,
+          20,
+          119
+        ],
+        "exitPoint": [
+          -58,
+          1,
+          92
+        ],
+        "shotCount": 1,
+        "fireStartProgress": 0.44,
+        "fireEndProgress": 0.61
+      },
+      "transform": {
+        "translation": [
+          0,
+          2770,
+          -20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_BranchEscort",
+      "type": "EnemySpawn",
+      "file_name": "PaceEnemy",
+      "level": 1,
+      "paceEnemy": {
+        "entrySide": "right",
+        "activationDistance": 126,
+        "entryDurationSeconds": 0.85,
+        "holdDurationSeconds": 1.6,
+        "exitDurationSeconds": 0.85,
+        "forwardOffset": 113,
+        "offsetX": 10,
+        "offsetY": 10,
+        "swayAmplitude": 4,
+        "swayPeriodSeconds": 2.6,
+        "sideTravelDistance": 58
+      },
+      "transform": {
+        "translation": [
+          0,
+          3050,
+          -20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_BranchClimb",
+      "type": "EnemySpawn",
+      "file_name": "StrafeEnemy",
+      "level": 1,
+      "strafeEnemy": {
+        "entrySide": "left",
+        "activationDistance": 126,
+        "durationSeconds": 2.4,
+        "forwardOffset": 107.5,
+        "offsetY": 10.5,
+        "sideDistance": 58,
+        "entryPoint": [
+          -58,
+          0,
+          98
+        ],
+        "exitPoint": [
+          58,
+          21,
+          117
+        ],
+        "shotCount": 1,
+        "fireStartProgress": 0.44,
+        "fireEndProgress": 0.61
+      },
+      "transform": {
+        "translation": [
+          0,
+          3660,
+          -20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_SurfaceSweep",
+      "type": "EnemySpawn",
+      "file_name": "StrafeEnemy",
+      "level": 1,
+      "strafeEnemy": {
+        "entrySide": "right",
+        "activationDistance": 126,
+        "durationSeconds": 2.6,
+        "forwardOffset": 110.0,
+        "offsetY": 11.0,
+        "sideDistance": 58,
+        "entryPoint": [
+          58,
+          18,
+          132
+        ],
+        "exitPoint": [
+          -58,
+          4,
+          88
+        ],
+        "shotCount": 2,
+        "fireStartProgress": 0.44,
+        "fireEndProgress": 0.61
+      },
+      "transform": {
+        "translation": [
+          0,
+          4860,
+          -20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_TempleSpiral",
+      "type": "EnemySpawn",
+      "file_name": "LoopEnemy",
+      "loopEnemy": {
+        "count": 2,
+        "entrySide": "right",
+        "spawnIntervalSeconds": 0.85,
+        "activationDistance": 120,
+        "entrySeconds": 1.2,
+        "loopSeconds": 2.8,
+        "exitSeconds": 1.1,
+        "horizontalRadius": 17,
+        "verticalRadius": 9
+      },
+      "transform": {
+        "translation": [
+          0,
+          5350,
+          -20
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_RuinsEscort",
+      "type": "EnemySpawn",
+      "file_name": "PaceEnemy",
+      "level": 1,
+      "paceEnemy": {
+        "entrySide": "left",
+        "activationDistance": 126,
+        "entryDurationSeconds": 0.85,
+        "holdDurationSeconds": 1.65,
+        "exitDurationSeconds": 0.85,
+        "forwardOffset": 103,
+        "offsetX": -10,
+        "offsetY": 8,
+        "swayAmplitude": 6,
+        "swayPeriodSeconds": 2.6,
+        "sideTravelDistance": 58
+      },
+      "transform": {
+        "translation": [
+          -302,
+          6360,
+          -17
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_RuinsHigh",
+      "type": "EnemySpawn",
+      "file_name": "StrafeEnemy",
+      "level": 1,
+      "strafeEnemy": {
+        "entrySide": "left",
+        "activationDistance": 126,
+        "durationSeconds": 2.5,
+        "forwardOffset": 115.5,
+        "offsetY": 16.0,
+        "sideDistance": 58,
+        "entryPoint": [
+          -58,
+          22,
+          128
+        ],
+        "exitPoint": [
+          58,
+          10,
+          103
+        ],
+        "shotCount": 1,
+        "fireStartProgress": 0.44,
+        "fireEndProgress": 0.61
+      },
+      "transform": {
+        "translation": [
+          -80,
+          7117,
+          -8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_RuinsLow",
+      "type": "EnemySpawn",
+      "file_name": "StrafeEnemy",
+      "level": 1,
+      "strafeEnemy": {
+        "entrySide": "right",
+        "activationDistance": 126,
+        "durationSeconds": 2.1,
+        "forwardOffset": 94.5,
+        "offsetY": 4.5,
+        "sideDistance": 58,
+        "entryPoint": [
+          58,
+          1,
+          87
+        ],
+        "exitPoint": [
+          -58,
+          8,
+          102
+        ],
+        "shotCount": 1,
+        "fireStartProgress": 0.44,
+        "fireEndProgress": 0.61
+      },
+      "transform": {
+        "translation": [
+          -56,
+          7184,
+          -8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_ArcEscort",
+      "type": "EnemySpawn",
+      "file_name": "PaceEnemy",
+      "level": 1,
+      "paceEnemy": {
+        "entrySide": "right",
+        "activationDistance": 126,
+        "entryDurationSeconds": 0.85,
+        "holdDurationSeconds": 1.8,
+        "exitDurationSeconds": 0.85,
+        "forwardOffset": 96,
+        "offsetX": 9,
+        "offsetY": 6,
+        "swayAmplitude": 7,
+        "swayPeriodSeconds": 2.6,
+        "sideTravelDistance": 58
+      },
+      "transform": {
+        "translation": [
+          228,
+          8069,
+          -8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_ExitDive",
+      "type": "EnemySpawn",
+      "file_name": "StrafeEnemy",
+      "level": 1,
+      "strafeEnemy": {
+        "entrySide": "right",
+        "activationDistance": 126,
+        "durationSeconds": 2.35,
+        "forwardOffset": 109.5,
+        "offsetY": 12.0,
+        "sideDistance": 58,
+        "entryPoint": [
+          58,
+          24,
+          127
+        ],
+        "exitPoint": [
+          -58,
+          0,
+          92
+        ],
+        "shotCount": 2,
+        "fireStartProgress": 0.44,
+        "fireEndProgress": 0.61
+      },
+      "transform": {
+        "translation": [
+          -84,
+          9855,
+          -8
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Enemy_Flight_FinalSpiral",
+      "type": "EnemySpawn",
+      "file_name": "LoopEnemy",
+      "loopEnemy": {
+        "count": 2,
+        "entrySide": "right",
+        "spawnIntervalSeconds": 0.65,
+        "activationDistance": 120,
+        "entrySeconds": 1.2,
+        "loopSeconds": 2.8,
+        "exitSeconds": 1.1,
+        "horizontalRadius": 12,
+        "verticalRadius": 12
+      },
+      "transform": {
+        "translation": [
+          -207,
+          10530,
+          -8
         ],
         "rotation": [
           0,

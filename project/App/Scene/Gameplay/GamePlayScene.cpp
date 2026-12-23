@@ -134,6 +134,7 @@ constexpr const char* kCommonStageModelPreloadPaths[] = {
     "Debug/BaikinMusi/baikinMusi.obj",
     "Enemy/Bullet/LowPolySphere/lowPolySphere.obj",
     "Player/ShieldShard.obj",
+    "Player/WingPod.obj",
 };
 constexpr const char* kFearWormBossModelPreloadPaths[] = {
     "Boss/FearWorm/HpGear/Frame.obj",
@@ -1041,7 +1042,12 @@ void GamePlayScene::Update()
         UpdateCamera(pose.position, pose.forward, pose.right, pose.up, railDistance_);
         UpdateRailBranchPresentation(railDistance_);
     }
-    if (!IsConnectedTrainingActive() && !isStageOpeningActive_ && stageId_ == "stage01" && UpdateRuinsEntry()) { return; }
+    // 遺跡突入中も戦闘を進め、自機の操縦だけを演出に切り替える。
+    const auto& ruinsFlow = GetGameplaySettingsConfig().ruinsAndFlow;
+    const bool isRuinsEntry = stageId_ == "stage01" && !IsConnectedTrainingActive() && !isStageOpeningActive_ &&
+        railDistance_ >= ruinsFlow.ruinsEntryStartDistance && railDistance_ < ruinsFlow.ruinsEntryEndDistance &&
+        stageRail_->IsRuinsRouteActive(railDistance_) && !debugCameraController_->GetDebugMode();
+    if (!isRuinsEntry) { player_->EndCinematic(); }
     if (!IsConnectedTrainingActive()) {
         stageObjectiveBanner_.Update(TimeManager::GetInstance()->GetDeltaTime());
     }
@@ -1049,13 +1055,16 @@ void GamePlayScene::Update()
     // 敵全体の更新
     {
         FpsScope fpsScope("Gameplay.Enemies");
+        const float enemyDeltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
         for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
             if (enemy->IsFallingOut()) {
                 enemy->UpdateFallOut(camera_.get());
                 continue;
             }
             if (stageId_ == "stage01") { enemy->SetAppearanceTarget(player_->GetTranslate()); }
+            const Vector3 startPosition = enemy->GetPosition();
             enemy->Update();
+            enemy->RecordMotion(startPosition, enemyDeltaSeconds);
         }
 
         std::erase_if(enemies_, [](const std::unique_ptr<BaseEnemy>& enemy) {
@@ -1148,7 +1157,10 @@ void GamePlayScene::Update()
     editorManager_->Update(camera_.get());
 
     // 分岐を確定してから、その距離のレール情報をプレイヤーが取得する。
-    const float nextRailDistance = AdvanceRailDistance();
+    float nextRailDistance = AdvanceRailDistance();
+    if (isRuinsEntry) {
+        nextRailDistance = (std::min)(nextRailDistance, ruinsFlow.ruinsEntryEndDistance);
+    }
 
     if (stageId_ == "stage02" && stageSettings_.bossType == "None"
         && nextRailDistance >= stageRail_->GetTotalLength()) {
@@ -1173,7 +1185,7 @@ void GamePlayScene::Update()
 
     // プレイヤーの位置・回転などのワールドトランスフォームの確定
     const Vector3 previousPlayerPosition = player_->GetTranslate();
-    const auto [currentPosition, forward, railRight, railUp] = UpdatePlayerTransform(nextRailDistance);
+    const auto [currentPosition, forward, railRight, railUp] = UpdatePlayerTransform(nextRailDistance, isRuinsEntry);
     const Vector3 playerPosition = player_->GetTranslate();
     enemyBulletManager_.UpdateApproachWarnings(playerPosition, forward, playerPosition - previousPlayerPosition,
         TimeManager::GetInstance()->GetDeltaTime());
@@ -1282,7 +1294,7 @@ void GamePlayScene::Update()
         oceanSurface->Update(deltaTimeSeconds);
         if (!IsConnectedTrainingActive()) {
             oceanSurface->UpdatePlayerWake(player_->GetTranslate(), player_->GetFlightForward(),
-                !player_->IsDead(), deltaTimeSeconds);
+                !player_->IsDead() && !player_->IsCinematic(), deltaTimeSeconds);
         }
         if (auto* fearWorm = dynamic_cast<FearWormEnemy*>(GetActiveBoss())) {
             fearWorm->UpdateOceanInteraction(*oceanSurface, deltaTimeSeconds);
@@ -1566,7 +1578,7 @@ void GamePlayScene::WarpToSurfaceExit()
 }
 
 // レール上の基準姿勢とプレイヤー操作を合わせて機体の位置・向きを更新する。
-StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance)
+StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance, bool isRuinsEntry)
 {
     std::vector<CombatTarget*> homingTargets;
     homingTargets.reserve(enemies_.size() + 1);
@@ -1579,6 +1591,8 @@ StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance)
         homingTargets.push_back(boss);
     }
     player_->SetHomingTargets(homingTargets);
+
+    if (isRuinsEntry) { return UpdateRuinsEntry(railDistance); }
 
     if (!stageSettings_.allRangeMode) {
         const StageRailPose pose = player_->UpdateRailFlight(railDistance);
@@ -1596,19 +1610,12 @@ StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance)
 }
 
 // 大遺跡の手前で、既存の進路に沿いながら機体を縦の弧で飛ばす。
-bool GamePlayScene::UpdateRuinsEntry()
+StageRailPose GamePlayScene::UpdateRuinsEntry(float nextRailDistance)
 {
     const auto& flowCfg = GetGameplaySettingsConfig().ruinsAndFlow;
-    if (railDistance_ < flowCfg.ruinsEntryStartDistance || railDistance_ >= flowCfg.ruinsEntryEndDistance ||
-        !stageRail_->IsRuinsRouteActive(railDistance_) || debugCameraController_->GetDebugMode()) {
-        player_->EndCinematic();
-        return false;
-    }
 
     if (!player_->IsCinematic()) {
         ruinsEntryStartOffset_ = player_->GetRailOffset();
-        enemyBulletManager_.Clear();
-        player_->ClearHomingTargets();
         if (Input* input = Input::GetInstance()) {
             input->StopGamepadVibration();
         }
@@ -1618,13 +1625,10 @@ bool GamePlayScene::UpdateRuinsEntry()
         Logger::Log("[RuinsEntry] Vertical loop approach started");
     }
 
-    const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
-    const float previousDistance = railDistance_;
-    railDistance_ = (std::min)(previousDistance + railSpeed_ * GameTiming::CalculateReferenceStep(deltaTimeSeconds),
-        flowCfg.ruinsEntryEndDistance);
     const float entryLength = flowCfg.ruinsEntryEndDistance - flowCfg.ruinsEntryStartDistance;
-    const float progress = (railDistance_ - flowCfg.ruinsEntryStartDistance) / entryLength;
-    const auto [railPosition, forward, right, up] = stageRail_->GetPose(railDistance_);
+    const float progress = (nextRailDistance - flowCfg.ruinsEntryStartDistance) / entryLength;
+    const StageRailPose pose = stageRail_->GetPose(nextRailDistance);
+    const auto& [railPosition, forward, right, up] = pose;
 
     constexpr float kLoopRadius = 18.0f;
     constexpr float kLoopStart = 0.12f;
@@ -1653,17 +1657,18 @@ bool GamePlayScene::UpdateRuinsEntry()
     const Vector3 position = railPosition + forward * loopForward + right * railOffset.x +
         up * (railOffset.y + loopHeight);
     player_->SetCinematicPose(position, rotation, loopProgress, ruinsEntryStartOffset_.x >= 0.0f);
+    player_->SetRailFrame(railPosition, right, up, forward);
 
     static const bool shouldCaptureRuinsEntry =
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos;
     const float captureDistance = flowCfg.ruinsEntryStartDistance + entryLength * 0.56f;
-    if (shouldCaptureRuinsEntry && previousDistance < captureDistance && railDistance_ >= captureDistance) {
+    if (shouldCaptureRuinsEntry && railDistance_ < captureDistance && nextRailDistance >= captureDistance) {
         Logger::Log("[RuinsEntrySmoke] Capture the top of the vertical loop");
         ScreenshotManager::GetInstance()->RequestCapture(true, false);
     }
-    if (railDistance_ >= flowCfg.ruinsEntryEndDistance) {
+    if (nextRailDistance >= flowCfg.ruinsEntryEndDistance) {
         player_->ResetRailMovementForWarp();
-        player_->RefreshRailFrame(railDistance_);
+        player_->RefreshRailFrame(nextRailDistance);
         player_->BlockFireUntilRelease();
         Logger::Log("[RuinsEntry] Player and camera joined the rail before the entrance");
         if (shouldCaptureRuinsEntry) {
@@ -1672,48 +1677,7 @@ bool GamePlayScene::UpdateRuinsEntry()
         }
     }
 
-    UpdateCamera(railPosition, forward, right, up, railDistance_);
-    skyBox_->Update(camera_.get());
-    if (OceanSurface* oceanSurface = stageFloor_.GetOceanSurface()) {
-        oceanSurface->Update(deltaTimeSeconds);
-        const float seaHeight = stageSettings_.floorHeight;
-        fishSchool_.UpdateMotion(position, forward, right, seaHeight, deltaTimeSeconds);
-        seabirds_.UpdateMotion(position, forward, right, seaHeight, deltaTimeSeconds);
-        fishSchool_.UpdateModels();
-        seabirds_.UpdateModels();
-    }
-    stageFloor_.UpdatePlane();
-    for (std::unique_ptr<BaseEnemy>& enemy : enemies_) {
-        if (enemy->IsFallingOut()) {
-            enemy->UpdateFallOut(camera_.get());
-        }
-    }
-    std::erase_if(enemies_, [](const std::unique_ptr<BaseEnemy>& enemy) {
-        return enemy->ShouldRemove();
-    });
-    if (isPaintEffectActive_) {
-        paintEffectTimer_ += deltaTimeSeconds;
-        const float paintProgress = paintEffectTimer_ / paintEffectDuration_;
-        if (paintProgress >= 1.0f) {
-            isPaintEffectActive_ = false;
-            paintEffectTimer_ = 0.0f;
-            SceneManager::GetInstance()->RemovePostEffect(PostEffectType::Paint);
-            SceneManager::GetInstance()->RemovePostEffect(PostEffectType::smoothing);
-            SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::smoothing, { 0.0f, 0.0f, 0.0f });
-            SceneManager::GetInstance()->SetPaintProgress(0.0f);
-            SceneManager::GetInstance()->SetPaintIntensity(0.0f);
-        } else {
-            const float boxFilterFade = 1.0f - paintProgress;
-            SceneManager::GetInstance()->SetPostEffectParameters(PostEffectType::smoothing, { boxFilterFade, 0.0f, 0.0f });
-            SceneManager::GetInstance()->SetPaintProgress(paintProgress);
-        }
-    }
-    UpdateWaterDropEffect();
-    UpdatePlayerDamagePostEffects();
-    UpdateCameraShakePostEffect();
-    player_->UpdateEngineEffectDirection();
-    EffectManager::GetInstance()->Update();
-    return true;
+    return pose;
 }
 
 // 機体とレールに追従する視点を作り、旋回によるカメラ演出を加える。

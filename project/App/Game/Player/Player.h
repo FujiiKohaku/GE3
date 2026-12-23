@@ -5,6 +5,7 @@
 #include "App/Game/Player/PlayerState.h"
 #include "App/Game/Player/PlayerWeaponController.h"
 #include "App/Game/Player/PlayerAnimation.h"
+#include "App/Game/Player/PlayerWingPods.h"
 #include "App/Game/Player/PlayerEffect.h"
 #include "App/Game/Player/PlayerHealth.h"
 #include "App/Game/Player/PlayerInput.h"
@@ -322,6 +323,8 @@ private:
     PlayerHealth health_;
     PlayerShield shield_;
     PlayerAnimation animation_;
+    PlayerWingPods wingPods_;
+    bool isSettingsPoseActive_ = false;
     PlayerWeaponController weaponController_{ *this };
     PlayerEffect effect_{ transform_ };
 

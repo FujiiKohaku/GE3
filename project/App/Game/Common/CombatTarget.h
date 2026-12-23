@@ -26,6 +26,17 @@ public:
     virtual bool IsDead() const = 0;
     // 現在位置を返す。
     virtual Vector3 GetPosition() const = 0;
+    // 更新前後の位置から、このフレームのワールド速度を求める。
+    void RecordMotion(const Vector3& startPosition, float deltaSeconds)
+    {
+        if (deltaSeconds <= 0.0f) { return; }
+        velocityPerSecond_ = (GetPosition() - startPosition) * (1.0f / deltaSeconds);
+    }
+    // 固有の軌道を持つ敵は、この等速予測を上書きする。
+    virtual Vector3 PredictDisplacement(float flightSeconds) const
+    {
+        return velocityPerSecond_ * flightSeconds;
+    }
     // 通常の敵は本体を1件、部位を持つ敵は固定の部位番号で候補を返す。
     virtual int32_t GetHomingPartCount() const { return 1; }
     // 追尾の位置を試みる。
@@ -49,4 +60,7 @@ public:
     virtual bool IsCollisionPartDamageable(int32_t partIndex) const = 0;
     // 弾が障害物に遮られるかを確認する必要があるかを返す。
     virtual bool RequiresBulletOcclusionCheck() const { return false; }
+
+private:
+    Vector3 velocityPerSecond_{};
 };

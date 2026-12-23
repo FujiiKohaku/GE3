@@ -1,6 +1,7 @@
 #include "App/Game/Config/PlayerSettingsConfig.h"
 #include "App/Game/Config/JsonReadHelper.h"
 #include <algorithm>
+#include <cmath>
 #include <string>
 
 namespace {
@@ -9,6 +10,7 @@ constexpr const char* kMovementSettingsPath = "resources/SettingsJson/Player/Mov
 constexpr const char* kAimSettingsPath = "resources/SettingsJson/Player/Aim/Aim.json";
 constexpr const char* kWeaponsSettingsPath = "resources/SettingsJson/Player/Weapons/Weapons.json";
 constexpr const char* kShieldSettingsPath = "resources/SettingsJson/Player/Shield/Shield.json";
+constexpr const char* kWingPodSettingsPath = "resources/SettingsJson/Player/WingPods/WingPods.json";
 constexpr const char* kVisualSettingsPath = "resources/SettingsJson/Player/Visual/Visual.json";
 constexpr const char* kHudSettingsPath = "resources/SettingsJson/Player/Hud/Hud.json";
 
@@ -173,6 +175,24 @@ void LoadShieldSettings(PlayerShieldSettings& out)
     out.shardColor = ReadVector3(j, "shard_color", out.shardColor);
 }
 
+void LoadWingPodSettings(PlayerWingPodSettings& out)
+{
+    nlohmann::json settings;
+    if (!LoadJsonObject(kWingPodSettingsPath, settings)) { return; }
+    out.muzzleOffset = ReadVector3(settings, "muzzle_offset", out.muzzleOffset);
+    out.scale = (std::max)(0.01f, ReadFloat(settings, "scale", out.scale));
+    out.pitchRadians = ReadFloat(settings, "pitch_degrees", out.pitchRadians / kDegreesToRadians) * kDegreesToRadians;
+    out.rollRadians = ReadFloat(settings, "roll_degrees", out.rollRadians / kDegreesToRadians) * kDegreesToRadians;
+    out.hoverRateRadiansPerSecond = ReadFloat(settings, "hover_rate_radians_per_second", out.hoverRateRadiansPerSecond);
+    out.phaseDifferenceRadians = ReadFloat(settings, "phase_difference_degrees", out.phaseDifferenceRadians / kDegreesToRadians) * kDegreesToRadians;
+    out.hoverRollRadians = ReadFloat(settings, "hover_roll_degrees", out.hoverRollRadians / kDegreesToRadians) * kDegreesToRadians;
+    out.hoverPitchRadians = ReadFloat(settings, "hover_pitch_degrees", out.hoverPitchRadians / kDegreesToRadians) * kDegreesToRadians;
+    out.recoilRadians = ReadFloat(settings, "recoil_degrees", out.recoilRadians / kDegreesToRadians) * kDegreesToRadians;
+    out.recoilDecayPerSecond = (std::max)(0.01f, ReadFloat(settings, "recoil_decay_per_second", out.recoilDecayPerSecond));
+    const float aimLimitDegrees = ReadFloat(settings, "aim_limit_degrees", std::acos(out.minAimDot) / kDegreesToRadians);
+    out.minAimDot = std::cos(std::clamp(aimLimitDegrees, 0.0f, 89.0f) * kDegreesToRadians);
+}
+
 void LoadVisualSettings(PlayerVisualSettings& out)
 {
     nlohmann::json j;
@@ -272,6 +292,7 @@ PlayerSettingsConfig LoadAllPlayerSettings()
     LoadAimSettings(config.aim);
     LoadWeaponsSettings(config.weapons);
     LoadShieldSettings(config.shield);
+    LoadWingPodSettings(config.wingPods);
     LoadVisualSettings(config.visual);
     LoadHudSettings(config.hud);
     return config;
