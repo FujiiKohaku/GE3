@@ -17,6 +17,21 @@ struct EnemyCommonConfig {
     Vector3 defaultScale { 2.0f, 2.0f, 2.0f };
     float defaultCollisionRadius = 3.0f;
     EnemyFallOutConfig fallOut;
+    float defaultNormalMapStrength = 0.2f;
+    float defaultRoughness = 0.38f;
+    float defaultMetallic = 0.60f;
+    float defaultSpecularStrength = 0.75f;
+    float appearanceRoughness = 0.25f;
+    float appearanceMetallic = 0.15f;
+    float appearanceSpecularStrength = 0.65f;
+    float eyeTravelRadiusRatioX = 0.80f;
+    float eyeTravelMaxX = 0.14f;
+    float eyeTravelRadiusRatioY = 0.55f;
+    float eyeTravelMaxY = 0.10f;
+    float eyeSmoothingRate = 14.0f;
+    float bulletTrailWidthScale = 1.3f;
+    float bulletTrailOpacity = 0.80f;
+    float bulletAuraRadiusScale = 2.4f;
 };
 
 struct NormalEnemyTypeConfig {
@@ -132,6 +147,17 @@ struct DashEnemyTypeConfig {
     Vector4 idleColor { 0.70f, 0.78f, 0.88f, 1.0f };
     Vector4 lockedColor { 1.0f, 0.20f, 0.16f, 1.0f };
     Vector4 dashColor { 1.0f, 0.04f, 0.02f, 1.0f };
+    float warningSideLateralOffset = 3.3f;
+    float warningCenterLineWidth = 0.28f;
+    float warningSideLineWidth = 0.10f;
+    float warningLockedAlpha = 0.95f;
+    float warningIdleAlpha = 0.5f;
+    float warningSideAlpha = 0.32f;
+    Vector3 warningColorRgb { 1.0f, 0.0f, 0.0f };
+    float dashTrailMaxLength = 12.0f;
+    float dashTrailWidth = 1.5f;
+    float dashTrailAlpha = 0.22f;
+    Vector3 dashTrailColorRgb { 1.0f, 0.0f, 0.0f };
 };
 
 struct StrafeEnemyTypeConfig {

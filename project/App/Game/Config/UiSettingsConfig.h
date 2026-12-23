@@ -33,6 +33,12 @@ struct StageObjectiveBannerSettingsConfig {
     float labelFontSize = 14.0f;
     float objectiveFontSize = 22.0f;
     Vector4 objectiveColor { 0.95f, 0.97f, 1.0f, 1.0f };
+    Vector4 panelColor { 1.0f, 1.0f, 1.0f, 0.96f };
+    Vector2 accentSize { 3.5f, 44.0f };
+    float objectiveOutlineWidth = 1.0f;
+    Vector2 accentOffset { 106.0f, 34.0f };
+    Vector2 labelTextOffset { 120.0f, 33.0f };
+    Vector2 objectiveTextOffset { 120.0f, 55.0f };
 };
 
 struct BossNamePresentationSettingsConfig {
@@ -77,6 +83,20 @@ struct BossNamePresentationSettingsConfig {
     Vector4 backdropColor { 0.014f, 0.032f, 0.068f, 0.88f };
     Vector4 backdropOuterColor { 0.008f, 0.020f, 0.045f, 0.76f };
     Vector4 lineMetalColor { 0.82f, 0.90f, 0.98f, 0.98f };
+    float bannerOpenDurationSeconds = 0.28f;
+    float impactShockDurationSeconds = 0.24f;
+    float impactFlashDecaySeconds = 0.16f;
+    float impactShakeFreqX = 125.0f;
+    float impactShakeAmpX = 4.5f;
+    float impactShakeFreqY = 155.0f;
+    float impactShakeAmpY = 3.0f;
+    float impactSpinBoostDurationSeconds = 0.20f;
+    float impactSpinBoostRadPerSec = 7.5f;
+    float crestGearIdleSpinRadPerSec = 0.28f;
+    float crestGearExitSpinRadPerSec = -1.8f;
+    float cyanPulseFreq = 5.6f;
+    float sweepTiltRadians = 0.28f;
+    Vector3 sweepTrailRgb { 0.85f, 0.98f, 1.0f };
 };
 
 struct BossHpHudSettingsConfig {
@@ -104,6 +124,25 @@ struct BossHpHudSettingsConfig {
     Vector4 borderWhite { 0.92f, 0.96f, 1.00f, 0.65f };
     Vector4 nameWhite { 0.96f, 0.98f, 1.00f, 1.0f };
     Vector4 trailWhite { 0.98f, 0.99f, 1.00f, 0.92f };
+    float bossNameFontSize = 12.5f;
+    float bossNameLetterSpacing = 0.8f;
+    float phaseStatusFontSize = 11.5f;
+    float phaseStatusLetterSpacing = 0.6f;
+    float hudTextOutlineWidth = 0.8f;
+    float headerTextOffsetY = 11.5f;
+    float fadeFollowRate = 12.0f;
+    float phaseBreakSpinDecayPerSec = 1.8f;
+    float gearBaseSpinRadPerSec = 0.55f;
+    float gearBreakSpinBoostRadPerSec = 5.5f;
+    float trailFollowRate = 5.5f;
+    float positionFollowRate = 18.0f;
+    float gearCenterOffsetX = 10.0f;
+    float borderThickness = 1.5f;
+    float accentBarWidth = 34.0f;
+    float accentBarHeight = 3.0f;
+    float gearFlashScaleBoost = 0.14f;
+    float gearBreakScaleBoost = 0.18f;
+    float tickWidth = 1.5f;
 };
 
 struct RailBranchHudSettingsConfig {
@@ -133,6 +172,19 @@ struct RailBranchHudSettingsConfig {
     Vector4 inactiveLabelColor { 0.72f, 0.83f, 0.89f, 1.0f };
     Vector4 dividerColor { 0.78f, 0.95f, 1.0f, 0.95f };
     Vector4 selectionBorderColor { 0.63f, 0.91f, 1.0f, 0.76f };
+    float unselectedFrameOpacity = 0.44f;
+    float selectedFrameOpacity = 0.94f;
+    float routeLabelFontSize = 28.0f;
+    float statusDefaultFontSize = 23.0f;
+    float statusConfirmedFontSize = 30.0f;
+    Vector4 statusTextColor { 0.7f, 0.95f, 1.0f, 1.0f };
+    float mergeStatusExtraDistance = 140.0f;
+    float statusIdleYRatio = 0.17f;
+    float statusActiveYRatio = 0.085f;
+    float arrowWaveLiftPixels = 6.0f;
+    float arrowIdleAlpha = 0.82f;
+    float arrowConfirmLiftPixels = 9.0f;
+    float pulseExtraHeightPixels = 42.0f;
 };
 
 struct CircuitVisorHudSettingsConfig {
@@ -146,6 +198,35 @@ struct CircuitVisorHudSettingsConfig {
     Vector3 overheatOrange { 1.00f, 0.44f, 0.12f };
     Vector3 damageRed { 1.00f, 0.20f, 0.18f };
     Vector3 homingLockColor { 0.82f, 0.56f, 1.00f };
+    float shieldDeflectFlashDurationSeconds = 0.22f;
+    float shieldBreakFlashDurationSeconds = 0.55f;
+    float shieldRecoverFlashDurationSeconds = 0.30f;
+    float shieldGlowFollowRate = 12.0f;
+    float parallaxRailFactorX = 0.35f;
+    float parallaxMaxX = 7.0f;
+    float parallaxRailFactorY = 0.30f;
+    float parallaxMaxY = 5.0f;
+    float parallaxFollowRate = 10.0f;
+    Vector3 shieldIceBlue { 0.62f, 0.94f, 1.0f };
+    Vector3 shieldFlashWhite { 0.94f, 0.99f, 1.0f };
+    float baseVisorAlpha = 0.36f;
+    float breathAlphaAmp = 0.05f;
+    float breathFreq = 2.2f;
+    float overheatPulseFreq = 14.0f;
+    float minVisorAlpha = 0.16f;
+    float maxVisorAlpha = 0.92f;
+    float impactJitterFreqX = 64.0f;
+    float impactJitterAmpX = 7.5f;
+    float impactJitterFreqY = 51.0f;
+    float impactJitterAmpY = 5.0f;
+    float shieldGlowExpandPixels = 6.0f;
+    float shieldDeflectExpandPixels = 10.0f;
+    float shieldBreakExpandPixels = 14.0f;
+    float damageExpandPixels = 5.0f;
+    float nodeStreamWaveFreq = 3.4f;
+    float lockedNodeBaseScale = 1.24f;
+    float lockedNodePulseAmp = 0.10f;
+    float lockedNodePulseFreq = 12.0f;
 };
 
 struct ClearResultSettingsConfig {
@@ -166,6 +247,36 @@ struct ClearResultSettingsConfig {
     std::string defeatedLabel = "撃破数";
     std::string returnPromptKeyboard = "タイトルへ戻る [→ / ENTER / SPACE]";
     std::string returnPromptGamepad = "タイトルへ戻る [A / B]";
+    float anticipationSeconds = 0.21f;
+    float strikeSeconds = 0.067f;
+    float flashHoldSeconds = 0.025f;
+    float flashFallSeconds = 0.115f;
+    float settleSeconds = 0.26f;
+    float impactZoom = 1.16f;
+    Vector2 fingerUv { 0.54f, 0.34f };
+    float anticipationFadeMaxOpacity = 0.42f;
+    Vector3 anticipationFadeRgb { 0.002f, 0.012f, 0.045f };
+    Vector3 impactFlashRgb { 0.86f, 1.0f, 1.0f };
+    float anticipationZoomOutAmount = 0.065f;
+    float resultAngleRadians = 0.13f;
+    Vector4 resultInkColor { 0.003f, 0.009f, 0.021f, 1.0f };
+    Vector4 resultAccentColor { 0.04f, 0.75f, 0.95f, 1.0f };
+    float titleOffsetY = 84.0f;
+    float stageOffsetY = 61.0f;
+    float scoreOffsetY = 130.0f;
+    float defeatedOffsetY = 194.0f;
+    float titleBandHeight = 88.0f;
+    float stageBandHeight = 37.0f;
+    float scoreBandHeight = 57.0f;
+    float defeatedBandHeight = 54.0f;
+    float returnBandHeight = 42.0f;
+    float titleFontSize = 55.0f;
+    float stageFontSize = 20.0f;
+    float scoreLabelFontSize = 22.0f;
+    float scoreValueFontSize = 32.0f;
+    float defeatedLabelFontSize = 20.0f;
+    float defeatedValueFontSize = 27.0f;
+    float returnFontSize = 18.0f;
 };
 
 struct LoadingSceneUiSettingsConfig {
@@ -189,6 +300,30 @@ struct LoadingSceneUiSettingsConfig {
         "TIP: ホーミングミサイルは長押しで最大6体まで同時ロックオンできる",
         "TIP: 分岐ポイントでは機体の上下移動で海上・海底ルートを選べる",
     };
+    Vector2 tipPanelPosition { 640.0f, 628.0f };
+    Vector2 tipPanelSize { 740.0f, 44.0f };
+    Vector4 tipPanelColor { 0.015f, 0.032f, 0.062f, 0.84f };
+    Vector2 tipAccentPosition { 640.0f, 606.0f };
+    Vector2 tipAccentSize { 320.0f, 2.0f };
+    Vector4 tipAccentColor { 0.24f, 0.90f, 1.0f, 0.95f };
+    float progressTextOffsetY = -10.0f;
+    float progressFontSize = 48.0f;
+    float progressLetterSpacing = 1.5f;
+    Vector4 progressTextColor { 0.96f, 0.99f, 1.0f, 1.0f };
+    float loadingTextOffsetY = 34.0f;
+    float loadingTextFontSize = 15.5f;
+    float loadingTextLetterSpacing = 2.0f;
+    Vector4 loadingTextColor { 0.45f, 0.88f, 0.98f, 0.95f };
+    float tipTextFontSize = 15.5f;
+    Vector4 tipTextColor { 0.84f, 0.92f, 0.98f, 0.95f };
+    float leadingPulseSpeed = 10.0f;
+    float leadingPulseRadiusOffset = 4.0f;
+    float featherBaseScale = 0.88f;
+    float featherLitScaleGain = 0.16f;
+    float featherPulseScaleGain = 0.05f;
+    Vector4 featherUnlitColor { 0.14f, 0.24f, 0.36f, 0.40f };
+    Vector4 featherLitColor { 0.90f, 0.98f, 1.00f, 1.00f };
+    float featherPulseRedShift = 0.18f;
 };
 
 struct GameOverSceneUiSettingsConfig {
@@ -206,6 +341,29 @@ struct GameOverSceneUiSettingsConfig {
     std::string titleOptionText = "タイトルに戻る";
     std::string guideKeyboard = "↑↓ 選択  /  ENTER・SPACE 決定  /  R リトライ  /  T タイトル";
     std::string guideGamepad = "十字キー上下 選択  /  A 決定  /  B タイトルに戻る";
+    Vector2 slashAccentSize { 16.0f, 1100.0f };
+    float slashAccentRotation = 0.28f;
+    Vector2 panelFramePosition { 640.0f, 355.0f };
+    Vector2 panelFrameSize { 640.0f, 470.0f };
+    Vector2 titleAccentPosition { 640.0f, 232.0f };
+    Vector2 titleAccentSize { 240.0f, 3.0f };
+    Vector4 featherColor { 0.92f, 0.97f, 1.0f, 0.82f };
+    Vector2 selectedFeatherSize { 420.0f, 54.0f };
+    Vector4 selectedFeatherColor { 1.0f, 1.0f, 1.0f, 0.96f };
+    float titlePosY = 184.0f;
+    float titleFontSize = 54.0f;
+    int scoreDigitWidth = 7;
+    float statLabelX = 400.0f;
+    float statValueX = 880.0f;
+    float scoreRowY = 294.0f;
+    float progressRowY = 360.0f;
+    float statLabelFontSize = 22.0f;
+    float statValueFontSize = 34.0f;
+    float optionFontSize = 26.0f;
+    float guidePosY = 646.0f;
+    float guideFontSize = 18.0f;
+    float selectedFeatherFloatAmplitude = 1.6f;
+    float selectedFeatherFloatSpeed = 2.4f;
 };
 
 struct UiSettingsConfig {

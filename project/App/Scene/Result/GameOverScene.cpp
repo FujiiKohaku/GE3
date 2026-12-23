@@ -30,31 +30,8 @@ constexpr Vector3 kCameraPosition { 0.0f, 0.0f, -10.0f };
 constexpr Vector2 kScreenSize { 1280.0f, 720.0f };
 constexpr float kScreenCenterX = 640.0f;
 constexpr float kScreenCenterY = 360.0f;
-constexpr Vector2 kSlashAccentSize { 16.0f, 1100.0f };
-constexpr float kSlashAccentRotation = 0.28f;
-constexpr Vector2 kPanelFramePosition { 640.0f, 355.0f };
-constexpr Vector2 kPanelFrameSize { 640.0f, 470.0f };
-constexpr Vector2 kTitleAccentPosition { 640.0f, 232.0f };
-constexpr Vector2 kTitleAccentSize { 240.0f, 3.0f };
-constexpr Vector4 kFeatherColor { 0.92f, 0.97f, 1.0f, 0.82f };
-constexpr Vector2 kSelectedFeatherSize { 420.0f, 54.0f };
-constexpr Vector4 kSelectedFeatherColor { 1.0f, 1.0f, 1.0f, 0.96f };
-constexpr float kTitlePosY = 184.0f;
-constexpr float kTitleFontSize = 54.0f;
-constexpr int kScoreDigitWidth = 7;
 constexpr float kMaxProgressPercent = 100.0f;
-constexpr float kStatLabelX = 400.0f;
-constexpr float kStatValueX = 880.0f;
-constexpr float kScoreRowY = 294.0f;
-constexpr float kProgressRowY = 360.0f;
-constexpr float kStatLabelFontSize = 22.0f;
-constexpr float kStatValueFontSize = 34.0f;
-constexpr float kOptionFontSize = 26.0f;
-constexpr float kGuidePosY = 646.0f;
-constexpr float kGuideFontSize = 18.0f;
 constexpr int kOptionCount = 2;
-constexpr float kSelectedFeatherFloatAmplitude = 1.6f;
-constexpr float kSelectedFeatherFloatSpeed = 2.4f;
 
 std::unique_ptr<Text> CreateGameOverText(const std::string& content, const Vector2& position,
     const Vector2& anchor, float fontSize, const Vector4& color)
@@ -112,18 +89,18 @@ void GameOverScene::Initialize()
     slashAccentSprite_->Initialize(SpriteManager::GetInstance(), whiteTexturePath);
     slashAccentSprite_->SetAnchorPoint(kCenterAnchor);
     slashAccentSprite_->SetPosition({ kScreenCenterX, kScreenCenterY });
-    slashAccentSprite_->SetSize(kSlashAccentSize);
-    slashAccentSprite_->SetRotation(kSlashAccentRotation);
+    slashAccentSprite_->SetSize(cfg.slashAccentSize);
+    slashAccentSprite_->SetRotation(cfg.slashAccentRotation);
     slashAccentSprite_->SetColor(cfg.slashAccentColor);
     slashAccentSprite_->Update();
 
-    HudFrame::Initialize(panelFrameSprites_, kPanelFramePosition, kPanelFrameSize, kCenterAnchor, HudFrame::kPlayerActionCyan);
+    HudFrame::Initialize(panelFrameSprites_, cfg.panelFramePosition, cfg.panelFrameSize, kCenterAnchor, HudFrame::kPlayerActionCyan);
 
     titleAccentSprite_ = std::make_unique<Sprite>();
     titleAccentSprite_->Initialize(SpriteManager::GetInstance(), whiteTexturePath);
     titleAccentSprite_->SetAnchorPoint(kCenterAnchor);
-    titleAccentSprite_->SetPosition(kTitleAccentPosition);
-    titleAccentSprite_->SetSize(kTitleAccentSize);
+    titleAccentSprite_->SetPosition(cfg.titleAccentPosition);
+    titleAccentSprite_->SetSize(cfg.titleAccentSize);
     titleAccentSprite_->SetColor(HudFrame::kPlayerActionCyan);
     titleAccentSprite_->Update();
 
@@ -145,7 +122,7 @@ void GameOverScene::Initialize()
         featherSprites_[i]->SetPosition(kFeatherBasePos[i]);
         featherSprites_[i]->SetSize(kFeatherSize[i]);
         featherSprites_[i]->SetRotation(kFeatherRotation[i]);
-        featherSprites_[i]->SetColor(kFeatherColor);
+        featherSprites_[i]->SetColor(cfg.featherColor);
         featherSprites_[i]->Update();
     }
 
@@ -153,26 +130,26 @@ void GameOverScene::Initialize()
     selectedFeatherSprite_->Initialize(SpriteManager::GetInstance(), selectedFeatherTexturePath);
     selectedFeatherSprite_->SetAnchorPoint(kCenterAnchor);
     selectedFeatherSprite_->SetPosition({ kScreenCenterX, cfg.retryOptionY });
-    selectedFeatherSprite_->SetSize(kSelectedFeatherSize);
-    selectedFeatherSprite_->SetColor(kSelectedFeatherColor);
+    selectedFeatherSprite_->SetSize(cfg.selectedFeatherSize);
+    selectedFeatherSprite_->SetColor(cfg.selectedFeatherColor);
     selectedFeatherSprite_->Update();
 
-    titleText_ = CreateGameOverText(cfg.titleText, { kScreenCenterX, kTitlePosY }, kCenterAnchor, kTitleFontSize, cfg.cleanWhite);
+    titleText_ = CreateGameOverText(cfg.titleText, { kScreenCenterX, cfg.titlePosY }, kCenterAnchor, cfg.titleFontSize, cfg.cleanWhite);
 
     std::ostringstream scoreStream;
-    scoreStream << std::setw(kScoreDigitWidth) << std::setfill('0') << (std::max)(0, score_);
+    scoreStream << std::setw(cfg.scoreDigitWidth) << std::setfill('0') << (std::max)(0, score_);
     const int progressInt = static_cast<int>(std::clamp(progressPercent_, 0.0f, kMaxProgressPercent) + 0.5f);
 
-    scoreLabelText_ = CreateGameOverText(cfg.scoreLabel, { kStatLabelX, kScoreRowY }, kLeftAnchor, kStatLabelFontSize, HudFrame::kPlayerActionCyan);
-    scoreValueText_ = CreateGameOverText(scoreStream.str(), { kStatValueX, kScoreRowY }, kRightAnchor, kStatValueFontSize, cfg.cleanWhite);
-    progressLabelText_ = CreateGameOverText(cfg.progressLabel, { kStatLabelX, kProgressRowY }, kLeftAnchor, kStatLabelFontSize, HudFrame::kPlayerActionCyan);
-    progressValueText_ = CreateGameOverText(std::to_string(progressInt) + "%", { kStatValueX, kProgressRowY }, kRightAnchor, kStatValueFontSize, cfg.cleanWhite);
+    scoreLabelText_ = CreateGameOverText(cfg.scoreLabel, { cfg.statLabelX, cfg.scoreRowY }, kLeftAnchor, cfg.statLabelFontSize, HudFrame::kPlayerActionCyan);
+    scoreValueText_ = CreateGameOverText(scoreStream.str(), { cfg.statValueX, cfg.scoreRowY }, kRightAnchor, cfg.statValueFontSize, cfg.cleanWhite);
+    progressLabelText_ = CreateGameOverText(cfg.progressLabel, { cfg.statLabelX, cfg.progressRowY }, kLeftAnchor, cfg.statLabelFontSize, HudFrame::kPlayerActionCyan);
+    progressValueText_ = CreateGameOverText(std::to_string(progressInt) + "%", { cfg.statValueX, cfg.progressRowY }, kRightAnchor, cfg.statValueFontSize, cfg.cleanWhite);
 
-    optionTexts_[0] = CreateGameOverText(cfg.retryOptionText, { kScreenCenterX, cfg.retryOptionY }, kCenterAnchor, kOptionFontSize, cfg.selectedDark);
-    optionTexts_[1] = CreateGameOverText(cfg.titleOptionText, { kScreenCenterX, cfg.titleOptionY }, kCenterAnchor, kOptionFontSize, cfg.dimWhite);
+    optionTexts_[0] = CreateGameOverText(cfg.retryOptionText, { kScreenCenterX, cfg.retryOptionY }, kCenterAnchor, cfg.optionFontSize, cfg.selectedDark);
+    optionTexts_[1] = CreateGameOverText(cfg.titleOptionText, { kScreenCenterX, cfg.titleOptionY }, kCenterAnchor, cfg.optionFontSize, cfg.dimWhite);
 
     retryGuideText_ = CreateGameOverText(cfg.guideKeyboard,
-        { kScreenCenterX, kGuidePosY }, kCenterAnchor, kGuideFontSize, cfg.dimWhite);
+        { kScreenCenterX, cfg.guidePosY }, kCenterAnchor, cfg.guideFontSize, cfg.dimWhite);
 }
 
 // 再挑戦なら同じステージを開き直し、戻る操作ならタイトルへの遷移を予約する。
@@ -206,7 +183,7 @@ void GameOverScene::Update()
 
     const auto& cfg = GetUiSettingsConfig().gameOverScene;
     const float optionY = (selection_ == 0) ? cfg.retryOptionY : cfg.titleOptionY;
-    const float floatY = kSelectedFeatherFloatAmplitude * std::sin(elapsedSeconds_ * kSelectedFeatherFloatSpeed);
+    const float floatY = cfg.selectedFeatherFloatAmplitude * std::sin(elapsedSeconds_ * cfg.selectedFeatherFloatSpeed);
     selectedFeatherSprite_->SetPosition({ kScreenCenterX, optionY + floatY });
     selectedFeatherSprite_->Update();
 

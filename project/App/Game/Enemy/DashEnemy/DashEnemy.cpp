@@ -12,15 +12,6 @@ namespace {
 constexpr float kBodyModelScale = DashEnemy::kBodySize * 0.5f;
 constexpr float kUpAxisParallelThreshold = 0.99f;
 constexpr float kMinForwardLength = 0.001f;
-constexpr float kWarningSideLateralOffset = 3.3f;
-constexpr float kWarningCenterLineWidth = 0.28f;
-constexpr float kWarningSideLineWidth = 0.10f;
-constexpr float kWarningLockedAlpha = 0.95f;
-constexpr float kWarningIdleAlpha = 0.5f;
-constexpr float kWarningSideAlpha = 0.32f;
-constexpr float kDashTrailMaxLength = 12.0f;
-constexpr float kDashTrailWidth = 1.5f;
-constexpr float kDashTrailAlpha = 0.22f;
 constexpr float kCubeBoundingSphereRadiusRatio = 0.8660254f; // sqrt(3) / 2
 
 // 線の始点・向き・長さ・幅から、描画に使うワールド行列を作る。
@@ -130,21 +121,21 @@ void DashEnemy::UpdateVisuals()
         Vector3 up {};
         MathUtility::BuildOrthonormalBasis(motion_.direction, right, up);
         for (size_t index = 0; index < warningObjects_.size(); ++index) {
-            const float lateral = index == 0 ? 0.0f : index == 1 ? -kWarningSideLateralOffset : kWarningSideLateralOffset;
+            const float lateral = index == 0 ? 0.0f : index == 1 ? -dashCfg.warningSideLateralOffset : dashCfg.warningSideLateralOffset;
             warningObjects_[index]->SetCustomWorldMatrix(LineWorld(motion_.position + right * lateral,
-                motion_.direction, warningLength_, index == 0 ? kWarningCenterLineWidth : kWarningSideLineWidth));
+                motion_.direction, warningLength_, index == 0 ? dashCfg.warningCenterLineWidth : dashCfg.warningSideLineWidth));
             const float alpha = index == 0
-                ? (motion_.phase == DashPhase::Locked ? kWarningLockedAlpha : kWarningIdleAlpha)
-                : kWarningSideAlpha;
-            warningObjects_[index]->SetColor({ 1, 0, 0, alpha });
+                ? (motion_.phase == DashPhase::Locked ? dashCfg.warningLockedAlpha : dashCfg.warningIdleAlpha)
+                : dashCfg.warningSideAlpha;
+            warningObjects_[index]->SetColor({ dashCfg.warningColorRgb.x, dashCfg.warningColorRgb.y, dashCfg.warningColorRgb.z, alpha });
             warningObjects_[index]->Update();
         }
     }
     if (motion_.phase == DashPhase::Dash) {
-        const float length = (std::min)(kDashTrailMaxLength, motion_.elapsed * motion_.settings.dashSpeed);
+        const float length = (std::min)(dashCfg.dashTrailMaxLength, motion_.elapsed * motion_.settings.dashSpeed);
         trail_->SetCustomWorldMatrix(LineWorld(motion_.position - motion_.direction * length,
-            motion_.direction, length, kDashTrailWidth));
-        trail_->SetColor({ 1, 0, 0, kDashTrailAlpha });
+            motion_.direction, length, dashCfg.dashTrailWidth));
+        trail_->SetColor({ dashCfg.dashTrailColorRgb.x, dashCfg.dashTrailColorRgb.y, dashCfg.dashTrailColorRgb.z, dashCfg.dashTrailAlpha });
         trail_->Update();
     }
 }

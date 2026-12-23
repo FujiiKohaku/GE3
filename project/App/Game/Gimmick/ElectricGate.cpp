@@ -23,30 +23,9 @@ constexpr float kJitterSeedShape = 311.7f;
 constexpr float kJitterSeedArc = 74.7f;
 constexpr float kJitterHashMultiplier = 43758.5453f;
 
-constexpr float kBodyRoughness = 0.4f;
-constexpr float kBodyMetallic = 0.25f;
-constexpr float kBodySpecularStrength = 0.5f;
-
 constexpr size_t kBranchStartPointIndex = 4;
 constexpr size_t kBranchPointStride = 5;
 constexpr float kBranchJitterArcOffset = 5.0f;
-constexpr float kBranchMidOffsetX = 0.18f;
-constexpr float kBranchMidJitterY = 0.2f;
-constexpr float kBranchEndOffsetX = 0.45f;
-constexpr float kBranchEndJitterY = 0.4f;
-constexpr float kBranchMidSegmentWidth = 0.055f;
-constexpr float kBranchEndSegmentWidth = 0.035f;
-
-constexpr float kDischargeAlphaBase = 0.9f;
-constexpr float kDischargeAlphaFlickerAmplitude = 0.1f;
-constexpr float kDischargeAlphaFlickerSpeed = 73.0f;
-
-constexpr float kEmitterIdleBrightness = 0.08f;
-constexpr float kEmitterWarningMinBrightness = 0.4f;
-constexpr float kEmitterWarningBrightnessGain = 2.6f;
-constexpr float kEmitterDischargeBrightness = 4.0f;
-constexpr float kEmitterColorGreenRatio = 0.5f;
-constexpr float kEmitterColorBlueRatio = 0.25f;
 
 // ジッターを計算する。
 float CalculateJitter(float pointIndex, float shapeIndex, float arcIndex)
@@ -93,7 +72,8 @@ void ElectricGate::Initialize(const Vector3& position, float yawRadians, float s
     body_->SetScale({ scale, scale, scale });
     body_->SetTranslate(position);
     body_->SetRotate({ 0.0f, yawRadians, 0.0f });
-    body_->SetSurfaceProperties(kBodyRoughness, kBodyMetallic, kBodySpecularStrength);
+    const auto& cfg = GetGimmickSettingsConfig().electricGate;
+    body_->SetSurfaceProperties(cfg.bodyRoughness, cfg.bodyMetallic, cfg.bodySpecularStrength);
     body_->Update();
     emitters_ = std::make_unique<Object3d>();
     emitters_->Initialize(Object3dManager::GetInstance());
@@ -191,11 +171,11 @@ void ElectricGate::UpdateDischarge()
             const Vector3 start = points[kBranchStartPointIndex + branchIndex * kBranchPointStride];
             const float jitter = CalculateJitter(
                 static_cast<float>(branchIndex), shapeIndex, static_cast<float>(arcIndex) + kBranchJitterArcOffset);
-            const Vector3 middle = start + Vector3 { kBranchMidOffsetX, jitter * kBranchMidJitterY, 0.0f };
-            const Vector3 end = start + Vector3 { kBranchEndOffsetX, jitter * kBranchEndJitterY, 0.0f };
-            WriteSegment(start, middle, kBranchMidSegmentWidth,
+            const Vector3 middle = start + Vector3 { cfg.branchMidOffsetX, jitter * cfg.branchMidJitterY, 0.0f };
+            const Vector3 end = start + Vector3 { cfg.branchEndOffsetX, jitter * cfg.branchEndJitterY, 0.0f };
+            WriteSegment(start, middle, cfg.branchMidSegmentWidth,
                 firstSegment + kMainSegmentCount + branchIndex * kSegmentsPerBranch);
-            WriteSegment(middle, end, kBranchEndSegmentWidth,
+            WriteSegment(middle, end, cfg.branchEndSegmentWidth,
                 firstSegment + kMainSegmentCount + branchIndex * kSegmentsPerBranch + 1);
         }
     }
@@ -219,23 +199,24 @@ void ElectricGate::Update(const Vector3& playerPosition, float deltaTimeSeconds)
     if (!IsDischarging()) { return; }
     UpdateDischarge();
     discharge_->SetColor({ cfg.dischargeColor.x, cfg.dischargeColor.y, cfg.dischargeColor.z,
-        kDischargeAlphaBase + kDischargeAlphaFlickerAmplitude * std::sin(elapsedSeconds_ * kDischargeAlphaFlickerSpeed) });
+        cfg.dischargeAlphaBase + cfg.dischargeAlphaFlickerAmplitude * std::sin(elapsedSeconds_ * cfg.dischargeAlphaFlickerSpeed) });
     discharge_->Update();
 }
 
 // エミッターの色を更新する。
 void ElectricGate::UpdateEmitterColor()
 {
-    float brightness = kEmitterIdleBrightness;
+    const auto& cfg = GetGimmickSettingsConfig().electricGate;
+    float brightness = cfg.emitterIdleBrightness;
     if (cycle_.GetState() == ElectricGateState::Warning) {
-        brightness = kEmitterWarningMinBrightness + kEmitterWarningBrightnessGain * cycle_.GetWarningProgress();
+        brightness = cfg.emitterWarningMinBrightness + cfg.emitterWarningBrightnessGain * cycle_.GetWarningProgress();
     } else if (IsDischarging()) {
-        brightness = kEmitterDischargeBrightness;
+        brightness = cfg.emitterDischargeBrightness;
     }
     emitters_->SetColor({
         brightness,
-        brightness * kEmitterColorGreenRatio,
-        brightness * kEmitterColorBlueRatio,
+        brightness * cfg.emitterColorGreenRatio,
+        brightness * cfg.emitterColorBlueRatio,
         1.0f });
 }
 

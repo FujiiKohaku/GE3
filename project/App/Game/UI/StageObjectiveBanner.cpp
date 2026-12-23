@@ -11,12 +11,6 @@ namespace {
 constexpr const char* kFontPath = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
 constexpr const char* kPanelTexturePath = "resources/Textures/UI/HudTutorialCompactFrame.png";
 constexpr const char* kWhiteTexturePath = "resources/Textures/white.png";
-constexpr Vector4 kPanelColor { 1.0f, 1.0f, 1.0f, 0.96f };
-constexpr Vector2 kAccentSize { 3.5f, 44.0f };
-constexpr float kObjectiveOutlineWidth = 1.0f;
-constexpr Vector2 kAccentOffset { 106.0f, 34.0f };
-constexpr Vector2 kLabelTextOffset { 120.0f, 33.0f };
-constexpr Vector2 kObjectiveTextOffset { 120.0f, 55.0f };
 }
 
 // ステージ目標バナーを初期化する。
@@ -29,13 +23,13 @@ void StageObjectiveBanner::Initialize(const std::string& stageName, const std::s
     panelSprite_ = std::make_unique<Sprite>();
     panelSprite_->Initialize(SpriteManager::GetInstance(), kPanelTexturePath);
     panelSprite_->SetSize({ cfg.panelWidth, cfg.panelHeight });
-    panelSprite_->SetColor(kPanelColor);
+    panelSprite_->SetColor(cfg.panelColor);
     panelSprite_->SetPosition({ 0.0f, cfg.hiddenPanelY });
     panelSprite_->Update();
 
     accentSprite_ = std::make_unique<Sprite>();
     accentSprite_->Initialize(SpriteManager::GetInstance(), kWhiteTexturePath);
-    accentSprite_->SetSize(kAccentSize);
+    accentSprite_->SetSize(cfg.accentSize);
     accentSprite_->SetColor(HudFrame::kPlayerActionCyan);
     accentSprite_->SetPosition({ 0.0f, cfg.hiddenPanelY });
     accentSprite_->Update();
@@ -54,7 +48,7 @@ void StageObjectiveBanner::Initialize(const std::string& stageName, const std::s
     objectiveText_->SetFontSize(cfg.objectiveFontSize);
     objectiveText_->SetMaxWidth(cfg.textMaxWidth);
     objectiveText_->SetColor(cfg.objectiveColor);
-    objectiveText_->SetOutlineWidth(kObjectiveOutlineWidth);
+    objectiveText_->SetOutlineWidth(cfg.objectiveOutlineWidth);
     objectiveText_->Update();
 }
 
@@ -88,11 +82,11 @@ void StageObjectiveBanner::Update(float deltaTimeSeconds)
     const float panelY = cfg.hiddenPanelY + cfg.panelTravel * visibility;
     panelSprite_->SetPosition({ panelX, panelY });
     panelSprite_->Update();
-    accentSprite_->SetPosition({ panelX + kAccentOffset.x, panelY + kAccentOffset.y });
+    accentSprite_->SetPosition({ panelX + cfg.accentOffset.x, panelY + cfg.accentOffset.y });
     accentSprite_->Update();
-    labelText_->SetPosition({ panelX + kLabelTextOffset.x, panelY + kLabelTextOffset.y });
+    labelText_->SetPosition({ panelX + cfg.labelTextOffset.x, panelY + cfg.labelTextOffset.y });
     labelText_->Update();
-    objectiveText_->SetPosition({ panelX + kObjectiveTextOffset.x, panelY + kObjectiveTextOffset.y });
+    objectiveText_->SetPosition({ panelX + cfg.objectiveTextOffset.x, panelY + cfg.objectiveTextOffset.y });
     objectiveText_->Update();
     isVisible_ = true;
 }

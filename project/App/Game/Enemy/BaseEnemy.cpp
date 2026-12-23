@@ -22,21 +22,9 @@
 #include <algorithm>
 
 namespace {
-constexpr float kDefaultNormalMapStrength = 0.2f;
-constexpr float kDefaultRoughness = 0.38f;
-constexpr float kDefaultMetallic = 0.60f;
-constexpr float kDefaultSpecularStrength = 0.75f;
-constexpr float kAppearanceRoughness = 0.25f;
-constexpr float kAppearanceMetallic = 0.15f;
-constexpr float kAppearanceSpecularStrength = 0.65f;
 constexpr float kAppearancePartBoundsMargin = 0.002f;
-constexpr float kEyeTravelRadiusRatioX = 0.80f;
-constexpr float kEyeTravelMaxX = 0.14f;
-constexpr float kEyeTravelRadiusRatioY = 0.55f;
-constexpr float kEyeTravelMaxY = 0.10f;
 constexpr float kAppearancePhasePerX = 0.37f;
 constexpr float kAppearancePhasePerZ = 0.13f;
-constexpr float kEyeSmoothingRate = 14.0f;
 }
 
 EnemyBulletManager* BaseEnemy::bulletManager_ = nullptr;
@@ -87,14 +75,15 @@ void BaseEnemy::Initialize(Model* model)
 
     object_->Initialize(
         Object3dManager::GetInstance());
+    const auto& commonCfg = GetEnemySettingsConfig().common;
     object_->SetEnableLighting(true);
     object_->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
-    object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", kDefaultNormalMapStrength);
+    object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", commonCfg.defaultNormalMapStrength);
     object_->SetCastShadow(true);
     object_->SetReceiveShadow(true);
-    transform_.scale = GetEnemySettingsConfig().common.defaultScale;
+    transform_.scale = commonCfg.defaultScale;
     object_->SetModel(model);
-    object_->SetSurfaceProperties(kDefaultRoughness, kDefaultMetallic, kDefaultSpecularStrength);
+    object_->SetSurfaceProperties(commonCfg.defaultRoughness, commonCfg.defaultMetallic, commonCfg.defaultSpecularStrength);
 
     object_->SetScale(transform_.scale);
     object_->SetRotate(transform_.rotate);
@@ -152,7 +141,8 @@ void BaseEnemy::SetAppearance(Model* model)
     object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     object_->SetEnableLighting(true);
     object_->SetNormalMapStrength(0.0f);
-    object_->SetSurfaceProperties(kAppearanceRoughness, kAppearanceMetallic, kAppearanceSpecularStrength);
+    const auto& commonCfg = GetEnemySettingsConfig().common;
+    object_->SetSurfaceProperties(commonCfg.appearanceRoughness, commonCfg.appearanceMetallic, commonCfg.appearanceSpecularStrength);
 }
 // 本体と追加パーツに適用する材質を変更する。
 void BaseEnemy::SetAppearanceMaterial(const std::string& materialPath)
@@ -184,10 +174,11 @@ void BaseEnemy::AddAppearancePart(Model* model, EnemyAppearancePart motion)
         part.maxTranslate_ = (std::max)(0.0f, collisionParts.front().radius / scale - vertexRadius - kEnemyAppearanceBodyHover - kAppearancePartBoundsMargin);
     }
     if (motion == EnemyAppearancePart::Eye) {
+        const auto& commonCfg = GetEnemySettingsConfig().common;
         const float pupilRadius = model->GetBoundsRadius();
         appearanceEyeAnchor_ = model->GetBoundsCenter();
-        appearanceEyeTravel_ = { (std::min)(pupilRadius * kEyeTravelRadiusRatioX, kEyeTravelMaxX),
-            (std::min)(pupilRadius * kEyeTravelRadiusRatioY, kEyeTravelMaxY), 0 };
+        appearanceEyeTravel_ = { (std::min)(pupilRadius * commonCfg.eyeTravelRadiusRatioX, commonCfg.eyeTravelMaxX),
+            (std::min)(pupilRadius * commonCfg.eyeTravelRadiusRatioY, commonCfg.eyeTravelMaxY), 0 };
     }
     part.object_ = std::make_unique<Object3d>();
     part.object_->Initialize(Object3dManager::GetInstance());
@@ -220,7 +211,7 @@ void BaseEnemy::UpdateAppearanceParts(const Vector3& renderScale, float deltaSec
     const Vector3 localTarget = MatrixMath::Transform(appearanceTarget_ - transform_.translate, MatrixMath::Transpose(rotation)) - localEyeAnchor;
     const Vector3 desiredEyeOffset = CalculateEnemyEyeTranslate(localTarget, appearanceEyeTravel_);
     appearanceEyeOffset_ = MathUtility::ApproachExp(
-        appearanceEyeOffset_, desiredEyeOffset, kEyeSmoothingRate, deltaSeconds);
+        appearanceEyeOffset_, desiredEyeOffset, GetEnemySettingsConfig().common.eyeSmoothingRate, deltaSeconds);
     object_->SetTranslate(transform_.translate + MatrixMath::Transform(bodyOffset, localToWorld));
     for (AppearancePart& part : appearanceParts_) {
         const Vector3 desiredOffset = CalculateEnemyPartTranslate(part.motion_, appearanceTimeSeconds_,

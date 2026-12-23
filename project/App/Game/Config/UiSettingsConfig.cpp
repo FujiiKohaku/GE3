@@ -48,6 +48,12 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadFloat(b, "LabelFontSize", dst.objectiveBanner.labelFontSize, 1.0f);
         ReadFloat(b, "ObjectiveFontSize", dst.objectiveBanner.objectiveFontSize, 1.0f);
         ReadVec4(b, "ObjectiveColor", dst.objectiveBanner.objectiveColor);
+        ReadVec4(b, "PanelColor", dst.objectiveBanner.panelColor);
+        ReadVec2(b, "AccentSize", dst.objectiveBanner.accentSize);
+        ReadFloat(b, "ObjectiveOutlineWidth", dst.objectiveBanner.objectiveOutlineWidth, 0.0f);
+        ReadVec2(b, "AccentOffset", dst.objectiveBanner.accentOffset);
+        ReadVec2(b, "LabelTextOffset", dst.objectiveBanner.labelTextOffset);
+        ReadVec2(b, "ObjectiveTextOffset", dst.objectiveBanner.objectiveTextOffset);
     }
 
     if (const auto it = root.find("BossHpHud"); it != root.end() && it->is_object()) {
@@ -76,6 +82,25 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadVec4(h, "BorderWhite", dst.bossHpHud.borderWhite);
         ReadVec4(h, "NameWhite", dst.bossHpHud.nameWhite);
         ReadVec4(h, "TrailWhite", dst.bossHpHud.trailWhite);
+        ReadFloat(h, "BossNameFontSize", dst.bossHpHud.bossNameFontSize, 1.0f);
+        ReadFloat(h, "BossNameLetterSpacing", dst.bossHpHud.bossNameLetterSpacing);
+        ReadFloat(h, "PhaseStatusFontSize", dst.bossHpHud.phaseStatusFontSize, 1.0f);
+        ReadFloat(h, "PhaseStatusLetterSpacing", dst.bossHpHud.phaseStatusLetterSpacing);
+        ReadFloat(h, "HudTextOutlineWidth", dst.bossHpHud.hudTextOutlineWidth, 0.0f);
+        ReadFloat(h, "HeaderTextOffsetY", dst.bossHpHud.headerTextOffsetY);
+        ReadFloat(h, "FadeFollowRate", dst.bossHpHud.fadeFollowRate, 0.1f);
+        ReadFloat(h, "PhaseBreakSpinDecayPerSec", dst.bossHpHud.phaseBreakSpinDecayPerSec, 0.01f);
+        ReadFloat(h, "GearBaseSpinRadPerSec", dst.bossHpHud.gearBaseSpinRadPerSec);
+        ReadFloat(h, "GearBreakSpinBoostRadPerSec", dst.bossHpHud.gearBreakSpinBoostRadPerSec);
+        ReadFloat(h, "TrailFollowRate", dst.bossHpHud.trailFollowRate, 0.1f);
+        ReadFloat(h, "PositionFollowRate", dst.bossHpHud.positionFollowRate, 0.1f);
+        ReadFloat(h, "GearCenterOffsetX", dst.bossHpHud.gearCenterOffsetX);
+        ReadFloat(h, "BorderThickness", dst.bossHpHud.borderThickness, 0.5f);
+        ReadFloat(h, "AccentBarWidth", dst.bossHpHud.accentBarWidth, 1.0f);
+        ReadFloat(h, "AccentBarHeight", dst.bossHpHud.accentBarHeight, 0.5f);
+        ReadFloat(h, "GearFlashScaleBoost", dst.bossHpHud.gearFlashScaleBoost, 0.0f);
+        ReadFloat(h, "GearBreakScaleBoost", dst.bossHpHud.gearBreakScaleBoost, 0.0f);
+        ReadFloat(h, "TickWidth", dst.bossHpHud.tickWidth, 0.5f);
     }
 
     if (const auto it = root.find("BossNamePresentation"); it != root.end() && it->is_object()) {
@@ -121,6 +146,20 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadVec4(p, "BackdropColor", dst.bossNamePresentation.backdropColor);
         ReadVec4(p, "BackdropOuterColor", dst.bossNamePresentation.backdropOuterColor);
         ReadVec4(p, "LineMetalColor", dst.bossNamePresentation.lineMetalColor);
+        ReadFloat(p, "BannerOpenDurationSeconds", dst.bossNamePresentation.bannerOpenDurationSeconds, 0.01f);
+        ReadFloat(p, "ImpactShockDurationSeconds", dst.bossNamePresentation.impactShockDurationSeconds, 0.01f);
+        ReadFloat(p, "ImpactFlashDecaySeconds", dst.bossNamePresentation.impactFlashDecaySeconds, 0.01f);
+        ReadFloat(p, "ImpactShakeFreqX", dst.bossNamePresentation.impactShakeFreqX, 0.0f);
+        ReadFloat(p, "ImpactShakeAmpX", dst.bossNamePresentation.impactShakeAmpX, 0.0f);
+        ReadFloat(p, "ImpactShakeFreqY", dst.bossNamePresentation.impactShakeFreqY, 0.0f);
+        ReadFloat(p, "ImpactShakeAmpY", dst.bossNamePresentation.impactShakeAmpY, 0.0f);
+        ReadFloat(p, "ImpactSpinBoostDurationSeconds", dst.bossNamePresentation.impactSpinBoostDurationSeconds, 0.01f);
+        ReadFloat(p, "ImpactSpinBoostRadPerSec", dst.bossNamePresentation.impactSpinBoostRadPerSec);
+        ReadFloat(p, "CrestGearIdleSpinRadPerSec", dst.bossNamePresentation.crestGearIdleSpinRadPerSec);
+        ReadFloat(p, "CrestGearExitSpinRadPerSec", dst.bossNamePresentation.crestGearExitSpinRadPerSec);
+        ReadFloat(p, "CyanPulseFreq", dst.bossNamePresentation.cyanPulseFreq, 0.0f);
+        ReadFloat(p, "SweepTiltRadians", dst.bossNamePresentation.sweepTiltRadians);
+        ReadVec3(p, "SweepTrailRgb", dst.bossNamePresentation.sweepTrailRgb);
     }
 
     if (const auto it = root.find("RailBranchHud"); it != root.end() && it->is_object()) {
@@ -151,6 +190,19 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadVec4(r, "InactiveLabelColor", dst.railBranchHud.inactiveLabelColor);
         ReadVec4(r, "DividerColor", dst.railBranchHud.dividerColor);
         ReadVec4(r, "SelectionBorderColor", dst.railBranchHud.selectionBorderColor);
+        ReadFloat(r, "UnselectedFrameOpacity", dst.railBranchHud.unselectedFrameOpacity, 0.0f);
+        ReadFloat(r, "SelectedFrameOpacity", dst.railBranchHud.selectedFrameOpacity, 0.0f);
+        ReadFloat(r, "RouteLabelFontSize", dst.railBranchHud.routeLabelFontSize, 1.0f);
+        ReadFloat(r, "StatusDefaultFontSize", dst.railBranchHud.statusDefaultFontSize, 1.0f);
+        ReadFloat(r, "StatusConfirmedFontSize", dst.railBranchHud.statusConfirmedFontSize, 1.0f);
+        ReadVec4(r, "StatusTextColor", dst.railBranchHud.statusTextColor);
+        ReadFloat(r, "MergeStatusExtraDistance", dst.railBranchHud.mergeStatusExtraDistance, 0.0f);
+        ReadFloat(r, "StatusIdleYRatio", dst.railBranchHud.statusIdleYRatio, 0.0f);
+        ReadFloat(r, "StatusActiveYRatio", dst.railBranchHud.statusActiveYRatio, 0.0f);
+        ReadFloat(r, "ArrowWaveLiftPixels", dst.railBranchHud.arrowWaveLiftPixels, 0.0f);
+        ReadFloat(r, "ArrowIdleAlpha", dst.railBranchHud.arrowIdleAlpha, 0.0f);
+        ReadFloat(r, "ArrowConfirmLiftPixels", dst.railBranchHud.arrowConfirmLiftPixels, 0.0f);
+        ReadFloat(r, "PulseExtraHeightPixels", dst.railBranchHud.pulseExtraHeightPixels, 0.0f);
     }
 
     if (const auto it = root.find("CircuitVisorHud"); it != root.end() && it->is_object()) {
@@ -165,6 +217,35 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadVec3(c, "OverheatOrange", dst.circuitVisorHud.overheatOrange);
         ReadVec3(c, "DamageRed", dst.circuitVisorHud.damageRed);
         ReadVec3(c, "HomingLockColor", dst.circuitVisorHud.homingLockColor);
+        ReadFloat(c, "ShieldDeflectFlashDurationSeconds", dst.circuitVisorHud.shieldDeflectFlashDurationSeconds, 0.01f);
+        ReadFloat(c, "ShieldBreakFlashDurationSeconds", dst.circuitVisorHud.shieldBreakFlashDurationSeconds, 0.01f);
+        ReadFloat(c, "ShieldRecoverFlashDurationSeconds", dst.circuitVisorHud.shieldRecoverFlashDurationSeconds, 0.01f);
+        ReadFloat(c, "ShieldGlowFollowRate", dst.circuitVisorHud.shieldGlowFollowRate, 0.1f);
+        ReadFloat(c, "ParallaxRailFactorX", dst.circuitVisorHud.parallaxRailFactorX);
+        ReadFloat(c, "ParallaxMaxX", dst.circuitVisorHud.parallaxMaxX, 0.0f);
+        ReadFloat(c, "ParallaxRailFactorY", dst.circuitVisorHud.parallaxRailFactorY);
+        ReadFloat(c, "ParallaxMaxY", dst.circuitVisorHud.parallaxMaxY, 0.0f);
+        ReadFloat(c, "ParallaxFollowRate", dst.circuitVisorHud.parallaxFollowRate, 0.1f);
+        ReadVec3(c, "ShieldIceBlue", dst.circuitVisorHud.shieldIceBlue);
+        ReadVec3(c, "ShieldFlashWhite", dst.circuitVisorHud.shieldFlashWhite);
+        ReadFloat(c, "BaseVisorAlpha", dst.circuitVisorHud.baseVisorAlpha, 0.0f);
+        ReadFloat(c, "BreathAlphaAmp", dst.circuitVisorHud.breathAlphaAmp, 0.0f);
+        ReadFloat(c, "BreathFreq", dst.circuitVisorHud.breathFreq, 0.0f);
+        ReadFloat(c, "OverheatPulseFreq", dst.circuitVisorHud.overheatPulseFreq, 0.0f);
+        ReadFloat(c, "MinVisorAlpha", dst.circuitVisorHud.minVisorAlpha, 0.0f);
+        ReadFloat(c, "MaxVisorAlpha", dst.circuitVisorHud.maxVisorAlpha, 0.0f);
+        ReadFloat(c, "ImpactJitterFreqX", dst.circuitVisorHud.impactJitterFreqX, 0.0f);
+        ReadFloat(c, "ImpactJitterAmpX", dst.circuitVisorHud.impactJitterAmpX, 0.0f);
+        ReadFloat(c, "ImpactJitterFreqY", dst.circuitVisorHud.impactJitterFreqY, 0.0f);
+        ReadFloat(c, "ImpactJitterAmpY", dst.circuitVisorHud.impactJitterAmpY, 0.0f);
+        ReadFloat(c, "ShieldGlowExpandPixels", dst.circuitVisorHud.shieldGlowExpandPixels, 0.0f);
+        ReadFloat(c, "ShieldDeflectExpandPixels", dst.circuitVisorHud.shieldDeflectExpandPixels, 0.0f);
+        ReadFloat(c, "ShieldBreakExpandPixels", dst.circuitVisorHud.shieldBreakExpandPixels, 0.0f);
+        ReadFloat(c, "DamageExpandPixels", dst.circuitVisorHud.damageExpandPixels, 0.0f);
+        ReadFloat(c, "NodeStreamWaveFreq", dst.circuitVisorHud.nodeStreamWaveFreq, 0.0f);
+        ReadFloat(c, "LockedNodeBaseScale", dst.circuitVisorHud.lockedNodeBaseScale, 0.1f);
+        ReadFloat(c, "LockedNodePulseAmp", dst.circuitVisorHud.lockedNodePulseAmp, 0.0f);
+        ReadFloat(c, "LockedNodePulseFreq", dst.circuitVisorHud.lockedNodePulseFreq, 0.0f);
     }
 }
 
@@ -191,6 +272,36 @@ void LoadClearResult(ClearResultSettingsConfig& dst)
     ReadString(root, "DefeatedLabel", dst.defeatedLabel);
     ReadString(root, "ReturnPromptKeyboard", dst.returnPromptKeyboard);
     ReadString(root, "ReturnPromptGamepad", dst.returnPromptGamepad);
+    ReadFloat(root, "AnticipationSeconds", dst.anticipationSeconds, 0.02f);
+    ReadFloat(root, "StrikeSeconds", dst.strikeSeconds, 0.005f);
+    ReadFloat(root, "FlashHoldSeconds", dst.flashHoldSeconds, 0.0f);
+    ReadFloat(root, "FlashFallSeconds", dst.flashFallSeconds, 0.01f);
+    ReadFloat(root, "SettleSeconds", dst.settleSeconds, 0.01f);
+    ReadFloat(root, "ImpactZoom", dst.impactZoom, 1.0f);
+    ReadVec2(root, "FingerUv", dst.fingerUv);
+    ReadFloat(root, "AnticipationFadeMaxOpacity", dst.anticipationFadeMaxOpacity, 0.0f);
+    ReadVec3(root, "AnticipationFadeRgb", dst.anticipationFadeRgb);
+    ReadVec3(root, "ImpactFlashRgb", dst.impactFlashRgb);
+    ReadFloat(root, "AnticipationZoomOutAmount", dst.anticipationZoomOutAmount, 0.0f);
+    ReadFloat(root, "ResultAngleRadians", dst.resultAngleRadians);
+    ReadVec4(root, "ResultInkColor", dst.resultInkColor);
+    ReadVec4(root, "ResultAccentColor", dst.resultAccentColor);
+    ReadFloat(root, "TitleOffsetY", dst.titleOffsetY);
+    ReadFloat(root, "StageOffsetY", dst.stageOffsetY);
+    ReadFloat(root, "ScoreOffsetY", dst.scoreOffsetY);
+    ReadFloat(root, "DefeatedOffsetY", dst.defeatedOffsetY);
+    ReadFloat(root, "TitleBandHeight", dst.titleBandHeight, 1.0f);
+    ReadFloat(root, "StageBandHeight", dst.stageBandHeight, 1.0f);
+    ReadFloat(root, "ScoreBandHeight", dst.scoreBandHeight, 1.0f);
+    ReadFloat(root, "DefeatedBandHeight", dst.defeatedBandHeight, 1.0f);
+    ReadFloat(root, "ReturnBandHeight", dst.returnBandHeight, 1.0f);
+    ReadFloat(root, "TitleFontSize", dst.titleFontSize, 1.0f);
+    ReadFloat(root, "StageFontSize", dst.stageFontSize, 1.0f);
+    ReadFloat(root, "ScoreLabelFontSize", dst.scoreLabelFontSize, 1.0f);
+    ReadFloat(root, "ScoreValueFontSize", dst.scoreValueFontSize, 1.0f);
+    ReadFloat(root, "DefeatedLabelFontSize", dst.defeatedLabelFontSize, 1.0f);
+    ReadFloat(root, "DefeatedValueFontSize", dst.defeatedValueFontSize, 1.0f);
+    ReadFloat(root, "ReturnFontSize", dst.returnFontSize, 1.0f);
 }
 
 void LoadSceneUi(UiSettingsConfig& dst)
@@ -226,6 +337,30 @@ void LoadSceneUi(UiSettingsConfig& dst)
                 dst.loadingScene.tips = std::move(parsedTips);
             }
         }
+        ReadVec2(l, "TipPanelPosition", dst.loadingScene.tipPanelPosition);
+        ReadVec2(l, "TipPanelSize", dst.loadingScene.tipPanelSize);
+        ReadVec4(l, "TipPanelColor", dst.loadingScene.tipPanelColor);
+        ReadVec2(l, "TipAccentPosition", dst.loadingScene.tipAccentPosition);
+        ReadVec2(l, "TipAccentSize", dst.loadingScene.tipAccentSize);
+        ReadVec4(l, "TipAccentColor", dst.loadingScene.tipAccentColor);
+        ReadFloat(l, "ProgressTextOffsetY", dst.loadingScene.progressTextOffsetY);
+        ReadFloat(l, "ProgressFontSize", dst.loadingScene.progressFontSize, 1.0f);
+        ReadFloat(l, "ProgressLetterSpacing", dst.loadingScene.progressLetterSpacing);
+        ReadVec4(l, "ProgressTextColor", dst.loadingScene.progressTextColor);
+        ReadFloat(l, "LoadingTextOffsetY", dst.loadingScene.loadingTextOffsetY);
+        ReadFloat(l, "LoadingTextFontSize", dst.loadingScene.loadingTextFontSize, 1.0f);
+        ReadFloat(l, "LoadingTextLetterSpacing", dst.loadingScene.loadingTextLetterSpacing);
+        ReadVec4(l, "LoadingTextColor", dst.loadingScene.loadingTextColor);
+        ReadFloat(l, "TipTextFontSize", dst.loadingScene.tipTextFontSize, 1.0f);
+        ReadVec4(l, "TipTextColor", dst.loadingScene.tipTextColor);
+        ReadFloat(l, "LeadingPulseSpeed", dst.loadingScene.leadingPulseSpeed, 0.0f);
+        ReadFloat(l, "LeadingPulseRadiusOffset", dst.loadingScene.leadingPulseRadiusOffset);
+        ReadFloat(l, "FeatherBaseScale", dst.loadingScene.featherBaseScale, 0.1f);
+        ReadFloat(l, "FeatherLitScaleGain", dst.loadingScene.featherLitScaleGain);
+        ReadFloat(l, "FeatherPulseScaleGain", dst.loadingScene.featherPulseScaleGain);
+        ReadVec4(l, "FeatherUnlitColor", dst.loadingScene.featherUnlitColor);
+        ReadVec4(l, "FeatherLitColor", dst.loadingScene.featherLitColor);
+        ReadFloat(l, "FeatherPulseRedShift", dst.loadingScene.featherPulseRedShift);
     }
 
     if (const auto it = root.find("GameOverScene"); it != root.end() && it->is_object()) {
@@ -244,6 +379,29 @@ void LoadSceneUi(UiSettingsConfig& dst)
         ReadString(g, "TitleOptionText", dst.gameOverScene.titleOptionText);
         ReadString(g, "GuideKeyboard", dst.gameOverScene.guideKeyboard);
         ReadString(g, "GuideGamepad", dst.gameOverScene.guideGamepad);
+        ReadVec2(g, "SlashAccentSize", dst.gameOverScene.slashAccentSize);
+        ReadFloat(g, "SlashAccentRotation", dst.gameOverScene.slashAccentRotation);
+        ReadVec2(g, "PanelFramePosition", dst.gameOverScene.panelFramePosition);
+        ReadVec2(g, "PanelFrameSize", dst.gameOverScene.panelFrameSize);
+        ReadVec2(g, "TitleAccentPosition", dst.gameOverScene.titleAccentPosition);
+        ReadVec2(g, "TitleAccentSize", dst.gameOverScene.titleAccentSize);
+        ReadVec4(g, "FeatherColor", dst.gameOverScene.featherColor);
+        ReadVec2(g, "SelectedFeatherSize", dst.gameOverScene.selectedFeatherSize);
+        ReadVec4(g, "SelectedFeatherColor", dst.gameOverScene.selectedFeatherColor);
+        ReadFloat(g, "TitlePosY", dst.gameOverScene.titlePosY);
+        ReadFloat(g, "TitleFontSize", dst.gameOverScene.titleFontSize, 1.0f);
+        ReadIntMin(g, "ScoreDigitWidth", dst.gameOverScene.scoreDigitWidth, 1);
+        ReadFloat(g, "StatLabelX", dst.gameOverScene.statLabelX);
+        ReadFloat(g, "StatValueX", dst.gameOverScene.statValueX);
+        ReadFloat(g, "ScoreRowY", dst.gameOverScene.scoreRowY);
+        ReadFloat(g, "ProgressRowY", dst.gameOverScene.progressRowY);
+        ReadFloat(g, "StatLabelFontSize", dst.gameOverScene.statLabelFontSize, 1.0f);
+        ReadFloat(g, "StatValueFontSize", dst.gameOverScene.statValueFontSize, 1.0f);
+        ReadFloat(g, "OptionFontSize", dst.gameOverScene.optionFontSize, 1.0f);
+        ReadFloat(g, "GuidePosY", dst.gameOverScene.guidePosY);
+        ReadFloat(g, "GuideFontSize", dst.gameOverScene.guideFontSize, 1.0f);
+        ReadFloat(g, "SelectedFeatherFloatAmplitude", dst.gameOverScene.selectedFeatherFloatAmplitude, 0.0f);
+        ReadFloat(g, "SelectedFeatherFloatSpeed", dst.gameOverScene.selectedFeatherFloatSpeed, 0.0f);
     }
 }
 } // namespace

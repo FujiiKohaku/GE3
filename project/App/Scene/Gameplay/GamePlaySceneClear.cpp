@@ -26,14 +26,6 @@ namespace {
 constexpr const char* kResultFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
 constexpr Vector2 kLeftAnchor { 0.0f, 0.5f };
 constexpr Vector2 kRightAnchor { 1.0f, 0.5f };
-constexpr float kAnticipationSeconds = 0.21f;
-constexpr float kStrikeSeconds = 0.067f;
-constexpr float kFlashHoldSeconds = 0.025f;
-constexpr float kFlashFallSeconds = 0.115f;
-constexpr float kSettleSeconds = 0.26f;
-constexpr float kImpactZoom = 1.16f;
-constexpr Vector2 kFingerUv { 0.54f, 0.34f };
-constexpr Vector2 kFingerPosition { WinApp::kClientWidth * kFingerUv.x, WinApp::kClientHeight * kFingerUv.y };
 
 // 星パーティクル演出のタイミング・回転オフセット
 constexpr float kStarPopDurationRatio = 0.32f;
@@ -41,38 +33,18 @@ constexpr float kStarFadeStartRatio = 0.55f;
 constexpr float kStarFadeDurationRatio = 0.45f;
 constexpr float kStarSpinCenterProgress = 0.24f;
 
-// クリア帯・テキストのレイアウトとフォントサイズ
+// クリア帯の補助レイアウト定数
 constexpr float kBandAnchorY = 0.46f;
-constexpr float kTitleOffsetY = 84.0f;
-constexpr float kStageOffsetY = 61.0f;
-constexpr float kScoreOffsetY = 130.0f;
-constexpr float kDefeatedOffsetY = 194.0f;
 constexpr float kTitleBandWidthPadding = 24.0f;
-constexpr float kTitleBandHeight = 88.0f;
 constexpr float kStageBandWidthInset = 50.0f;
-constexpr float kStageBandHeight = 37.0f;
-constexpr float kScoreBandHeight = 57.0f;
 constexpr float kDefeatedBandWidthInset = 20.0f;
-constexpr float kDefeatedBandHeight = 54.0f;
 constexpr float kReturnBandWidthInset = 40.0f;
-constexpr float kReturnBandHeight = 42.0f;
-constexpr float kTitleFontSize = 55.0f;
-constexpr float kStageFontSize = 20.0f;
-constexpr float kScoreLabelFontSize = 22.0f;
-constexpr float kScoreValueFontSize = 32.0f;
 constexpr float kScoreValueRightInset = 26.0f;
-constexpr float kDefeatedLabelFontSize = 20.0f;
-constexpr float kDefeatedValueFontSize = 27.0f;
 constexpr float kDefeatedValueRightInset = 46.0f;
-constexpr float kReturnFontSize = 18.0f;
 
-// クリアフラッシュ・カメラ演出定数
+// クリアカメラ内部定数
 constexpr float kHorizontalForwardMinLength = 0.001f;
-constexpr float kAnticipationFadeMaxOpacity = 0.42f;
-constexpr Vector3 kAnticipationFadeRgb { 0.002f, 0.012f, 0.045f };
-constexpr Vector3 kImpactFlashRgb { 0.86f, 1.0f, 1.0f };
 constexpr float kVictoryCameraNearClip = 0.05f;
-constexpr float kAnticipationZoomOutAmount = 0.065f;
 constexpr float kFallbackCameraAngleRatio = 0.25f;
 constexpr float kFallbackCameraMinRadius = 4.5f;
 constexpr float kFallbackCameraDistanceFactor = 1.45f;
@@ -114,56 +86,60 @@ constexpr float GetStarBurstDurationSeconds()
 }
 constexpr float kStarBurstSeconds = GetStarBurstDurationSeconds();
 
-void UpdateClearStar(Sprite& sprite, const ClearStar& star, float resultSeconds)
+Vector2 GetFingerPosition(const ClearResultSettingsConfig& cfg)
+{
+    return { static_cast<float>(WinApp::kClientWidth) * cfg.fingerUv.x,
+        static_cast<float>(WinApp::kClientHeight) * cfg.fingerUv.y };
+}
+
+void UpdateClearStar(Sprite& sprite, const ClearStar& star, float resultSeconds, const ClearResultSettingsConfig& cfg)
 {
     const float progress = (resultSeconds - star.delaySeconds) / star.durationSeconds;
     if (progress <= 0.0f || progress >= 1.0f) {
         sprite.SetColor({ 1, 1, 1, 0 });
         return;
     }
+    const Vector2 fingerPosition = GetFingerPosition(cfg);
     const float travel = Easing::EaseOutCubic(progress);
     const float pop = Easing::EaseOutBack(progress / kStarPopDurationRatio);
     const float fade = 1.0f - Easing::SmoothStep((progress - kStarFadeStartRatio) / kStarFadeDurationRatio);
     const float size = star.size * pop * fade;
-    sprite.SetPosition({ kFingerPosition.x + star.offset.x * travel, kFingerPosition.y + star.offset.y * travel });
+    sprite.SetPosition({ fingerPosition.x + star.offset.x * travel, fingerPosition.y + star.offset.y * travel });
     sprite.SetRotation(star.spinRadians * (progress - kStarSpinCenterProgress));
     sprite.SetSize({ size, size });
     sprite.SetColor({ 1, 1, 1, fade });
     sprite.Update();
 }
 
-float GetAnticipation(float resultSeconds)
+float GetAnticipation(float resultSeconds, const ClearResultSettingsConfig& cfg)
 {
-    return Easing::SmoothStep((resultSeconds + kAnticipationSeconds) / (kAnticipationSeconds - kStrikeSeconds));
+    return Easing::SmoothStep((resultSeconds + cfg.anticipationSeconds) / (cfg.anticipationSeconds - cfg.strikeSeconds));
 }
 
-float GetStrike(float resultSeconds)
+float GetStrike(float resultSeconds, const ClearResultSettingsConfig& cfg)
 {
-    return Easing::EaseInCubic(1.0f + resultSeconds / kStrikeSeconds);
+    return Easing::EaseInCubic(1.0f + resultSeconds / cfg.strikeSeconds);
 }
 
 // 指先を固定し、拡大した一枚絵から元の構図へ素早く戻す。
-void SetIllustrationZoom(Sprite& illustration, float zoom)
+void SetIllustrationZoom(Sprite& illustration, float zoom, const ClearResultSettingsConfig& cfg)
 {
     constexpr float kWidth = static_cast<float>(WinApp::kClientWidth);
     constexpr float kHeight = static_cast<float>(WinApp::kClientHeight);
-    illustration.SetAnchorPoint(kFingerUv);
-    illustration.SetPosition(kFingerPosition);
+    illustration.SetAnchorPoint(cfg.fingerUv);
+    illustration.SetPosition(GetFingerPosition(cfg));
     illustration.SetSize({ kWidth * zoom, kHeight * zoom });
     illustration.Update();
 }
-constexpr float kResultAngleRadians = 0.13f;
-constexpr Vector4 kResultInk { 0.003f, 0.009f, 0.021f, 1.0f };
-constexpr Vector4 kResultAccent { 0.04f, 0.75f, 0.95f, 1.0f };
 
-Vector2 GetBandPoint(const Vector2& origin, float distance)
+Vector2 GetBandPoint(const Vector2& origin, float distance, float angleRadians)
 {
-    return { origin.x + distance * std::cos(kResultAngleRadians), origin.y - distance * std::sin(kResultAngleRadians) };
+    return { origin.x + distance * std::cos(angleRadians), origin.y - distance * std::sin(angleRadians) };
 }
 
 enum class FeatherBand { Navy, Cyan };
 
-std::unique_ptr<Sprite> CreateResultBand(const Vector2& origin, float width, float height, FeatherBand style)
+std::unique_ptr<Sprite> CreateResultBand(const Vector2& origin, float width, float height, FeatherBand style, float angleRadians)
 {
     // 左側の画面外への延長と、数値の右側に残す羽先の長さ。
     constexpr float kLeftBleed = 80.0f;
@@ -174,23 +150,23 @@ std::unique_ptr<Sprite> CreateResultBand(const Vector2& origin, float width, flo
     band->SetTextureLeftTop({ 0.0f, kTileSize.y * static_cast<float>(style) });
     band->SetTextureSize(kTileSize);
     band->SetAnchorPoint({ 0.0f, kBandAnchorY });
-    band->SetPosition(GetBandPoint(origin, -kLeftBleed));
+    band->SetPosition(GetBandPoint(origin, -kLeftBleed, angleRadians));
     band->SetSize({ width + kLeftBleed + kFeatherTip, height });
-    band->SetRotation(kResultAngleRadians);
+    band->SetRotation(angleRadians);
     band->Update();
     return band;
 }
 
 // 結果テキストを作成する。
 std::unique_ptr<Text> CreateResultText(const std::string& label, const Vector2& position,
-    const Vector2& anchor, float fontSize, const Vector4& color)
+    const Vector2& anchor, float fontSize, const Vector4& color, float angleRadians)
 {
     auto text = std::make_unique<Text>();
     text->Initialize(kResultFont);
     text->SetText(label);
     text->SetPosition(position);
     text->SetAnchorPoint(anchor);
-    text->SetRotation(kResultAngleRadians);
+    text->SetRotation(angleRadians);
     text->SetFontSize(fontSize);
     text->SetColor(color);
     text->Update();
@@ -235,32 +211,32 @@ void GamePlayScene::BeginClearPresentation()
     SoundManager::GetInstance()->Play("StageClear");
 
     const float width = cfg.resultSize.x;
-    const Vector2 titleOrigin { cfg.resultPosition.x, cfg.resultPosition.y + kTitleOffsetY };
-    const Vector2 stageOrigin { titleOrigin.x, titleOrigin.y + kStageOffsetY };
-    const Vector2 scoreOrigin { titleOrigin.x, titleOrigin.y + kScoreOffsetY };
-    const Vector2 defeatedOrigin { titleOrigin.x, titleOrigin.y + kDefeatedOffsetY };
+    const Vector2 titleOrigin { cfg.resultPosition.x, cfg.resultPosition.y + cfg.titleOffsetY };
+    const Vector2 stageOrigin { titleOrigin.x, titleOrigin.y + cfg.stageOffsetY };
+    const Vector2 scoreOrigin { titleOrigin.x, titleOrigin.y + cfg.scoreOffsetY };
+    const Vector2 defeatedOrigin { titleOrigin.x, titleOrigin.y + cfg.defeatedOffsetY };
     const Vector2 returnOrigin { titleOrigin.x, cfg.resultPosition.y + cfg.resultSize.y };
-    clearTitleBand_ = CreateResultBand(titleOrigin, width + kTitleBandWidthPadding, kTitleBandHeight, FeatherBand::Navy);
-    clearStageBand_ = CreateResultBand(stageOrigin, width - kStageBandWidthInset, kStageBandHeight, FeatherBand::Cyan);
-    clearScoreBand_ = CreateResultBand(scoreOrigin, width, kScoreBandHeight, FeatherBand::Navy);
-    clearDefeatedBand_ = CreateResultBand(defeatedOrigin, width - kDefeatedBandWidthInset, kDefeatedBandHeight, FeatherBand::Navy);
-    clearReturnBand_ = CreateResultBand(returnOrigin, width - kReturnBandWidthInset, kReturnBandHeight, FeatherBand::Navy);
-    clearTitleText_ = CreateResultText(cfg.titleText, titleOrigin, kLeftAnchor, kTitleFontSize, cfg.resultWhite);
+    clearTitleBand_ = CreateResultBand(titleOrigin, width + kTitleBandWidthPadding, cfg.titleBandHeight, FeatherBand::Navy, cfg.resultAngleRadians);
+    clearStageBand_ = CreateResultBand(stageOrigin, width - kStageBandWidthInset, cfg.stageBandHeight, FeatherBand::Cyan, cfg.resultAngleRadians);
+    clearScoreBand_ = CreateResultBand(scoreOrigin, width, cfg.scoreBandHeight, FeatherBand::Navy, cfg.resultAngleRadians);
+    clearDefeatedBand_ = CreateResultBand(defeatedOrigin, width - kDefeatedBandWidthInset, cfg.defeatedBandHeight, FeatherBand::Navy, cfg.resultAngleRadians);
+    clearReturnBand_ = CreateResultBand(returnOrigin, width - kReturnBandWidthInset, cfg.returnBandHeight, FeatherBand::Navy, cfg.resultAngleRadians);
+    clearTitleText_ = CreateResultText(cfg.titleText, titleOrigin, kLeftAnchor, cfg.titleFontSize, cfg.resultWhite, cfg.resultAngleRadians);
     const std::string* stageName = &stageSettings_.name;
     if (stageName->empty()) { stageName = &stageId_; }
-    clearStageText_ = CreateResultText(*stageName, stageOrigin, kLeftAnchor, kStageFontSize, kResultInk);
-    clearScoreLabel_ = CreateResultText(cfg.scoreLabel, scoreOrigin, kLeftAnchor, kScoreLabelFontSize, kResultAccent);
+    clearStageText_ = CreateResultText(*stageName, stageOrigin, kLeftAnchor, cfg.stageFontSize, cfg.resultInkColor, cfg.resultAngleRadians);
+    clearScoreLabel_ = CreateResultText(cfg.scoreLabel, scoreOrigin, kLeftAnchor, cfg.scoreLabelFontSize, cfg.resultAccentColor, cfg.resultAngleRadians);
     clearScoreValue_ = CreateResultText(std::to_string(scoreHud_.GetScore()),
-        GetBandPoint(scoreOrigin, width - kScoreValueRightInset), kRightAnchor, kScoreValueFontSize, cfg.resultWhite);
-    clearDefeatedLabel_ = CreateResultText(cfg.defeatedLabel, defeatedOrigin, kLeftAnchor, kDefeatedLabelFontSize, kResultAccent);
+        GetBandPoint(scoreOrigin, width - kScoreValueRightInset, cfg.resultAngleRadians), kRightAnchor, cfg.scoreValueFontSize, cfg.resultWhite, cfg.resultAngleRadians);
+    clearDefeatedLabel_ = CreateResultText(cfg.defeatedLabel, defeatedOrigin, kLeftAnchor, cfg.defeatedLabelFontSize, cfg.resultAccentColor, cfg.resultAngleRadians);
     clearDefeatedValue_ = CreateResultText(std::to_string(defeatedTargetCount_),
-        GetBandPoint(defeatedOrigin, width - kDefeatedValueRightInset), kRightAnchor, kDefeatedValueFontSize, cfg.resultWhite);
+        GetBandPoint(defeatedOrigin, width - kDefeatedValueRightInset, cfg.resultAngleRadians), kRightAnchor, cfg.defeatedValueFontSize, cfg.resultWhite, cfg.resultAngleRadians);
     clearReturnText_ = CreateResultText(cfg.returnPromptKeyboard,
-        returnOrigin, kLeftAnchor, kReturnFontSize, cfg.resultWhite);
+        returnOrigin, kLeftAnchor, cfg.returnFontSize, cfg.resultWhite, cfg.resultAngleRadians);
 
     clearIllustration_ = std::make_unique<Sprite>();
     clearIllustration_->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/VictoryClear.png");
-    SetIllustrationZoom(*clearIllustration_, 1.0f);
+    SetIllustrationZoom(*clearIllustration_, 1.0f, cfg);
     constexpr float kStarTileSize = 256.0f;
     clearStars_.clear();
     clearStars_.reserve(std::size(kClearStars));
@@ -301,7 +277,7 @@ void GamePlayScene::UpdateClearPresentation()
     const Input* input = Input::GetInstance();
     if (!hasSkippedClearResults_ && resultSeconds >= 0.0f && resultSeconds < kStarBurstSeconds) {
         for (size_t index = 0; index < clearStars_.size(); ++index) {
-            UpdateClearStar(*clearStars_[index], kClearStars[index], resultSeconds);
+            UpdateClearStar(*clearStars_[index], kClearStars[index], resultSeconds, cfg);
         }
     }
     if (clearExitSeconds_ >= 0.0f) {
@@ -316,18 +292,18 @@ void GamePlayScene::UpdateClearPresentation()
         return;
     }
 
-    if (!hasSkippedClearResults_ && resultSeconds >= -kAnticipationSeconds && resultSeconds < kFlashFallSeconds) {
+    if (!hasSkippedClearResults_ && resultSeconds >= -cfg.anticipationSeconds && resultSeconds < cfg.flashFallSeconds) {
         if (resultSeconds < 0.0f) {
-            const float opacity = kAnticipationFadeMaxOpacity * GetAnticipation(resultSeconds) * (1.0f - GetStrike(resultSeconds));
-            clearFadeSprite_->SetColor({ kAnticipationFadeRgb.x, kAnticipationFadeRgb.y, kAnticipationFadeRgb.z, opacity });
+            const float opacity = cfg.anticipationFadeMaxOpacity * GetAnticipation(resultSeconds, cfg) * (1.0f - GetStrike(resultSeconds, cfg));
+            clearFadeSprite_->SetColor({ cfg.anticipationFadeRgb.x, cfg.anticipationFadeRgb.y, cfg.anticipationFadeRgb.z, opacity });
         } else {
-            const float fade = Easing::SmoothStep((resultSeconds - kFlashHoldSeconds) / (kFlashFallSeconds - kFlashHoldSeconds));
-            clearFadeSprite_->SetColor({ kImpactFlashRgb.x, kImpactFlashRgb.y, kImpactFlashRgb.z, 1.0f - fade });
+            const float fade = Easing::SmoothStep((resultSeconds - cfg.flashHoldSeconds) / (cfg.flashFallSeconds - cfg.flashHoldSeconds));
+            clearFadeSprite_->SetColor({ cfg.impactFlashRgb.x, cfg.impactFlashRgb.y, cfg.impactFlashRgb.z, 1.0f - fade });
         }
     }
-    if (!hasSkippedClearResults_ && resultSeconds >= 0.0f && resultSeconds - deltaTimeSeconds < kSettleSeconds) {
-        const float settle = Easing::EaseOutCubic((resultSeconds - kFlashHoldSeconds) / (kSettleSeconds - kFlashHoldSeconds));
-        SetIllustrationZoom(*clearIllustration_, std::lerp(kImpactZoom, 1.0f, settle));
+    if (!hasSkippedClearResults_ && resultSeconds >= 0.0f && resultSeconds - deltaTimeSeconds < cfg.settleSeconds) {
+        const float settle = Easing::EaseOutCubic((resultSeconds - cfg.flashHoldSeconds) / (cfg.settleSeconds - cfg.flashHoldSeconds));
+        SetIllustrationZoom(*clearIllustration_, std::lerp(cfg.impactZoom, 1.0f, settle), cfg);
     }
     if (input && input->IsUsingGamepad()) {
         clearReturnText_->SetText(cfg.returnPromptGamepad);
@@ -344,7 +320,7 @@ void GamePlayScene::UpdateClearPresentation()
             clearFadeSprite_->SetColor({ cfg.fadeColor.x, cfg.fadeColor.y, cfg.fadeColor.z, 0.0f });
         } else {
             hasSkippedClearResults_ = true;
-            SetIllustrationZoom(*clearIllustration_, 1.0f);
+            SetIllustrationZoom(*clearIllustration_, 1.0f, cfg);
         }
     }
 }
@@ -376,7 +352,7 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
             MathUtility::LerpAngleRadians(clearCameraStartRotation_.z, shot->rotation.z, join)
         });
         const float resultSeconds = clearPresentationSeconds_ - cfg.cameraMoveSeconds;
-        const float zoom = std::lerp(1.0f - kAnticipationZoomOutAmount * GetAnticipation(resultSeconds), kImpactZoom, GetStrike(resultSeconds));
+        const float zoom = std::lerp(1.0f - cfg.anticipationZoomOutAmount * GetAnticipation(resultSeconds, cfg), cfg.impactZoom, GetStrike(resultSeconds, cfg));
         const float fov = 2.0f * std::atan(std::tan(shot->verticalFovRadians * 0.5f) / zoom);
         camera_->SetFovY(std::lerp(clearCameraStartFov_, fov, join));
         camera_->Update();
@@ -449,7 +425,7 @@ void GamePlayScene::DrawClearPresentation() const
             clearReturnText_->Draw();
         }
     }
-    const bool isFlashing = !hasSkippedClearResults_ && resultSeconds >= -kAnticipationSeconds && resultSeconds < kFlashFallSeconds;
+    const bool isFlashing = !hasSkippedClearResults_ && resultSeconds >= -cfg.anticipationSeconds && resultSeconds < cfg.flashFallSeconds;
     if (clearExitSeconds_ > 0.0f || isFlashing) {
         SpriteManager::GetInstance()->PreDraw();
         clearFadeSprite_->Draw();

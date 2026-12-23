@@ -33,7 +33,16 @@
     "CooldownBaseSeconds": 12.0,
     "CooldownVariationFrequency": 1.73,
     "CooldownVariationSeconds": 10.0,
-    "CrossingHalfWidth": 52.0
+    "CrossingHalfWidth": 52.0,
+    "InitialCooldownSeconds": 5.0,
+    "WaveFrequency": 3.2,
+    "WavePhaseStep": 1.37,
+    "FormationColumnCount": 6,
+    "FormationCenterColumnOffset": 2.5,
+    "FormationSideSpacing": 1.7,
+    "FormationBaseAheadDistance": 34.0,
+    "FormationColumnAheadSpacing": 7.0,
+    "FormationRowAheadSpacing": 4.0
   },
   "Seabirds": {
     "BirdCount": 10,
@@ -45,6 +54,16 @@
     "BobbingFrequency": 1.7,
     "BobbingAmplitude": 2.0,
     "BankingFrequency": 3.2,
-    "BankingAmplitude": 0.18
+    "BankingAmplitude": 0.18,
+    "BasePhaseSpeed": 0.32,
+    "SpeedVariationBandCount": 3,
+    "SpeedVariationStep": 0.035,
+    "PhaseOffsetStep": 2.17,
+    "FormationLaneCount": 5,
+    "FormationCenterLaneOffset": 2.0,
+    "FormationLaneSpacing": 24.0,
+    "SideSwayAmplitude": 12.0,
+    "BaseAheadDistance": 95.0,
+    "LaneAheadSpacing": 34.0
   }
 }

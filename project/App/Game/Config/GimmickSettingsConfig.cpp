@@ -32,6 +32,25 @@ void LoadHazardsAndItems(GimmickSettingsConfig& dst)
         ReadFloat(s, "MinTriggerHalfWidth", dst.savePoint.minTriggerHalfWidth, 0.1f);
         ReadFloat(s, "MinTriggerHalfHeight", dst.savePoint.minTriggerHalfHeight, 0.1f);
         ReadString(s, "ArrivalText", dst.savePoint.arrivalText);
+        ReadFloat(s, "BodyRoughness", dst.savePoint.bodyRoughness, 0.0f);
+        ReadFloat(s, "BodyMetallic", dst.savePoint.bodyMetallic, 0.0f);
+        ReadFloat(s, "BodySpecularStrength", dst.savePoint.bodySpecularStrength, 0.0f);
+        ReadVec3(s, "BoundaryColor", dst.savePoint.boundaryColor);
+        ReadFloat(s, "IdlePulseSpeed", dst.savePoint.idlePulseSpeed, 0.0f);
+        ReadFloat(s, "IdleGlowBaseStrength", dst.savePoint.idleGlowBaseStrength, 0.0f);
+        ReadFloat(s, "IdleGlowAmplitude", dst.savePoint.idleGlowAmplitude, 0.0f);
+        ReadFloat(s, "ActivatedBoundaryInitialAlpha", dst.savePoint.activatedBoundaryInitialAlpha, 0.0f);
+        ReadFloat(s, "ActivatedGlowBaseStrength", dst.savePoint.activatedGlowBaseStrength, 0.0f);
+        ReadFloat(s, "ActivatedGlowBurstStrength", dst.savePoint.activatedGlowBurstStrength, 0.0f);
+        ReadFloat(s, "HudBaseScale", dst.savePoint.hudBaseScale, 0.05f);
+        ReadFloat(s, "ArrivalPanelCenterYRatio", dst.savePoint.arrivalPanelCenterYRatio);
+        ReadFloat(s, "ArrivalFlashDurationSeconds", dst.savePoint.arrivalFlashDurationSeconds, 0.01f);
+        ReadFloat(s, "ArrivalTextOffsetX", dst.savePoint.arrivalTextOffsetX);
+        ReadFloat(s, "ArrivalTextOffsetY", dst.savePoint.arrivalTextOffsetY);
+        ReadFloat(s, "ArrivalTextBaseFontSize", dst.savePoint.arrivalTextBaseFontSize, 1.0f);
+        ReadFloat(s, "ArrivalPanelWidth", dst.savePoint.arrivalPanelWidth, 1.0f);
+        ReadFloat(s, "ArrivalPanelHeight", dst.savePoint.arrivalPanelHeight, 1.0f);
+        ReadVec4(s, "ArrivalPanelColor", dst.savePoint.arrivalPanelColor);
     }
 
     if (const auto it = root.find("ElectricGate"); it != root.end() && it->is_object()) {
@@ -45,6 +64,24 @@ void LoadHazardsAndItems(GimmickSettingsConfig& dst)
         ReadFloat(e, "VisibleDistance", dst.electricGate.visibleDistance, 10.0f);
         ReadFloat(e, "BehindVisibleDistance", dst.electricGate.behindVisibleDistance, 0.0f);
         ReadVec3(e, "DischargeColor", dst.electricGate.dischargeColor);
+        ReadFloat(e, "BodyRoughness", dst.electricGate.bodyRoughness, 0.0f);
+        ReadFloat(e, "BodyMetallic", dst.electricGate.bodyMetallic, 0.0f);
+        ReadFloat(e, "BodySpecularStrength", dst.electricGate.bodySpecularStrength, 0.0f);
+        ReadFloat(e, "BranchMidOffsetX", dst.electricGate.branchMidOffsetX);
+        ReadFloat(e, "BranchMidJitterY", dst.electricGate.branchMidJitterY, 0.0f);
+        ReadFloat(e, "BranchEndOffsetX", dst.electricGate.branchEndOffsetX);
+        ReadFloat(e, "BranchEndJitterY", dst.electricGate.branchEndJitterY, 0.0f);
+        ReadFloat(e, "BranchMidSegmentWidth", dst.electricGate.branchMidSegmentWidth, 0.001f);
+        ReadFloat(e, "BranchEndSegmentWidth", dst.electricGate.branchEndSegmentWidth, 0.001f);
+        ReadFloat(e, "DischargeAlphaBase", dst.electricGate.dischargeAlphaBase, 0.0f);
+        ReadFloat(e, "DischargeAlphaFlickerAmplitude", dst.electricGate.dischargeAlphaFlickerAmplitude, 0.0f);
+        ReadFloat(e, "DischargeAlphaFlickerSpeed", dst.electricGate.dischargeAlphaFlickerSpeed, 0.0f);
+        ReadFloat(e, "EmitterIdleBrightness", dst.electricGate.emitterIdleBrightness, 0.0f);
+        ReadFloat(e, "EmitterWarningMinBrightness", dst.electricGate.emitterWarningMinBrightness, 0.0f);
+        ReadFloat(e, "EmitterWarningBrightnessGain", dst.electricGate.emitterWarningBrightnessGain, 0.0f);
+        ReadFloat(e, "EmitterDischargeBrightness", dst.electricGate.emitterDischargeBrightness, 0.0f);
+        ReadFloat(e, "EmitterColorGreenRatio", dst.electricGate.emitterColorGreenRatio, 0.0f);
+        ReadFloat(e, "EmitterColorBlueRatio", dst.electricGate.emitterColorBlueRatio, 0.0f);
     }
 
     if (const auto it = root.find("WaterPillars"); it != root.end() && it->is_object()) {
@@ -115,6 +152,15 @@ void LoadEnvironment(GimmickSettingsConfig& dst)
         ReadFloat(f, "CooldownVariationFrequency", dst.fishSchool.cooldownVariationFrequency, 0.0f);
         ReadFloat(f, "CooldownVariationSeconds", dst.fishSchool.cooldownVariationSeconds, 0.01f);
         ReadFloat(f, "CrossingHalfWidth", dst.fishSchool.crossingHalfWidth, 1.0f);
+        ReadFloat(f, "InitialCooldownSeconds", dst.fishSchool.initialCooldownSeconds, 0.0f);
+        ReadFloat(f, "WaveFrequency", dst.fishSchool.waveFrequency, 0.0f);
+        ReadFloat(f, "WavePhaseStep", dst.fishSchool.wavePhaseStep);
+        ReadIntMin(f, "FormationColumnCount", dst.fishSchool.formationColumnCount, 1);
+        ReadFloat(f, "FormationCenterColumnOffset", dst.fishSchool.formationCenterColumnOffset);
+        ReadFloat(f, "FormationSideSpacing", dst.fishSchool.formationSideSpacing);
+        ReadFloat(f, "FormationBaseAheadDistance", dst.fishSchool.formationBaseAheadDistance);
+        ReadFloat(f, "FormationColumnAheadSpacing", dst.fishSchool.formationColumnAheadSpacing);
+        ReadFloat(f, "FormationRowAheadSpacing", dst.fishSchool.formationRowAheadSpacing);
     }
 
     if (const auto it = root.find("Seabirds"); it != root.end() && it->is_object()) {
@@ -129,6 +175,16 @@ void LoadEnvironment(GimmickSettingsConfig& dst)
         ReadFloat(b, "BobbingAmplitude", dst.seabirds.bobbingAmplitude, 0.0f);
         ReadFloat(b, "BankingFrequency", dst.seabirds.bankingFrequency, 0.0f);
         ReadFloat(b, "BankingAmplitude", dst.seabirds.bankingAmplitude, 0.0f);
+        ReadFloat(b, "BasePhaseSpeed", dst.seabirds.basePhaseSpeed, 0.0f);
+        ReadIntMin(b, "SpeedVariationBandCount", dst.seabirds.speedVariationBandCount, 1);
+        ReadFloat(b, "SpeedVariationStep", dst.seabirds.speedVariationStep);
+        ReadFloat(b, "PhaseOffsetStep", dst.seabirds.phaseOffsetStep);
+        ReadIntMin(b, "FormationLaneCount", dst.seabirds.formationLaneCount, 1);
+        ReadFloat(b, "FormationCenterLaneOffset", dst.seabirds.formationCenterLaneOffset);
+        ReadFloat(b, "FormationLaneSpacing", dst.seabirds.formationLaneSpacing);
+        ReadFloat(b, "SideSwayAmplitude", dst.seabirds.sideSwayAmplitude, 0.0f);
+        ReadFloat(b, "BaseAheadDistance", dst.seabirds.baseAheadDistance);
+        ReadFloat(b, "LaneAheadSpacing", dst.seabirds.laneAheadSpacing);
     }
 }
 } // namespace

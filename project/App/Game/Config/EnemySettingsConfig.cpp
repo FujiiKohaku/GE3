@@ -27,6 +27,30 @@ void LoadCommon(EnemyCommonConfig& dst)
         ReadVec3(f, "InitialVelocity", dst.fallOut.initialVelocity);
         ReadVec3(f, "InitialAngularVelocity", dst.fallOut.initialAngularVelocity);
     }
+    if (const auto it = root.find("Surface"); it != root.end() && it->is_object()) {
+        const auto& s = *it;
+        ReadFloat(s, "DefaultNormalMapStrength", dst.defaultNormalMapStrength, 0.0f);
+        ReadFloat(s, "DefaultRoughness", dst.defaultRoughness, 0.0f);
+        ReadFloat(s, "DefaultMetallic", dst.defaultMetallic, 0.0f);
+        ReadFloat(s, "DefaultSpecularStrength", dst.defaultSpecularStrength, 0.0f);
+        ReadFloat(s, "AppearanceRoughness", dst.appearanceRoughness, 0.0f);
+        ReadFloat(s, "AppearanceMetallic", dst.appearanceMetallic, 0.0f);
+        ReadFloat(s, "AppearanceSpecularStrength", dst.appearanceSpecularStrength, 0.0f);
+    }
+    if (const auto it = root.find("Appearance"); it != root.end() && it->is_object()) {
+        const auto& a = *it;
+        ReadFloat(a, "EyeTravelRadiusRatioX", dst.eyeTravelRadiusRatioX, 0.0f);
+        ReadFloat(a, "EyeTravelMaxX", dst.eyeTravelMaxX, 0.0f);
+        ReadFloat(a, "EyeTravelRadiusRatioY", dst.eyeTravelRadiusRatioY, 0.0f);
+        ReadFloat(a, "EyeTravelMaxY", dst.eyeTravelMaxY, 0.0f);
+        ReadFloat(a, "EyeSmoothingRate", dst.eyeSmoothingRate, 0.1f);
+    }
+    if (const auto it = root.find("BulletTrail"); it != root.end() && it->is_object()) {
+        const auto& t = *it;
+        ReadFloat(t, "WidthScale", dst.bulletTrailWidthScale, 0.05f);
+        ReadFloat(t, "Opacity", dst.bulletTrailOpacity, 0.0f);
+        ReadFloat(t, "AuraRadiusScale", dst.bulletAuraRadiusScale, 0.1f);
+    }
 }
 
 void LoadEnemyTypes(EnemySettingsConfig& dst)
@@ -127,6 +151,17 @@ void LoadEnemyTypes(EnemySettingsConfig& dst)
         ReadVec4(d, "IdleColor", dst.dash.idleColor);
         ReadVec4(d, "LockedColor", dst.dash.lockedColor);
         ReadVec4(d, "DashColor", dst.dash.dashColor);
+        ReadFloat(d, "WarningSideLateralOffset", dst.dash.warningSideLateralOffset, 0.0f);
+        ReadFloat(d, "WarningCenterLineWidth", dst.dash.warningCenterLineWidth, 0.01f);
+        ReadFloat(d, "WarningSideLineWidth", dst.dash.warningSideLineWidth, 0.01f);
+        ReadFloat(d, "WarningLockedAlpha", dst.dash.warningLockedAlpha, 0.0f);
+        ReadFloat(d, "WarningIdleAlpha", dst.dash.warningIdleAlpha, 0.0f);
+        ReadFloat(d, "WarningSideAlpha", dst.dash.warningSideAlpha, 0.0f);
+        ReadVec3(d, "WarningColorRgb", dst.dash.warningColorRgb);
+        ReadFloat(d, "DashTrailMaxLength", dst.dash.dashTrailMaxLength, 0.1f);
+        ReadFloat(d, "DashTrailWidth", dst.dash.dashTrailWidth, 0.01f);
+        ReadFloat(d, "DashTrailAlpha", dst.dash.dashTrailAlpha, 0.0f);
+        ReadVec3(d, "DashTrailColorRgb", dst.dash.dashTrailColorRgb);
     }
     if (const auto it = root.find("StrafeEnemy"); it != root.end() && it->is_object()) {
         const auto& s = *it;

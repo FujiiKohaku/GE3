@@ -30,7 +30,6 @@ constexpr float kExitCollapseEndRatio = 0.85f;
 constexpr float kExitAlphaEndRatio = 0.78f;
 constexpr float kExitShutterCollapseScale = 0.94f;
 constexpr float kExitFlashStartRatio = 0.35f;
-constexpr float kBannerOpenDurationSeconds = 0.28f;
 constexpr float kBannerShutterMinHeightRatio = 0.04f;
 constexpr float kBannerShutterOpenHeightRatio = 0.96f;
 constexpr float kBannerFadeInDurationSeconds = 0.14f;
@@ -39,18 +38,8 @@ constexpr float kGearStartScale = 0.22f;
 constexpr float kGearScaleGain = 0.78f;
 constexpr float kGearExitMinScale = 0.65f;
 constexpr float kGearExitScaleGain = 0.35f;
-constexpr float kImpactShockDurationSeconds = 0.24f;
-constexpr float kImpactFlashDecaySeconds = 0.16f;
-constexpr float kImpactShakeFreqX = 125.0f;
-constexpr float kImpactShakeAmpX = 4.5f;
-constexpr float kImpactShakeFreqY = 155.0f;
-constexpr float kImpactShakeAmpY = 3.0f;
-constexpr float kImpactSpinBoostDurationSeconds = 0.20f;
-constexpr float kImpactSpinBoostRadPerSec = 7.5f;
 constexpr float kExitReverseSpinBaseRatio = 0.45f;
 constexpr float kExitReverseSpinAccelRatio = 0.90f;
-constexpr float kCrestGearExitSpinRadPerSec = -1.8f;
-constexpr float kCrestGearIdleSpinRadPerSec = 0.28f;
 constexpr float kLineRetractEndRatio = 0.65f;
 constexpr float kMainTextExitEndRatio = 0.55f;
 constexpr float kMainAlphaSlamSpeed = 1.45f;
@@ -59,7 +48,6 @@ constexpr float kSweep2DelaySeconds = 0.14f;
 constexpr float kForegroundFlashThreshold = 0.01f;
 constexpr float kCyanPulseBase = 0.74f;
 constexpr float kCyanPulseAmp = 0.26f;
-constexpr float kCyanPulseFreq = 5.6f;
 
 // レイアウト・多層バナー・装飾ライン・歯車配置定数
 constexpr float kLineInnerGapPadding = 20.0f;
@@ -131,7 +119,6 @@ constexpr float kShockExpandScreenRatio = 0.65f;
 constexpr float kShockMaxExtraHeight = 14.0f;
 constexpr float kShockAlpha = 0.85f;
 constexpr float kSweepHalfTravelPadding = 110.0f;
-constexpr float kSweepTiltRadians = 0.28f;
 constexpr float kSweep1Width = 66.0f;
 constexpr float kSweep1HeightFontRatio = 1.55f;
 constexpr float kSweep1Alpha = 0.48f;
@@ -140,7 +127,6 @@ constexpr float kSweepCoreHeightFontRatio = 1.42f;
 constexpr float kSweepCoreAlpha = 0.92f;
 constexpr float kSweepTrailWidth = 11.0f;
 constexpr float kSweepTrailHeightFontRatio = 1.35f;
-constexpr Vector3 kSweepTrailRgb { 0.85f, 0.98f, 1.0f };
 constexpr float kSweepTrailAlpha = 0.72f;
 constexpr float kExitFlashWidthStartRatio = 1.15f;
 constexpr float kExitFlashWidthShrinkRatio = 0.85f;
@@ -406,7 +392,7 @@ void BossNamePresentation::Update(const BaseBoss* boss, float deltaTimeSeconds)
         : 0.0f;
 
     // 2. バナー登場（シャッター展開：0.0〜0.28秒）
-    const float openProgress = EaseOutQuint(NormalizedRange(t, 0.0f, kBannerOpenDurationSeconds));
+    const float openProgress = EaseOutQuint(NormalizedRange(t, 0.0f, cfg.bannerOpenDurationSeconds));
     const float shutterHeightFactor = (kBannerShutterMinHeightRatio + kBannerShutterOpenHeightRatio * openProgress) * exitShutterHeight;
     const float bannerAlphaFactor = EaseOutCubic(NormalizedRange(t, 0.0f, kBannerFadeInDurationSeconds)) *
         (1.0f - EaseInCubic(NormalizedRange(exitProgress, kBannerFadeOutStartRatio, 1.0f)));
@@ -423,26 +409,26 @@ void BossNamePresentation::Update(const BaseBoss* boss, float deltaTimeSeconds)
     float impactFlash = 0.0f;
     float impactShockProgress = 0.0f;
     bool isImpactShockActive = false;
-    if (impactElapsed >= 0.0f && impactElapsed < kImpactShockDurationSeconds) {
-        impactShockProgress = Clamp01(impactElapsed / kImpactShockDurationSeconds);
+    if (impactElapsed >= 0.0f && impactElapsed < cfg.impactShockDurationSeconds) {
+        impactShockProgress = Clamp01(impactElapsed / cfg.impactShockDurationSeconds);
         isImpactShockActive = true;
-        const float decay = 1.0f - Clamp01(impactElapsed / kImpactFlashDecaySeconds);
+        const float decay = 1.0f - Clamp01(impactElapsed / cfg.impactFlashDecaySeconds);
         impactFlash = decay * decay;
-        impactShakeX = std::sin(impactElapsed * kImpactShakeFreqX) * kImpactShakeAmpX * decay;
-        impactShakeY = std::cos(impactElapsed * kImpactShakeFreqY) * kImpactShakeAmpY * decay;
+        impactShakeX = std::sin(impactElapsed * cfg.impactShakeFreqX) * cfg.impactShakeAmpX * decay;
+        impactShakeY = std::cos(impactElapsed * cfg.impactShakeFreqY) * cfg.impactShakeAmpY * decay;
     }
 
     float spinSpeed = cfg.gearSlowSpinRadPerSec;
     if (t < cfg.nameSlamEndSeconds) {
         spinSpeed = cfg.gearFastSpinRadPerSec;
-    } else if (impactElapsed >= 0.0f && impactElapsed < kImpactSpinBoostDurationSeconds) {
-        spinSpeed = cfg.gearSlowSpinRadPerSec + kImpactSpinBoostRadPerSec * (1.0f - impactElapsed / kImpactSpinBoostDurationSeconds);
+    } else if (impactElapsed >= 0.0f && impactElapsed < cfg.impactSpinBoostDurationSeconds) {
+        spinSpeed = cfg.gearSlowSpinRadPerSec + cfg.impactSpinBoostRadPerSec * (1.0f - impactElapsed / cfg.impactSpinBoostDurationSeconds);
     } else if (isExiting) {
         // 退場開始時に逆回転でロック解除する動き
         spinSpeed = -cfg.gearFastSpinRadPerSec * (kExitReverseSpinBaseRatio + kExitReverseSpinAccelRatio * exitProgress);
     }
     gearAngleRadians_ += spinSpeed * dt;
-    crestGearAngleRadians_ += (isExiting ? kCrestGearExitSpinRadPerSec : kCrestGearIdleSpinRadPerSec) * dt;
+    crestGearAngleRadians_ += (isExiting ? cfg.crestGearExitSpinRadPerSec : cfg.crestGearIdleSpinRadPerSec) * dt;
 
     // 4. 装飾ラインの展開（0.22〜0.42秒）と退場時の高速収縮
     const float lineExpandProgress = EaseOutCubic(NormalizedRange(t, cfg.gearInEndSeconds, cfg.lineExpandEndSeconds));
@@ -477,7 +463,7 @@ void BossNamePresentation::Update(const BaseBoss* boss, float deltaTimeSeconds)
     isForegroundOverlayVisible_ = isSweep1Active || isSweep2Active || (exitFlashEnvelope > kForegroundFlashThreshold);
 
     // 維持中のシアン脈動
-    const float cyanPulse = kCyanPulseBase + kCyanPulseAmp * std::sin(t * kCyanPulseFreq);
+    const float cyanPulse = kCyanPulseBase + kCyanPulseAmp * std::sin(t * cfg.cyanPulseFreq);
 
     // 画面レイアウト座標計算（下から25%がデフォルト）
     const float screenWidth = static_cast<float>(WinApp::kClientWidth);
@@ -765,21 +751,21 @@ void BossNamePresentation::Update(const BaseBoss* boss, float deltaTimeSeconds)
     const float sweep1X = centerX - sweepHalfTravel + (sweepHalfTravel * 2.0f) * EaseOutCubic(sweep1Progress);
     lightSweepSprite_->SetPosition({ sweep1X, centerY });
     lightSweepSprite_->SetSize({ kSweep1Width, cfg.mainFontSize * kSweep1HeightFontRatio });
-    lightSweepSprite_->SetRotation(kSweepTiltRadians);
+    lightSweepSprite_->SetRotation(cfg.sweepTiltRadians);
     lightSweepSprite_->SetColor({ cfg.glowCyan.x, cfg.glowCyan.y, cfg.glowCyan.z, sweep1Envelope * kSweep1Alpha * exitAlphaFactor });
     lightSweepSprite_->Update();
 
     lightSweepCoreSprite_->SetPosition({ sweep1X, centerY });
     lightSweepCoreSprite_->SetSize({ kSweepCoreWidth, cfg.mainFontSize * kSweepCoreHeightFontRatio });
-    lightSweepCoreSprite_->SetRotation(kSweepTiltRadians);
+    lightSweepCoreSprite_->SetRotation(cfg.sweepTiltRadians);
     lightSweepCoreSprite_->SetColor({ 1.0f, 1.0f, 1.0f, sweep1Envelope * kSweepCoreAlpha * exitAlphaFactor });
     lightSweepCoreSprite_->Update();
 
     const float sweep2X = centerX - sweepHalfTravel + (sweepHalfTravel * 2.0f) * EaseOutCubic(sweep2Progress);
     lightSweepTrailSprite_->SetPosition({ sweep2X, centerY });
     lightSweepTrailSprite_->SetSize({ kSweepTrailWidth, cfg.mainFontSize * kSweepTrailHeightFontRatio });
-    lightSweepTrailSprite_->SetRotation(kSweepTiltRadians);
-    lightSweepTrailSprite_->SetColor({ kSweepTrailRgb.x, kSweepTrailRgb.y, kSweepTrailRgb.z, sweep2Envelope * kSweepTrailAlpha * exitAlphaFactor });
+    lightSweepTrailSprite_->SetRotation(cfg.sweepTiltRadians);
+    lightSweepTrailSprite_->SetColor({ cfg.sweepTrailRgb.x, cfg.sweepTrailRgb.y, cfg.sweepTrailRgb.z, sweep2Envelope * kSweepTrailAlpha * exitAlphaFactor });
     lightSweepTrailSprite_->Update();
 
     // ── 退場シャットダウン閃光ライン（後演出の締め） ──

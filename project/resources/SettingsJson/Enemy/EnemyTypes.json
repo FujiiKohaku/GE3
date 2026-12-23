@@ -93,7 +93,18 @@
     "TeleportDespawnDistance": 300.0,
     "IdleColor": [0.70, 0.78, 0.88, 1.0],
     "LockedColor": [1.0, 0.20, 0.16, 1.0],
-    "DashColor": [1.0, 0.04, 0.02, 1.0]
+    "DashColor": [1.0, 0.04, 0.02, 1.0],
+    "WarningSideLateralOffset": 3.3,
+    "WarningCenterLineWidth": 0.28,
+    "WarningSideLineWidth": 0.10,
+    "WarningLockedAlpha": 0.95,
+    "WarningIdleAlpha": 0.5,
+    "WarningSideAlpha": 0.32,
+    "WarningColorRgb": [1.0, 0.0, 0.0],
+    "DashTrailMaxLength": 12.0,
+    "DashTrailWidth": 1.5,
+    "DashTrailAlpha": 0.22,
+    "DashTrailColorRgb": [1.0, 0.0, 0.0]
   },
   "StrafeEnemy": {
     "Scale": [4.0, 2.5, 4.0],

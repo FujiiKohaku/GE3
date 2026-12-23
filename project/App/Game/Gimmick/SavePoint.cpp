@@ -25,25 +25,9 @@ constexpr Vector4 kAccentColor { 0.325f, 0.847f, 0.910f, 0.95f };
 constexpr ArrivalPanelPart kArrivalPanelParts[] = {
     { kCompactFrameTexture, { 0.0f, 0.0f }, { 760.0f, 108.0f }, 0.0f, { 1.0f, 1.0f, 1.0f, 0.96f } },
 };
-constexpr float kBodyRoughness = 0.4f;
-constexpr float kBodyMetallic = 0.4f;
-constexpr float kBodySpecularStrength = 0.5f;
-constexpr Vector3 kBoundaryColorRgb { 0.08f, 0.8f, 1.0f };
 constexpr float kInitialArrivalFontSize = 54.0f;
-constexpr float kIdlePulseSpeed = 2.0f;
-constexpr float kIdleGlowBaseStrength = 1.4f;
-constexpr float kIdleGlowAmplitude = 0.2f;
-constexpr float kActivatedBoundaryInitialAlpha = 0.28f;
-constexpr float kActivatedGlowBaseStrength = 1.3f;
-constexpr float kActivatedGlowBurstStrength = 2.0f;
-constexpr float kHudBaseScale = 0.88f;
 constexpr float kReferenceWidthPixels = 1920.0f;
 constexpr float kReferenceHeightPixels = 1080.0f;
-constexpr float kArrivalPanelCenterYRatio = 0.39f;
-constexpr float kArrivalFlashDurationSeconds = 0.18f;
-constexpr float kArrivalTextOffsetX = 16.0f;
-constexpr float kArrivalTextOffsetY = -2.0f;
-constexpr float kArrivalTextBaseFontSize = 42.0f;
 }
 
 // セーブ地点のインスタンスを作る。
@@ -67,7 +51,7 @@ void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& pla
     body_->SetTranslate(settings_.position);
     body_->SetRotate({ 0.0f, settings_.yawRadians, 0.0f });
     body_->SetEnableLighting(true);
-    body_->SetSurfaceProperties(kBodyRoughness, kBodyMetallic, kBodySpecularStrength);
+    body_->SetSurfaceProperties(cfg.bodyRoughness, cfg.bodyMetallic, cfg.bodySpecularStrength);
     body_->Update();
     glow_ = std::make_unique<Object3d>();
     glow_->Initialize(Object3dManager::GetInstance());
@@ -85,7 +69,7 @@ void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& pla
     boundary_->SetRotate({ 0.0f, settings_.yawRadians, 0.0f });
     boundary_->SetScale({ cfg.boundaryHalfWidth * 2.0f * settings_.scale.x,
         cfg.boundaryHeight * settings_.scale.y, 1.0f });
-    boundary_->SetColor({ kBoundaryColorRgb.x, kBoundaryColorRgb.y, kBoundaryColorRgb.z, cfg.boundaryOpacity });
+    boundary_->SetColor({ cfg.boundaryColor.x, cfg.boundaryColor.y, cfg.boundaryColor.z, cfg.boundaryOpacity });
     boundary_->SetEnableLighting(false);
     boundary_->SetTransparent(true);
     boundary_->Update();
@@ -148,31 +132,32 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
         arrivalRemainingSeconds_ = cfg.arrivalDurationSeconds;
     }
     previousPlayerPosition_ = playerPosition;
-    const float idlePulse = std::sin(animationTimeSeconds_ * kIdlePulseSpeed);
+    const float idlePulse = std::sin(animationTimeSeconds_ * cfg.idlePulseSpeed);
     float boundaryAlpha = cfg.boundaryOpacity + cfg.boundaryOpacityAmplitude * idlePulse;
-    float glowStrength = kIdleGlowBaseStrength + kIdleGlowAmplitude * idlePulse;
+    float glowStrength = cfg.idleGlowBaseStrength + cfg.idleGlowAmplitude * idlePulse;
     if (hasActivated_) {
         const float activationSeconds = cfg.arrivalDurationSeconds - arrivalRemainingSeconds_;
         const float fadeRatio = (std::max)(0.0f, 1.0f - activationSeconds / cfg.boundaryFadeSeconds);
-        boundaryAlpha = kActivatedBoundaryInitialAlpha * fadeRatio;
-        glowStrength = kActivatedGlowBaseStrength + kActivatedGlowBurstStrength * fadeRatio;
+        boundaryAlpha = cfg.activatedBoundaryInitialAlpha * fadeRatio;
+        glowStrength = cfg.activatedGlowBaseStrength + cfg.activatedGlowBurstStrength * fadeRatio;
     }
     glow_->SetColor({ glowStrength, glowStrength, glowStrength, 1.0f });
-    boundary_->SetColor({ kBoundaryColorRgb.x, kBoundaryColorRgb.y, kBoundaryColorRgb.z, boundaryAlpha });
+    boundary_->SetColor({ cfg.boundaryColor.x, cfg.boundaryColor.y, cfg.boundaryColor.z, boundaryAlpha });
     if (arrivalRemainingSeconds_ > 0.0f) {
         // Sprite and Text both draw in the fixed UI coordinate space.
         constexpr float kClientWidthPixels = static_cast<float>(WinApp::kClientWidth);
         constexpr float kClientHeightPixels = static_cast<float>(WinApp::kClientHeight);
-        const float hudScale = kHudBaseScale * (std::min)(
+        const float hudScale = cfg.hudBaseScale * (std::min)(
             kClientWidthPixels / kReferenceWidthPixels, kClientHeightPixels / kReferenceHeightPixels);
-        const Vector2 center { kClientWidthPixels * 0.5f, kClientHeightPixels * kArrivalPanelCenterYRatio };
+        const Vector2 center { kClientWidthPixels * 0.5f, kClientHeightPixels * cfg.arrivalPanelCenterYRatio };
         const float opacity = (std::min)(1.0f, arrivalRemainingSeconds_ / cfg.arrivalFadeSeconds);
         const float flash = (std::max)(0.0f, 1.0f -
-            (cfg.arrivalDurationSeconds - arrivalRemainingSeconds_) / kArrivalFlashDurationSeconds);
+            (cfg.arrivalDurationSeconds - arrivalRemainingSeconds_) / cfg.arrivalFlashDurationSeconds);
         for (size_t i = 0; i < arrivalPanel_.size(); ++i) {
             const auto& part = kArrivalPanelParts[i];
             auto& sprite = arrivalPanel_[i];
-            Vector4 color = part.color;
+            Vector4 color = (i == 0) ? cfg.arrivalPanelColor : part.color;
+            const Vector2 partSize = (i == 0) ? Vector2 { cfg.arrivalPanelWidth, cfg.arrivalPanelHeight } : part.size;
             color.w *= opacity;
             if (part.color.w == kAccentColor.w) {
                 color.x += (1.0f - color.x) * flash;
@@ -180,11 +165,11 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
             }
             sprite->SetColor(color);
             sprite->SetPosition({ center.x + part.offset.x * hudScale, center.y + part.offset.y * hudScale });
-            sprite->SetSize({ part.size.x * hudScale, part.size.y * hudScale });
+            sprite->SetSize({ partSize.x * hudScale, partSize.y * hudScale });
             sprite->Update();
         }
-        arrivalText_->SetPosition({ center.x + kArrivalTextOffsetX * hudScale, center.y + kArrivalTextOffsetY * hudScale });
-        const float fontSize = kArrivalTextBaseFontSize * hudScale;
+        arrivalText_->SetPosition({ center.x + cfg.arrivalTextOffsetX * hudScale, center.y + cfg.arrivalTextOffsetY * hudScale });
+        const float fontSize = cfg.arrivalTextBaseFontSize * hudScale;
         if (arrivalText_->GetFontSize() != fontSize) { arrivalText_->SetFontSize(fontSize); }
         arrivalText_->SetColor({ 1.0f, 1.0f, 1.0f, opacity });
         arrivalText_->Update();

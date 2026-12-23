@@ -9,14 +9,6 @@
 
 namespace {
 constexpr float kQuarterTurnRadians = std::numbers::pi_v<float> * 0.5f;
-constexpr float kWaveFrequency = 3.2f;
-constexpr float kWavePhaseStep = 1.37f;
-constexpr size_t kFormationColumnCount = 6;
-constexpr float kFormationCenterColumnOffset = 2.5f;
-constexpr float kFormationSideSpacing = 1.7f;
-constexpr float kFormationBaseAheadDistance = 34.0f;
-constexpr float kFormationColumnAheadSpacing = 7.0f;
-constexpr float kFormationRowAheadSpacing = 4.0f;
 }
 
 // 魚の群れを初期化する。
@@ -26,7 +18,7 @@ void FishSchool::Initialize()
     fish_.clear();
     elapsedSeconds_ = 0.0f;
     crossingSeconds_ = 0.0f;
-    cooldownSeconds_ = kInitialCooldownSeconds;
+    cooldownSeconds_ = cfg.initialCooldownSeconds;
     isActive_ = false;
     isCrossingFromLeft_ = true;
 
@@ -74,13 +66,14 @@ void FishSchool::UpdateMotion(const Vector3& railPosition, const Vector3& forwar
     }
 
     const size_t depthBandCount = static_cast<size_t>(cfg.depthBandCount);
+    const size_t formationColumnCount = static_cast<size_t>(cfg.formationColumnCount);
     for (size_t index = 0; index < fish_.size(); ++index) {
-        const float phase = crossingSeconds_ * kWaveFrequency + static_cast<float>(index) * kWavePhaseStep;
+        const float phase = crossingSeconds_ * cfg.waveFrequency + static_cast<float>(index) * cfg.wavePhaseStep;
         const float formationSide =
-            (static_cast<float>(index % kFormationColumnCount) - kFormationCenterColumnOffset) * kFormationSideSpacing;
-        const float ahead = kFormationBaseAheadDistance +
-            static_cast<float>(index % kFormationColumnCount) * kFormationColumnAheadSpacing +
-            static_cast<float>(index / kFormationColumnCount) * kFormationRowAheadSpacing;
+            (static_cast<float>(index % formationColumnCount) - cfg.formationCenterColumnOffset) * cfg.formationSideSpacing;
+        const float ahead = cfg.formationBaseAheadDistance +
+            static_cast<float>(index % formationColumnCount) * cfg.formationColumnAheadSpacing +
+            static_cast<float>(index / formationColumnCount) * cfg.formationRowAheadSpacing;
         const float wave = std::sin(phase);
         Vector3 position = railPosition + forward * ahead + railRight * (travel + formationSide);
         position.y = seaHeight + cfg.heightOffset + (std::max)(0.0f, wave) * cfg.jumpHeight +

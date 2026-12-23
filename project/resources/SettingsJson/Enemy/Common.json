@@ -19,5 +19,26 @@
     "OffscreenMarginPixels": 160.0,
     "InitialVelocity": [6.0, 5.0, 3.0],
     "InitialAngularVelocity": [3.2, 4.5, 5.2]
+  },
+  "Surface": {
+    "DefaultNormalMapStrength": 0.2,
+    "DefaultRoughness": 0.38,
+    "DefaultMetallic": 0.60,
+    "DefaultSpecularStrength": 0.75,
+    "AppearanceRoughness": 0.25,
+    "AppearanceMetallic": 0.15,
+    "AppearanceSpecularStrength": 0.65
+  },
+  "Appearance": {
+    "EyeTravelRadiusRatioX": 0.80,
+    "EyeTravelMaxX": 0.14,
+    "EyeTravelRadiusRatioY": 0.55,
+    "EyeTravelMaxY": 0.10,
+    "EyeSmoothingRate": 14.0
+  },
+  "BulletTrail": {
+    "WidthScale": 1.3,
+    "Opacity": 0.80,
+    "AuraRadiusScale": 2.4
   }
 }

@@ -22,26 +22,16 @@ constexpr std::array<Vector2, 3> kLeftNodeTexCoords {{
     { 163.0f, 490.0f },
 }};
 
-// 初期アルファ・追従・パララックス定数
+// 初期アルファ定数
 constexpr float kInitialWingAlpha = 0.42f;
 constexpr float kInitialNodeAlpha = 0.45f;
-constexpr float kShieldGlowFollowRate = 12.0f;
-constexpr float kParallaxRailFactorX = 0.35f;
-constexpr float kParallaxMaxX = 7.0f;
-constexpr float kParallaxRailFactorY = 0.30f;
-constexpr float kParallaxMaxY = 5.0f;
-constexpr float kParallaxFollowRate = 10.0f;
 
 // 熱量・シールド・被弾のカラー＆アルファ合成定数
 constexpr float kHeatBlendStartRatio = 0.35f;
 constexpr float kHeatBlendSpan = 0.65f;
-constexpr float kBreathFreq = 2.2f;
-constexpr float kOverheatPulseFreq = 14.0f;
 constexpr float kShieldDangerThresholdRatio = 0.65f;
 constexpr float kShieldCriticalBlinkFreq = 22.0f;
 constexpr float kShieldBreakBlinkFreq = 34.0f;
-constexpr Vector3 kShieldIceBlue { 0.62f, 0.94f, 1.0f };
-constexpr Vector3 kShieldFlashWhite { 0.94f, 0.99f, 1.0f };
 constexpr float kShieldDangerColorBlend = 0.65f;
 constexpr float kShieldActiveColorBlend = 0.80f;
 constexpr float kShieldDeflectColorBlend = 0.90f;
@@ -50,8 +40,6 @@ constexpr float kShieldBreakColorBase = 0.60f;
 constexpr float kShieldBreakColorBlinkAmp = 0.35f;
 constexpr float kDamageColorBlend = 0.85f;
 constexpr float kBrokenDimAlphaDelta = -0.10f;
-constexpr float kBaseVisorAlpha = 0.36f;
-constexpr float kBreathAlphaAmp = 0.05f;
 constexpr float kHeatAlphaBoost = 0.16f;
 constexpr float kOverheatAlphaBoost = 0.12f;
 constexpr float kShieldGlowAlphaBoost = 0.24f;
@@ -62,20 +50,9 @@ constexpr float kShieldBreakAlphaBase = 0.4f;
 constexpr float kShieldBreakAlphaBlinkAmp = 0.6f;
 constexpr float kShieldRecoverAlphaBoost = 0.18f;
 constexpr float kDamageAlphaBoost = 0.22f;
-constexpr float kMinVisorAlpha = 0.16f;
-constexpr float kMaxVisorAlpha = 0.92f;
 
-// 反動・シェイク・丸ノード演出定数
+// 反動・丸ノード内部比率定数
 constexpr float kBreakJitterRatio = 0.85f;
-constexpr float kImpactJitterFreqX = 64.0f;
-constexpr float kImpactJitterAmpX = 7.5f;
-constexpr float kImpactJitterFreqY = 51.0f;
-constexpr float kImpactJitterAmpY = 5.0f;
-constexpr float kShieldGlowExpandPixels = 6.0f;
-constexpr float kShieldDeflectExpandPixels = 10.0f;
-constexpr float kShieldBreakExpandPixels = 14.0f;
-constexpr float kDamageExpandPixels = 5.0f;
-constexpr float kNodeStreamWaveFreq = 3.4f;
 constexpr float kNodeStreamSlotPhaseStep = 1.1f;
 constexpr float kNodeAlphaBaseRatio = 0.65f;
 constexpr float kNodeAlphaWaveRatio = 0.35f;
@@ -85,9 +62,6 @@ constexpr float kNodeScaleShieldBoost = 0.15f;
 constexpr float kNodeScaleDeflectBoost = 0.22f;
 constexpr float kLockedNodeWhiteBlend = 0.45f;
 constexpr float kLockedNodeAlpha = 0.96f;
-constexpr float kLockedNodeBaseScale = 1.24f;
-constexpr float kLockedNodePulseAmp = 0.10f;
-constexpr float kLockedNodePulseFreq = 12.0f;
 }
 
 void CircuitVisorHud::Initialize()
@@ -145,21 +119,18 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
     damageFlashSeconds_ = (std::max)(0.0f, damageFlashSeconds_ - dt);
 
     // シールド弾き・ブレイク・復旧検知
-    constexpr float kShieldDeflectFlashDuration = 0.22f;
-    constexpr float kShieldBreakFlashDuration = 0.55f;
-    constexpr float kShieldRecoverFlashDuration = 0.30f;
     const uint64_t deflectCount = player.GetShieldDeflectCount();
     const uint64_t breakCount = player.GetShieldBreakCount();
     const bool isShieldBroken = player.IsShieldBroken();
     if (hasShieldCounters_) {
         if (deflectCount > previousShieldDeflectCount_) {
-            shieldDeflectFlashSeconds_ = kShieldDeflectFlashDuration;
+            shieldDeflectFlashSeconds_ = cfg.shieldDeflectFlashDurationSeconds;
         }
         if (breakCount > previousShieldBreakCount_) {
-            shieldBreakFlashSeconds_ = kShieldBreakFlashDuration;
+            shieldBreakFlashSeconds_ = cfg.shieldBreakFlashDurationSeconds;
         }
         if (wasShieldBroken_ && !isShieldBroken) {
-            shieldRecoverFlashSeconds_ = kShieldRecoverFlashDuration;
+            shieldRecoverFlashSeconds_ = cfg.shieldRecoverFlashDurationSeconds;
         }
     }
     previousShieldDeflectCount_ = deflectCount;
@@ -173,16 +144,16 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
 
     // シールド展開の滑らかな発光
     const float shieldTarget = player.IsShieldActive() ? 1.0f : 0.0f;
-    shieldGlow_ = MathUtility::ApproachExp(shieldGlow_, shieldTarget, kShieldGlowFollowRate, dt);
+    shieldGlow_ = MathUtility::ApproachExp(shieldGlow_, shieldTarget, cfg.shieldGlowFollowRate, dt);
 
     // 機体のレール内移動に合わせたわずかなバイザーパララックス
     const Vector3& railOffset = player.GetRailOffset();
     const Vector2 targetParallax {
-        std::clamp(-railOffset.x * kParallaxRailFactorX, -kParallaxMaxX, kParallaxMaxX),
-        std::clamp(railOffset.y * kParallaxRailFactorY, -kParallaxMaxY, kParallaxMaxY)
+        std::clamp(-railOffset.x * cfg.parallaxRailFactorX, -cfg.parallaxMaxX, cfg.parallaxMaxX),
+        std::clamp(railOffset.y * cfg.parallaxRailFactorY, -cfg.parallaxMaxY, cfg.parallaxMaxY)
     };
-    smoothedParallax_.x = MathUtility::ApproachExp(smoothedParallax_.x, targetParallax.x, kParallaxFollowRate, dt);
-    smoothedParallax_.y = MathUtility::ApproachExp(smoothedParallax_.y, targetParallax.y, kParallaxFollowRate, dt);
+    smoothedParallax_.x = MathUtility::ApproachExp(smoothedParallax_.x, targetParallax.x, cfg.parallaxFollowRate, dt);
+    smoothedParallax_.y = MathUtility::ApproachExp(smoothedParallax_.y, targetParallax.y, cfg.parallaxFollowRate, dt);
 
     // 熱量・シールド（耐久残量・弾き・ブレイク・復旧）・被弾を合成したバイザーカラー
     const float heatRatio = player.IsOverheated() ? 1.0f : Easing::Clamp01(player.GetHeatRatio());
@@ -190,13 +161,13 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
     const float damageRatio = (cfg.damageFlashDurationSeconds > 0.0f)
         ? (damageFlashSeconds_ / cfg.damageFlashDurationSeconds)
         : 0.0f;
-    const float deflectRatio = shieldDeflectFlashSeconds_ / kShieldDeflectFlashDuration;
-    const float breakRatio = shieldBreakFlashSeconds_ / kShieldBreakFlashDuration;
-    const float recoverRatio = shieldRecoverFlashSeconds_ / kShieldRecoverFlashDuration;
+    const float deflectRatio = shieldDeflectFlashSeconds_ / cfg.shieldDeflectFlashDurationSeconds;
+    const float breakRatio = shieldBreakFlashSeconds_ / cfg.shieldBreakFlashDurationSeconds;
+    const float recoverRatio = shieldRecoverFlashSeconds_ / cfg.shieldRecoverFlashDurationSeconds;
 
-    const float breath = 0.5f + 0.5f * std::sin(elapsedSeconds_ * kBreathFreq);
+    const float breath = 0.5f + 0.5f * std::sin(elapsedSeconds_ * cfg.breathFreq);
     const float overheatPulse = player.IsOverheated()
-        ? (0.5f + 0.5f * std::sin(elapsedSeconds_ * kOverheatPulseFreq))
+        ? (0.5f + 0.5f * std::sin(elapsedSeconds_ * cfg.overheatPulseFreq))
         : 0.0f;
 
     // シールド耐久残量に応じた高圧シアン点滅（残り1ヒット時は高速点滅）
@@ -211,29 +182,29 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         : 0.0f;
 
     const Vector3 shieldActiveColor = MathUtility::LerpVector3Clamped(
-        cfg.shieldWhiteCyan, kShieldIceBlue, shieldDanger * kShieldDangerColorBlend);
+        cfg.shieldWhiteCyan, cfg.shieldIceBlue, shieldDanger * kShieldDangerColorBlend);
 
     Vector3 visorColor = MathUtility::LerpVector3Clamped(cfg.normalCyan, cfg.overheatOrange, heatBlend);
     visorColor = MathUtility::LerpVector3Clamped(visorColor, shieldActiveColor, shieldGlow_ * kShieldActiveColorBlend);
-    visorColor = MathUtility::LerpVector3Clamped(visorColor, kShieldFlashWhite, deflectRatio * kShieldDeflectColorBlend);
+    visorColor = MathUtility::LerpVector3Clamped(visorColor, cfg.shieldFlashWhite, deflectRatio * kShieldDeflectColorBlend);
     visorColor = MathUtility::LerpVector3Clamped(visorColor, cfg.shieldWhiteCyan, recoverRatio * kShieldRecoverColorBlend);
-    visorColor = MathUtility::LerpVector3Clamped(visorColor, kShieldFlashWhite,
+    visorColor = MathUtility::LerpVector3Clamped(visorColor, cfg.shieldFlashWhite,
         breakRatio * (kShieldBreakColorBase + kShieldBreakColorBlinkAmp * breakBlink));
     visorColor = MathUtility::LerpVector3Clamped(visorColor, cfg.damageRed, damageRatio * kDamageColorBlend);
 
     const float brokenDim = (isShieldBroken && breakRatio <= 0.0f) ? kBrokenDimAlphaDelta : 0.0f;
-    const float baseAlpha = kBaseVisorAlpha + brokenDim + kBreathAlphaAmp * breath + kHeatAlphaBoost * heatBlend
+    const float baseAlpha = cfg.baseVisorAlpha + brokenDim + cfg.breathAlphaAmp * breath + kHeatAlphaBoost * heatBlend
         + kOverheatAlphaBoost * overheatPulse + kShieldGlowAlphaBoost * shieldGlow_ + kShieldCriticalAlphaBoost * shieldCriticalBlink
         + kShieldDeflectAlphaBoost * deflectRatio + kShieldBreakAlphaBoost * breakRatio * (kShieldBreakAlphaBase + kShieldBreakAlphaBlinkAmp * breakBlink)
         + kShieldRecoverAlphaBoost * recoverRatio + kDamageAlphaBoost * damageRatio;
-    const float clampedAlpha = std::clamp(baseAlpha, kMinVisorAlpha, kMaxVisorAlpha);
+    const float clampedAlpha = std::clamp(baseAlpha, cfg.minVisorAlpha, cfg.maxVisorAlpha);
 
     // 被弾・ブレイク時のガタつき＆シールド弾き・破砕時の外側反動
     const float jitterIntensity = (std::max)(damageRatio, breakRatio * kBreakJitterRatio);
-    const float impactJitterX = std::sin(elapsedSeconds_ * kImpactJitterFreqX) * jitterIntensity * kImpactJitterAmpX;
-    const float impactJitterY = std::cos(elapsedSeconds_ * kImpactJitterFreqY) * jitterIntensity * kImpactJitterAmpY;
-    const float shieldExpand = shieldGlow_ * kShieldGlowExpandPixels + deflectRatio * kShieldDeflectExpandPixels
-        + breakRatio * kShieldBreakExpandPixels + damageRatio * kDamageExpandPixels;
+    const float impactJitterX = std::sin(elapsedSeconds_ * cfg.impactJitterFreqX) * jitterIntensity * cfg.impactJitterAmpX;
+    const float impactJitterY = std::cos(elapsedSeconds_ * cfg.impactJitterFreqY) * jitterIntensity * cfg.impactJitterAmpY;
+    const float shieldExpand = shieldGlow_ * cfg.shieldGlowExpandPixels + deflectRatio * cfg.shieldDeflectExpandPixels
+        + breakRatio * cfg.shieldBreakExpandPixels + damageRatio * cfg.damageExpandPixels;
     const float leftX = cfg.wingEdgeInset + smoothedParallax_.x - shieldExpand + impactJitterX;
     const float rightX = static_cast<float>(WinApp::kClientWidth) - cfg.wingDrawWidth
         - cfg.wingEdgeInset + smoothedParallax_.x + shieldExpand + impactJitterX;
@@ -266,7 +237,7 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         const float nodeY = wingY + texCoord.y;
 
         const bool isLockedNode = isHomingMode && (i < lockCount);
-        const float streamWave = 0.5f + 0.5f * std::sin(elapsedSeconds_ * kNodeStreamWaveFreq - static_cast<float>(slot) * kNodeStreamSlotPhaseStep);
+        const float streamWave = 0.5f + 0.5f * std::sin(elapsedSeconds_ * cfg.nodeStreamWaveFreq - static_cast<float>(slot) * kNodeStreamSlotPhaseStep);
 
         Vector3 nodeColor = visorColor;
         float nodeAlpha = clampedAlpha * (kNodeAlphaBaseRatio + kNodeAlphaWaveRatio * streamWave);
@@ -274,7 +245,7 @@ void CircuitVisorHud::Update(const Player& player, float deltaTimeSeconds)
         if (isLockedNode) {
             nodeColor = MathUtility::LerpVector3Clamped(cfg.homingLockColor, { 1.0f, 1.0f, 1.0f }, kLockedNodeWhiteBlend);
             nodeAlpha = kLockedNodeAlpha;
-            nodeScale = kLockedNodeBaseScale + kLockedNodePulseAmp * std::sin(elapsedSeconds_ * kLockedNodePulseFreq + static_cast<float>(i));
+            nodeScale = cfg.lockedNodeBaseScale + cfg.lockedNodePulseAmp * std::sin(elapsedSeconds_ * cfg.lockedNodePulseFreq + static_cast<float>(i));
         }
 
         auto& node = *nodeSprites_[i];
