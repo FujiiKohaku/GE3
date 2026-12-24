@@ -12,6 +12,8 @@ class RecoveryItems {
 public:
     static constexpr const char* kModelPath = "Debug/Samples/AnimatedCube/AnimatedCube.gltf";
 
+    // 再生中のループエフェクトを停止して破棄する。
+    ~RecoveryItems();
     // RecoveryItemsを初期化する。
     void Initialize(const std::vector<Vector3>& positions);
     // RecoveryItemsを更新する。
@@ -29,6 +31,8 @@ private:
         float animationTime_ = 0.0f;
         bool isCollected_ = false;
     };
+
+    void StopAllEffects();
 
     std::vector<Item> items_;
 };

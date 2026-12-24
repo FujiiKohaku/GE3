@@ -7,15 +7,28 @@
 #include <cmath>
 #include <utility>
 
+// 再生中のループエフェクトを停止して破棄する。
+RecoveryItems::~RecoveryItems()
+{
+    StopAllEffects();
+}
+
+// 再生中の全ループエフェクトを停止する。
+void RecoveryItems::StopAllEffects()
+{
+    for (Item& item : items_) {
+        if (item.effectHandle_ != kInvalidEffectHandle) {
+            EffectManager::GetInstance()->StopEffect(item.effectHandle_);
+            item.effectHandle_ = kInvalidEffectHandle;
+        }
+    }
+}
+
 // RecoveryItemsを初期化する。
 void RecoveryItems::Initialize(const std::vector<Vector3>& positions)
 {
     const auto& cfg = GimmickConfigLoader::Get().recoveryItems;
-    for (const Item& item : items_) {
-        if (item.effectHandle_ != kInvalidEffectHandle) {
-            EffectManager::GetInstance()->StopEffect(item.effectHandle_);
-        }
-    }
+    StopAllEffects();
     items_.clear();
 
     if (positions.empty()) {
