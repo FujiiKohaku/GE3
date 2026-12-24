@@ -53,7 +53,7 @@ void EnemyBulletManager::Update(const Vector3& playerPosition, const Vector3& pl
         bullet->Update();
         const Vector3 playerToBullet = bullet->GetPosition() - playerPosition;
         const float forwardDistance = Dot(playerToBullet, playerForward);
-        if (forwardDistance < -cullDistanceBehindPlayer) {
+        if (forwardDistance < -cullDistanceBehindPlayer) { 
             bullet->SetDead();
         }
         if (bullet->IsAlive()) {
