@@ -15,7 +15,8 @@ void WaterPillarRenderer::Initialize(Camera* camera)
     assert(camera != nullptr);
     camera_ = camera;
     dxCommon_ = DirectXCommon::GetInstance();
-    CreateMesh(32);
+    constexpr uint32_t kDefaultMeshDivisions = 32;
+    CreateMesh(kDefaultMeshDivisions);
     CreateRootSignature();
     CreatePipelineState();
 
@@ -66,11 +67,17 @@ void WaterPillarRenderer::CreateMesh(uint32_t divisions)
     std::vector<uint32_t> indices;
     const float angleStep = 2.0f * std::numbers::pi_v<float> / static_cast<float>(divisions);
     constexpr uint32_t kHeightSegments = 20;
+    constexpr float kLowerBulgeBase = 0.84f;
+    constexpr float kLowerBulgeAmplitude = 0.18f;
+    constexpr float kTipStartV = 0.78f;
+    constexpr float kTipSpanV = 0.22f;
+    constexpr float kTipRoundFactor = 0.88f;
+    constexpr float kTipNormalYScale = 0.65f;
     for (uint32_t ring = 0; ring <= kHeightSegments; ++ring) {
         const float v = static_cast<float>(ring) / static_cast<float>(kHeightSegments);
-        const float lowerBulge = 0.84f + std::sin(v * std::numbers::pi_v<float>) * 0.18f;
-        const float tipT = v > 0.78f ? (v - 0.78f) / 0.22f : 0.0f;
-        const float tipRound = 1.0f - tipT * tipT * 0.88f;
+        const float lowerBulge = kLowerBulgeBase + std::sin(v * std::numbers::pi_v<float>) * kLowerBulgeAmplitude;
+        const float tipT = v > kTipStartV ? (v - kTipStartV) / kTipSpanV : 0.0f;
+        const float tipRound = 1.0f - tipT * tipT * kTipRoundFactor;
         const float profileRadius = lowerBulge * tipRound;
         for (uint32_t side = 0; side <= divisions; ++side) {
             const float angle = static_cast<float>(side) * angleStep;
@@ -78,7 +85,7 @@ void WaterPillarRenderer::CreateMesh(uint32_t divisions)
             const float z = std::cos(angle);
             const float u = static_cast<float>(side) / static_cast<float>(divisions);
             vertices.push_back({ { x * profileRadius, v, z * profileRadius, 1.0f },
-                { x, tipT * 0.65f, z }, { u, v, 0.0f } });
+                { x, tipT * kTipNormalYScale, z }, { u, v, 0.0f } });
         }
     }
     const uint32_t ringStride = divisions + 1;
@@ -101,8 +108,13 @@ void WaterPillarRenderer::CreateMesh(uint32_t divisions)
     };
     constexpr uint32_t kBubbleLatitude = 6;
     constexpr uint32_t kBubbleLongitude = 8;
+    constexpr float kBubbleBaseRadius = 0.075f;
+    constexpr uint32_t kBubbleRadiusStepMultiplier = 5u;
+    constexpr uint32_t kBubbleRadiusVariantCount = 4u;
+    constexpr float kBubbleRadiusStep = 0.022f;
     for (uint32_t bubble = 0; bubble < bubbleCenters.size(); ++bubble) {
-        const float bubbleRadius = 0.075f + static_cast<float>((bubble * 5u) % 4u) * 0.022f;
+        const float bubbleRadius = kBubbleBaseRadius +
+            static_cast<float>((bubble * kBubbleRadiusStepMultiplier) % kBubbleRadiusVariantCount) * kBubbleRadiusStep;
         const uint32_t baseVertex = static_cast<uint32_t>(vertices.size());
         for (uint32_t latitude = 0; latitude <= kBubbleLatitude; ++latitude) {
             const float v = static_cast<float>(latitude) / static_cast<float>(kBubbleLatitude);

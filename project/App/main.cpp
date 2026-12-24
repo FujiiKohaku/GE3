@@ -31,6 +31,7 @@
 #include <format>
 #include <gdiplus.h>
 #include <latch>
+#include <numbers>
 #include <string_view>
 #include <system_error>
 #include <thread>
@@ -62,8 +63,36 @@ constexpr int kSplashWidth = 640;
 constexpr int kSplashHeight = 360;
 constexpr DWORD kSplashFrameIntervalMs = 33;
 constexpr auto kSplashIntroDuration = std::chrono::milliseconds(1250);
+constexpr auto kSplashSettleDuration = std::chrono::milliseconds(900);
 constexpr auto kSplashLoadingStatusDelay = std::chrono::milliseconds(2200);
 constexpr float kSplashFadeDurationSeconds = 0.22f;
+constexpr BYTE kSplashOpaqueAlpha = 255;
+constexpr float kSplashAlphaScale = 255.0f;
+constexpr float kSplashRiseDurationSeconds = 0.56f;
+constexpr float kSplashSettleStartSeconds = 0.42f;
+constexpr float kSplashSettleDurationSeconds = 0.48f;
+constexpr float kSplashRockAmplitudeDegrees = 11.0f;
+constexpr float kSplashWordFadeStartSeconds = 0.22f;
+constexpr float kSplashWordFadeDurationSeconds = 0.43f;
+constexpr float kSplashMoonCenterX = 320.0f;
+constexpr float kSplashMoonCenterY = 151.0f;
+constexpr float kSplashMoonRiseOffsetY = 18.0f;
+constexpr float kSplashMoonInitialTiltDegrees = -14.0f;
+constexpr float kSplashMoonMinOpacity = 0.35f;
+constexpr float kSplashMoonOpacityGain = 0.65f;
+constexpr BYTE kSplashBackgroundRgb[3] = { 11, 19, 37 };
+constexpr BYTE kSplashGoldRgb[3] = { 246, 185, 79 };
+constexpr BYTE kSplashIvoryRgb[3] = { 255, 245, 219 };
+constexpr BYTE kSplashStatusRgb[3] = { 155, 169, 194 };
+constexpr float kSplashWordmarkFontSize = 32.0f;
+constexpr float kSplashWordmarkY = 190.0f;
+constexpr float kSplashWordmarkHeight = 48.0f;
+constexpr float kSplashStatusFontSize = 13.0f;
+constexpr float kSplashStatusY = 265.0f;
+constexpr float kSplashStatusHeight = 28.0f;
+constexpr float kSplashGoldOuterBezier[8] = { 10.0f, -33.0f, 54.0f, -4.0f, 25.0f, 56.0f, -29.0f, 20.0f };
+constexpr float kSplashIvoryOuterBezier[8] = { 10.0f, -33.0f, 49.0f, -4.0f, 21.0f, 52.0f, -29.0f, 20.0f };
+constexpr float kSplashCrescentInnerBezier[8] = { -29.0f, 20.0f, 4.0f, 36.0f, 34.0f, -5.0f, 10.0f, -33.0f };
 using SplashClock = std::chrono::steady_clock;
 
 struct StartupSplashFrame {
@@ -77,51 +106,64 @@ void DrawStartupSplash(StartupSplashFrame& frame, HDC deviceContext)
     using namespace Gdiplus;
     const auto elapsed = SplashClock::now() - frame.startTime;
     const float elapsedSeconds = std::chrono::duration<float>(elapsed).count();
-    const float rise = Easing::SmoothStep(elapsedSeconds / 0.56f);
-    const float settle = std::clamp((elapsedSeconds - 0.42f) / 0.48f, 0.0f, 1.0f);
-    const float rockDegrees = std::sin(settle * 6.2831853f) * (1.0f - settle) * 11.0f;
-    const float wordOpacity = Easing::SmoothStep((elapsedSeconds - 0.22f) / 0.43f);
+    const float rise = Easing::SmoothStep(elapsedSeconds / kSplashRiseDurationSeconds);
+    const float settle = std::clamp(
+        (elapsedSeconds - kSplashSettleStartSeconds) / kSplashSettleDurationSeconds, 0.0f, 1.0f);
+    const float rockDegrees = std::sin(settle * 2.0f * std::numbers::pi_v<float>) * (1.0f - settle) * kSplashRockAmplitudeDegrees;
+    const float wordOpacity = Easing::SmoothStep(
+        (elapsedSeconds - kSplashWordFadeStartSeconds) / kSplashWordFadeDurationSeconds);
 
     {
         Graphics graphics(&frame.bitmap);
-        graphics.Clear(Color(255, 11, 19, 37));
+        graphics.Clear(Color(kSplashOpaqueAlpha, kSplashBackgroundRgb[0], kSplashBackgroundRgb[1], kSplashBackgroundRgb[2]));
         graphics.SetSmoothingMode(SmoothingModeAntiAlias);
         graphics.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
         graphics.ScaleTransform(static_cast<float>(frame.bitmap.GetWidth()) / kSplashWidth,
             static_cast<float>(frame.bitmap.GetHeight()) / kSplashHeight);
 
         const GraphicsState state = graphics.Save();
-        graphics.TranslateTransform(320.0f, 151.0f + (1.0f - rise) * 18.0f);
-        graphics.RotateTransform((1.0f - rise) * -14.0f + rockDegrees);
-        const BYTE moonAlpha = static_cast<BYTE>((0.35f + 0.65f * rise) * 255.0f);
-        SolidBrush gold(Color(moonAlpha, 246, 185, 79));
+        graphics.TranslateTransform(kSplashMoonCenterX, kSplashMoonCenterY + (1.0f - rise) * kSplashMoonRiseOffsetY);
+        graphics.RotateTransform((1.0f - rise) * kSplashMoonInitialTiltDegrees + rockDegrees);
+        const BYTE moonAlpha = static_cast<BYTE>((kSplashMoonMinOpacity + kSplashMoonOpacityGain * rise) * kSplashAlphaScale);
+        SolidBrush gold(Color(moonAlpha, kSplashGoldRgb[0], kSplashGoldRgb[1], kSplashGoldRgb[2]));
         GraphicsPath goldCrescent;
-        goldCrescent.AddBezier(10.0f, -33.0f, 54.0f, -4.0f, 25.0f, 56.0f, -29.0f, 20.0f);
-        goldCrescent.AddBezier(-29.0f, 20.0f, 4.0f, 36.0f, 34.0f, -5.0f, 10.0f, -33.0f);
+        goldCrescent.AddBezier(
+            kSplashGoldOuterBezier[0], kSplashGoldOuterBezier[1], kSplashGoldOuterBezier[2], kSplashGoldOuterBezier[3],
+            kSplashGoldOuterBezier[4], kSplashGoldOuterBezier[5], kSplashGoldOuterBezier[6], kSplashGoldOuterBezier[7]);
+        goldCrescent.AddBezier(
+            kSplashCrescentInnerBezier[0], kSplashCrescentInnerBezier[1], kSplashCrescentInnerBezier[2], kSplashCrescentInnerBezier[3],
+            kSplashCrescentInnerBezier[4], kSplashCrescentInnerBezier[5], kSplashCrescentInnerBezier[6], kSplashCrescentInnerBezier[7]);
         goldCrescent.CloseFigure();
         graphics.FillPath(&gold, &goldCrescent);
 
-        SolidBrush ivory(Color(moonAlpha, 255, 245, 219));
+        SolidBrush ivory(Color(moonAlpha, kSplashIvoryRgb[0], kSplashIvoryRgb[1], kSplashIvoryRgb[2]));
         GraphicsPath ivoryCrescent;
-        ivoryCrescent.AddBezier(10.0f, -33.0f, 49.0f, -4.0f, 21.0f, 52.0f, -29.0f, 20.0f);
-        ivoryCrescent.AddBezier(-29.0f, 20.0f, 4.0f, 36.0f, 34.0f, -5.0f, 10.0f, -33.0f);
+        ivoryCrescent.AddBezier(
+            kSplashIvoryOuterBezier[0], kSplashIvoryOuterBezier[1], kSplashIvoryOuterBezier[2], kSplashIvoryOuterBezier[3],
+            kSplashIvoryOuterBezier[4], kSplashIvoryOuterBezier[5], kSplashIvoryOuterBezier[6], kSplashIvoryOuterBezier[7]);
+        ivoryCrescent.AddBezier(
+            kSplashCrescentInnerBezier[0], kSplashCrescentInnerBezier[1], kSplashCrescentInnerBezier[2], kSplashCrescentInnerBezier[3],
+            kSplashCrescentInnerBezier[4], kSplashCrescentInnerBezier[5], kSplashCrescentInnerBezier[6], kSplashCrescentInnerBezier[7]);
         ivoryCrescent.CloseFigure();
         graphics.FillPath(&ivory, &ivoryCrescent);
         graphics.Restore(state);
 
-        SolidBrush lettering(Color(static_cast<BYTE>(wordOpacity * 255.0f), 255, 245, 219));
-        Font wordmarkFont(L"Segoe UI Semibold", 32.0f, FontStyleRegular, UnitPixel);
+        SolidBrush lettering(Color(static_cast<BYTE>(wordOpacity * kSplashAlphaScale),
+            kSplashIvoryRgb[0], kSplashIvoryRgb[1], kSplashIvoryRgb[2]));
+        Font wordmarkFont(L"Segoe UI Semibold", kSplashWordmarkFontSize, FontStyleRegular, UnitPixel);
         StringFormat centered;
         centered.SetAlignment(StringAlignmentCenter);
         centered.SetLineAlignment(StringAlignmentCenter);
-        graphics.DrawString(L"KOHAKUSTUDIO", -1, &wordmarkFont, RectF(0.0f, 190.0f, 640.0f, 48.0f),
+        graphics.DrawString(L"KOHAKUSTUDIO", -1, &wordmarkFont,
+            RectF(0.0f, kSplashWordmarkY, static_cast<float>(kSplashWidth), kSplashWordmarkHeight),
             &centered, &lettering);
 
         if (elapsed >= kSplashLoadingStatusDelay) {
-            const Font statusFont(L"Yu Gothic UI", 13.0f, FontStyleRegular, UnitPixel);
-            SolidBrush statusColor(Color(255, 155, 169, 194));
+            const Font statusFont(L"Yu Gothic UI", kSplashStatusFontSize, FontStyleRegular, UnitPixel);
+            SolidBrush statusColor(Color(kSplashOpaqueAlpha, kSplashStatusRgb[0], kSplashStatusRgb[1], kSplashStatusRgb[2]));
             graphics.DrawString(L"\u8aad\u307f\u8fbc\u307f\u4e2d\u2026", -1, &statusFont,
-                RectF(0.0f, 265.0f, 640.0f, 28.0f), &centered, &statusColor);
+                RectF(0.0f, kSplashStatusY, static_cast<float>(kSplashWidth), kSplashStatusHeight),
+                &centered, &statusColor);
         }
     }
 
@@ -227,7 +269,7 @@ private:
             work.top + (work.bottom - work.top - height) / 2, width, height,
             nullptr, nullptr, instance_, &frame);
         if (window != nullptr) {
-            SetLayeredWindowAttributes(window, 0, 255, LWA_ALPHA);
+            SetLayeredWindowAttributes(window, 0, kSplashOpaqueAlpha, LWA_ALPHA);
             frame.startTime = SplashClock::now();
             startTime_ = frame.startTime;
             ShowWindow(window, SW_SHOWNOACTIVATE);
@@ -264,7 +306,7 @@ private:
                 if (!hasSettled) {
                     InvalidateRect(window, nullptr, FALSE);
                     UpdateWindow(window);
-                    hasSettled = now - startTime >= std::chrono::milliseconds(900);
+                    hasSettled = now - startTime >= kSplashSettleDuration;
                 } else if (!shouldFade_ && !hasDrawnLoadingStatus && now - startTime >= kSplashLoadingStatusDelay) {
                     InvalidateRect(window, nullptr, FALSE);
                     UpdateWindow(window);
@@ -274,7 +316,7 @@ private:
                     if (fadeStart == SplashClock::time_point{}) { fadeStart = now; }
                     const float fade = std::chrono::duration<float>(now - fadeStart).count() / kSplashFadeDurationSeconds;
                     if (fade >= 1.0f) { return; }
-                    const BYTE alpha = static_cast<BYTE>((1.0f - Easing::SmoothStep(fade)) * 255.0f);
+                    const BYTE alpha = static_cast<BYTE>((1.0f - Easing::SmoothStep(fade)) * kSplashAlphaScale);
                     SetLayeredWindowAttributes(window, 0, alpha, LWA_ALPHA);
                 }
             }

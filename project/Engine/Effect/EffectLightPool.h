@@ -62,15 +62,17 @@ public:
 
     void Request(const EffectLightRequest& request)
     {
+        constexpr float kMinLightRadius = 0.1f;
+        constexpr float kDistanceScorePenalty = 10.0f;
         if (!settings_.isEnabled || settings_.maxCandidates == 0 || settings_.maxActiveLights == 0 ||
-            request.profile.maxInstances <= 0 || !(request.intensity > 0) || !(request.radius > 0.1f)) { return; }
+            request.profile.maxInstances <= 0 || !(request.intensity > 0) || !(request.radius > kMinLightRadius)) { return; }
         ++submitted_;
         const float distanceSquared = DistanceSquared(request.position, cameraPosition_);
         const float reach = request.profile.maxDistance + request.radius;
         if (!std::isfinite(distanceSquared) || distanceSquared > reach * reach) { return; }
 
         float score = static_cast<float>(request.profile.priority);
-        score -= 10.0f * distanceSquared / (reach * reach);
+        score -= kDistanceScorePenalty * distanceSquared / (reach * reach);
         for (const auto& slot : slots_) {
             if (slot.handle_ != kInvalidHandle && slot.sourceId_ == request.sourceId) {
                 score += 2.0f;
@@ -169,10 +171,15 @@ private:
         light.position.x += (other.position.x - light.position.x) / candidate.members_;
         light.position.y += (other.position.y - light.position.y) / candidate.members_;
         light.position.z += (other.position.z - light.position.z) / candidate.members_;
+        constexpr float kMergeMaxIntensityScale = 1.5f;
+        constexpr float kMergeAddedIntensityFactor = 0.25f;
+        constexpr float kMaxMergedLightIntensity = 64.0f;
+        constexpr float kMergeMaxRadiusScale = 1.4f;
+        constexpr float kMergeAddedRadiusFactor = 0.1f;
         candidate.peakIntensity_ = (std::max)(candidate.peakIntensity_, other.intensity);
-        light.intensity = (std::min)(candidate.peakIntensity_ * 1.5f, light.intensity + other.intensity * 0.25f);
-        light.intensity = (std::min)(64.0f, (std::max)(candidate.peakIntensity_, light.intensity));
-        light.radius = (std::min)(candidate.baseRadius_ * 1.4f, light.radius + candidate.baseRadius_ * 0.1f);
+        light.intensity = (std::min)(candidate.peakIntensity_ * kMergeMaxIntensityScale, light.intensity + other.intensity * kMergeAddedIntensityFactor);
+        light.intensity = (std::min)(kMaxMergedLightIntensity, (std::max)(candidate.peakIntensity_, light.intensity));
+        light.radius = (std::min)(candidate.baseRadius_ * kMergeMaxRadiusScale, light.radius + candidate.baseRadius_ * kMergeAddedRadiusFactor);
     }
 
     EffectLightPoolSettings settings_ {};

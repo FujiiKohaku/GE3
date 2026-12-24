@@ -13,11 +13,15 @@
 #include <algorithm>
 #include <cmath>
 
+inline constexpr Vector4 kDefaultSceneClearColor { 0.4f, 0.7f, 1.0f, 1.0f };
+inline constexpr Vector4 kDefaultSceneFogColor { 0.58f, 0.80f, 0.96f, 1.0f };
+inline constexpr DistanceFogData kDefaultSceneDistanceFog { 380.0f, 720.0f, 1.0f, 1.2f };
+
 struct AtmospherePreset {
     float exposure = 1.0f;
-    DistanceFogData distanceFog { 380.0f, 720.0f, 1.0f, 1.2f };
+    DistanceFogData distanceFog = kDefaultSceneDistanceFog;
     bool shouldApplyFogColor = false;
-    Vector4 fogColor { 0.58f, 0.80f, 0.96f, 1.0f };
+    Vector4 fogColor = kDefaultSceneFogColor;
 };
 
 struct PostEffectInfo {
@@ -198,8 +202,9 @@ public:
     void SetPaintSeed(float seed) { if (std::isfinite(seed)) { paintSeed_ = seed; } }
     // ペイントシードを返す。
     float GetPaintSeed() const { return paintSeed_; }
+    static constexpr int kMaxPaintPatternType = 3;
     // ペイントのパターンの種類を設定する。
-    void SetPaintPatternType(int type) { if (type >= 0 && type <= 3) { paintPatternType_ = type; } }
+    void SetPaintPatternType(int type) { if (type >= 0 && type <= kMaxPaintPatternType) { paintPatternType_ = type; } }
     // ペイントのパターンの種類を返す。
     int GetPaintPatternType() const { return paintPatternType_; }
     // ペイントの色を設定する。
@@ -307,9 +312,9 @@ private:
     float paintSeed_ = 0.0f;
     int paintPatternType_ = 0;
     Vector3 paintColor_ = { 0.95f, 0.10f, 0.58f };
-    Vector4 sceneClearColor_ = { 0.4f, 0.7f, 1.0f, 1.0f };
-    Vector4 sceneFogColor_ = { 0.58f, 0.80f, 0.96f, 1.0f };
-    DistanceFogData sceneDistanceFog_ { 380.0f, 720.0f, 1.0f, 1.2f };
+    Vector4 sceneClearColor_ = kDefaultSceneClearColor;
+    Vector4 sceneFogColor_ = kDefaultSceneFogColor;
+    DistanceFogData sceneDistanceFog_ = kDefaultSceneDistanceFog;
     uint64_t sceneFogRevision_ = 1;
     float sceneExposure_ = 1.0f;
     uint64_t sceneExposureRevision_ = 1;

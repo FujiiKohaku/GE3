@@ -201,8 +201,10 @@ void ScreenSpaceReflection::PrepareDepthPyramid(const ScreenSpaceReflectionInput
 }
 
 void ScreenSpaceReflection::CreateDepthPyramid() {
-    depthPyramidWidth_ = 2048;
-    depthPyramidHeight_ = 1024;
+    constexpr uint32_t kInitialDepthPyramidWidth = 2048;
+    constexpr uint32_t kInitialDepthPyramidHeight = 1024;
+    depthPyramidWidth_ = kInitialDepthPyramidWidth;
+    depthPyramidHeight_ = kInitialDepthPyramidHeight;
     while (depthPyramidWidth_ < static_cast<uint32_t>(SceneRenderResolution::GetWidth())) {
         depthPyramidWidth_ *= 2;
     }

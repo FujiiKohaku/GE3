@@ -31,19 +31,8 @@ constexpr std::array<Vector2, 4> kWingLayerPivots{{
     { 0.14f, 0.48f },
 }};
 
-// 散る羽パーティクルの物理・フェード定数
-constexpr float kScatterAirDragRate = 2.3f;
-constexpr float kScatterGravityAcceleration = 22.0f;
-constexpr float kScatterFadeInSeconds = 0.10f;
-constexpr float kScatterFadeOutStartRatio = 0.55f;
-constexpr float kScatterFadeOutDurationRatio = 0.45f;
-constexpr float kScatterFlutterRotationAmplitude = 0.22f;
-constexpr float kScatterScalePulseBase = 0.85f;
-constexpr float kScatterScalePulseAmplitude = 0.15f;
-constexpr float kScatterScalePulseFrequencyRatio = 0.7f;
+// 散る羽パーティクル・翼の遷移アニメーション固定定数
 constexpr float kFeatherAspectHeightRatio = 0.5f;
-
-// 翼の遷移・呼吸アニメーション定数
 constexpr float kWingTimeWrapSeconds = 24.0f;
 constexpr float kIdleAlphaFadeInPhase = 0.18f;
 constexpr float kHandoffFadeOutPhase = 0.24f;
@@ -53,22 +42,6 @@ constexpr float kWingMatchMinWidthRatio = 0.65f;
 constexpr float kWingMatchMaxWidthRatio = 1.5f;
 constexpr float kHandoffShrinkScale = 0.90f;
 constexpr float kHandoffPositionLerpFactor = 0.35f;
-constexpr float kTwoPi = MathUtility::kTwoPi;
-constexpr float kWingWaveSpeed = 1.95f;
-constexpr float kRootDriftAmplitudePixels = 2.5f;
-constexpr float kRootBreathAmplitudePixels = 6.5f;
-constexpr float kWingBreathScaleXAmplitude = 0.007f;
-constexpr float kWingBreathScaleXPhaseLag = 0.35f;
-constexpr float kWingBreathScaleYAmplitude = 0.011f;
-constexpr float kRootBreathRotationAmplitude = 0.016f;
-constexpr float kInnerWaveRotationAmplitude = 0.024f;
-constexpr float kInnerWavePhaseLag = 0.60f;
-constexpr float kMidWaveRotationAmplitude = 0.032f;
-constexpr float kMidWavePhaseLag = 1.15f;
-constexpr float kMidEntryWhipAmplitude = 0.055f;
-constexpr float kOuterWaveRotationAmplitude = 0.030f;
-constexpr float kOuterWavePhaseLag = 1.75f;
-constexpr float kOuterEntryWhipAmplitude = 0.045f;
 
 Vector2 OffsetRotated(const Vector2& origin, const Vector2& offset, float rotation)
 {
@@ -162,9 +135,10 @@ void PauseMenuTransition::UpdateScatterFeathers(float deltaTimeSeconds)
         }
         return;
     }
+    const auto& tr = PauseMenuConfigLoader::Get().transition;
     featherScatterTimeSeconds_ = (std::min)(featherScatterTimeSeconds_ + deltaTimeSeconds, scatterIdleTimeSeconds_);
     for (size_t i = 0; i < scatterFeatherSprites_.size(); ++i) {
-        const auto& spec = settings_.scatterFeathers[i];
+        const auto& spec = tr.scatterFeathers[i];
         auto& sprite = *scatterFeatherSprites_[i];
         if (featherScatterTimeSeconds_ >= spec.motion.durationSeconds) {
             sprite.SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
@@ -174,22 +148,22 @@ void PauseMenuTransition::UpdateScatterFeathers(float deltaTimeSeconds)
         const float t = featherScatterTimeSeconds_;
         const float ratio = t / spec.motion.durationSeconds;
         // 勢いよく散ってから空気抵抗でふわりと減速する。
-        const float dragTravel = MathUtility::AirDragIntegral(kScatterAirDragRate, t);
+        const float dragTravel = MathUtility::AirDragIntegral(tr.scatterAirDragRate, t);
         const float flutter = std::sin(t * spec.flutterRadiansPerSecond + spec.flutterPhaseRadians) * spec.flutterAmplitudePixels * ratio;
         const float x = spec.motion.startPositionPixels.x + spec.motion.velocityPixelsPerSecond.x * dragTravel;
         const float y = spec.motion.startPositionPixels.y + spec.motion.velocityPixelsPerSecond.y * dragTravel +
-            kScatterGravityAcceleration * t * t + flutter;
-        const float fadeIn = Easing::SmoothStep(t / kScatterFadeInSeconds);
-        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - kScatterFadeOutStartRatio) / kScatterFadeOutDurationRatio);
+            tr.scatterGravityAcceleration * t * t + flutter;
+        const float fadeIn = Easing::SmoothStep(t / tr.scatterFadeInSeconds);
+        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - tr.scatterFadeOutStartRatio) / tr.scatterFadeOutDurationRatio);
         const float rot = spec.motion.baseRotationRadians + spec.motion.spinRadiansPerSecond * dragTravel +
-            kScatterFlutterRotationAmplitude * std::cos(t * spec.flutterRadiansPerSecond + spec.flutterPhaseRadians);
-        const float scalePulse = kScatterScalePulseBase + kScatterScalePulseAmplitude *
-            std::cos(t * spec.flutterRadiansPerSecond * kScatterScalePulseFrequencyRatio + spec.flutterPhaseRadians);
+            tr.scatterFlutterRotationAmplitude * std::cos(t * spec.flutterRadiansPerSecond + spec.flutterPhaseRadians);
+        const float scalePulse = tr.scatterScalePulseBase + tr.scatterScalePulseAmplitude *
+            std::cos(t * spec.flutterRadiansPerSecond * tr.scatterScalePulseFrequencyRatio + spec.flutterPhaseRadians);
         sprite.SetPosition({ x, y });
         sprite.SetSize({ spec.motion.sizePixels, spec.motion.sizePixels * kFeatherAspectHeightRatio * scalePulse });
         sprite.SetRotation(rot);
-        sprite.SetColor({ settings_.scatterColor.x, settings_.scatterColor.y, settings_.scatterColor.z,
-            spec.maximumAlpha * settings_.scatterColor.w * fadeIn * fadeOut });
+        sprite.SetColor({ tr.scatterColor.x, tr.scatterColor.y, tr.scatterColor.z,
+            spec.maximumAlpha * tr.scatterColor.w * fadeIn * fadeOut });
         sprite.Update();
     }
 }
@@ -237,13 +211,14 @@ void PauseMenuTransition::UpdateWing(float deltaTimeSeconds, float verticalFovRa
     const float handoffWidth = std::lerp(startWidth, startWidth * kHandoffShrinkScale, handoffFade);
     const float endRotation = kIdleWingRotation + imageAngleDifference;
     const float rotation = MathUtility::LerpAngleRadians(startRotation, endRotation, settle);
+    const auto& tr = PauseMenuConfigLoader::Get().transition;
     const Vector2 end = kIdleWingAnchorPosition;
     const float liveWeight = idleAlpha * settle;
-    const float waveTime = wingTimeSeconds_ * kWingWaveSpeed;
+    const float waveTime = wingTimeSeconds_ * tr.wingWaveSpeed;
     const float rootBreath = std::sin(waveTime);
     const float rootDrift = std::cos(waveTime * 0.5f);
-    const Vector2 position{ std::lerp(start.x, end.x, settle) + kRootDriftAmplitudePixels * rootDrift * liveWeight,
-        std::lerp(start.y, end.y, settle) + kRootBreathAmplitudePixels * rootBreath * liveWeight };
+    const Vector2 position{ std::lerp(start.x, end.x, settle) + tr.rootDriftAmplitudePixels * rootDrift * liveWeight,
+        std::lerp(start.y, end.y, settle) + tr.rootBreathAmplitudePixels * rootBreath * liveWeight };
     if (progress_ < 1.0f) {
         const Vector2 handoffPosition{ std::lerp(start.x, end.x, handoffFade * kHandoffPositionLerpFactor),
             std::lerp(start.y, end.y, handoffFade * kHandoffPositionLerpFactor) };
@@ -256,14 +231,14 @@ void PauseMenuTransition::UpdateWing(float deltaTimeSeconds, float verticalFovRa
 
     // 4層パーツを肩→肘/中手首→外手首の階層で連結し、Live2D風の時間差しなりを作る。
     const float idleBaseWidth = kIdleWingWidth * width / endWidth;
-    const float scaleX = 1.0f + kWingBreathScaleXAmplitude * std::sin(waveTime - kWingBreathScaleXPhaseLag) * liveWeight;
-    const float scaleY = 1.0f + kWingBreathScaleYAmplitude * rootBreath * liveWeight;
+    const float scaleX = 1.0f + tr.wingBreathScaleXAmplitude * std::sin(waveTime - tr.wingBreathScaleXPhaseLag) * liveWeight;
+    const float scaleY = 1.0f + tr.wingBreathScaleYAmplitude * rootBreath * liveWeight;
     const Vector2 layerSize{ idleBaseWidth * scaleX, idleBaseWidth * kIdleWingAspectRatio * scaleY };
     const float baseRotation = rotation - imageAngleDifference;
     // 遷移直後の減速時に羽先がわずかにしなって戻る慣性フォロー。
     const float entryWhip = std::sin(phase * std::numbers::pi_v<float>) * (1.0f - settle) * idleAlpha;
 
-    const float rootRotation = baseRotation + kRootBreathRotationAmplitude * rootBreath * liveWeight;
+    const float rootRotation = baseRotation + tr.rootBreathRotationAmplitude * rootBreath * liveWeight;
     const Vector2 rootLocalFromAnchor{ (kWingLayerPivots[3].x - kIdleAnchor.x) * layerSize.x,
         (kWingLayerPivots[3].y - kIdleAnchor.y) * layerSize.y };
     const Vector2 rootPosition = OffsetRotated(position, rootLocalFromAnchor, rootRotation);
@@ -271,19 +246,19 @@ void PauseMenuTransition::UpdateWing(float deltaTimeSeconds, float verticalFovRa
     const Vector2 innerLocalFromRoot{ (kWingLayerPivots[2].x - kWingLayerPivots[3].x) * layerSize.x,
         (kWingLayerPivots[2].y - kWingLayerPivots[3].y) * layerSize.y };
     const Vector2 innerPosition = OffsetRotated(rootPosition, innerLocalFromRoot, rootRotation);
-    const float innerRotation = rootRotation + kInnerWaveRotationAmplitude * std::sin(waveTime - kInnerWavePhaseLag) * liveWeight;
+    const float innerRotation = rootRotation + tr.innerWaveRotationAmplitude * std::sin(waveTime - tr.innerWavePhaseLag) * liveWeight;
 
     const Vector2 midLocalFromRoot{ (kWingLayerPivots[1].x - kWingLayerPivots[3].x) * layerSize.x,
         (kWingLayerPivots[1].y - kWingLayerPivots[3].y) * layerSize.y };
     const Vector2 midPosition = OffsetRotated(rootPosition, midLocalFromRoot, rootRotation);
-    const float midRotation = rootRotation + kMidWaveRotationAmplitude * std::sin(waveTime - kMidWavePhaseLag) * liveWeight -
-        kMidEntryWhipAmplitude * entryWhip;
+    const float midRotation = rootRotation + tr.midWaveRotationAmplitude * std::sin(waveTime - tr.midWavePhaseLag) * liveWeight -
+        tr.midEntryWhipAmplitude * entryWhip;
 
     const Vector2 outerLocalFromMid{ (kWingLayerPivots[0].x - kWingLayerPivots[1].x) * layerSize.x,
         (kWingLayerPivots[0].y - kWingLayerPivots[1].y) * layerSize.y };
     const Vector2 outerPosition = OffsetRotated(midPosition, outerLocalFromMid, midRotation);
-    const float outerRotation = midRotation + kOuterWaveRotationAmplitude * std::sin(waveTime - kOuterWavePhaseLag) * liveWeight -
-        kOuterEntryWhipAmplitude * entryWhip;
+    const float outerRotation = midRotation + tr.outerWaveRotationAmplitude * std::sin(waveTime - tr.outerWavePhaseLag) * liveWeight -
+        tr.outerEntryWhipAmplitude * entryWhip;
 
     const std::array<Vector2, 4> layerPositions{ outerPosition, midPosition, innerPosition, rootPosition };
     const std::array<float, 4> layerRotations{ outerRotation, midRotation, innerRotation, rootRotation };

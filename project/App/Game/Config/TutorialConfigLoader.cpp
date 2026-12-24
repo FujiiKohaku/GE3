@@ -1,5 +1,5 @@
 // チュートリアル・導入QTE・通信パネルの設定を SettingsJson/Tutorial/ から読み込む設定ローダー。
-#include "App/Game/Config/TutorialSettingsConfig.h"
+#include "App/Game/Config/TutorialConfigLoader.h"
 #include "App/Game/Config/JsonReadHelper.h"
 #include <algorithm>
 

@@ -11,7 +11,8 @@ struct RailHeightRange {
     // オフセットを許容範囲に収める。
     float ClampOffset(float offsetY, float baseHeight, float upY) const
     {
-        if (std::abs(upY) < 0.0001f) { return offsetY; }
+        constexpr float kUpAxisEpsilon = 0.0001f;
+        if (std::abs(upY) < kUpAxisEpsilon) { return offsetY; }
         float minimumOffset = (minimumHeight - baseHeight) / upY;
         float maximumOffset = (maximumHeight - baseHeight) / upY;
         if (minimumOffset > maximumOffset) {

@@ -1,11 +1,11 @@
 #include "FearWormMovement.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include <cmath>
 
 // 周回の対象を計算する。
 Vector3 FearWormMovement::CalculateOrbitTarget(const FearWormMovementContext& context)
 {
-    const auto& mv = GetBossSettingsConfig().fearWorm.movement;
+    const auto& mv = BossConfigLoader::Get().fearWorm.movement;
     Vector3 result = context.playerPosition;
 
     // 基本の楕円軌道を計算する。
@@ -28,7 +28,7 @@ Vector3 FearWormMovement::CalculateOrbitTarget(const FearWormMovementContext& co
 // ドリフトの対象を計算する。
 Vector3 FearWormMovement::CalculateDriftTarget(const FearWormMovementContext& context)
 {
-    const auto& mv = GetBossSettingsConfig().fearWorm.movement;
+    const auto& mv = BossConfigLoader::Get().fearWorm.movement;
     Vector3 result = context.playerPosition;
 
     // 各軸を異なる周期で揺らし、緩やかに漂う軌道を作る。

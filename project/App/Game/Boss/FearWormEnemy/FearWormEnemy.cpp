@@ -1,5 +1,5 @@
 #include "Battle/State/FearWormTiming.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Enemy/Bullet/Types/TrackingEnemyBullet.h"
 #include "App/Game/Player/Player.h"
@@ -115,7 +115,8 @@ void FearWormEnemy::UpdateOceanInteraction(OceanSurface& oceanSurface, float del
             }
             const float contactRadius = std::sqrt((std::max)(0.0f,
                 segment.radius * segment.radius - contactOffset * contactOffset));
-            const float contactAmount = contactRadius / (std::max)(segment.radius, 0.001f);
+            constexpr float kMinSegmentRadiusEpsilon = 0.001f;
+            const float contactAmount = contactRadius / (std::max)(segment.radius, kMinSegmentRadiusEpsilon);
             const float targetStrength = contactAmount * Easing::Clamp01(horizontalSpeed / kOceanWakeHorizontalSpeedRef);
             segment.oceanWakeStrength_ = OceanSurface::FollowWakeValue(
                 segment.oceanWakeStrength_, targetStrength, deltaTimeSeconds);
@@ -238,8 +239,8 @@ void FearWormEnemy::ResetForInitialize()
 {
     // 古い状態の終了処理は、部位や攻撃リソースを作り直す前に実行する。
     ChangeState(BossState::Wait);
-    ReloadBossSettingsConfig();
-    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    BossConfigLoader::Reload();
+    const auto& fwCore = BossConfigLoader::Get().fearWorm.core;
     InitializeHealth(fwCore.headHp);
     moveSpeed_ = fwCore.baseMoveSpeed;
     moveTime_ = 0.0f;
@@ -443,7 +444,7 @@ float FearWormEnemy::MovementSpeedRate() const
 
     float damageRate = 1.0f - healthRate;
 
-    return 1.0f + damageRate * GetBossSettingsConfig().fearWorm.core.maxMoveSpeedAdd;
+    return 1.0f + damageRate * BossConfigLoader::Get().fearWorm.core.maxMoveSpeedAdd;
 }
 
 
@@ -468,7 +469,7 @@ void FearWormEnemy::DrawBeam()
 // 頭・胴体・尾の部位データと描画オブジェクトを生成する。
 void FearWormEnemy::InitializeSegments()
 {
-    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const auto& fwCore = BossConfigLoader::Get().fearWorm.core;
     const int32_t segmentCount = fwCore.segmentCount;
     // 体のセグメントを初期化
     segments_.clear();
@@ -594,19 +595,21 @@ void FearWormEnemy::UpdateSegmentObjects()
                 --front;
                 if (segments_[front].isAlive) { break; }
             }
+            constexpr float kDirectionLengthEpsilon = 0.0001f;
             const Vector3 direction = segments_[front].position - segment.position;
             const float horizontal = std::sqrt(direction.x * direction.x + direction.z * direction.z);
-            if (Vector3Length(direction) > 0.0001f) {
+            if (Vector3Length(direction) > kDirectionLengthEpsilon) {
                 rotate.x = -std::atan2(direction.y, horizontal);
                 rotate.y = -std::atan2(direction.x, direction.z);
             }
         }
         if (segment.isHead) {
+            constexpr float kHeadDirectionLengthEpsilon = 0.0001f;
             // 体が向かう方向を正面にし、ビームを狙う間だけ照準方向へ向ける。
             for (size_t next = 1; next < segments_.size(); ++next) {
                 if (!segments_[next].isAlive) { continue; }
                 const Vector3 forward = segment.position - segments_[next].position;
-                if (Vector3Length(forward) > 0.0001f) { headForward_ = Normalize(forward); }
+                if (Vector3Length(forward) > kHeadDirectionLengthEpsilon) { headForward_ = Normalize(forward); }
                 break;
             }
             Vector3 direction = headForward_;
@@ -617,7 +620,7 @@ void FearWormEnemy::UpdateSegmentObjects()
                 direction = player_->GetTranslate() - segment.position;
             }
             const float horizontal = std::sqrt(direction.x * direction.x + direction.z * direction.z);
-            if (Vector3Length(direction) > 0.0001f) {
+            if (Vector3Length(direction) > kHeadDirectionLengthEpsilon) {
                 rotate.x = -std::atan2(direction.y, horizontal);
                 // OBJの正面はローカル+Z方向。
                 rotate.y = -std::atan2(direction.x, direction.z);
@@ -712,7 +715,7 @@ Matrix4x4 FearWormEnemy::CalculateHeadHpGearWorld(float recoil) const
 {
     // モデルの表を頭の正面(+Z)へ向け、頭の拡大率を基準サイズに換算する。
     constexpr float kHpGearScale = 1.4f;
-    const float scale = kHpGearScale / (GetBossSettingsConfig().fearWorm.core.headScale * headHitScale_);
+    const float scale = kHpGearScale / (BossConfigLoader::Get().fearWorm.core.headScale * headHitScale_);
     const Matrix4x4 local = MatrixMath::MakeAffineMatrix(
         Vector3 { scale, scale, scale }, Vector3 { 0.0f, std::numbers::pi_v<float>, 0.0f },
         Vector3 { 0.0f, 0.0f, -recoil * scale });
@@ -934,7 +937,7 @@ float FearWormEnemy::HealthRate() const
     float currentHealth = 0.0f;
     float maxHealth = 0.0f;
 
-    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const auto& fwCore = BossConfigLoader::Get().fearWorm.core;
     // 全部位の最大HPと、生存部位の残りHPを合計する。
     for (const Segment& segment : segments_) {
         if (segment.isHead) {
@@ -1010,7 +1013,7 @@ float FearWormEnemy::GetHeadHpFraction() const
     if (segments_.empty()) {
         return 0.0f;
     }
-    return (std::max)(0.0f, segments_[0].hp) / GetBossSettingsConfig().fearWorm.core.headHp;
+    return (std::max)(0.0f, segments_[0].hp) / BossConfigLoader::Get().fearWorm.core.headHp;
 }
 
 // 胴体HPの残量を割合で返す。
@@ -1020,7 +1023,7 @@ float FearWormEnemy::GetBodyHpFraction() const
         return 0.0f;
     }
 
-    float totalMaxHp = (segments_.size() - 1) * GetBossSettingsConfig().fearWorm.core.bodyHp;
+    float totalMaxHp = (segments_.size() - 1) * BossConfigLoader::Get().fearWorm.core.bodyHp;
     float currentTotalHp = 0.0f;
 
     for (size_t index = 1; index < segments_.size(); ++index) {
@@ -1073,7 +1076,7 @@ Vector3 FearWormEnemy::GetAttackTargetPosition() const
 Vector3 FearWormEnemy::GetBattleMovementOrigin() const
 {
     Vector3 origin = player_ != nullptr ? player_->GetRailBasePosition() : Vector3 {};
-    origin.y += GetBossSettingsConfig().fearWorm.core.battleHeightOffset;
+    origin.y += BossConfigLoader::Get().fearWorm.core.battleHeightOffset;
     return origin;
 }
 
@@ -1116,7 +1119,7 @@ void FearWormEnemy::SpawnAttackBullet(std::unique_ptr<EnemyBullet> bullet)
 {
     if (player_ == nullptr) { return; }
     const Vector3 toEnemy = GetPosition() - player_->GetTranslate();
-    if (IsEnemyAhead(toEnemy, player_->GetFlightForward()) && Vector3Length(toEnemy) <= kEnemyShootingRange) {
+    if (IsEnemyAhead(toEnemy, player_->GetFlightForward()) && Vector3Length(toEnemy) <= GetEnemyShootingRange()) {
         AddEnemyBullet(std::move(bullet));
     }
 }

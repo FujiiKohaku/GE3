@@ -12,7 +12,11 @@ struct ScoreHudSettingsConfig {
     Vector2 valueRightPosition { 251.0f, 61.5f };
     std::string labelText = "SCORE";
     float labelFontSize = 13.0f;
+    float labelLetterSpacing = 1.2f;
     float valueFontSize = 24.5f;
+    float valueLetterSpacing = 0.8f;
+    float valueOutlineWidth = 0.8f;
+    float leadingZeroGapPixels = 1.5f;
     int displayDigits = 7;
     Vector4 labelColor { 0.008f, 0.015f, 0.030f, 1.0f };
     Vector4 leadingZeroColor { 0.34f, 0.43f, 0.54f, 0.92f };
@@ -143,6 +147,12 @@ struct BossHpHudSettingsConfig {
     float gearFlashScaleBoost = 0.14f;
     float gearBreakScaleBoost = 0.18f;
     float tickWidth = 1.5f;
+    float gearFlashWeight = 0.9f;
+    float bottomBorderAlpha = 0.80f;
+    float accentFlashWeight = 0.6f;
+    float gearBackdropAlpha = 0.96f;
+    float gaugeFillFlashWeight = 0.85f;
+    float shieldTrailAlpha = 0.90f;
 };
 
 struct RailBranchHudSettingsConfig {
@@ -227,6 +237,41 @@ struct CircuitVisorHudSettingsConfig {
     float lockedNodeBaseScale = 1.24f;
     float lockedNodePulseAmp = 0.10f;
     float lockedNodePulseFreq = 12.0f;
+    float initialWingAlpha = 0.42f;
+    float initialNodeAlpha = 0.45f;
+    float heatBlendStartRatio = 0.35f;
+    float heatBlendSpan = 0.65f;
+    float shieldDangerThresholdRatio = 0.65f;
+    float shieldCriticalBlinkFreq = 22.0f;
+    float shieldBreakBlinkFreq = 34.0f;
+    float shieldDangerColorBlend = 0.65f;
+    float shieldActiveColorBlend = 0.80f;
+    float shieldDeflectColorBlend = 0.90f;
+    float shieldRecoverColorBlend = 0.70f;
+    float shieldBreakColorBase = 0.60f;
+    float shieldBreakColorBlinkAmp = 0.35f;
+    float damageColorBlend = 0.85f;
+    float brokenDimAlphaDelta = -0.10f;
+    float heatAlphaBoost = 0.16f;
+    float overheatAlphaBoost = 0.12f;
+    float shieldGlowAlphaBoost = 0.24f;
+    float shieldCriticalAlphaBoost = 0.14f;
+    float shieldDeflectAlphaBoost = 0.28f;
+    float shieldBreakAlphaBoost = 0.28f;
+    float shieldBreakAlphaBase = 0.4f;
+    float shieldBreakAlphaBlinkAmp = 0.6f;
+    float shieldRecoverAlphaBoost = 0.18f;
+    float damageAlphaBoost = 0.22f;
+    float breakJitterRatio = 0.85f;
+    float nodeStreamSlotPhaseStep = 1.1f;
+    float nodeAlphaBaseRatio = 0.65f;
+    float nodeAlphaWaveRatio = 0.35f;
+    float nodeScaleBase = 0.82f;
+    float nodeScaleWaveAmp = 0.14f;
+    float nodeScaleShieldBoost = 0.15f;
+    float nodeScaleDeflectBoost = 0.22f;
+    float lockedNodeWhiteBlend = 0.45f;
+    float lockedNodeAlpha = 0.96f;
 };
 
 struct ClearResultSettingsConfig {
@@ -380,3 +425,10 @@ struct UiSettingsConfig {
 
 const UiSettingsConfig& GetUiSettingsConfig();
 void ReloadUiSettingsConfig();
+
+// HUD・画面UI設定JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class UiConfigLoader final {
+public:
+    static const UiSettingsConfig& Get() { return GetUiSettingsConfig(); }
+    static void Reload() { ReloadUiSettingsConfig(); }
+};

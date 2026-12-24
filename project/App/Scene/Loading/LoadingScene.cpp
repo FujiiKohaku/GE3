@@ -1,7 +1,7 @@
 // 次のステージのリソースや文字を準備し、読み込みが完了したらプレイ画面へ切り替える。
 #include "App/Scene/Loading/LoadingScene.h"
 
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/Text.h"
@@ -149,7 +149,7 @@ void LoadingScene::Initialize()
         feather->SetAnchorPoint(kCenterAnchor);
     }
 
-    const auto& cfg = GetUiSettingsConfig().loadingScene;
+    const auto& cfg = UiConfigLoader::Get().loadingScene;
 
     tipPanelSprite_ = std::make_unique<Sprite>();
     tipPanelSprite_->Initialize(SpriteManager::GetInstance(), kWhiteTexturePath);
@@ -292,7 +292,7 @@ void LoadingScene::Update()
         }
 
         // 最後にステージの初期化と初回描画があるため、表示は満タンにしない。
-        const auto& cfg = GetUiSettingsConfig().loadingScene;
+        const auto& cfg = UiConfigLoader::Get().loadingScene;
         loadingText_->SetText(cfg.deployReadyText);
         loadingText_->Update();
         UpdateFeatherRingVisual(cfg.assetProgressEnd, elapsedPresentationSeconds_);
@@ -305,7 +305,7 @@ void LoadingScene::Update()
 // シーン登場を更新する。
 void LoadingScene::UpdateSceneEntry(BaseScene& loadableScene)
 {
-    const auto& cfg = GetUiSettingsConfig().loadingScene;
+    const auto& cfg = UiConfigLoader::Get().loadingScene;
     if (entryStep_ == EntryStep::WarmUpDlaa) {
         FpsScope scope("Loading.Entry.DLAA");
         Renderer* renderer = SceneManager::GetInstance()->GetRenderer();
@@ -324,7 +324,7 @@ void LoadingScene::UpdateSceneEntry(BaseScene& loadableScene)
 // 演出を更新する。
 void LoadingScene::UpdatePresentation(float progress, std::chrono::steady_clock::time_point now)
 {
-    const auto& cfg = GetUiSettingsConfig().loadingScene;
+    const auto& cfg = UiConfigLoader::Get().loadingScene;
     using Seconds = std::chrono::duration<float>;
     const float deltaSeconds = (std::min)(Seconds(now - previousPresentationUpdate_).count(), cfg.maxPresentationDeltaSeconds);
     elapsedPresentationSeconds_ += deltaSeconds;
@@ -338,7 +338,7 @@ void LoadingScene::UpdatePresentation(float progress, std::chrono::steady_clock:
 // 16枚の羽リングと中央パーセント表示を更新する。
 void LoadingScene::UpdateFeatherRingVisual(float progress, float elapsedSeconds)
 {
-    const auto& cfg = GetUiSettingsConfig().loadingScene;
+    const auto& cfg = UiConfigLoader::Get().loadingScene;
     const float clamped = std::clamp(progress, 0.0f, 1.0f);
     const float litCount = clamped * static_cast<float>(kFeatherRingCount);
     constexpr float kTwoPi = MathUtility::kTwoPi;

@@ -1,14 +1,8 @@
 #include "App/Game/Gimmick/WaterPillars.h"
-#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Math/Easing.h"
 #include <algorithm>
-
-namespace {
-constexpr float kWarningEffectHeightOffset = 0.1f;
-constexpr float kWarningPreviewStartRatio = 0.42f;
-constexpr float kWarningPreviewDurationRatio = 0.58f;
-}
 
 // 水柱のインスタンスを作る。
 WaterPillars::WaterPillars(Camera& camera)
@@ -25,7 +19,7 @@ void WaterPillars::Add(const Vector3& position, float triggerDistance, float del
 // 水柱を更新し、プレイヤーのHPにダメージが入ったかを返す。
 bool WaterPillars::Update(float railDistance, float deltaTimeSeconds, Player& player)
 {
-    const auto& cfg = GetGimmickSettingsConfig().waterPillars;
+    const auto& cfg = GimmickConfigLoader::Get().waterPillars;
     renderer_.Update(deltaTimeSeconds);
     bool hasDamagedPlayer = false;
     for (Pillar& pillar : pillars_) {
@@ -49,16 +43,16 @@ void WaterPillars::Draw()
 // 柱のインスタンスを作る。
 WaterPillars::Pillar::Pillar(const Vector3& position, float triggerDistance, float delaySeconds)
     : position_(position),
-      warningDistance_((std::max)(0.0f, triggerDistance - GetGimmickSettingsConfig().waterPillars.warningLeadDistance)),
+      warningDistance_((std::max)(0.0f, triggerDistance - GimmickConfigLoader::Get().waterPillars.warningLeadDistance)),
       delaySeconds_(delaySeconds),
-      scale_ { GetGimmickSettingsConfig().waterPillars.pillarRadius, 0.0f, GetGimmickSettingsConfig().waterPillars.pillarRadius }
+      scale_ { GimmickConfigLoader::Get().waterPillars.pillarRadius, 0.0f, GimmickConfigLoader::Get().waterPillars.pillarRadius }
 {
 }
 
 // 出現距離に到達してから、予告・上昇・維持・消失の順に状態を進める。
 void WaterPillars::Pillar::Update(float railDistance, float deltaTimeSeconds)
 {
-    const auto& cfg = GetGimmickSettingsConfig().waterPillars;
+    const auto& cfg = GimmickConfigLoader::Get().waterPillars;
     if (state_ == State::Waiting) {
         if (railDistance >= warningDistance_) {
             elapsedSeconds_ += deltaTimeSeconds;
@@ -66,7 +60,7 @@ void WaterPillars::Pillar::Update(float railDistance, float deltaTimeSeconds)
                 state_ = State::Warning;
                 elapsedSeconds_ = 0.0f;
                 warningEffect_ = EffectManager::GetInstance()->PlayLoopEffect(
-                    "WaterPillarWarning", { position_.x, position_.y + kWarningEffectHeightOffset, position_.z });
+                    "WaterPillarWarning", { position_.x, position_.y + cfg.warningEffectHeightOffset, position_.z });
             }
         }
     } else if (state_ != State::Finished) {
@@ -96,11 +90,11 @@ void WaterPillars::Pillar::Update(float railDistance, float deltaTimeSeconds)
 // 倍率を更新する。
 void WaterPillars::Pillar::UpdateScale()
 {
-    const auto& cfg = GetGimmickSettingsConfig().waterPillars;
+    const auto& cfg = GimmickConfigLoader::Get().waterPillars;
     float heightRatio = 0.0f;
     if (state_ == State::Warning) {
         const float previewProgress = Easing::SmoothStep(
-            (elapsedSeconds_ / cfg.warningDurationSeconds - kWarningPreviewStartRatio) / kWarningPreviewDurationRatio);
+            (elapsedSeconds_ / cfg.warningDurationSeconds - cfg.warningPreviewStartRatio) / cfg.warningPreviewDurationRatio);
         heightRatio = previewProgress * cfg.previewHeightRatio;
     } else if (state_ == State::Rising) {
         // 6乗のイーズインで、噴き上がる終盤に加速を集中させる。
@@ -120,7 +114,7 @@ void WaterPillars::Pillar::UpdateScale()
 // 当たり判定を確認する。
 bool WaterPillars::Pillar::CheckCollision(const Vector3& playerPosition) const
 {
-    const auto& cfg = GetGimmickSettingsConfig().waterPillars;
+    const auto& cfg = GimmickConfigLoader::Get().waterPillars;
     const bool isTallEnoughWhileRising =
         state_ == State::Rising && scale_.y >= cfg.pillarHeight * cfg.collisionHeightRatio;
     if (state_ != State::Active && !isTallEnoughWhileRising) {
@@ -137,6 +131,6 @@ bool WaterPillars::Pillar::CheckCollision(const Vector3& playerPosition) const
 void WaterPillars::Pillar::Draw(WaterPillarRenderer& renderer) const
 {
     if (state_ != State::Waiting && state_ != State::Finished) {
-        renderer.Draw(position_, scale_, GetGimmickSettingsConfig().waterPillars.pillarColor);
+        renderer.Draw(position_, scale_, GimmickConfigLoader::Get().waterPillars.pillarColor);
     }
 }

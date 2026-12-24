@@ -1,4 +1,5 @@
 #pragma once
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "Engine/LevelEditor/LevelData.h"
 #include "Engine/math/Easing.h"
 #include "Engine/math/EngineStruct.h"
@@ -57,9 +58,11 @@ struct DashEnemyMotion {
         const double a = Dot(target.velocity, target.velocity) - speed * speed;
         const double b = 2.0 * Dot(offset, target.velocity);
         const double c = Dot(offset, offset);
+        constexpr double kQuadraticCoefficientEpsilon = 0.00001;
+        constexpr float kAimLengthEpsilon = 0.001f;
         double time = 0.0;
-        if (std::abs(a) < 0.00001) {
-            if (b < -0.00001) { time = -c / b; }
+        if (std::abs(a) < kQuadraticCoefficientEpsilon) {
+            if (b < -kQuadraticCoefficientEpsilon) { time = -c / b; }
         } else {
             const double discriminant = b * b - 4 * a * c;
             if (discriminant >= 0) {
@@ -72,7 +75,7 @@ struct DashEnemyMotion {
             }
         }
         const Vector3 aim = offset + target.velocity * static_cast<float>(time);
-        return Vector3Length(aim) > 0.001f ? Normalize(aim) : target.forward * -1.0f;
+        return Vector3Length(aim) > kAimLengthEpsilon ? Normalize(aim) : target.forward * -1.0f;
     }
 
     // 現在の突進段階が続く秒数を返す。
@@ -92,6 +95,8 @@ struct DashEnemyMotion {
     // 突進敵動きを進める。
     void Advance(float seconds, const DashTarget& target)
     {
+        const auto& dashCfg = EnemyConfigLoader::Get().dash;
+
         segmentCount = 0;
         frameSeconds = 0;
         if (!std::isfinite(seconds) || seconds <= 0 || phase == DashPhase::Finished) { return; }
@@ -99,17 +104,22 @@ struct DashEnemyMotion {
         if (phase == DashPhase::Waiting) {
             const Vector3 offset = anchor - target.position;
             const float forward = Dot(offset, target.forward);
-            if (forward < -60) { phase = DashPhase::Finished; return; }
+            if (forward < dashCfg.passBehindFinishDistance) { phase = DashPhase::Finished; return; }
             if (forward <= 0 || forward > settings.activationDistance ||
-                std::abs(Dot(offset, target.up)) > 40.0f || std::abs(Dot(offset, target.right)) > 70.0f) { return; }
-            offsetX = std::clamp(Dot(anchor - target.origin, target.right), -40.0f, 40.0f);
-            offsetY = std::clamp(Dot(anchor - target.origin, target.up), -24.0f, 24.0f);
+                std::abs(Dot(offset, target.up)) > dashCfg.activationMaxVerticalOffset ||
+                std::abs(Dot(offset, target.right)) > dashCfg.activationMaxHorizontalOffset) { return; }
+            offsetX = std::clamp(Dot(anchor - target.origin, target.right),
+                -dashCfg.stagingHorizontalOffsetLimit, dashCfg.stagingHorizontalOffsetLimit);
+            offsetY = std::clamp(Dot(anchor - target.origin, target.up),
+                -dashCfg.stagingVerticalOffsetLimit, dashCfg.stagingVerticalOffsetLimit);
             exitDirection = target.right * (offsetX < 0 ? -1.0f : 1.0f);
-            entryStart = position = anchor + exitDirection * 35.0f;
+            entryStart = position = anchor + exitDirection * dashCfg.entrySideOffsetDistance;
             phase = DashPhase::Entry;
         }
+        constexpr float kStepRemainingEpsilon = 0.0000001f;
+        constexpr float kPhaseEndEpsilon = 0.000001f;
         float used = 0.0f;
-        while (used < seconds - 0.0000001f && phase != DashPhase::Finished && segmentCount < segments.size()) {
+        while (used < seconds - kStepRemainingEpsilon && phase != DashPhase::Finished && segmentCount < segments.size()) {
             const float step = (std::min)(seconds - used, (std::max)(0.0f, Duration() - elapsed));
             const Vector3 start = position;
             const bool attacking = phase == DashPhase::Dash;
@@ -129,13 +139,13 @@ struct DashEnemyMotion {
             } else if (attacking) {
                 position += direction * (settings.dashSpeed * step);
             } else if (phase == DashPhase::Exit) {
-                position += exitDirection * (45.0f * step);
+                position += exitDirection * (dashCfg.exitSpeed * step);
             }
             if (step > 0) {
                 segments[segmentCount++] = { start, position, used / seconds, (used + step) / seconds, attacking };
             }
             used += step;
-            if (elapsed + 0.000001f >= Duration()) {
+            if (elapsed + kPhaseEndEpsilon >= Duration()) {
                 if (phase == DashPhase::Entry || phase == DashPhase::Tracking) {
                     direction = Aim(position, sample, settings.lockSeconds, settings.dashSpeed);
                 }

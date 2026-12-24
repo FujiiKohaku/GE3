@@ -4,6 +4,12 @@
 #include <array>
 #include <cstdint>
 
+// 全ボス共通の演出設定。
+struct BossCommonSettings {
+    float partHitScaleDurationSeconds = 0.15f;
+    float partHitScaleIncrease = 0.20f;
+};
+
 // フィアワーム本体のバランス設定。
 struct FearWormCoreSettings {
     float headHp = 40.0f;
@@ -55,6 +61,11 @@ struct FearWormCoilBarrageAttackSettings {
     float spreadRatio = 0.35f;
     float baseRadius = 7.0f;
     float height = 15.0f;
+    float coilAngleRate = 2.35f;
+    float coilSegmentAngleRadians = 0.65f;
+    float coilSegmentHeightRate = 0.46f;
+    float barrageSegmentAngleRadians = 0.17f;
+    float barrageAngularSpeedRadiansPerSecond = 0.35f;
 };
 
 struct FearWormDriftBurstAttackSettings {
@@ -72,6 +83,13 @@ struct FearWormHeadChargeAttackSettings {
     int32_t bulletDamage = 3;
     float bulletLifetimeSeconds = 20.0f;
     float headAimFollowRate = 0.18f;
+    float effectIntervalSeconds = 0.14f;
+    Vector4 chargedBulletColor { 1.0f, 0.0f, 0.0f, 1.0f };
+    Vector4 chargingHeadColor { 1.0f, 0.48f, 0.08f, 1.0f };
+    Vector4 firingHeadColor { 1.0f, 0.08f, 0.02f, 1.0f };
+    float chargePulseAdd = 0.12f;
+    float chargePulseFrequency = 24.0f;
+    float chargePulseAmplitude = 0.08f;
 };
 
 struct FearWormLineMissileAttackSettings {
@@ -82,6 +100,12 @@ struct FearWormLineMissileAttackSettings {
     float targetOffsetX = 20.0f;
     float attackHeight = 15.0f;
     float targetForwardOffset = 75.0f;
+    float formationWaveScaleY = 3.2f;
+    float formationWaveScaleZ = 2.0f;
+    float formationWaveFrequency = 4.2f;
+    float formationDepthFrequencyRate = 0.8f;
+    float formationVerticalPhaseStepRadians = 0.8f;
+    float formationDepthPhaseStepRadians = 0.6f;
 };
 
 struct FearWormSpiralBarrageAttackSettings {
@@ -105,6 +129,8 @@ struct FearWormWeaveSpreadAttackSettings {
     float height = 7.0f;
     float verticalAmplitude = 9.0f;
     float spreadAngleRadians = 0.14f;
+    float verticalFrequency = 2.0f;
+    float depthAmplitude = 2.5f;
 };
 
 struct FearWormAttacksSettings {
@@ -135,6 +161,19 @@ struct FearWormMovementSettings {
     float driftDepthAmplitude = 2.0f;
 };
 
+struct FearWormWaitSettings {
+    float activationLeadDistance = 160.0f;
+    float fallbackMoveXFrequency = 1.00f;
+    float fallbackMoveXAmplitude = 6.0f;
+    float fallbackMoveYFrequency = 1.30f;
+    float fallbackMoveYAmplitude = 2.5f;
+    float fallbackMoveZFrequency = 0.60f;
+    float fallbackMoveZAmplitude = 3.0f;
+    float waitingOffsetX = -34.0f;
+    float waitingOffsetY = 18.0f;
+    float waitingExtraForwardOffset = 22.0f;
+};
+
 struct FearWormEntrySettings {
     float shadowDurationSeconds = 2.0f;
     float flightDurationSeconds = 2.4f;
@@ -154,10 +193,15 @@ struct FearWormEntrySettings {
     float lateralWaveAmplitude = 6.0f;
     float verticalWaveAmplitude = 1.8f;
     float forwardWaveAmplitude = 2.0f;
+    float splashHeightOffset = 1.0f;
+    Vector3 surfaceScale { 42.0f, 68.0f, 1.0f };
+    float surfaceHeightOffset = 2.5f;
+    float surfaceVisualOffsetZ = -14.0f;
 };
 
 struct FearWormSettings {
     FearWormCoreSettings core;
+    FearWormWaitSettings wait;
     FearWormMovementSettings movement;
     FearWormEntrySettings entry;
     FearWormAttacksSettings attacks;
@@ -234,12 +278,110 @@ struct IceJellyfishAttacksSettings {
     IceJellyfishIcePillarSettings icePillar;
 };
 
+struct IceJellyfishPoseSettings {
+    float bodyAlpha = 0.95f;
+    float minimumWaveSpeed = 0.95f;
+    float maximumWaveSpeed = 1.35f;
+    float minimumWaveAmplitude = 0.82f;
+    float maximumWaveAmplitude = 1.25f;
+    float maximumPoseDeltaSeconds = 0.1f;
+    float floatFrequency = 1.10f;
+    float bellLiftAmplitude = 0.8f;
+    float radialContraction = 0.10f;
+    float bellHeightContraction = 0.20f;
+    float shadowPaddingBase = 1.2f;
+    float shadowPaddingRadiusFactor = 0.020f;
+    float tentacleShadowPaddingBase = 1.2f;
+    float tentacleShadowPaddingRadiusFactor = 0.020f;
+    float tentacleAzimuthOffset = 0.25f;
+    float waveSpeedVariationWeight = 0.15f;
+    float wavePhaseVariationWeight = 0.35f;
+    float tentacleRootRadius = 10.5f;
+    float tentacleRootHeight = -1.2f;
+    float contractionFrequency = 0.72f;
+    float rootBend = 0.30f;
+    float rootBendAmplitude = 0.44f;
+    float rootContractionBend = 0.42f;
+    float waveDelayPerSegment = 0.68f;
+    float waveDelayAcceleration = 0.045f;
+    float bendWaveFrequency = 1.15f;
+    float tipCurlFrequency = 1.30f;
+    float tipCurlDelay = 0.90f;
+    float tipCurlAmplitude = 0.36f;
+    float bendPerSegment = 0.045f;
+    float bendAzimuthPhaseWeight = 0.35f;
+    float bendWaveAmplitude = 0.095f;
+    float bendWaveAmplitudePerSegment = 0.017f;
+    float contractionBend = 0.025f;
+    float contractionBendPerSegment = 0.010f;
+    float swayFrequency = 0.95f;
+    float swayDelayPerSegment = 0.58f;
+    float swayAmplitude = 0.025f;
+    float swayAmplitudePerSegment = 0.011f;
+    float swayTipAmplitude = 0.14f;
+    float rootFollowRate = 9.0f;
+    float followRateTipReduction = 6.0f;
+    float segmentBaseLength = 5.4f;
+    float segmentLengthReduction = 0.32f;
+    float segmentLengthScale = 1.5f;
+    float stretchAmplitude = 0.025f;
+    float stretchTipAmplitude = 0.035f;
+    float segmentBaseWidth = 6.6f;
+    float segmentWidthReduction = 0.88f;
+    float tipEndRatio = 0.025f;
+    float jointSpacingRatio = 0.94f;
+    float pillarModelHeightOffset = 0.35f;
+    float pillarBaseHeightVariation = 0.88f;
+    float pillarHeightVariationStep = 0.08f;
+    float pillarModelWidth = 4.0f;
+    float pillarModelHeight = 11.0f;
+    float pillarRotationCenterIndex = 2.5f;
+    float pillarRotationStep = 0.08f;
+    Vector4 bellColor { 0.65f, 0.86f, 1.0f, 0.95f };
+    Vector4 coreHitColor { 4.0f, 3.4f, 2.8f, 1.0f };
+    Vector4 exposedCoreColor { 3.6f, 1.8f, 0.35f, 1.0f };
+    Vector4 coreColor { 2.8f, 1.25f, 0.25f, 1.0f };
+    Vector4 tentacleColor { 0.55f, 0.80f, 1.0f, 0.95f };
+    Vector3 coreOffset { 0.0f, -2.0f, 0.0f };
+    float bellWaveAmplitude = 1.5f;
+    float tentacleWaveAmplitude = 0.12f;
+};
+
+struct IceJellyfishCollisionSettings {
+    float bellRadius = 22.0f;
+    float bellAnimationFrequency = 1.10f;
+    float primaryWaveXFrequency = 0.16f;
+    float primaryWaveZFrequency = 0.12f;
+    float primaryWaveWeight = 0.65f;
+    float secondaryWavePhaseOffset = 0.45f;
+    float secondaryWaveXFrequency = 0.11f;
+    float secondaryWaveZFrequency = 0.18f;
+    float secondaryWaveWeight = 0.35f;
+    float radialPulseAmplitudeScale = 0.020f;
+    float legacyPulseRadialScale = 0.018f;
+    float legacyPulseHeightScale = 0.025f;
+    float bellSurfaceHeightOffset = 0.5f;
+    float panelWidthPadding = 0.12f;
+    float panelLengthPadding = 0.3f;
+    float panelThickness = 1.65f;
+    float rimToothRadius = 21.45f;
+    float rimToothHeight = -1.55f;
+    Vector3 rimToothSize { 1.5f, 3.1f, 4.4f };
+    std::array<float, 7> domeRadii { 0.0f, 4.4f, 8.8f, 13.2f, 17.3f, 20.3f, 22.0f };
+    std::array<float, 7> domeHeights { 12.0f, 11.7f, 10.9f, 9.4f, 7.2f, 4.3f, 0.0f };
+    int32_t domeSlices = 32;
+    int32_t rimToothCount = 16;
+};
+
 struct IceJellyfishSettings {
     IceJellyfishCoreSettings core;
+    IceJellyfishPoseSettings pose;
+    IceJellyfishCollisionSettings collision;
     IceJellyfishAttacksSettings attacks;
 };
 
 struct BossSettingsConfig {
+    BossCommonSettings common;
     FearWormSettings fearWorm;
     IceJellyfishSettings iceJellyfish;
 };
@@ -249,3 +391,10 @@ const BossSettingsConfig& GetBossSettingsConfig();
 
 // resources/SettingsJson/Boss/ 配下の各ボスJSONを再読み込みする。
 void ReloadBossSettingsConfig();
+
+// ボス設定JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class BossConfigLoader final {
+public:
+    static const BossSettingsConfig& Get() { return GetBossSettingsConfig(); }
+    static void Reload() { ReloadBossSettingsConfig(); }
+};

@@ -21,6 +21,9 @@ constexpr float kPlayerEnemyCollisionRadius = 2.0f;
 constexpr float kRotatedSweepRadiusScale = 1.75f;
 constexpr float kObstacleBoundsTolerance = 0.01f;
 constexpr float kMeshImpactSurfaceOffset = 0.05f;
+constexpr float kDefaultFloorHeight = -30.0f;
+constexpr uint32_t kBossDefeatScore = 1000u;
+constexpr uint32_t kEnemyDefeatScore = 100u;
 
 struct ObstacleSweepBounds {
     Vector3 minimum;
@@ -316,7 +319,7 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
 {
     FpsScope fpsScope("Collision.PlayerBullets");
     GameplayCollisionEvents events {};
-    float floorHeight = -30.0f;
+    float floorHeight = kDefaultFloorHeight;
     if (floorObject != nullptr) {
         floorHeight = floorObject->GetTranslate().y;
     }
@@ -353,10 +356,10 @@ GameplayCollisionEvents GameplayCollisionSystem::UpdatePlayerBulletCollisions(
                 ++events.defeatedTargetCount;
                 if (&enemy == boss) {
                     SoundManager::GetInstance()->Play("BossDestroyed");
-                    events.scoreAwarded += 1000u;
+                    events.scoreAwarded += kBossDefeatScore;
                 } else {
                     SoundManager::GetInstance()->Play("EnemyDestroyed");
-                    events.scoreAwarded += 100u;
+                    events.scoreAwarded += kEnemyDefeatScore;
                 }
             }
         } else {

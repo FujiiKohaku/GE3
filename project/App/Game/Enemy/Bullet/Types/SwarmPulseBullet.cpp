@@ -1,6 +1,6 @@
 // 群れの敵が撃つ弾。進行方向に対して横へ揺れる軌道を計算する。
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "Engine/Time/TimeManager.h"
 #include "App/Game/Enemy/Bullet/Types/SwarmPulseBullet.h"
 
@@ -11,7 +11,7 @@
 // 群れ用の弾の色や材質と、波状移動の初期状態を準備する。
 void SwarmPulseBullet::Initialize(Model* model)
 {
-    const auto& cfg = GetEnemySettingsConfig().swarmPulseBullet;
+    const auto& cfg = EnemyConfigLoader::Get().swarmPulseBullet;
     transform_.scale = cfg.scale;
     // 波状軌道の途中で時間切れにならないよう余裕を持たせる。
     SetMaxLifeTime(cfg.maxLifeTimeSeconds);
@@ -63,7 +63,7 @@ void SwarmPulseBullet::Move()
     pathPosition_.y += velocity_.y * referenceStep;
     pathPosition_.z += velocity_.z * referenceStep;
 
-    const auto& cfg = GetEnemySettingsConfig().swarmPulseBullet;
+    const auto& cfg = EnemyConfigLoader::Get().swarmPulseBullet;
     float waveAngle = waveTime_ * waveFrequency_ + wavePhase_;
     float sideOffset = std::sin(waveAngle) * waveAmplitude_;
     float upOffset = std::cos(waveAngle) * waveAmplitude_ * cfg.verticalWaveRatio;

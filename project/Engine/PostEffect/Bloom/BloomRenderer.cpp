@@ -10,6 +10,16 @@
 #include "externals/imgui/imgui.h"
 #endif
 
+namespace {
+constexpr int kMaxBloomBlurRadius = 32;
+constexpr float kMinBloomBlurSigma = 0.01f;
+constexpr int kDefaultBloomBlurRadius = 5;
+constexpr float kDefaultBloomBlurSigma = 2.5f;
+constexpr float kDefaultBloomIntensity = 0.18f;
+constexpr float kDefaultBloomSoftKnee = 0.25f;
+constexpr float kMaxHalfFloatRadiance = 65504.0f;
+}
+
 void BloomRenderer::Initialize(DirectXCommon* dxCommon)
 {
     assert(dxCommon != nullptr);
@@ -71,12 +81,12 @@ void BloomRenderer::Update()
         parameterData_->blurRadius = 0;
     }
 
-    if (parameterData_->blurRadius > 32) {
-        parameterData_->blurRadius = 32;
+    if (parameterData_->blurRadius > kMaxBloomBlurRadius) {
+        parameterData_->blurRadius = kMaxBloomBlurRadius;
     }
 
-    if (parameterData_->blurSigma < 0.01f) {
-        parameterData_->blurSigma = 0.01f;
+    if (parameterData_->blurSigma < kMinBloomBlurSigma) {
+        parameterData_->blurSigma = kMinBloomBlurSigma;
     }
 
     if (parameterData_->intensity < 0.0f) {
@@ -307,12 +317,12 @@ void BloomRenderer::SetDefaultParameter()
 
     parameterData_->isEnabled = 1;
     parameterData_->threshold = 1.0f;
-    parameterData_->blurRadius = 5;
-    parameterData_->blurSigma = 2.5f;
-    parameterData_->intensity = 0.18f;
+    parameterData_->blurRadius = kDefaultBloomBlurRadius;
+    parameterData_->blurSigma = kDefaultBloomBlurSigma;
+    parameterData_->intensity = kDefaultBloomIntensity;
     parameterData_->blurDirection = 0;
-    parameterData_->softKnee = 0.25f;
-    parameterData_->maxRadiance = 65504.0f;
+    parameterData_->softKnee = kDefaultBloomSoftKnee;
+    parameterData_->maxRadiance = kMaxHalfFloatRadiance;
 }
 
 void BloomRenderer::DrawFullScreen(
@@ -529,13 +539,13 @@ bool BloomRenderer::IsValidParameter(const BloomParameter& value)
         (ValueValidation::IsFinite(value.maxRadiance)) &&
         (value.threshold >= 0) &&
         (value.blurRadius >= 0) &&
-        (value.blurRadius <= 32) &&
-        (value.blurSigma >= 0.01f) &&
+        (value.blurRadius <= kMaxBloomBlurRadius) &&
+        (value.blurSigma >= kMinBloomBlurSigma) &&
         (value.intensity >= 0) &&
         (value.softKnee >= 0) &&
         (value.softKnee <= 1) &&
         (value.maxRadiance >= 0) &&
-        (value.maxRadiance <= 65504) &&
+        (value.maxRadiance <= kMaxHalfFloatRadiance) &&
         (value.blurDirection >= 0) &&
         (value.blurDirection <= 1) &&
         (value.isEnabled == 0 || value.isEnabled == 1);

@@ -1,5 +1,5 @@
 #include "PaceEnemy.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Logger/Logger.h"
@@ -9,7 +9,7 @@ void PaceEnemy::Initialize(Model* model, Model* bulletModel, const Player* playe
 {
     transform_ = {};
     NormalEnemy::Initialize(model, bulletModel, player);
-    const float displayScale = GetEnemySettingsConfig().pace.displayScale;
+    const float displayScale = EnemyConfigLoader::Get().pace.displayScale;
     transform_.scale = { displayScale, displayScale, displayScale };
     object_->SetScale(transform_.scale);
     SetRadialShotEnabled(false);
@@ -63,7 +63,7 @@ void PaceEnemy::Update()
     if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) { return; }
     const Vector3 previousRailOrigin = railOrigin_;
     UpdateRailFrame();
-    const auto& paceCfg = GetEnemySettingsConfig().pace;
+    const auto& paceCfg = EnemyConfigLoader::Get().pace;
     if (!hasStartedFlight_) {
         const float forwardDistance = Dot(anchorPosition_ - railOrigin_, railForward_);
         if (forwardDistance < -paceCfg.passedDistance) { SetDead(true); return; }

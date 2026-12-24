@@ -1,5 +1,6 @@
 // 敵味方の弾に共通する位置・速度・寿命・描画設定を扱う。具体的な移動は派生クラスで変更できる。
 #include "App/Game/Common/Bullet/BaseBullet.h"
+#include "App/Game/Common/GameTiming.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Time/TimeManager.h"
 #include <cassert>
@@ -28,7 +29,7 @@ void BaseBullet::ResetForReuse(Model* model)
     assert(model != nullptr && object_ != nullptr);
     isAlive_ = true;
     lifeTime_ = 0.0f;
-    maxLifeTime_ = 5.0f;
+    maxLifeTime_ = kDefaultMaxLifeTimeSeconds;
     damage_ = 1;
     collisionRadius_ = 1.0f;
     velocity_ = {};
@@ -124,7 +125,7 @@ void BaseBullet::SetTranslate(const Vector3& translate)
 // 速度に従って位置を進める。特殊な軌道を持つ弾はこの処理を上書きする。
 void BaseBullet::Move()
 {
-    const float timeScale =GetTimeScale() * TimeManager::GetInstance()->GetDeltaTime() * 60.0f;
+    const float timeScale = GetTimeScale() * TimeManager::GetInstance()->GetDeltaTime() * GameTiming::kReferenceFramesPerSecond;
     transform_.translate.x += velocity_.x * timeScale;
     transform_.translate.y += velocity_.y * timeScale;
     transform_.translate.z += velocity_.z * timeScale;

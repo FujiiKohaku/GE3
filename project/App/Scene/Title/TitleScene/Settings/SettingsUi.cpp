@@ -17,119 +17,18 @@ namespace {
 constexpr Vector2 kCenterAnchor { 0.5f, 0.5f };
 constexpr Vector2 kLeftAnchor { 0.0f, 0.5f };
 constexpr Vector2 kTopLeftAnchor { 0.0f, 0.0f };
-constexpr float kTextShadowAlpha = 0.6f;
-constexpr Vector2 kShortcutTextPosition { 90.0f, 602.0f };
-constexpr Vector4 kShortcutTextColor { 0.72f, 0.86f, 0.94f, 1.0f };
-constexpr float kShortcutExitOffsetScale = 1.34f;
-
-constexpr Vector4 kSettingsBackdropColor { 0.0028f, 0.0035f, 0.0065f, 0.96f };
-constexpr Vector4 kSettingsDiagonalAccentColor { 0.045f, 0.44f, 0.68f, 1.0f };
-constexpr Vector4 kUnselectedRowColor { 0.015f, 0.018f, 0.026f, 0.96f };
-constexpr Vector4 kSelectedLabelColor { 0.008f, 0.010f, 0.016f, 1.0f };
-constexpr Vector4 kUnselectedLabelColor { 0.88f, 0.91f, 0.95f, 1.0f };
-constexpr Vector4 kSelectedDetailColor { 0.008f, 0.010f, 0.016f, 1.0f };
-constexpr Vector4 kDetailColor { 0.005f, 0.006f, 0.011f, 1.0f };
-constexpr Vector4 kSelectedDetailTextColor { 0.325f, 0.847f, 0.910f, 1.0f };
-constexpr Vector4 kDetailTextColor { 0.68f, 0.75f, 0.82f, 1.0f };
-constexpr Vector4 kHintColor { 0.56f, 0.62f, 0.70f, 1.0f };
-constexpr Vector4 kLabelColor { 0.96f, 0.98f, 1.0f, 1.0f };
-constexpr Vector4 kDividerColor { 0.24f, 0.30f, 0.36f, 0.70f };
-constexpr Vector4 kAdjustmentColor { 0.022f, 0.24f, 0.38f, 1.0f };
-constexpr Vector4 kGaugeInactiveColor { 0.042f, 0.052f, 0.072f, 1.0f };
-constexpr Vector4 kSelectionFlashColor { 0.22f, 0.88f, 1.0f, 1.0f };
-
-constexpr float kRowLabelInset = 22.0f;
-constexpr float kSelectedFeatherExtraWidth = 156.0f;
-constexpr float kSelectedFeatherHeight = 100.0f;
-constexpr float kSelectedFeatherCenterBiasX = -24.0f;
 constexpr float kCenterSlashX = 574.0f;
 constexpr float kCenterSlashY = 302.0f;
-constexpr float kCenterSlashRotation = 0.28f;
 constexpr float kCenterSlashSlope = 0.287554f;
-constexpr float kLayoutOffsetFromSlash = 162.0f;
-constexpr float kSettingsDividerGap = 31.0f;
-constexpr float kSettingsHintGap = 22.0f;
-constexpr float kSlideTravelX = 760.0f;
-constexpr int kSensitivityGaugeSegments = 10;
-
-// 右側の黒パネルは、中央のシアン斜線の右側だけぴったり覆う位置に配置する。
-constexpr Vector2 kRightBackdropCenter { 1119.26f, 208.00f };
-constexpr Vector2 kRightBackdropSize { 1100.0f, 1560.0f };
-
-// フォント・レイアウト・ゲージ配置定数
-constexpr float kShortcutFontSize = 20.0f;
-constexpr Vector2 kDiagonalAccentSize { 14.0f, 1020.0f };
-constexpr float kHeadingUnderlineY = 218.0f;
-constexpr Vector2 kHeadingUnderlineSize { 148.0f, 4.0f };
-constexpr float kHeadingY = 166.0f;
-constexpr float kHeadingFontSize = 52.0f;
-constexpr float kHintFontSize = 14.0f;
-constexpr Vector2 kGaugeSegmentSize { 8.0f, 14.0f };
-constexpr float kGaugeSegmentRotationRadians = 0.24f;
-constexpr float kRowLabelFontSize = 22.0f;
-constexpr float kDetailFontSize = 14.0f;
-constexpr float kAdjustmentLabelFontSize = 24.0f;
 constexpr float kSensitivityStep = 0.1f;
 constexpr float kMaxSensitivityScale = 2.0f;
-constexpr float kGaugeLeftInset = 36.0f;
-constexpr float kGaugeSegmentStep = 11.2f;
-constexpr float kGaugeValueRightInset = 52.0f;
 constexpr float kUiTimeWrapSeconds = 24.0f;
 constexpr float kIdleSelectionReactTimeSeconds = 10.0f;
-constexpr float kControlsRevealAmountThreshold = 0.85f;
-
-// 選択バースト羽・選択中プレートリアクション定数
-constexpr float kBurstAirDragRate = 3.4f;
-constexpr float kBurstStrongSpeedScale = 1.25f;
-constexpr float kBurstStrongSizeScale = 1.15f;
-constexpr float kBurstGravityAcceleration = 42.0f;
-constexpr float kBurstFadeInSeconds = 0.05f;
-constexpr float kBurstFadeOutStartRatio = 0.35f;
-constexpr float kBurstFadeOutDurationRatio = 0.65f;
-constexpr float kBurstWidthBaseRatio = 0.72f;
-constexpr float kBurstWidthPopRatio = 0.28f;
-constexpr Vector4 kBurstFeatherColor { 0.94f, 0.98f, 1.0f, 0.90f };
-constexpr float kSelectionStrongReactionScale = 1.25f;
-constexpr float kSelectionDampingRate = 13.5f;
-constexpr float kSelectionScaleXAmplitude = 0.24f;
-constexpr float kSelectionScaleXFrequency = 19.0f;
-constexpr float kSelectionScaleYAmplitude = 0.22f;
-constexpr float kSelectionScaleYFrequency = 21.0f;
-constexpr float kSelectionSlideStartOffsetX = -24.0f;
-constexpr float kSelectionSlideDecayRate = 15.0f;
-constexpr float kSelectionTiltAmplitude = -0.045f;
-constexpr float kSelectionTiltFrequency = 17.0f;
-constexpr float kSelectionIdleFloatAmplitude = 1.4f;
-constexpr float kSelectionIdleFloatFrequency = 2.4f;
-constexpr float kSelectionIdleTiltAmplitude = 0.006f;
-constexpr float kSelectionIdleTiltFrequency = 1.9f;
-constexpr float kSelectionFlashDurationSeconds = 0.22f;
-constexpr float kSelectionFlashMaxAlpha = 0.85f;
-constexpr float kSelectionFlashBaseScale = 1.02f;
-constexpr float kSelectionFlashExpandScale = 0.14f;
-constexpr float kSelectionRowSlideFollowRatio = 0.42f;
-
-struct TitleSelectionBurstSpec {
-    Vector2 startOffset;
-    Vector2 velocity;
-    float size;
-    float baseRotation;
-    float spinRate;
-    float duration;
-};
-
-constexpr std::array<TitleSelectionBurstSpec, 6> kSelectionBurstFeathers{{
-    { {  240.0f, -12.0f }, {  420.0f, -155.0f }, 86.0f, -0.26f,  2.2f, 0.62f },
-    { {  255.0f,  10.0f }, {  480.0f,   95.0f }, 74.0f,  0.18f, -2.5f, 0.56f },
-    { {   60.0f, -34.0f }, {  240.0f, -195.0f }, 68.0f, -0.45f,  2.8f, 0.52f },
-    { {  -40.0f,  34.0f }, {  180.0f,  170.0f }, 78.0f,  0.34f, -2.1f, 0.60f },
-    { { -210.0f, -18.0f }, { -220.0f, -135.0f }, 64.0f,  0.42f, -2.9f, 0.50f },
-    { {  150.0f,  32.0f }, {  340.0f,  150.0f }, 92.0f,  0.12f,  1.8f, 0.68f },
-}};
 
 float CalculateSlashAlignedX(float y)
 {
-    return kCenterSlashX + (y - kCenterSlashY) * kCenterSlashSlope + kLayoutOffsetFromSlash;
+    return kCenterSlashX + (y - kCenterSlashY) * kCenterSlashSlope +
+        PauseMenuConfigLoader::Get().layout.rows.rowOffsetFromSlashPixels;
 }
 
 std::unique_ptr<Sprite> CreateSolidSprite(const char* texturePath, const Vector2& position,
@@ -201,63 +100,71 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
     context_.toggleControl = []() {};
     context_.exitGame = RequestTitleExitGame;
 
+    const auto& cfg = PauseMenuConfigLoader::Get();
+    const auto& style = cfg.style;
+    const auto& layout = cfg.layout;
+    const auto& gauge = cfg.gauge;
+    const auto& selection = cfg.selection;
+    const auto& ts = cfg.titleSettings;
+    const float headingUnderlineY = layout.headingYPixels + layout.headingUnderlineGapPixels;
+
     settingsShortcutText_ = std::make_unique<Text>();
     settingsShortcutText_->Initialize(fontPath);
     settingsShortcutText_->SetText("TAB  設定");
-    settingsShortcutText_->SetPosition(kShortcutTextPosition);
-    settingsShortcutText_->SetFontSize(kShortcutFontSize);
-    settingsShortcutText_->SetColor(kShortcutTextColor);
+    settingsShortcutText_->SetPosition(ts.shortcutTextPosition);
+    settingsShortcutText_->SetFontSize(ts.shortcutFontSize);
+    settingsShortcutText_->SetColor(ts.shortcutTextColor);
     settingsShortcutText_->SetOutlineWidth(1.0f);
 
-    settingsBackdrop_ = CreateSolidSprite(texturePath, kRightBackdropCenter, kRightBackdropSize,
-        { kSettingsBackdropColor.x, kSettingsBackdropColor.y, kSettingsBackdropColor.z, 0.0f });
+    settingsBackdrop_ = CreateSolidSprite(texturePath, ts.rightBackdropCenter, ts.rightBackdropSize,
+        { style.backdropColor.x, style.backdropColor.y, style.backdropColor.z, 0.0f });
     settingsBackdrop_->SetAnchorPoint(kCenterAnchor);
-    settingsBackdrop_->SetRotation(kCenterSlashRotation);
+    settingsBackdrop_->SetRotation(layout.wingPanelRotationRadians);
     settingsBackdrop_->Update();
 
-    settingsAccent_ = CreateSolidSprite(texturePath, { kCenterSlashX, kCenterSlashY }, kDiagonalAccentSize,
-        { kSettingsDiagonalAccentColor.x, kSettingsDiagonalAccentColor.y, kSettingsDiagonalAccentColor.z, 0.0f });
+    settingsAccent_ = CreateSolidSprite(texturePath, { kCenterSlashX, kCenterSlashY }, layout.diagonalAccentSizePixels,
+        { style.diagonalAccentColor.x, style.diagonalAccentColor.y, style.diagonalAccentColor.z, 0.0f });
     settingsAccent_->SetAnchorPoint(kCenterAnchor);
-    settingsAccent_->SetRotation(kCenterSlashRotation);
+    settingsAccent_->SetRotation(layout.wingPanelRotationRadians);
     settingsAccent_->Update();
 
-    headingUnderlineSprite_ = CreateSolidSprite(texturePath, { CalculateSlashAlignedX(kHeadingUnderlineY), kHeadingUnderlineY },
-        kHeadingUnderlineSize, { HudFrame::kPlayerActionCyan.x, HudFrame::kPlayerActionCyan.y,
-        HudFrame::kPlayerActionCyan.z, 0.0f });
+    headingUnderlineSprite_ = CreateSolidSprite(texturePath, { CalculateSlashAlignedX(headingUnderlineY), headingUnderlineY },
+        layout.headingUnderlineSizePixels, { style.accentColor.x, style.accentColor.y,
+        style.accentColor.z, 0.0f });
 
     const auto& initialState = GetPauseState(PauseViewState::Settings);
     const PauseDisplay initialDisplay = initialState.GetDisplay({});
-    const auto firstRow = GetPauseRowRect(PauseViewState::Settings, 0);
-    const auto lastRow = GetPauseRowRect(PauseViewState::Settings, initialState.GetRowCount() - 1);
-    const float dividerY = lastRow.y + lastRow.height + kSettingsDividerGap;
+    const auto firstRow = GetPauseRowRect(PauseViewState::Settings, 0, layout.rows);
+    const auto lastRow = GetPauseRowRect(PauseViewState::Settings, initialState.GetRowCount() - 1, layout.rows);
+    const float dividerY = lastRow.y + lastRow.height + layout.dividerGapPixels;
 
-    headingText_ = CreateUiText(fontPath, kLeftAnchor, { CalculateSlashAlignedX(kHeadingY), kHeadingY },
-        kHeadingFontSize, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
+    headingText_ = CreateUiText(fontPath, kLeftAnchor, { CalculateSlashAlignedX(layout.headingYPixels), layout.headingYPixels },
+        layout.headingFontSizePixels, { style.labelColor.x, style.labelColor.y, style.labelColor.z, 0.0f });
     headingText_->SetText(initialDisplay.title);
     headingText_->Update();
 
     hintText_ = CreateUiText(fontPath, kTopLeftAnchor,
-        { CalculateSlashAlignedX(dividerY + kSettingsHintGap), dividerY + kSettingsHintGap },
-        kHintFontSize, { kHintColor.x, kHintColor.y, kHintColor.z, 0.0f });
+        { CalculateSlashAlignedX(dividerY + layout.hintGapPixels), dividerY + layout.hintGapPixels },
+        layout.hintFontSizePixels, { style.hintColor.x, style.hintColor.y, style.hintColor.z, 0.0f });
     hintText_->SetMaxWidth(firstRow.width);
     hintText_->Update();
 
     dividerSprite_ = CreateSolidSprite(texturePath, { CalculateSlashAlignedX(dividerY), dividerY },
-        { firstRow.width, 1.0f }, { kDividerColor.x, kDividerColor.y, kDividerColor.z, 0.0f });
+        { firstRow.width, layout.dividerThicknessPixels }, { style.dividerColor.x, style.dividerColor.y, style.dividerColor.z, 0.0f });
 
     selectedRowFlashSprite_ = std::make_unique<Sprite>();
     selectedRowFlashSprite_->Initialize(SpriteManager::GetInstance(),
         "resources/Textures/UI/SettingsSelectedFeather.png");
     selectedRowFlashSprite_->SetAnchorPoint(kCenterAnchor);
-    selectedRowFlashSprite_->SetSize({ firstRow.width + kSelectedFeatherExtraWidth, kSelectedFeatherHeight });
-    selectedRowFlashSprite_->SetColor({ kSelectionFlashColor.x, kSelectionFlashColor.y, kSelectionFlashColor.z, 0.0f });
+    selectedRowFlashSprite_->SetSize({ firstRow.width + selection.featherExtraWidthPixels, selection.featherHeightPixels });
+    selectedRowFlashSprite_->SetColor({ selection.flashColor.x, selection.flashColor.y, selection.flashColor.z, 0.0f });
     selectedRowFlashSprite_->Update();
 
     selectedRowFeatherSprite_ = std::make_unique<Sprite>();
     selectedRowFeatherSprite_->Initialize(SpriteManager::GetInstance(),
         "resources/Textures/UI/SettingsSelectedFeather.png");
     selectedRowFeatherSprite_->SetAnchorPoint(kCenterAnchor);
-    selectedRowFeatherSprite_->SetSize({ firstRow.width + kSelectedFeatherExtraWidth, kSelectedFeatherHeight });
+    selectedRowFeatherSprite_->SetSize({ firstRow.width + selection.featherExtraWidthPixels, selection.featherHeightPixels });
     selectedRowFeatherSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
     selectedRowFeatherSprite_->Update();
 
@@ -271,26 +178,26 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
 
     for (auto& rowGauge : sensitivityGaugeSprites_) {
         for (auto& segment : rowGauge) {
-            segment = CreateSolidSprite(texturePath, {}, kGaugeSegmentSize,
-                { kGaugeInactiveColor.x, kGaugeInactiveColor.y, kGaugeInactiveColor.z, 0.0f });
+            segment = CreateSolidSprite(texturePath, {}, gauge.segmentSizePixels,
+                { style.gaugeInactiveColor.x, style.gaugeInactiveColor.y, style.gaugeInactiveColor.z, 0.0f });
             segment->SetAnchorPoint(kCenterAnchor);
-            segment->SetRotation(kGaugeSegmentRotationRadians);
+            segment->SetRotation(gauge.segmentRotationRadians);
             segment->Update();
         }
     }
 
     for (int row = 0; row < static_cast<int>(rowSprites_.size()); ++row) {
-        const auto rect = GetPauseRowRect(PauseViewState::Settings, row);
-        const auto detail = GetPauseDetailRect(PauseViewState::Settings, row);
+        const auto rect = GetPauseRowRect(PauseViewState::Settings, row, layout.rows);
+        const auto detail = GetPauseDetailRect(PauseViewState::Settings, row, layout.rows);
         const float centerY = rect.y + rect.height * 0.5f;
         rowSprites_[row] = CreateSolidSprite(texturePath, { rect.x, rect.y }, { rect.width, rect.height },
-            { kUnselectedRowColor.x, kUnselectedRowColor.y, kUnselectedRowColor.z, 0.0f });
-        rowTexts_[row] = CreateUiText(fontPath, kLeftAnchor, { rect.x + kRowLabelInset, centerY },
-            kRowLabelFontSize, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
+            { style.unselectedRowColor.x, style.unselectedRowColor.y, style.unselectedRowColor.z, 0.0f });
+        rowTexts_[row] = CreateUiText(fontPath, kLeftAnchor, { rect.x + layout.rowLabelInsetPixels, centerY },
+            layout.rowLabelFontSizePixels, { style.labelColor.x, style.labelColor.y, style.labelColor.z, 0.0f });
         detailSprites_[row] = CreateSolidSprite(texturePath, { detail.x, detail.y }, { detail.width, detail.height },
-            { kDetailColor.x, kDetailColor.y, kDetailColor.z, 0.0f });
+            { style.detailColor.x, style.detailColor.y, style.detailColor.z, 0.0f });
         detailTexts_[row] = CreateUiText(fontPath, kCenterAnchor, { detail.x + detail.width * 0.5f, centerY },
-            kDetailFontSize, { kDetailTextColor.x, kDetailTextColor.y, kDetailTextColor.z, 0.0f });
+            layout.detailFontSizePixels, { style.detailTextColor.x, style.detailTextColor.y, style.detailTextColor.z, 0.0f });
         rowTexts_[row]->SetText(initialDisplay.rows[row]);
         rowTexts_[row]->Update();
         detailTexts_[row]->SetText(initialDisplay.rowDetails[row]);
@@ -304,12 +211,12 @@ void SettingsUi::Initialize(const char* fontPath, const char* texturePath)
             direction = -1;
             buttonLabel = "−";
         }
-        const auto rect = GetPauseAdjustmentRect(index / 2, direction);
+        const auto rect = GetPauseAdjustmentRect(index / 2, direction, layout.rows);
         adjustmentSprites_[index] = CreateSolidSprite(texturePath, { rect.x, rect.y }, { rect.width, rect.height },
-            { kAdjustmentColor.x, kAdjustmentColor.y, kAdjustmentColor.z, 0.0f });
+            { style.adjustmentColor.x, style.adjustmentColor.y, style.adjustmentColor.z, 0.0f });
         adjustmentTexts_[index] = CreateUiText(fontPath, kCenterAnchor,
             { rect.x + rect.width * 0.5f, rect.y + rect.height * 0.5f },
-            kAdjustmentLabelFontSize, { kLabelColor.x, kLabelColor.y, kLabelColor.z, 0.0f });
+            layout.adjustmentLabelFontSizePixels, { style.labelColor.x, style.labelColor.y, style.labelColor.z, 0.0f });
         adjustmentTexts_[index]->SetText(buttonLabel);
         adjustmentTexts_[index]->Update();
     }
@@ -347,7 +254,7 @@ void SettingsUi::TriggerSelectionReaction(const PauseButtonRect& rowRect, bool s
 {
     selectionReactTime_ = 0.0f;
     selectionReactStrong_ = strong;
-    selectionReactOrigin_ = { rowRect.x + rowRect.width * 0.5f + kSelectedFeatherCenterBiasX,
+    selectionReactOrigin_ = { rowRect.x + rowRect.width * 0.5f + PauseMenuConfigLoader::Get().selection.featherCenterOffsetXPixels,
         rowRect.y + rowRect.height * 0.5f };
 }
 
@@ -434,35 +341,37 @@ bool SettingsUi::HandleInput(const Input& input)
 void SettingsUi::UpdateSelectionBurst(float slideOffsetX, float alpha)
 {
     if (!selectionBurstSprites_[0]) { return; }
+    constexpr float kVisibleAlphaEpsilon = 0.001f;
+    const auto& selection = PauseMenuConfigLoader::Get().selection;
     for (size_t i = 0; i < selectionBurstSprites_.size(); ++i) {
-        const auto& spec = kSelectionBurstFeathers[i];
+        const auto& spec = selection.burstFeathers[i];
         auto& sprite = *selectionBurstSprites_[i];
-        if (selectionReactTime_ >= spec.duration || alpha <= 0.001f) {
+        if (selectionReactTime_ >= spec.durationSeconds || alpha <= kVisibleAlphaEpsilon) {
             sprite.SetColor({ 1.0f, 1.0f, 1.0f, 0.0f });
             continue;
         }
         const float t = selectionReactTime_;
-        const float ratio = t / spec.duration;
-        const float dragTravel = MathUtility::AirDragIntegral(kBurstAirDragRate, t);
+        const float ratio = t / spec.durationSeconds;
+        const float dragTravel = MathUtility::AirDragIntegral(selection.burstAirDragRate, t);
         float speedScale = 1.0f;
         float sizeScale = 1.0f;
         if (selectionReactStrong_) {
-            speedScale = kBurstStrongSpeedScale;
-            sizeScale = kBurstStrongSizeScale;
+            speedScale = selection.burstStrongSpeedScale;
+            sizeScale = selection.burstStrongSizeScale;
         }
-        const float x = selectionReactOrigin_.x + slideOffsetX + spec.startOffset.x +
-            spec.velocity.x * speedScale * dragTravel;
-        const float y = selectionReactOrigin_.y + spec.startOffset.y +
-            spec.velocity.y * speedScale * dragTravel + kBurstGravityAcceleration * t * t;
-        const float fadeIn = Easing::SmoothStep(t / kBurstFadeInSeconds);
-        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - kBurstFadeOutStartRatio) / kBurstFadeOutDurationRatio);
-        const float rot = spec.baseRotation + spec.spinRate * dragTravel;
-        const float width = spec.size * sizeScale * (kBurstWidthBaseRatio + kBurstWidthPopRatio * fadeIn);
+        const float x = selectionReactOrigin_.x + slideOffsetX + spec.startPositionPixels.x +
+            spec.velocityPixelsPerSecond.x * speedScale * dragTravel;
+        const float y = selectionReactOrigin_.y + spec.startPositionPixels.y +
+            spec.velocityPixelsPerSecond.y * speedScale * dragTravel + selection.burstGravityAcceleration * t * t;
+        const float fadeIn = Easing::SmoothStep(t / selection.burstFadeInSeconds);
+        const float fadeOut = 1.0f - Easing::SmoothStep((ratio - selection.burstFadeOutStartRatio) / selection.burstFadeOutDurationRatio);
+        const float rot = spec.baseRotationRadians + spec.spinRadiansPerSecond * dragTravel;
+        const float width = spec.sizePixels * sizeScale * (selection.burstWidthBaseRatio + selection.burstWidthPopRatio * fadeIn);
         sprite.SetPosition({ x, y });
         sprite.SetSize({ width, width * 0.5f });
         sprite.SetRotation(rot);
-        sprite.SetColor({ kBurstFeatherColor.x, kBurstFeatherColor.y, kBurstFeatherColor.z,
-            kBurstFeatherColor.w * fadeIn * fadeOut * alpha });
+        sprite.SetColor({ selection.burstColor.x, selection.burstColor.y, selection.burstColor.z,
+            selection.burstColor.w * fadeIn * fadeOut * alpha });
     }
 }
 
@@ -470,6 +379,14 @@ void SettingsUi::UpdateSelectionBurst(float slideOffsetX, float alpha)
 void SettingsUi::Update(const Input* input, float settingsAmount, float titleOffset,
     float titleAlpha, float deltaTimeSeconds)
 {
+    const auto& cfg = PauseMenuConfigLoader::Get();
+    const auto& style = cfg.style;
+    const auto& layout = cfg.layout;
+    const auto& gauge = cfg.gauge;
+    const auto& selection = cfg.selection;
+    const auto& ts = cfg.titleSettings;
+    const float headingUnderlineY = layout.headingYPixels + layout.headingUnderlineGapPixels;
+
     uiTime_ = std::fmod(uiTime_ + deltaTimeSeconds, kUiTimeWrapSeconds);
     selectionReactTime_ = (std::min)(selectionReactTime_ + deltaTimeSeconds, kIdleSelectionReactTimeSeconds);
 
@@ -483,29 +400,29 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
         settingsShortcutText_->SetText("TAB  設定");
     }
     settingsShortcutText_->SetPosition(
-        { kShortcutTextPosition.x + titleOffset * kShortcutExitOffsetScale, kShortcutTextPosition.y });
+        { ts.shortcutTextPosition.x + titleOffset * ts.shortcutExitOffsetScale, ts.shortcutTextPosition.y });
     settingsShortcutText_->SetColor(
-        { kShortcutTextColor.x, kShortcutTextColor.y, kShortcutTextColor.z, titleAlpha });
+        { ts.shortcutTextColor.x, ts.shortcutTextColor.y, ts.shortcutTextColor.z, titleAlpha });
     settingsShortcutText_->SetOutlineColor({ 0.0f, 0.0f, 0.0f, titleAlpha });
-    settingsShortcutText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, kTextShadowAlpha * titleAlpha });
+    settingsShortcutText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, ts.textShadowAlpha * titleAlpha });
 
     const float alpha = Easing::Clamp01(settingsAmount);
-    const float slideOffsetX = (1.0f - settingsAmount) * kSlideTravelX;
-    if (!controlsRevealed_ && settingsAmount >= kControlsRevealAmountThreshold) {
+    const float slideOffsetX = (1.0f - settingsAmount) * ts.slideTravelX;
+    if (!controlsRevealed_ && settingsAmount >= ts.controlsRevealAmountThreshold) {
         controlsRevealed_ = true;
-        TriggerSelectionReaction(GetPauseRowRect(state_->GetType(), selection_), false);
+        TriggerSelectionReaction(GetPauseRowRect(state_->GetType(), selection_, layout.rows), false);
     }
 
-    settingsBackdrop_->SetPosition({ kRightBackdropCenter.x + slideOffsetX, kRightBackdropCenter.y });
+    settingsBackdrop_->SetPosition({ ts.rightBackdropCenter.x + slideOffsetX, ts.rightBackdropCenter.y });
     settingsBackdrop_->SetColor(
-        { kSettingsBackdropColor.x, kSettingsBackdropColor.y, kSettingsBackdropColor.z,
-          kSettingsBackdropColor.w * alpha });
+        { style.backdropColor.x, style.backdropColor.y, style.backdropColor.z,
+          ts.backdropAlpha * alpha });
     settingsAccent_->SetPosition({ kCenterSlashX + slideOffsetX, kCenterSlashY });
     settingsAccent_->SetColor(
-        { kSettingsDiagonalAccentColor.x, kSettingsDiagonalAccentColor.y, kSettingsDiagonalAccentColor.z, alpha });
-    headingUnderlineSprite_->SetPosition({ CalculateSlashAlignedX(kHeadingUnderlineY) + slideOffsetX, kHeadingUnderlineY });
+        { style.diagonalAccentColor.x, style.diagonalAccentColor.y, style.diagonalAccentColor.z, alpha });
+    headingUnderlineSprite_->SetPosition({ CalculateSlashAlignedX(headingUnderlineY) + slideOffsetX, headingUnderlineY });
     headingUnderlineSprite_->SetColor(
-        { HudFrame::kPlayerActionCyan.x, HudFrame::kPlayerActionCyan.y, HudFrame::kPlayerActionCyan.z, alpha });
+        { style.accentColor.x, style.accentColor.y, style.accentColor.z, alpha });
 
     PauseDisplayInput displayInput {};
     displayInput.gamepad = isGamepad;
@@ -522,17 +439,17 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
     const PauseDisplay display = state_->GetDisplay(displayInput);
     const PauseViewState page = state_->GetType();
     const int rowCount = state_->GetRowCount();
-    const auto lastRow = GetPauseRowRect(page, rowCount - 1);
-    const float dividerY = lastRow.y + lastRow.height + kSettingsDividerGap;
+    const auto lastRow = GetPauseRowRect(page, rowCount - 1, layout.rows);
+    const float dividerY = lastRow.y + lastRow.height + layout.dividerGapPixels;
     dividerSprite_->SetPosition({ CalculateSlashAlignedX(dividerY) + slideOffsetX, dividerY });
-    dividerSprite_->SetSize({ lastRow.width, 1.0f });
-    dividerSprite_->SetColor({ kDividerColor.x, kDividerColor.y, kDividerColor.z, kDividerColor.w * alpha });
+    dividerSprite_->SetSize({ lastRow.width, layout.dividerThicknessPixels });
+    dividerSprite_->SetColor({ style.dividerColor.x, style.dividerColor.y, style.dividerColor.z, style.dividerColor.w * alpha });
 
     rowHasGauge_.fill(false);
     float selectedSlideOffset = 0.0f;
     for (int row = 0; row < rowCount; ++row) {
-        const auto rect = GetPauseRowRect(page, row);
-        const auto detail = GetPauseDetailRect(page, row);
+        const auto rect = GetPauseRowRect(page, row, layout.rows);
+        const auto detail = GetPauseDetailRect(page, row, layout.rows);
         const bool isSelected = row == selection_;
         const bool hasGauge = state_->HasSensitivityControls(row) &&
             (page == PauseViewState::Settings || page == PauseViewState::Controller || page == PauseViewState::Audio);
@@ -544,47 +461,47 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
             const float rt = selectionReactTime_;
             float reactStrength = 1.0f;
             if (selectionReactStrong_) {
-                reactStrength = kSelectionStrongReactionScale;
+                reactStrength = selection.strongReactionScale;
             }
-            const float damp = std::exp(-kSelectionDampingRate * rt);
-            const float scaleX = 1.0f - kSelectionScaleXAmplitude * reactStrength * damp * std::cos(kSelectionScaleXFrequency * rt);
-            const float scaleY = 1.0f + kSelectionScaleYAmplitude * reactStrength * damp * std::cos(kSelectionScaleYFrequency * rt);
-            const float slideIn = kSelectionSlideStartOffsetX * reactStrength * std::exp(-kSelectionSlideDecayRate * rt);
-            const float reactTilt = kSelectionTiltAmplitude * reactStrength * damp * std::cos(kSelectionTiltFrequency * rt);
-            const float idleFloatY = kSelectionIdleFloatAmplitude * std::sin(uiTime_ * kSelectionIdleFloatFrequency);
-            const float idleTilt = kSelectionIdleTiltAmplitude * std::cos(uiTime_ * kSelectionIdleTiltFrequency);
-            const float baseWidth = rect.width + kSelectedFeatherExtraWidth;
+            const float damp = std::exp(-selection.dampingRate * rt);
+            const float scaleX = 1.0f - selection.scaleXAmplitude * reactStrength * damp * std::cos(selection.scaleXFrequency * rt);
+            const float scaleY = 1.0f + selection.scaleYAmplitude * reactStrength * damp * std::cos(selection.scaleYFrequency * rt);
+            const float slideIn = selection.slideStartOffsetXPixels * reactStrength * std::exp(-selection.slideDecayRate * rt);
+            const float reactTilt = selection.tiltAmplitude * reactStrength * damp * std::cos(selection.tiltFrequency * rt);
+            const float idleFloatY = selection.idleFloatAmplitude * std::sin(uiTime_ * selection.idleFloatFrequency);
+            const float idleTilt = selection.idleTiltAmplitude * std::cos(uiTime_ * selection.idleTiltFrequency);
+            const float baseWidth = rect.width + selection.featherExtraWidthPixels;
             const Vector2 featherCenter{
-                rect.x + rect.width * 0.5f + kSelectedFeatherCenterBiasX + slideOffsetX + slideIn,
+                rect.x + rect.width * 0.5f + selection.featherCenterOffsetXPixels + slideOffsetX + slideIn,
                 rect.y + rect.height * 0.5f + idleFloatY };
 
             selectedRowFeatherSprite_->SetPosition(featherCenter);
-            selectedRowFeatherSprite_->SetSize({ baseWidth * scaleX, kSelectedFeatherHeight * scaleY });
+            selectedRowFeatherSprite_->SetSize({ baseWidth * scaleX, selection.featherHeightPixels * scaleY });
             selectedRowFeatherSprite_->SetRotation(reactTilt + idleTilt);
             selectedRowFeatherSprite_->SetColor({ 1.0f, 1.0f, 1.0f, alpha });
 
-            const float flashRatio = Easing::Clamp01(rt / kSelectionFlashDurationSeconds);
-            const float flashAlpha = (1.0f - Easing::SmoothStep(flashRatio)) * kSelectionFlashMaxAlpha * alpha;
-            const float flashScale = kSelectionFlashBaseScale + kSelectionFlashExpandScale * Easing::EaseOutCubic(flashRatio);
+            const float flashRatio = Easing::Clamp01(rt / selection.flashDurationSeconds);
+            const float flashAlpha = (1.0f - Easing::SmoothStep(flashRatio)) * selection.flashColor.w * alpha;
+            const float flashScale = selection.flashBaseScale + selection.flashExpandScale * Easing::EaseOutCubic(flashRatio);
             selectedRowFlashSprite_->SetPosition(featherCenter);
-            selectedRowFlashSprite_->SetSize({ baseWidth * flashScale, kSelectedFeatherHeight * flashScale });
+            selectedRowFlashSprite_->SetSize({ baseWidth * flashScale, selection.featherHeightPixels * flashScale });
             selectedRowFlashSprite_->SetRotation(reactTilt + idleTilt);
             selectedRowFlashSprite_->SetColor(
-                { kSelectionFlashColor.x, kSelectionFlashColor.y, kSelectionFlashColor.z, flashAlpha });
+                { selection.flashColor.x, selection.flashColor.y, selection.flashColor.z, flashAlpha });
 
-            rowSlideX = slideIn * kSelectionRowSlideFollowRatio;
+            rowSlideX = slideIn * selection.rowSlideFollowRatio;
             selectedSlideOffset = rowSlideX;
         }
-        sprite.SetColor({ kUnselectedRowColor.x, kUnselectedRowColor.y, kUnselectedRowColor.z,
-            kUnselectedRowColor.w * alpha });
+        sprite.SetColor({ style.unselectedRowColor.x, style.unselectedRowColor.y, style.unselectedRowColor.z,
+            style.unselectedRowColor.w * alpha });
 
         auto& text = *rowTexts_[row];
         const float centerY = rect.y + rect.height * 0.5f;
-        text.SetPosition({ rect.x + kRowLabelInset + slideOffsetX + rowSlideX, centerY });
+        text.SetPosition({ rect.x + layout.rowLabelInsetPixels + slideOffsetX + rowSlideX, centerY });
         if (isSelected) {
-            text.SetColor({ kSelectedLabelColor.x, kSelectedLabelColor.y, kSelectedLabelColor.z, alpha });
+            text.SetColor({ style.selectedLabelColor.x, style.selectedLabelColor.y, style.selectedLabelColor.z, alpha });
         } else {
-            text.SetColor({ kUnselectedLabelColor.x, kUnselectedLabelColor.y, kUnselectedLabelColor.z, alpha });
+            text.SetColor({ style.unselectedLabelColor.x, style.unselectedLabelColor.y, style.unselectedLabelColor.z, alpha });
         }
         text.SetText(display.rows[row]);
 
@@ -595,12 +512,12 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
             detailSprites_[row]->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
             detailTexts_[row]->SetColor({ 0.0f, 0.0f, 0.0f, 0.0f });
         } else if (isSelected) {
-            detailSprites_[row]->SetColor({ kSelectedDetailColor.x, kSelectedDetailColor.y, kSelectedDetailColor.z, alpha });
+            detailSprites_[row]->SetColor({ style.selectedDetailColor.x, style.selectedDetailColor.y, style.selectedDetailColor.z, alpha });
             detailTexts_[row]->SetColor(
-                { kSelectedDetailTextColor.x, kSelectedDetailTextColor.y, kSelectedDetailTextColor.z, alpha });
+                { style.selectedDetailTextColor.x, style.selectedDetailTextColor.y, style.selectedDetailTextColor.z, alpha });
         } else {
-            detailSprites_[row]->SetColor({ kDetailColor.x, kDetailColor.y, kDetailColor.z, alpha });
-            detailTexts_[row]->SetColor({ kDetailTextColor.x, kDetailTextColor.y, kDetailTextColor.z, alpha });
+            detailSprites_[row]->SetColor({ style.detailColor.x, style.detailColor.y, style.detailColor.z, alpha });
+            detailTexts_[row]->SetColor({ style.detailTextColor.x, style.detailTextColor.y, style.detailTextColor.z, alpha });
         }
 
         if (hasGauge) {
@@ -617,22 +534,22 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
                     normalized = Easing::Clamp01(displayInput.seVolume);
                 }
             }
+            const int segCount = static_cast<int>(sensitivityGaugeSprites_[row].size());
             const int litSegments = std::clamp(
-                static_cast<int>(std::lround(normalized * static_cast<float>(kSensitivityGaugeSegments))),
-                minLit, kSensitivityGaugeSegments);
-            const float gaugeLeft = detail.x + slideOffsetX + rowSlideX + kGaugeLeftInset;
-            const float segmentStep = kGaugeSegmentStep;
-            for (int seg = 0; seg < kSensitivityGaugeSegments; ++seg) {
+                static_cast<int>(std::lround(normalized * static_cast<float>(segCount))),
+                minLit, segCount);
+            const float gaugeLeft = detail.x + slideOffsetX + rowSlideX + gauge.leftInsetPixels;
+            for (int seg = 0; seg < segCount; ++seg) {
                 auto& bar = *sensitivityGaugeSprites_[row][seg];
-                bar.SetPosition({ gaugeLeft + static_cast<float>(seg) * segmentStep, centerY });
+                bar.SetPosition({ gaugeLeft + static_cast<float>(seg) * gauge.segmentSpacingPixels, centerY });
                 if (seg < litSegments) {
-                    bar.SetColor({ HudFrame::kPlayerActionCyan.x, HudFrame::kPlayerActionCyan.y,
-                        HudFrame::kPlayerActionCyan.z, alpha });
+                    bar.SetColor({ style.accentColor.x, style.accentColor.y,
+                        style.accentColor.z, alpha });
                 } else {
-                    bar.SetColor({ kGaugeInactiveColor.x, kGaugeInactiveColor.y, kGaugeInactiveColor.z, alpha });
+                    bar.SetColor({ style.gaugeInactiveColor.x, style.gaugeInactiveColor.y, style.gaugeInactiveColor.z, alpha });
                 }
             }
-            detailTexts_[row]->SetPosition({ detail.x + slideOffsetX + rowSlideX + detail.width - kGaugeValueRightInset, centerY });
+            detailTexts_[row]->SetPosition({ detail.x + slideOffsetX + rowSlideX + detail.width - gauge.labelRightInsetPixels, centerY });
         } else {
             detailTexts_[row]->SetPosition({ detail.x + slideOffsetX + rowSlideX + detail.width * 0.5f, centerY });
         }
@@ -649,19 +566,19 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
         if (buttonRow == selection_) {
             buttonSlideX = selectedSlideOffset;
         }
-        const auto rect = GetPauseAdjustmentRect(buttonRow, direction);
+        const auto rect = GetPauseAdjustmentRect(buttonRow, direction, layout.rows);
         adjustmentSprites_[index]->SetPosition({ rect.x + slideOffsetX + buttonSlideX, rect.y });
         adjustmentSprites_[index]->SetSize({ rect.width, rect.height });
         adjustmentSprites_[index]->SetColor(
-            { kAdjustmentColor.x, kAdjustmentColor.y, kAdjustmentColor.z, alpha });
+            { style.adjustmentColor.x, style.adjustmentColor.y, style.adjustmentColor.z, alpha });
         adjustmentTexts_[index]->SetPosition(
             { rect.x + slideOffsetX + buttonSlideX + rect.width * 0.5f, rect.y + rect.height * 0.5f });
-        adjustmentTexts_[index]->SetColor({ kLabelColor.x, kLabelColor.y, kLabelColor.z, alpha });
+        adjustmentTexts_[index]->SetColor({ style.labelColor.x, style.labelColor.y, style.labelColor.z, alpha });
     }
 
     headingText_->SetText(display.title);
-    headingText_->SetPosition({ CalculateSlashAlignedX(kHeadingY) + slideOffsetX, kHeadingY });
-    headingText_->SetColor({ kLabelColor.x, kLabelColor.y, kLabelColor.z, alpha });
+    headingText_->SetPosition({ CalculateSlashAlignedX(layout.headingYPixels) + slideOffsetX, layout.headingYPixels });
+    headingText_->SetColor({ style.labelColor.x, style.labelColor.y, style.labelColor.z, alpha });
 
     std::string hint = display.hint;
     if (page == PauseViewState::Settings) {
@@ -671,11 +588,11 @@ void SettingsUi::Update(const Input* input, float settingsAmount, float titleOff
             hint = "↑↓ 選択 / ←→ 調整 / ENTER 決定\nTAB 設定を閉じる";
         }
     }
-    const float hintY = dividerY + kSettingsHintGap;
+    const float hintY = dividerY + layout.hintGapPixels;
     hintText_->SetText(hint);
     hintText_->SetMaxWidth(lastRow.width);
     hintText_->SetPosition({ CalculateSlashAlignedX(hintY) + slideOffsetX, hintY });
-    hintText_->SetColor({ kHintColor.x, kHintColor.y, kHintColor.z, alpha });
+    hintText_->SetColor({ style.hintColor.x, style.hintColor.y, style.hintColor.z, alpha });
 
     UpdateSelectionBurst(slideOffsetX, alpha);
 }

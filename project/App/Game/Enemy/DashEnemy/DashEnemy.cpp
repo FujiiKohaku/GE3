@@ -1,6 +1,6 @@
 #include "DashEnemy.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/Time/TimeManager.h"
@@ -89,7 +89,7 @@ void DashEnemy::Update()
     const Vector3 offset = player->GetRailOffset();
     target.origin = target.position - target.right * offset.x - target.up * offset.y - target.forward * offset.z;
     if (player->IsAllRangeMode()) { target.origin = target.position; }
-    if (hasPreviousOrigin_ && Vector3Length(target.origin - previousOrigin_) > GetEnemySettingsConfig().dash.teleportDespawnDistance) { SetDead(true); return; }
+    if (hasPreviousOrigin_ && Vector3Length(target.origin - previousOrigin_) > EnemyConfigLoader::Get().dash.teleportDespawnDistance) { SetDead(true); return; }
     previousOrigin_ = target.origin;
     hasPreviousOrigin_ = true;
     const DashPhase previous = motion_.phase;
@@ -108,7 +108,7 @@ void DashEnemy::UpdateVisuals()
 {
     transform_.translate = motion_.position;
     if (!object_) { return; }
-    const auto& dashCfg = GetEnemySettingsConfig().dash;
+    const auto& dashCfg = EnemyConfigLoader::Get().dash;
     Vector4 color = dashCfg.idleColor;
     if (motion_.phase == DashPhase::Locked) { color = dashCfg.lockedColor; }
     if (motion_.phase == DashPhase::Dash) { color = dashCfg.dashColor; }
@@ -161,10 +161,11 @@ void DashEnemy::Draw()
     const Player* player = GetPlayer();
     if (IsDead() || !motion_.IsVisible() || (player && player->IsDead())) { return; }
     BaseEnemy::Draw();
-    if (motion_.IsWarning() && warningLength_ > 0.001f) {
+    constexpr float kVisibleThresholdEpsilon = 0.001f;
+    if (motion_.IsWarning() && warningLength_ > kVisibleThresholdEpsilon) {
         for (const auto& line : warningObjects_) { line->Draw(); }
     }
-    if (motion_.phase == DashPhase::Dash && motion_.elapsed > 0.001f) { trail_->Draw(); }
+    if (motion_.phase == DashPhase::Dash && motion_.elapsed > kVisibleThresholdEpsilon) { trail_->Draw(); }
 }
 
 // 本体が表示されている間だけ影用の描画を行う。

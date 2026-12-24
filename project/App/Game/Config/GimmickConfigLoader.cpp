@@ -1,5 +1,5 @@
 // ステージギミック・ハザード・アイテム・環境生物の設定を SettingsJson/Gimmick/ から読み込む設定ローダー。
-#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
 #include "App/Game/Config/JsonReadHelper.h"
 
 namespace {
@@ -55,6 +55,7 @@ void LoadHazardsAndItems(GimmickSettingsConfig& dst)
 
     if (const auto it = root.find("ElectricGate"); it != root.end() && it->is_object()) {
         const auto& e = *it;
+        ReadIntMin(e, "ContactDamage", dst.electricGate.contactDamage, 0);
         ReadFloat(e, "ShapeIntervalSeconds", dst.electricGate.shapeIntervalSeconds, 0.005f);
         ReadFloat(e, "LowerArcHeight", dst.electricGate.lowerArcHeight);
         ReadFloat(e, "ArcHeightInterval", dst.electricGate.arcHeightInterval, 0.05f);
@@ -89,6 +90,9 @@ void LoadHazardsAndItems(GimmickSettingsConfig& dst)
         ReadIntMin(w, "ContactDamage", dst.waterPillars.contactDamage, 0);
         ReadFloat(w, "WarningDurationSeconds", dst.waterPillars.warningDurationSeconds, 0.05f);
         ReadFloat(w, "WarningLeadDistance", dst.waterPillars.warningLeadDistance, 0.0f);
+        ReadFloat(w, "WarningEffectHeightOffset", dst.waterPillars.warningEffectHeightOffset);
+        ReadFloat(w, "WarningPreviewStartRatio", dst.waterPillars.warningPreviewStartRatio, 0.0f);
+        ReadFloat(w, "WarningPreviewDurationRatio", dst.waterPillars.warningPreviewDurationRatio, 0.01f);
         ReadFloat(w, "RisingDurationSeconds", dst.waterPillars.risingDurationSeconds, 0.05f);
         ReadFloat(w, "ActiveDurationSeconds", dst.waterPillars.activeDurationSeconds, 0.05f);
         ReadFloat(w, "FadingDurationSeconds", dst.waterPillars.fadingDurationSeconds, 0.05f);
@@ -122,20 +126,61 @@ void LoadEnvironment(GimmickSettingsConfig& dst)
 
     if (const auto it = root.find("StageFloor"); it != root.end() && it->is_object()) {
         const auto& f = *it;
-        ReadFloat(f, "Stage01OceanSideMargin", dst.stageFloor.stage01OceanSideMargin, 0.0f);
-        ReadFloat(f, "OceanForwardMargin", dst.stageFloor.oceanForwardMargin, 0.0f);
-        ReadFloat(f, "OpenOceanRadiusMultiplier", dst.stageFloor.openOceanRadiusMultiplier, 0.1f);
-        ReadFloat(f, "OpenOceanWidthPadding", dst.stageFloor.openOceanWidthPadding, 0.0f);
-        ReadFloat(f, "OpenOceanWaveAmplitude", dst.stageFloor.openOceanWaveAmplitude, 0.0f);
-        ReadFloat(f, "PlaneWidth", dst.stageFloor.planeWidth, 10.0f);
-        ReadFloat(f, "PlaneRoughness", dst.stageFloor.planeRoughness, 0.0f);
-        ReadFloat(f, "PlaneSpecularStrength", dst.stageFloor.planeSpecularStrength, 0.0f);
-        ReadFloat(f, "IceRoughness", dst.stageFloor.iceRoughness, 0.0f);
-        ReadFloat(f, "IceSpecularStrength", dst.stageFloor.iceSpecularStrength, 0.0f);
-        ReadVec4(f, "IceColor", dst.stageFloor.iceColor);
-        ReadFloat(f, "BossSceneryClusterSpacing", dst.stageFloor.bossSceneryClusterSpacing, 1.0f);
-        ReadFloat(f, "BossSceneryDrawDistanceAhead", dst.stageFloor.bossSceneryDrawDistanceAhead, 10.0f);
-        ReadFloat(f, "BossSceneryDrawDistanceBehind", dst.stageFloor.bossSceneryDrawDistanceBehind, 0.0f);
+        auto& sf = dst.stageFloor;
+        ReadFloat(f, "Stage01OceanSideMargin", sf.stage01OceanSideMargin, 0.0f);
+        ReadFloat(f, "OceanForwardMargin", sf.oceanForwardMargin, 0.0f);
+        ReadFloat(f, "OpenOceanRadiusMultiplier", sf.openOceanRadiusMultiplier, 0.1f);
+        ReadFloat(f, "OpenOceanWidthPadding", sf.openOceanWidthPadding, 0.0f);
+        ReadFloat(f, "OpenOceanWaveAmplitude", sf.openOceanWaveAmplitude, 0.0f);
+        ReadFloat(f, "PlaneWidth", sf.planeWidth, 10.0f);
+        ReadFloat(f, "DefaultPlaneTileWidth", sf.defaultPlaneTileWidth, 1.0f);
+        ReadFloat(f, "DefaultPlaneTileLength", sf.defaultPlaneTileLength, 1.0f);
+        ReadFloat(f, "PlaneRoughness", sf.planeRoughness, 0.0f);
+        ReadFloat(f, "PlaneSpecularStrength", sf.planeSpecularStrength, 0.0f);
+        ReadFloat(f, "IceRoughness", sf.iceRoughness, 0.0f);
+        ReadFloat(f, "IceSpecularStrength", sf.iceSpecularStrength, 0.0f);
+        ReadVec4(f, "IceColor", sf.iceColor);
+        ReadIntMin(f, "BossSceneryClusterCount", sf.bossSceneryClusterCount, 0);
+        ReadFloat(f, "BossSceneryClusterSpacing", sf.bossSceneryClusterSpacing, 1.0f);
+        ReadFloat(f, "BossSceneryDistanceJitter", sf.bossSceneryDistanceJitter, 0.0f);
+        ReadFloat(f, "BossSceneryMinSideDistance", sf.bossSceneryMinSideDistance, 0.0f);
+        ReadFloat(f, "BossSceneryMaxSideDistance", sf.bossSceneryMaxSideDistance, sf.bossSceneryMinSideDistance);
+        ReadFloat(f, "BossSceneryMinHeightOffset", sf.bossSceneryMinHeightOffset);
+        ReadFloat(f, "BossSceneryMaxHeightOffset", sf.bossSceneryMaxHeightOffset, sf.bossSceneryMinHeightOffset);
+        ReadFloat(f, "BossSceneryMinScale", sf.bossSceneryMinScale, 0.05f);
+        ReadFloat(f, "BossSceneryMaxScale", sf.bossSceneryMaxScale, sf.bossSceneryMinScale);
+        ReadFloat(f, "BossSceneryMinBrightness", sf.bossSceneryMinBrightness, 0.0f);
+        ReadFloat(f, "BossSceneryMaxBrightness", sf.bossSceneryMaxBrightness, sf.bossSceneryMinBrightness);
+        ReadIntMin(f, "BossSceneryMinPartCount", sf.bossSceneryMinPartCount, 1);
+        ReadFloat(f, "BossSceneryMinFirstDistance", sf.bossSceneryMinFirstDistance, 0.0f);
+        ReadFloat(f, "BossSceneryPreSpawnMargin", sf.bossSceneryPreSpawnMargin, 0.0f);
+        ReadFloat(f, "BossSceneryFarClipMargin", sf.bossSceneryFarClipMargin, 0.0f);
+        ReadFloat(f, "BossSceneryDrawDistanceAhead", sf.bossSceneryDrawDistanceAhead, 10.0f);
+        ReadFloat(f, "BossSceneryDrawDistanceBehind", sf.bossSceneryDrawDistanceBehind, 0.0f);
+        if (const auto lit = f.find("BossSceneryLayouts"); lit != f.end() && lit->is_array()) {
+            std::vector<std::vector<BossSceneryPartConfig>> parsedLayouts;
+            for (const auto& layoutJson : *lit) {
+                if (!layoutJson.is_array()) { continue; }
+                std::vector<BossSceneryPartConfig> layout;
+                for (const auto& partJson : layoutJson) {
+                    if (!partJson.is_object()) { continue; }
+                    BossSceneryPartConfig part {};
+                    ReadString(partJson, "Model", part.modelPath);
+                    ReadVec3(partJson, "Offset", part.offset);
+                    ReadFloat(partJson, "Scale", part.scale, 0.01f);
+                    ReadString(partJson, "Material", part.materialPath);
+                    if (!part.modelPath.empty()) {
+                        layout.push_back(std::move(part));
+                    }
+                }
+                if (!layout.empty()) {
+                    parsedLayouts.push_back(std::move(layout));
+                }
+            }
+            if (!parsedLayouts.empty()) {
+                sf.bossSceneryLayouts = std::move(parsedLayouts);
+            }
+        }
     }
 
     if (const auto it = root.find("FishSchool"); it != root.end() && it->is_object()) {

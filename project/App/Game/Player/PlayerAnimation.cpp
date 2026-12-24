@@ -1,5 +1,5 @@
 #include "App/Game/Player/PlayerAnimation.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/Animation/AnimationActor.h"
 #include "Engine/math/Easing.h"
@@ -18,7 +18,7 @@ constexpr float kVictoryFps = 30.0f;
 // 前後のキーを対称に評価し、ポーズに対するカメラの遅れを作らずに速度の段差をならす。
 Matrix4x4 SampleVictoryCamera(PlayAnimation& sampler, const NodeAnimation& channel, float timeSeconds, float durationSeconds)
 {
-    const auto& visual = GetPlayerSettingsConfig().visual;
+    const auto& visual = PlayerConfigLoader::Get().visual;
     const int radiusFrames = visual.victoryCameraSmoothRadiusFrames;
     const float sigmaFrames = visual.victoryCameraSmoothSigmaFrames;
     const float frame = timeSeconds * kVictoryFps;
@@ -85,7 +85,7 @@ PlayerAnimation::~PlayerAnimation() = default;
 void PlayerAnimation::Initialize(const std::string& flightModelPath, std::optional<Animation> preparedFlightAnimation,
     Camera* camera)
 {
-    const auto& visual = GetPlayerSettingsConfig().visual;
+    const auto& visual = PlayerConfigLoader::Get().visual;
     flightVisual_.reset();
     wingFinJoints_.clear();
     cruiseLimbJoints_.clear();
@@ -153,7 +153,7 @@ std::optional<Vector3> PlayerAnimation::GetAssaultMuzzlePosition(bool isLeft) co
     const Vector3 modelPosition = MatrixMath::Transform(
         Vector3{}, skeleton.GetJoints()[*jointIndex].GetSkeletonSpaceMatrix());
     // 描画と発射で同じ位置を使用。左右共通の正のXは機体の外側を指す。
-    const auto& settings = GetPlayerSettingsConfig();
+    const auto& settings = PlayerConfigLoader::Get();
     Vector3 offset = settings.wingPods.muzzleOffset;
     if (isLeft) { offset.x = -offset.x; }
     return MatrixMath::Transform(modelPosition + offset * (1.0f / settings.core.flightVisualScale),
@@ -163,7 +163,7 @@ std::optional<Vector3> PlayerAnimation::GetAssaultMuzzlePosition(bool isLeft) co
 // 機体のピッチ角に見た目用の倍率・上限・前傾角を適用する。
 float PlayerAnimation::CalculateFlightVisualPitch(float pitchRadians)
 {
-    const auto& core = GetPlayerSettingsConfig().core;
+    const auto& core = PlayerConfigLoader::Get().core;
     return std::clamp(pitchRadians * core.verticalVisualPitchRatio,
         -core.maxVerticalVisualPitchRadians, core.maxVerticalVisualPitchRadians) + core.forwardLeanRadians;
 }
@@ -171,7 +171,7 @@ float PlayerAnimation::CalculateFlightVisualPitch(float pitchRadians)
 // 現在のバンク角を最大バンク角で割った正規化値（-1〜1目安）を返す。
 float PlayerAnimation::CalculateNormalizedBank() const
 {
-    const float maxVisualBank = (std::max)(kMinVisualBankDivisor, GetPlayerSettingsConfig().core.maxVisualBankRadians);
+    const float maxVisualBank = (std::max)(kMinVisualBankDivisor, PlayerConfigLoader::Get().core.maxVisualBankRadians);
     return flightVisualBank_ / maxVisualBank;
 }
 
@@ -184,7 +184,7 @@ std::array<float, 4> PlayerAnimation::CalculateCruiseClipWeights(float normalize
 // 操舵入力から機体バンク角・翼ひれ・上下傾きを滑らかに追従させる。
 void PlayerAnimation::UpdateSteering(const Vector2& steering, float deltaTimeSeconds)
 {
-    const auto& config = GetPlayerSettingsConfig();
+    const auto& config = PlayerConfigLoader::Get();
     const auto& visual = config.visual;
     const float horizontalInput = std::clamp(steering.x, -1.0f, 1.0f);
     const float verticalInput = std::clamp(steering.y, -1.0f, 1.0f);
@@ -231,7 +231,7 @@ void PlayerAnimation::ApplyPose(size_t clipIndex, float progress, Skeleton& skel
     const auto& clip = flightClips_[clipIndex];
     float weight = 1.0f;
     if (clipIndex == DeathFall) {
-        const auto& visual = GetPlayerSettingsConfig().visual;
+        const auto& visual = PlayerConfigLoader::Get().visual;
         weight = Easing::SmoothStep(progress / visual.deathFallFadeInProgress);
     }
     ApplyFlightClip(skeleton, clip, progress * clip.duration, weight);
@@ -265,7 +265,7 @@ void PlayerAnimation::ApplyDeathRotation(Vector3& rotation) const
 void PlayerAnimation::ApplyTransform(const EulerTransform& transform, bool useFlightVisualAssist, bool isAlive)
 {
     if (flightVisual_) {
-        const auto& core = GetPlayerSettingsConfig().core;
+        const auto& core = PlayerConfigLoader::Get().core;
         const Vector3 visualScale = transform.scale * core.flightVisualScale;
         Vector3 visualRotation = transform.rotate;
         if (useFlightVisualAssist) {
@@ -288,7 +288,7 @@ void PlayerAnimation::AdvanceFlightClips(float deltaTime)
     if (flightClips_[Wingbeat].duration <= 0.0f) { return; }
     flightClipTimes_[Wingbeat] = std::fmod(
         flightClipTimes_[Wingbeat] + deltaTime, flightClips_[Wingbeat].duration);
-    const auto& visual = GetPlayerSettingsConfig().visual;
+    const auto& visual = PlayerConfigLoader::Get().visual;
     const auto weights = CalculateCruiseClipWeights(CalculateNormalizedBank());
     for (size_t i = 0; i < weights.size(); ++i) {
         auto& time = flightClipTimes_[kCruisePoseClips[i]];
@@ -306,7 +306,7 @@ void PlayerAnimation::AdvanceFlightClips(float deltaTime)
 // 巡航姿勢を適用する。
 void PlayerAnimation::ApplyCruisePose(Skeleton& skeleton)
 {
-    const auto& visual = GetPlayerSettingsConfig().visual;
+    const auto& visual = PlayerConfigLoader::Get().visual;
     const float steering = CalculateNormalizedBank();
     if (flightClips_[Wingbeat].duration > 0.0f) {
         UpdateWingFinPose(skeleton, wingFinSteering_ * visual.wingFinSteeringScaleWithWingbeat);
@@ -385,7 +385,7 @@ void PlayerAnimation::UpdateCruiseLimbPose(Skeleton& skeleton, float steering)
 // 翼ひれ姿勢を更新する。
 void PlayerAnimation::UpdateWingFinPose(Skeleton& skeleton, float steering)
 {
-    const float closingSweepRatio = GetPlayerSettingsConfig().core.closingSweepRatio;
+    const float closingSweepRatio = PlayerConfigLoader::Get().core.closingSweepRatio;
     constexpr Vector3 kFinHingeAxis { 0.0f, 1.0f, 0.0f };
     for (const auto& fin : wingFinJoints_) {
         // 巡航クリップに翼の位置キーがないので、ポーズ演出の移動をここで戻す。
@@ -474,7 +474,7 @@ void PlayerAnimation::SetSettingsPresentation(Camera* camera, float progress, bo
         camera->GetWorldMatrix());
     const Vector3 position = MathUtility::GetMatrixTranslation(modelWorld);
     const Vector3 angle = MathUtility::ExtractEulerAngles(modelWorld);
-    const float blend = Easing::SmoothStep(progress / GetPlayerSettingsConfig().visual.settingsTransformBlendEndProgress);
+    const float blend = Easing::SmoothStep(progress / PlayerConfigLoader::Get().visual.settingsTransformBlendEndProgress);
     visual->SetTranslate(saved.translate + (position - saved.translate) * blend);
     visual->SetRotate({
         MathUtility::LerpAngleRadians(saved.rotate.x, angle.x, blend),

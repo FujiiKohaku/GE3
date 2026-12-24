@@ -3,6 +3,7 @@
 
 #include "Engine/math/MathStruct.h"
 #include <string>
+#include <vector>
 
 struct SavePointSettingsConfig {
     float boundaryHalfWidth = 3.75f;
@@ -40,6 +41,7 @@ struct SavePointSettingsConfig {
 };
 
 struct ElectricGateSettingsConfig {
+    int contactDamage = 1;
     float shapeIntervalSeconds = 0.06f;
     float lowerArcHeight = 2.20f;
     float arcHeightInterval = 1.35f;
@@ -73,6 +75,9 @@ struct WaterPillarsSettingsConfig {
     int contactDamage = 2;
     float warningDurationSeconds = 3.0f;
     float warningLeadDistance = 120.0f;
+    float warningEffectHeightOffset = 0.1f;
+    float warningPreviewStartRatio = 0.42f;
+    float warningPreviewDurationRatio = 0.58f;
     float risingDurationSeconds = 0.35f;
     float activeDurationSeconds = 5.5f;
     float fadingDurationSeconds = 0.75f;
@@ -95,6 +100,13 @@ struct RecoveryItemsSettingsConfig {
     std::string pickupEffectName = "HealPickup";
 };
 
+struct BossSceneryPartConfig {
+    std::string modelPath;
+    Vector3 offset {};
+    float scale = 1.0f;
+    std::string materialPath;
+};
+
 struct StageFloorSettingsConfig {
     float stage01OceanSideMargin = 250.0f;
     float oceanForwardMargin = 1000.0f;
@@ -102,14 +114,47 @@ struct StageFloorSettingsConfig {
     float openOceanWidthPadding = 2000.0f;
     float openOceanWaveAmplitude = 0.65f;
     float planeWidth = 1000.0f;
+    float defaultPlaneTileWidth = 100.0f;
+    float defaultPlaneTileLength = 360.0f;
     float planeRoughness = 0.90f;
     float planeSpecularStrength = 0.10f;
     float iceRoughness = 0.18f;
     float iceSpecularStrength = 0.65f;
     Vector4 iceColor { 0.54f, 0.73f, 0.86f, 1.0f };
+    int bossSceneryClusterCount = 20;
     float bossSceneryClusterSpacing = 245.0f;
+    float bossSceneryDistanceJitter = 46.0f;
+    float bossSceneryMinSideDistance = 72.0f;
+    float bossSceneryMaxSideDistance = 142.0f;
+    float bossSceneryMinHeightOffset = 0.35f;
+    float bossSceneryMaxHeightOffset = 1.40f;
+    float bossSceneryMinScale = 0.80f;
+    float bossSceneryMaxScale = 1.55f;
+    float bossSceneryMinBrightness = 0.72f;
+    float bossSceneryMaxBrightness = 0.96f;
+    int bossSceneryMinPartCount = 2;
+    float bossSceneryMinFirstDistance = 46.0f;
+    float bossSceneryPreSpawnMargin = 90.0f;
+    float bossSceneryFarClipMargin = 120.0f;
     float bossSceneryDrawDistanceAhead = 1120.0f;
     float bossSceneryDrawDistanceBehind = 160.0f;
+    std::vector<std::vector<BossSceneryPartConfig>> bossSceneryLayouts {
+        {
+            { "Environment/Ocean/reef_cluster.obj", { 0.0f, -1.5f, 0.0f }, 1.45f, "" },
+            { "Environment/Ocean/coral_garden.obj", { 15.0f, -1.5f, -10.0f }, 1.25f, "" },
+            { "Environment/Ocean/FloatingRuins/floating_slalom_wall_masonry.obj", { -13.0f, -2.0f, 14.0f }, 1.3f, "resources/Shaders/3D/Object3D/FloatingRuins" },
+        },
+        {
+            { "Environment/Ocean/FloatingRuins/floating_gate_offsetgate.obj", { 0.0f, 5.0f, 0.0f }, 0.95f, "resources/Shaders/3D/Object3D/FloatingRuins" },
+            { "Environment/Ocean/coral_garden.obj", { -15.0f, -1.0f, 12.0f }, 1.35f, "" },
+            { "Environment/Ocean/FloatingRuins/floating_slalom_wall_masonry.obj", { 15.0f, -1.5f, -15.0f }, 1.05f, "resources/Shaders/3D/Object3D/FloatingRuins" },
+        },
+        {
+            { "Environment/Ocean/rock_arch.obj", { 0.0f, 0.0f, 0.0f }, 1.25f, "" },
+            { "Environment/Ocean/reef_cluster.obj", { 12.0f, -1.5f, 12.0f }, 1.05f, "" },
+            { "Environment/Ocean/coral_garden.obj", { -12.0f, -1.5f, -14.0f }, 1.2f, "" },
+        },
+    };
 };
 
 struct FishSchoolSettingsConfig {
@@ -171,3 +216,10 @@ struct GimmickSettingsConfig {
 
 const GimmickSettingsConfig& GetGimmickSettingsConfig();
 void ReloadGimmickSettingsConfig();
+
+// ギミック・環境演出設定JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class GimmickConfigLoader final {
+public:
+    static const GimmickSettingsConfig& Get() { return GetGimmickSettingsConfig(); }
+    static void Reload() { ReloadGimmickSettingsConfig(); }
+};

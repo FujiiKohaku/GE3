@@ -2,7 +2,7 @@
 #include "Engine/Math/MathUtility.h"
 #include "App/Game/Player/PlayerMovement.h"
 #include "App/Game/Player/PlayerInput.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "App/Game/Stage/StageRail.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Winapp/WinApp.h"
@@ -60,7 +60,7 @@ std::optional<Vector3> PlayerRail::CalculateRotation(const Vector3& forward,
             WinApp::GetInstance()->GetClientHeight());
         if (screenWidth > 0.0f && screenHeight > 0.0f) {
             // 照準へ機首を向け、左右移動によるバンクは加えない。
-            const auto& config = GetPlayerSettingsConfig();
+            const auto& config = PlayerConfigLoader::Get();
             if (controls.IsUsingDirectGamepadControl()) {
                 playerRotate.y -= directAim.x * config.aim.directAimYawRadians;
                 playerRotate.x += directAim.y * config.aim.directAimPitchRadians;

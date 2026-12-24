@@ -1,6 +1,6 @@
 #include "App/Game/Player/PlayerMovement.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/Development/DevelopmentToolWindow.h"
 #include "Engine/Math/MathUtility.h"
@@ -18,7 +18,7 @@ constexpr float kRailUpVerticalTolerance = 0.0001f;
 // 中央付近の小さな入力を無視し、意図しない操舵を防ぐ。
 float ApplySteeringDeadZone(float value)
 {
-    const float deadZone = GetPlayerSettingsConfig().movement.deadZone;
+    const float deadZone = PlayerConfigLoader::Get().movement.deadZone;
     const float magnitude = std::abs(value);
     if (magnitude <= deadZone) {
         return 0.0f;
@@ -66,7 +66,7 @@ void PlayerMovement::ApplyRailPosition(EulerTransform& transform)
 // 自動移動の速度を返す。
 Vector3 PlayerMovement::GetAutomaticMovementVelocity() const
 {
-    return railForward_ * GetPlayerSettingsConfig().movement.cruiseSpeed;
+    return railForward_ * PlayerConfigLoader::Get().movement.cruiseSpeed;
 }
 
 // レールの座標系を設定する。
@@ -116,7 +116,7 @@ void PlayerMovement::UpdateAllRangeMove(EulerTransform& transform, Vector2 steer
 // 飛行向きを更新する。
 void PlayerMovement::UpdateFlightOrientation(const Vector2& steering, float deltaTimeSeconds)
 {
-    const auto& movement = GetPlayerSettingsConfig().movement;
+    const auto& movement = PlayerConfigLoader::Get().movement;
     flightYaw_ += steering.x * movement.yawSpeedRadiansPerSecond * deltaTimeSeconds;
     flightPitch_ = std::clamp(
         flightPitch_ + steering.y * movement.pitchSpeed * deltaTimeSeconds, -movement.maxPitch, movement.maxPitch);
@@ -125,7 +125,7 @@ void PlayerMovement::UpdateFlightOrientation(const Vector2& steering, float delt
 // 飛行範囲復帰を更新する。
 void PlayerMovement::UpdateFlightAreaReturn(const EulerTransform& transform, Vector2& steering, float deltaTimeSeconds)
 {
-    const auto& movement = GetPlayerSettingsConfig().movement;
+    const auto& movement = PlayerConfigLoader::Get().movement;
     // 追従カメラも範囲内に収まるよう、機体が端に達する前に内側への旋回を始める。
     const float horizontalDistance = std::sqrt(
         transform.translate.x * transform.translate.x +
@@ -152,7 +152,7 @@ void PlayerMovement::UpdateFlightAreaReturn(const EulerTransform& transform, Vec
 // 飛行の高さを更新する。
 void PlayerMovement::UpdateFlightHeight(const EulerTransform& transform, float deltaTimeSeconds)
 {
-    const auto& movement = GetPlayerSettingsConfig().movement;
+    const auto& movement = PlayerConfigLoader::Get().movement;
     // 高度の端へ向かう場合だけ、反対向きの緩やかなピッチへ近づける。
     if (transform.translate.y < flightMinHeight_ + movement.heightCorrectionBand && flightPitch_ < 0.0f) {
         flightPitch_ = MathUtility::ApproachExp(flightPitch_, movement.heightCorrectionPitchRadians,
@@ -167,7 +167,7 @@ void PlayerMovement::UpdateFlightHeight(const EulerTransform& transform, float d
 // 飛行の位置を更新する。
 void PlayerMovement::UpdateFlightPosition(EulerTransform& transform, float deltaTimeSeconds)
 {
-    const auto& movement = GetPlayerSettingsConfig().movement;
+    const auto& movement = PlayerConfigLoader::Get().movement;
     railForward_ = MathUtility::PitchYawToDirection(flightPitch_, flightYaw_);
     MathUtility::BuildOrthonormalBasis(railForward_, railRight_, railUp_);
     // 60FPS基準の前進量を経過秒数に換算し、フレームレートに応じて移動させる。
@@ -194,13 +194,13 @@ float PlayerMovement::GetMouseSensitivity() const
     if (mouseSensitivity_.has_value()) {
         return *mouseSensitivity_;
     }
-    return GetPlayerSettingsConfig().movement.defaultMouseSensitivity;
+    return PlayerConfigLoader::Get().movement.defaultMouseSensitivity;
 }
 
 // マウス感度を設定する。
 void PlayerMovement::SetMouseSensitivity(float sensitivity)
 {
-    const auto& movement = GetPlayerSettingsConfig().movement;
+    const auto& movement = PlayerConfigLoader::Get().movement;
     // 極端に小さい・大きい感度にならないよう、設定値を制限する。
     mouseSensitivity_ = std::clamp(sensitivity, movement.minMouseSensitivity, movement.maxMouseSensitivity);
 }
@@ -241,7 +241,7 @@ void PlayerMovement::UpdateSteering(const Vector2& aimPosition, const Vector2& s
     // マウスのレール移動は即時追従し、全方向飛行では経過秒数から追従率を求める。
     // 全方向飛行の追従率は、フレームレートによる旋回感の差を抑えるため時間ベースにする。
     if (isAllRangeMode) {
-        const float response = GetPlayerSettingsConfig().movement.mouseFlightResponsePerSecond;
+        const float response = PlayerConfigLoader::Get().movement.mouseFlightResponsePerSecond;
         steeringInput_.x = MathUtility::ApproachExp(steeringInput_.x, inputX, response, deltaTimeSeconds);
         steeringInput_.y = MathUtility::ApproachExp(steeringInput_.y, inputY, response, deltaTimeSeconds);
     } else {
@@ -268,7 +268,7 @@ Vector2 PlayerMovement::CalculateScreenCorrection(const Vector3& railOffset) con
     float minY = screenPosition.y;
     float maxY = screenPosition.y;
 
-    const auto& movement = GetPlayerSettingsConfig().movement;
+    const auto& movement = PlayerConfigLoader::Get().movement;
 
     // 機体の中心だけでなく、レールの左右・上下に広がる矩形の4隅も投影する。
     Vector3 rightExtent = railRight_ * movement.boundsHalfWidth;
@@ -401,7 +401,7 @@ void PlayerMovement::UpdateMovement(EulerTransform& transform, const Vector2& st
     if (IsAllRangeMode()) {
         UpdateAllRangeMove(transform, steering, deltaTimeSeconds);
     } else {
-        const float railSteeringSpeed = GetPlayerSettingsConfig().movement.railSteeringSpeed;
+        const float railSteeringSpeed = PlayerConfigLoader::Get().movement.railSteeringSpeed;
         Vector3 nextRailOffset = railOffset_;
         nextRailOffset.x += steering.x * railSteeringSpeed * railResponse
             * GameTiming::CalculateReferenceStep(deltaTimeSeconds);
@@ -425,7 +425,7 @@ void PlayerMovement::UpdateMovement(EulerTransform& transform, const Vector2& st
                     }
                 }
             }
-            const float centerRatePerSecond = GetPlayerSettingsConfig().movement.autopilotCenterRatePerSecond;
+            const float centerRatePerSecond = PlayerConfigLoader::Get().movement.autopilotCenterRatePerSecond;
             nextRailOffset.x = MathUtility::ApproachExp(railOffset_.x, target.x, centerRatePerSecond, deltaTimeSeconds);
             nextRailOffset.y = MathUtility::ApproachExp(railOffset_.y, target.y, centerRatePerSecond, deltaTimeSeconds);
         }
@@ -438,7 +438,7 @@ void PlayerMovement::UpdateMovement(EulerTransform& transform, const Vector2& st
 // レールのオフセットへの境界を許容範囲に収める。
 void PlayerMovement::ClampRailOffsetToBounds(Vector3& offset) const
 {
-    const auto& movement = GetPlayerSettingsConfig().movement;
+    const auto& movement = PlayerConfigLoader::Get().movement;
     offset.x = std::clamp(offset.x, -movement.railMoveLimitX, movement.railMoveLimitX);
     if (heightLimit_ != HeightLimit::Range) {
         offset.y = std::clamp(offset.y, -movement.railMoveLimitY, movement.railMoveLimitY);
@@ -456,7 +456,7 @@ void PlayerMovement::EnforceHeightRange(Vector3& offset) const
         return;
     }
     if (heightLimit_ == HeightLimit::Minimum && railUp_.y > kRailUpVerticalTolerance) {
-        const float railMoveLimitY = GetPlayerSettingsConfig().movement.railMoveLimitY;
+        const float railMoveLimitY = PlayerConfigLoader::Get().movement.railMoveLimitY;
         const float minimumOffset = (railMinimumHeight_ - railBasePosition_.y - railRight_.y * offset.x) / railUp_.y;
         offset.y = (std::max)(offset.y, (std::min)(minimumOffset, railMoveLimitY));
     }

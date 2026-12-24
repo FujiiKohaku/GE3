@@ -1,5 +1,5 @@
 #include "App/Game/Player/Aim/PlayerAim.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/CollisionManager/CollisionManager.h"
 #include "Engine/Development/DevelopmentToolWindow.h"
@@ -13,7 +13,7 @@
 
 void PlayerAim::AdjustGamepadAimSensitivity(float amount)
 {
-    const auto& aim = GetPlayerSettingsConfig().aim;
+    const auto& aim = PlayerConfigLoader::Get().aim;
     if (std::isfinite(amount)) {
         gamepadAimSensitivity_ = std::clamp(gamepadAimSensitivity_ + amount,
             aim.minGamepadAimSensitivity, aim.maxGamepadAimSensitivity);
@@ -23,7 +23,7 @@ void PlayerAim::AdjustGamepadAimSensitivity(float amount)
 //、同じスティック入力から操舵と照準方向を作る。
 Vector2 PlayerAim::UpdateDirectGamepadControl(const Input& input, float deltaTimeSeconds)
 {
-    const auto& aim = GetPlayerSettingsConfig().aim;
+    const auto& aim = PlayerConfigLoader::Get().aim;
     Vector2 steering { input.GetGamepadLeftStickX(), input.GetGamepadLeftStickY() };
 
 
@@ -71,7 +71,7 @@ Vector3 PlayerAim::GetDirectGamepadAimDirection(bool isAllRangeMode, const Vecto
     //全飛行モードだったら機体の進行方向をそのまま狙う方向にする
     if (isAllRangeMode)
     { return forward; }
-    const auto& aim = GetPlayerSettingsConfig().aim;
+    const auto& aim = PlayerConfigLoader::Get().aim;
     const float yawRadians = directGamepadAimInput_.x * aim.directAimYawRadians;
     const float pitchRadians = directGamepadAimInput_.y * aim.directAimPitchRadians;
     return Normalize(forward + right * std::tan(yawRadians) + up * std::tan(pitchRadians));
@@ -82,7 +82,7 @@ void PlayerAim::UpdateDirectGamepadAim(const Camera& activeCamera,
     const Vector3& playerPosition, bool isAllRangeMode, const Vector3& forward,
     const Vector3& right, const Vector3& up)
 {
-    const auto& aim = GetPlayerSettingsConfig().aim;
+    const auto& aim = PlayerConfigLoader::Get().aim;
     const Vector3 forwardPoint = playerPosition +
         GetDirectGamepadAimDirection(isAllRangeMode, forward, right, up) * aim.aimConvergenceDistance;
     aimScreenPosition_ = activeCamera.WorldToScreen(forwardPoint);
@@ -93,7 +93,7 @@ void PlayerAim::UpdateDirectGamepadAim(const Camera& activeCamera,
 // 銃口から遠方の照準へ向かう射線上に、近距離表示用の点を置く。
 Vector3 PlayerAim::GetNearAimPoint(const Vector3& muzzlePosition) const
 {
-    const auto& aim = GetPlayerSettingsConfig().aim;
+    const auto& aim = PlayerConfigLoader::Get().aim;
     constexpr float kMinAimDistance = 0.0001f;
     const Vector3 aimOffset = aimPoint_ - muzzlePosition;
     const float aimDistance = Vector3Length(aimOffset);
@@ -105,7 +105,7 @@ Vector3 PlayerAim::GetNearAimPoint(const Vector3& muzzlePosition) const
 // レティクルを画面中央に置き、射撃先の計算結果を初期化する。
 void PlayerAim::Initialize()
 {
-    const auto& aim = GetPlayerSettingsConfig().aim;
+    const auto& aim = PlayerConfigLoader::Get().aim;
     aimScreenPosition_.x = static_cast<float>(WinApp::GetInstance()->GetClientWidth()) / 2.0f;
     aimScreenPosition_.y = static_cast<float>(WinApp::GetInstance()->GetClientHeight()) / 2.0f;
     aimDistance_ = aim.aimConvergenceDistance;
@@ -115,7 +115,7 @@ void PlayerAim::Initialize()
 // 照準画像がはみ出さないよう、画面端から半分のサイズだけ内側に制限する。
 void PlayerAim::ClampAimScreenPosition()
 {
-    const Vector2 halfAimSizePixels = WinApp::GetInstance()->UiToClient(GetPlayerSettingsConfig().aim.halfReticleSizeUi);
+    const Vector2 halfAimSizePixels = WinApp::GetInstance()->UiToClient(PlayerConfigLoader::Get().aim.halfReticleSizeUi);
 
     //画面の左側から照準が出ないようにする
     if (aimScreenPosition_.x < halfAimSizePixels.x) {
@@ -198,7 +198,7 @@ void PlayerAim::UpdateFromRay(const Ray& aimRay)
 {
 
     // 何も当たらなければ基準距離を使い、当たれば命中点までの距離を使う。
-    float targetDistance = GetPlayerSettingsConfig().aim.aimConvergenceDistance;
+    float targetDistance = PlayerConfigLoader::Get().aim.aimConvergenceDistance;
     RaycastHit hit{};
     if (CollisionManager::GetInstance()->Raycast(aimRay, hit)) {
         targetDistance = hit.distance;

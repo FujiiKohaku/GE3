@@ -1,5 +1,5 @@
 #include "App/Game/Player/Player.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/3D/Model.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/Animation/AnimationActor.h"
@@ -28,7 +28,7 @@ void Player::Initialize(Model* model, const std::string& flightModelPath,
     std::optional<Animation> preparedFlightAnimation)
 {
     assert(model != nullptr);
-    ReloadPlayerSettingsConfig();
+    PlayerConfigLoader::Reload();
     health_.Initialize();
     ChangeState(State::Entry);
 
@@ -107,7 +107,7 @@ void Player::Draw()
 // モデルと初期姿勢
 void Player::InitializeModel(Model* model)
 {
-    const auto& visual = GetPlayerSettingsConfig().visual;
+    const auto& visual = PlayerConfigLoader::Get().visual;
     object_ = std::make_unique<Object3d>();
     object_->Initialize(Object3dManager::GetInstance());
     object_->SetMaterial(visual.bodyMaterialPath);
@@ -125,7 +125,7 @@ void Player::InitializeModel(Model* model)
 
 void Player::InitializeFlightPose()
 {
-    const auto& core = GetPlayerSettingsConfig().core;
+    const auto& core = PlayerConfigLoader::Get().core;
     transform_.scale = core.initialScale;
     transform_.rotate = core.initialRotation;
     transform_.translate = core.initialPosition;
@@ -229,7 +229,7 @@ bool Player::ApplyDamage(int damage)
         return false;
     }
     if (!health_.ApplyDamage(damage)) { return false; }
-    SoundManager::GetInstance()->Play(GetPlayerSettingsConfig().core.damageSoundName);
+    SoundManager::GetInstance()->Play(PlayerConfigLoader::Get().core.damageSoundName);
     if (health_.IsDead()) {
         // 死亡状態への移行に合わせ、シールドとロックオンを解除する。
         ChangeState(State::Dead);
@@ -242,7 +242,7 @@ bool Player::ApplyDamage(int damage)
 bool Player::Heal(int amount)
 {
     if (!health_.Heal(amount)) { return false; }
-    SoundManager::GetInstance()->Play(GetPlayerSettingsConfig().core.healSoundName);
+    SoundManager::GetInstance()->Play(PlayerConfigLoader::Get().core.healSoundName);
     return true;
 }
 
@@ -525,7 +525,7 @@ void Player::BeginClearFlight()
 std::optional<PlayerAnimation::VictoryCamera> Player::UpdateClearFlight(const Vector3& position,
     const Vector3& flightDirection, float deltaTimeSeconds, float progress)
 {
-    const float blend = GameTiming::CalculateFollowBlend(GetPlayerSettingsConfig().core.levelingBlend, deltaTimeSeconds);
+    const float blend = GameTiming::CalculateFollowBlend(PlayerConfigLoader::Get().core.levelingBlend, deltaTimeSeconds);
     const float targetYaw = -std::atan2(flightDirection.x, flightDirection.z);
     const Vector3 rotation {
         MathUtility::LerpAngleRadians(transform_.rotate.x, 0.0f, blend),

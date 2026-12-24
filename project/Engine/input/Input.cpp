@@ -10,6 +10,13 @@
 #include <cmath>
 #include <cstring>
 #include <sstream>
+
+namespace {
+constexpr float kMaxXInputVibrationMotorSpeed = 65535.0f;
+constexpr float kMaxXInputThumbStickMagnitude = 32767.0f;
+constexpr BYTE kDirectInputPressedMask = 0x80;
+}
+
 std::unique_ptr<Input> Input::instance_ = nullptr;
 
 Input* Input::GetInstance()
@@ -36,8 +43,8 @@ void Input::SetGamepadVibration(float leftMotor, float rightMotor)
 
     const float clampedLeft = std::isfinite(leftMotor) ? std::clamp(leftMotor, 0.0f, 1.0f) : 0.0f;
     const float clampedRight = std::isfinite(rightMotor) ? std::clamp(rightMotor, 0.0f, 1.0f) : 0.0f;
-    const WORD leftValue = static_cast<WORD>(std::lround(clampedLeft * 65535.0f));
-    const WORD rightValue = static_cast<WORD>(std::lround(clampedRight * 65535.0f));
+    const WORD leftValue = static_cast<WORD>(std::lround(clampedLeft * kMaxXInputVibrationMotorSpeed));
+    const WORD rightValue = static_cast<WORD>(std::lround(clampedRight * kMaxXInputVibrationMotorSpeed));
     if (leftValue == currentLeftVibration_ && rightValue == currentRightVibration_) {
         return;
     }
@@ -307,7 +314,7 @@ void Input::LogGamepadDiagnostics(const XINPUT_STATE& polledState, const DWORD* 
         << ',' << static_cast<int>(polledState.Gamepad.bRightTrigger) << ") keyboardScanCodes=[";
     bool hasPressedKey = false;
     for (int keyIndex = 0; keyIndex < 256; ++keyIndex) {
-        if ((keys_[keyIndex] & 0x80) == 0) { continue; }
+        if ((keys_[keyIndex] & kDirectInputPressedMask) == 0) { continue; }
         if (hasPressedKey) { message << ','; }
         message << keyIndex;
         hasPressedKey = true;
@@ -322,7 +329,7 @@ void Input::LogGamepadDiagnostics(const XINPUT_STATE& polledState, const DWORD* 
 
 bool Input::IsKeyPressed(BYTE keyCode) const
 {
-    return (keys_[keyCode] & 0x80) != 0;
+    return (keys_[keyCode] & kDirectInputPressedMask) != 0;
 }
 
 bool Input::IsMousePressed(MouseButton mouseButton) const
@@ -336,13 +343,13 @@ bool Input::IsMousePressed(MouseButton mouseButton) const
         return false;
     }
 
-    return (mouseState_.rgbButtons[button] & 0x80) != 0;
+    return (mouseState_.rgbButtons[button] & kDirectInputPressedMask) != 0;
 }
 bool Input::IsKeyTrigger(BYTE keyCode) const
 {
-    bool isNowPressed = (keys_[keyCode] & 0x80) != 0;
+    bool isNowPressed = (keys_[keyCode] & kDirectInputPressedMask) != 0;
 
-    bool wasPressed = (preKeys_[keyCode] & 0x80) != 0;
+    bool wasPressed = (preKeys_[keyCode] & kDirectInputPressedMask) != 0;
 
     return isNowPressed && !wasPressed;
 }
@@ -357,9 +364,9 @@ bool Input::IsMouseTrigger(MouseButton mouseButton) const
         return false;
     }
 
-    bool isNowPressed = (mouseState_.rgbButtons[button] & 0x80) != 0;
+    bool isNowPressed = (mouseState_.rgbButtons[button] & kDirectInputPressedMask) != 0;
 
-    bool wasPressed = (preMouseState_.rgbButtons[button] & 0x80) != 0;
+    bool wasPressed = (preMouseState_.rgbButtons[button] & kDirectInputPressedMask) != 0;
 
     return isNowPressed && !wasPressed;
 }
@@ -437,10 +444,10 @@ float NormalizeStickAxis(SHORT value, SHORT otherAxis, SHORT deadZone)
         return 0.0f;
     }
 
-    const float clampedMagnitude = (std::min)(magnitude, 32767.0f);
+    const float clampedMagnitude = (std::min)(magnitude, kMaxXInputThumbStickMagnitude);
     const float normalizedMagnitude =
         (clampedMagnitude - static_cast<float>(deadZone)) /
-        (32767.0f - static_cast<float>(deadZone));
+        (kMaxXInputThumbStickMagnitude - static_cast<float>(deadZone));
     return (x / magnitude) * normalizedMagnitude;
 }
 }

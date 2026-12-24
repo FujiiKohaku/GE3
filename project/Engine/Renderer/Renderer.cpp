@@ -33,6 +33,24 @@
 #include "Engine/Shadow/ShadowMapRenderer.h"
 #include "Engine/Shadow/LocalShadowRenderer.h"
 #include "Engine/Light/LightManager.h"
+
+namespace {
+constexpr uint32_t kGpuBenchmarkWarmupFrames = 32;
+constexpr uint32_t kMinLowResolutionWidth = 320;
+constexpr uint32_t kMinLowResolutionHeight = 180;
+constexpr uint32_t kPerformancePresetWidth = 960;
+constexpr uint32_t kPerformancePresetHeight = 540;
+constexpr float kMillisecondsPerSecond = 1000.0f;
+constexpr float kDirectionLengthSquaredEpsilon = 0.000001f;
+
+constexpr uint32_t kAaModeOff = 0;
+constexpr uint32_t kAaModeDlaa = 1;
+constexpr uint32_t kAaModeFxaa = 2;
+constexpr uint32_t kAaModeDlaaFxaa = 3;
+constexpr uint32_t kAaModeTaa = 4;
+constexpr uint32_t kAaModeTaaFxaa = 5;
+constexpr int kAaModeCount = 6;
+}
 #include "Engine/PostEffect/Volumetric/VolumetricLightRenderer.h"
 
 Renderer::Renderer() = default;
@@ -273,7 +291,7 @@ void Renderer::Draw(SceneManager* sceneManager)
     ApplySceneRenderResolution();
     if (comparisonSceneRevision_ != sceneManager->GetSceneRevision()) {
         antiAliasingSamples_ = {};
-        warmupFrames_ = 32;
+        warmupFrames_ = kGpuBenchmarkWarmupFrames;
         comparisonSceneRevision_ = sceneManager->GetSceneRevision();
     }
     if (isDetailedStageGpuBenchmarkEnabled_) { postEffectManager_->ResetDetailedGpuTiming(); }
@@ -556,7 +574,7 @@ void Renderer::Draw(SceneManager* sceneManager)
     frameInputs.depthTexture = postEffectManager_->GetDepthTexture();
     frameInputs.motionVectorTexture = motionVectorRenderer_->GetTexture();
     frameInputs.colorSrv = postEffectManager_->GetSceneColorSrv();
-    frameInputs.frameTimeDeltaMs = TimeManager::GetInstance()->GetUnscaledDeltaTime() * 1000;
+    frameInputs.frameTimeDeltaMs = TimeManager::GetInstance()->GetUnscaledDeltaTime() * kMillisecondsPerSecond;
     bool isDlaaActive = dlssSuperResolution_->IsActive();
     dlaaTimer_.ResetSample();
     if (isDlaaActive) { dlaaTimer_.Begin(); }
@@ -659,7 +677,7 @@ void Renderer::SetAntiAliasing(bool isDlaaEnabled, bool isFxaaEnabled)
     motionVectorRenderer_->ResetHistory();
     screenSpaceReflection_->ResetHistory();
     screenSpaceGlobalIllumination_->ResetHistory();
-    warmupFrames_ = 32;
+    warmupFrames_ = kGpuBenchmarkWarmupFrames;
     previousAntiAliasingMode_ = UINT_MAX;
 }
 
@@ -669,18 +687,18 @@ void Renderer::SetTemporalAntiAliasing(bool isEnabled, bool isFxaaEnabled)
     auto settings = temporalSuperResolution_->GetSettings(); settings.isEnabled = isEnabled;
     temporalSuperResolution_->SetSettings(settings);
     temporalSuperResolution_->ResetHistory(); motionVectorRenderer_->ResetHistory();
-    warmupFrames_ = 32; previousAntiAliasingMode_ = UINT_MAX;
+    warmupFrames_ = kGpuBenchmarkWarmupFrames; previousAntiAliasingMode_ = UINT_MAX;
 }
 
 uint32_t Renderer::GetAntiAliasingMode() const
 {
     if (temporalSuperResolution_->GetSettings().isEnabled) {
-        if (postEffectManager_->IsFxaaEnabled()) { return 5; }
-        return 4;
+        if (postEffectManager_->IsFxaaEnabled()) { return kAaModeTaaFxaa; }
+        return kAaModeTaa;
     }
-    uint32_t mode = 0;
-    if (dlssSuperResolution_->IsEnabled()) { mode += 1; }
-    if (postEffectManager_->IsFxaaEnabled()) { mode += 2; }
+    uint32_t mode = kAaModeOff;
+    if (dlssSuperResolution_->IsEnabled()) { mode += kAaModeDlaa; }
+    if (postEffectManager_->IsFxaaEnabled()) { mode += kAaModeFxaa; }
     return mode;
 }
 
@@ -690,12 +708,12 @@ void Renderer::RecordGpuSample()
     if (previousAntiAliasingMode_ != mode) {
         antiAliasingSamples_[mode] = {};
         previousAntiAliasingMode_ = mode;
-        warmupFrames_ = 32;
+        warmupFrames_ = kGpuBenchmarkWarmupFrames;
     }
     if (!frameTimer_.HasSample()) { return; }
     if (warmupFrames_ > 0) { --warmupFrames_; return; }
-    if (mode < 4 && dlssSuperResolution_->IsEnabled() && !dlssSuperResolution_->IsActive()) { return; }
-    if (mode >= 4 && !temporalSuperResolution_->IsActive()) { return; }
+    if (mode < kAaModeTaa && dlssSuperResolution_->IsEnabled() && !dlssSuperResolution_->IsActive()) { return; }
+    if (mode >= kAaModeTaa && !temporalSuperResolution_->IsActive()) { return; }
     auto& sample = antiAliasingSamples_[mode];
     ++sample.sampleCount;
     sample.frameTotalMs += GetFrameGpuTimeMs();
@@ -795,7 +813,7 @@ bool Renderer::ExecuteDevelopmentCommand(const std::string& key)
 #endif
 
 bool Renderer::SetLowResolutionRendering(bool isEnabled, uint32_t width, uint32_t height) {
-    if (width < 320 || height < 180 || width > static_cast<uint32_t>(WinApp::GetInstance()->GetRenderWidth()) || height > static_cast<uint32_t>(WinApp::GetInstance()->GetRenderHeight())
+    if (width < kMinLowResolutionWidth || height < kMinLowResolutionHeight || width > static_cast<uint32_t>(WinApp::GetInstance()->GetRenderWidth()) || height > static_cast<uint32_t>(WinApp::GetInstance()->GetRenderHeight())
         || width % 2 != 0 || height % 2 != 0 || uint64_t(width) * WinApp::GetInstance()->GetRenderHeight() != uint64_t(height) * WinApp::GetInstance()->GetRenderWidth()) { return false; }
     isLowResolutionRenderingEnabled_ = isEnabled; lowResolutionWidth_ = width; lowResolutionHeight_ = height;
     return true;
@@ -824,7 +842,7 @@ void Renderer::ApplySceneRenderResolution() {
     temporalSuperResolution_->SetSettings(settings); dlssSuperResolution_->ResetHistory();
     dxrShadowRenderer_->ResetHistory(); dxrReflectionRenderer_->ResetHistory(); dxrGlobalIlluminationRenderer_->ResetHistory(); dxrLocalShadowRenderer_->ResetHistory();
     postEffectManager_->GetAutoExposureRenderer()->ResetHistory();
-    antiAliasingSamples_ = {}; warmupFrames_ = 32;
+    antiAliasingSamples_ = {}; warmupFrames_ = kGpuBenchmarkWarmupFrames;
 }
 
 namespace {
@@ -869,7 +887,7 @@ bool Renderer::SetRenderQualityPreset(RenderQualityPreset preset) {
     temporalSuperResolution_->ResetHistory(); dlssSuperResolution_->ResetHistory();
     screenSpaceReflection_->ResetHistory(); screenSpaceGlobalIllumination_->ResetHistory();
     postEffectManager_->GetAutoExposureRenderer()->ResetHistory();
-    antiAliasingSamples_ = {}; warmupFrames_ = 32;
+    antiAliasingSamples_ = {}; warmupFrames_ = kGpuBenchmarkWarmupFrames;
     return true;
 }
 RenderQualityPreset Renderer::GetRenderQualityPreset() const {
@@ -894,7 +912,7 @@ bool Renderer::ApplyRecommendedRenderResolution() {
     auto preset = GetRenderQualityPreset();
     if (preset == RenderQualityPreset::Custom) { return false; }
     if (preset == RenderQualityPreset::Performance) {
-        SetLowResolutionRendering(true, 960, 540); SetTemporalAntiAliasing(true, false); return true;
+        SetLowResolutionRendering(true, kPerformancePresetWidth, kPerformancePresetHeight); SetTemporalAntiAliasing(true, false); return true;
     }
     return SetLowResolutionRendering(false, lowResolutionWidth_, lowResolutionHeight_);
 }
@@ -922,7 +940,7 @@ uint64_t Renderer::UpdateTemporalRadianceRevision() {
     float previousLengthSquared = previousDirection[0] * previousDirection[0] + previousDirection[1] * previousDirection[1] + previousDirection[2] * previousDirection[2];
     float currentLengthSquared = sun.direction.x * sun.direction.x + sun.direction.y * sun.direction.y + sun.direction.z * sun.direction.z;
     constexpr float kSunDirectionCosThreshold = 0.9986295f; // Three degrees per frame.
-    if (!std::isfinite(previousLengthSquared) || !std::isfinite(currentLengthSquared) || previousLengthSquared < 0.000001f || currentLengthSquared < 0.000001f) {
+    if (!std::isfinite(previousLengthSquared) || !std::isfinite(currentLengthSquared) || previousLengthSquared < kDirectionLengthSquaredEpsilon || currentLengthSquared < kDirectionLengthSquaredEpsilon) {
         hasAbruptChange = true;
     } else {
         float alignment = (previousDirection[0] * sun.direction.x + previousDirection[1] * sun.direction.y + previousDirection[2] * sun.direction.z)
@@ -942,8 +960,10 @@ bool Renderer::IsDlaaAvailable() const { return dlssSuperResolution_->IsAvailabl
 bool Renderer::IsDlaaActive() const { return dlssSuperResolution_->IsActive(); }
 void Renderer::CycleAntiAliasing(int direction) {
     int mode = static_cast<int>(GetAntiAliasingMode());
-    do { mode = (mode + (direction < 0 ? 5 : 1)) % 6; }
-    while ((mode == 1 || mode == 3) && !IsDlaaAvailable());
-    if (mode >= 4) SetTemporalAntiAliasing(true, mode == 5);
-    else SetAntiAliasing(mode == 1 || mode == 3, mode == 2 || mode == 3);
+    const int step = direction < 0 ? (kAaModeCount - 1) : 1;
+    do { mode = (mode + step) % kAaModeCount; }
+    while ((mode == static_cast<int>(kAaModeDlaa) || mode == static_cast<int>(kAaModeDlaaFxaa)) && !IsDlaaAvailable());
+    if (mode >= static_cast<int>(kAaModeTaa)) SetTemporalAntiAliasing(true, mode == static_cast<int>(kAaModeTaaFxaa));
+    else SetAntiAliasing(mode == static_cast<int>(kAaModeDlaa) || mode == static_cast<int>(kAaModeDlaaFxaa),
+        mode == static_cast<int>(kAaModeFxaa) || mode == static_cast<int>(kAaModeDlaaFxaa));
 }

@@ -39,9 +39,10 @@ private:
     bool wantsClose_ = false;
     bool controlsRevealed_ = false;
     bool selectionReactStrong_ = false;
-    std::array<bool, 5> rowHasGauge_ {};
+    static constexpr float kInitialSelectionReactTimeSeconds = 10.0f;
+    std::array<bool, PauseMenuRowLayout::kRowCount> rowHasGauge_ {};
     float uiTime_ = 0.0f;
-    float selectionReactTime_ = 10.0f;
+    float selectionReactTime_ = kInitialSelectionReactTimeSeconds;
     Vector2 selectionReactOrigin_ {};
 
     std::unique_ptr<Sprite> settingsBackdrop_;
@@ -49,17 +50,17 @@ private:
     std::unique_ptr<Sprite> headingUnderlineSprite_;
     std::unique_ptr<Sprite> selectedRowFlashSprite_;
     std::unique_ptr<Sprite> selectedRowFeatherSprite_;
-    std::array<std::unique_ptr<Sprite>, 6> selectionBurstSprites_;
+    std::array<std::unique_ptr<Sprite>, PauseMenuSelectionSettings::kBurstFeatherCount> selectionBurstSprites_;
     std::unique_ptr<Sprite> dividerSprite_;
-    std::array<std::unique_ptr<Sprite>, 5> rowSprites_;
-    std::array<std::unique_ptr<Sprite>, 5> detailSprites_;
-    std::array<std::array<std::unique_ptr<Sprite>, 10>, 5> sensitivityGaugeSprites_;
-    std::array<std::unique_ptr<Sprite>, 10> adjustmentSprites_;
+    std::array<std::unique_ptr<Sprite>, PauseMenuRowLayout::kRowCount> rowSprites_;
+    std::array<std::unique_ptr<Sprite>, PauseMenuRowLayout::kRowCount> detailSprites_;
+    std::array<std::array<std::unique_ptr<Sprite>, PauseMenuGaugeSettings::kDefaultSegmentCount>, PauseMenuRowLayout::kRowCount> sensitivityGaugeSprites_;
+    std::array<std::unique_ptr<Sprite>, PauseMenuRowLayout::kAdjustmentButtonCount> adjustmentSprites_;
 
     std::unique_ptr<Text> settingsShortcutText_;
     std::unique_ptr<Text> headingText_;
     std::unique_ptr<Text> hintText_;
-    std::array<std::unique_ptr<Text>, 5> rowTexts_;
-    std::array<std::unique_ptr<Text>, 5> detailTexts_;
-    std::array<std::unique_ptr<Text>, 10> adjustmentTexts_;
+    std::array<std::unique_ptr<Text>, PauseMenuRowLayout::kRowCount> rowTexts_;
+    std::array<std::unique_ptr<Text>, PauseMenuRowLayout::kRowCount> detailTexts_;
+    std::array<std::unique_ptr<Text>, PauseMenuRowLayout::kAdjustmentButtonCount> adjustmentTexts_;
 };

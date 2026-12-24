@@ -1,6 +1,6 @@
 #include "App/Game/Gimmick/ElectricGate.h"
 
-#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
 #include "Engine/3D/Model.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
@@ -72,7 +72,7 @@ void ElectricGate::Initialize(const Vector3& position, float yawRadians, float s
     body_->SetScale({ scale, scale, scale });
     body_->SetTranslate(position);
     body_->SetRotate({ 0.0f, yawRadians, 0.0f });
-    const auto& cfg = GetGimmickSettingsConfig().electricGate;
+    const auto& cfg = GimmickConfigLoader::Get().electricGate;
     body_->SetSurfaceProperties(cfg.bodyRoughness, cfg.bodyMetallic, cfg.bodySpecularStrength);
     body_->Update();
     emitters_ = std::make_unique<Object3d>();
@@ -149,7 +149,7 @@ void ElectricGate::WriteSegment(const Vector3& start, const Vector3& end, float 
 // 放電を更新する。
 void ElectricGate::UpdateDischarge()
 {
-    const auto& cfg = GetGimmickSettingsConfig().electricGate;
+    const auto& cfg = GimmickConfigLoader::Get().electricGate;
     const float shapeIndex = std::floor(elapsedSeconds_ / cfg.shapeIntervalSeconds);
     for (size_t arcIndex = 0; arcIndex < kArcCount; ++arcIndex) {
         const float height = cfg.lowerArcHeight + static_cast<float>(arcIndex) * cfg.arcHeightInterval;
@@ -190,7 +190,7 @@ void ElectricGate::Update(const Vector3& playerPosition, float deltaTimeSeconds)
         elapsedSeconds_ = std::fmod(elapsedSeconds_ + std::fmod(deltaTimeSeconds,
             kAnimationPeriodSeconds), kAnimationPeriodSeconds);
     }
-    const auto& cfg = GetGimmickSettingsConfig().electricGate;
+    const auto& cfg = GimmickConfigLoader::Get().electricGate;
     const float distance = Vector3Length(position_ - playerPosition);
     isVisible_ = distance < cfg.visibleDistance && playerPosition.z < position_.z + cfg.behindVisibleDistance;
     if (!isVisible_) { return; }
@@ -206,7 +206,7 @@ void ElectricGate::Update(const Vector3& playerPosition, float deltaTimeSeconds)
 // エミッターの色を更新する。
 void ElectricGate::UpdateEmitterColor()
 {
-    const auto& cfg = GetGimmickSettingsConfig().electricGate;
+    const auto& cfg = GimmickConfigLoader::Get().electricGate;
     float brightness = cfg.emitterIdleBrightness;
     if (cycle_.GetState() == ElectricGateState::Warning) {
         brightness = cfg.emitterWarningMinBrightness + cfg.emitterWarningBrightnessGain * cycle_.GetWarningProgress();
@@ -248,7 +248,7 @@ bool ElectricGate::CheckDischargeCollision(const Vector3& gatePosition, float ya
         !std::isfinite(scale) || scale <= 0.0f || !std::isfinite(playerRadius) || playerRadius < 0.0f) {
         return false;
     }
-    const auto& cfg = GetGimmickSettingsConfig().electricGate;
+    const auto& cfg = GimmickConfigLoader::Get().electricGate;
     const Sphere playerSphere { previousPlayerPosition, playerRadius };
     const Vector3 movement = playerPosition - previousPlayerPosition;
     // 揺れる主放電が収まる2本の固定帯で判定する。枝分かれの火花は演出のみ。

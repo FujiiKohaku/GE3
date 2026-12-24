@@ -1,6 +1,6 @@
 #include "App/Game/Player/PlayerState.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/Math/Easing.h"
 #include <algorithm>
@@ -12,7 +12,7 @@ void PlayerDeadState::Enter(const EulerTransform& transform, const Vector3& flig
     phase_ = Phase::Falling;
     initialPitchRadians_ = transform.rotate.x;
 
-    const auto& core = GetPlayerSettingsConfig().core;
+    const auto& core = PlayerConfigLoader::Get().core;
     const float flightSpeedPerSecond = GameTiming::CalculateReferenceStep(1.0f) *
         std::hypot(flightVelocityPerFrame.x, flightVelocityPerFrame.z);
     const float forwardSpeedPerSecond = (std::max)(
@@ -32,7 +32,7 @@ void PlayerDeadState::UpdateAnimation(EulerTransform& transform, float deltaTime
         return;
     }
 
-    const auto& core = GetPlayerSettingsConfig().core;
+    const auto& core = PlayerConfigLoader::Get().core;
     const float deathDuration = core.deathFallDurationSeconds;
     const float previousTimeSeconds = deathTimerSeconds_;
     deathTimerSeconds_ = (std::min)(previousTimeSeconds + deltaTimeSeconds, deathDuration);
@@ -59,7 +59,7 @@ bool PlayerDeadState::TryPlayExplosion(const Vector3& position)
 
     phase_ = Phase::Exploded;
     auto* effectManager = EffectManager::GetInstance();
-    for (const auto& effectName : GetPlayerSettingsConfig().core.deathExplosionEffects) {
+    for (const auto& effectName : PlayerConfigLoader::Get().core.deathExplosionEffects) {
         effectManager->PlayEffect(effectName, position);
     }
     return true;
@@ -67,7 +67,7 @@ bool PlayerDeadState::TryPlayExplosion(const Vector3& position)
 
 float PlayerDeadState::GetFallProgress() const
 {
-    const float deathDuration = GetPlayerSettingsConfig().core.deathFallDurationSeconds;
+    const float deathDuration = PlayerConfigLoader::Get().core.deathFallDurationSeconds;
     if (deathDuration <= 0.0f) { return 1.0f; }
     return std::clamp(deathTimerSeconds_ / deathDuration, 0.0f, 1.0f);
 }

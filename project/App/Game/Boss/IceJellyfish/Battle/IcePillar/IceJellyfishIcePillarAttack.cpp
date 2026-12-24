@@ -1,6 +1,6 @@
 #include "IceJellyfishIcePillarAttack.h"
 #include "../../IceJellyfish.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "Engine/Effect/EffectManager.h"
@@ -68,13 +68,13 @@ void IceJellyfishIcePillarAttack::Reset()
 // 警告を準備する。
 void IceJellyfishIcePillarAttack::PrepareWarning(IceJellyfish& boss)
 {
-    if (!boss.HasAttackTarget() || icePillarWave_ < 0 || icePillarWave_ >= 3) return;
+    if (!boss.HasAttackTarget() || icePillarWave_ < 0 || icePillarWave_ >= kWaveCount) return;
     icePillarModelSpawnedForWave_ = false;
-    const auto& ip = GetBossSettingsConfig().iceJellyfish.attacks.icePillar;
+    const auto& ip = BossConfigLoader::Get().iceJellyfish.attacks.icePillar;
     const Vector3 playerPosition = boss.GetAttackTargetPosition();
     const float floorY = boss.GetAttackHoverCenter().y - ip.floorOffsetBelowHover;
     size_t hazardIndex = 0;
-    for (int32_t lane = 0; lane < 3; ++lane) {
+    for (int32_t lane = 0; lane < kLaneCount; ++lane) {
         if (lane == icePillarSafeLane_) continue;
         Vector3 position = {
             boss.GetAttackHoverCenter().x + ip.laneOffsets[static_cast<size_t>(lane)],
@@ -91,7 +91,7 @@ void IceJellyfishIcePillarAttack::Start(IceJellyfish& boss)
 {
     if (!boss.HasAttackTarget() || icePillarWave_ >= 0) return;
     std::mt19937 randomEngine(std::random_device {}());
-    std::uniform_int_distribution<int32_t> laneDistribution(0, 2);
+    std::uniform_int_distribution<int32_t> laneDistribution(0, kLaneCount - 1);
     icePillarSafeLane_ = laneDistribution(randomEngine);
     icePillarWave_ = 0;
     icePillarTimer_ = 0.0f;
@@ -107,7 +107,7 @@ void IceJellyfishIcePillarAttack::Update(IceJellyfish& boss, float deltaTimeSeco
     if (icePillarModelSpawnedForWave_) {
         icePillarModelTimer_ += deltaTimeSeconds;
     }
-    const auto& ip = GetBossSettingsConfig().iceJellyfish.attacks.icePillar;
+    const auto& ip = BossConfigLoader::Get().iceJellyfish.attacks.icePillar;
     if (!icePillarModelSpawnedForWave_ &&
     icePillarTimer_ >= ip.revealSeconds) {
         size_t modelIndex = 0;
@@ -151,11 +151,11 @@ void IceJellyfishIcePillarAttack::Update(IceJellyfish& boss, float deltaTimeSeco
     icePillarModelTimer_ = 0.0f;
     ++icePillarWave_;
     icePillarTimer_ = 0.0f;
-    if (icePillarWave_ >= 3) {
+    if (icePillarWave_ >= kWaveCount) {
         icePillarWave_ = -1;
         return;
     }
-    icePillarSafeLane_ = (icePillarSafeLane_ + 1 + icePillarWave_ % 2) % 3;
+    icePillarSafeLane_ = (icePillarSafeLane_ + 1 + icePillarWave_ % 2) % kLaneCount;
     PrepareWarning(boss);
 }
 
@@ -168,14 +168,14 @@ bool IceJellyfishIcePillarAttack::IsTentacleSelected(size_t tentacle) const
 // チャージを返す。
 float IceJellyfishIcePillarAttack::GetCharge() const
 {
-    return std::clamp(icePillarTimer_ / GetBossSettingsConfig().iceJellyfish.attacks.icePillar.revealSeconds, 0.0f, 1.0f);
+    return std::clamp(icePillarTimer_ / BossConfigLoader::Get().iceJellyfish.attacks.icePillar.revealSeconds, 0.0f, 1.0f);
 }
 
 // モデルの倍率の重みを返す。
 float IceJellyfishIcePillarAttack::GetModelScaleWeight() const
 {
     return (std::max)(kMinimumModelScale,
-        std::clamp(icePillarModelTimer_ / GetBossSettingsConfig().iceJellyfish.attacks.icePillar.modelGrowthSeconds, 0.0f, 1.0f));
+        std::clamp(icePillarModelTimer_ / BossConfigLoader::Get().iceJellyfish.attacks.icePillar.modelGrowthSeconds, 0.0f, 1.0f));
 }
 
 // プレイヤー一度だけにダメージを与える。

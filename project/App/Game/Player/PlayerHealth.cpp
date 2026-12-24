@@ -1,5 +1,5 @@
 #include "App/Game/Player/PlayerHealth.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include <algorithm>
 
 namespace {
@@ -9,7 +9,7 @@ constexpr float kBlinkStepTolerance = 0.00001f;
 
 int PlayerHealth::GetMaxHp() const
 {
-    return GetPlayerSettingsConfig().core.maxHp;
+    return PlayerConfigLoader::Get().core.maxHp;
 }
 
 // 被弾後の無敵時間を経過秒数で進める。残り時間が0になると通常状態に戻る。
@@ -22,7 +22,7 @@ void PlayerHealth::UpdateInvincibility(float deltaTimeSeconds)
 
 bool PlayerHealth::IsVisible() const
 {
-    const float blinkSteps = GetPlayerSettingsConfig().core.invincibilityBlinkStepsPerSecond;
+    const float blinkSteps = PlayerConfigLoader::Get().core.invincibilityBlinkStepsPerSecond;
     return invincibleRemainingSeconds_ <= kInvincibilityToleranceSeconds ||
         static_cast<int>(invincibleRemainingSeconds_ * blinkSteps + kBlinkStepTolerance) % 2 == 0;
 }
@@ -43,14 +43,14 @@ bool PlayerHealth::ApplyDamage(int damage)
     if (currentHp_ < 0) {
         currentHp_ = 0;
     }
-    invincibleRemainingSeconds_ = GetPlayerSettingsConfig().core.invincibleDurationSeconds;
+    invincibleRemainingSeconds_ = PlayerConfigLoader::Get().core.invincibleDurationSeconds;
     return true;
 }
 
 // 生存中のHPを上限まで回復する。回復量が0以下、死亡中、またはHPが上限に達している場合は回復しない。
 bool PlayerHealth::Heal(int amount)
 {
-    const int maxHp = GetPlayerSettingsConfig().core.maxHp;
+    const int maxHp = PlayerConfigLoader::Get().core.maxHp;
     if (amount <= 0 || currentHp_ <= 0 || currentHp_ >= maxHp) {
         return false;
     }

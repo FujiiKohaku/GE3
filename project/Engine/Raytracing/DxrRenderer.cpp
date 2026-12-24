@@ -41,9 +41,12 @@ bool IsValidWorld(const Matrix4x4& world) {
     return std::isfinite(determinant) && std::abs(determinant) > 0.00000001f
         && world.m[0][3] == 0 && world.m[1][3] == 0 && world.m[2][3] == 0 && world.m[3][3] == 1;
 }
+constexpr uint64_t kFnv1aOffsetBasis64 = 14695981039346656037ull;
+constexpr uint64_t kFnv1aPrime64 = 1099511628211ull;
+
 uint64_t HashReflectionBytes(uint64_t hash, const void* data, size_t sizeBytes) {
     const auto* bytes = static_cast<const uint8_t*>(data);
-    for (size_t index = 0; index < sizeBytes; ++index) { hash = (hash ^ bytes[index]) * 1099511628211ull; }
+    for (size_t index = 0; index < sizeBytes; ++index) { hash = (hash ^ bytes[index]) * kFnv1aPrime64; }
     return hash;
 }
 }
@@ -461,7 +464,7 @@ bool DxrRenderer::BuildBlas(BlasEntry& entry) {
     return true;
 }
 bool DxrRenderer::BuildScene() {
-    uint64_t reflectionSceneHash = 14695981039346656037ull;
+    uint64_t reflectionSceneHash = kFnv1aOffsetBasis64;
     for (const Instance& instance : instances_) {
         reflectionSceneHash = HashReflectionBytes(reflectionSceneHash, &instance.world, sizeof(instance.world));
         reflectionSceneHash = HashReflectionBytes(reflectionSceneHash, &instance.material, sizeof(instance.material));
@@ -487,38 +490,38 @@ bool DxrRenderer::BuildScene() {
     if (reflectionSceneHash != previousReflectionSceneHash_) {
         ++reflectionSceneRevision_; previousReflectionSceneHash_ = reflectionSceneHash;
     }
-    uint64_t shadowSceneHash = 14695981039346656037ull;
+    uint64_t shadowSceneHash = kFnv1aOffsetBasis64;
     for (const Instance& instance : instances_) {
         if (!instance.shouldCastShadow) { continue; }
         if (instance.blasKey.isAlphaMasked) {
             uint32_t alphaBits = 0;
             std::memcpy(&alphaBits, &instance.material.alphaCutoff, sizeof(alphaBits));
-            shadowSceneHash = (shadowSceneHash ^ alphaBits) * 1099511628211ull;
+            shadowSceneHash = (shadowSceneHash ^ alphaBits) * kFnv1aPrime64;
             std::memcpy(&alphaBits, &instance.material.color.w, sizeof(alphaBits));
-            shadowSceneHash = (shadowSceneHash ^ alphaBits) * 1099511628211ull;
+            shadowSceneHash = (shadowSceneHash ^ alphaBits) * kFnv1aPrime64;
             for (uint32_t row = 0; row < 4; ++row) {
                 for (uint32_t column = 0; column < 4; ++column) {
                     std::memcpy(&alphaBits, &instance.material.uvTransform.m[row][column], sizeof(alphaBits));
-                    shadowSceneHash = (shadowSceneHash ^ alphaBits) * 1099511628211ull;
+                    shadowSceneHash = (shadowSceneHash ^ alphaBits) * kFnv1aPrime64;
                 }
             }
-            for (const auto& texture : instance.textures) { shadowSceneHash = (shadowSceneHash ^ texture.ptr) * 1099511628211ull; }
+            for (const auto& texture : instance.textures) { shadowSceneHash = (shadowSceneHash ^ texture.ptr) * kFnv1aPrime64; }
         }
         for (uint32_t row = 0; row < 4; ++row) {
             for (uint32_t column = 0; column < 4; ++column) {
                 uint32_t bits = 0;
                 std::memcpy(&bits, &instance.world.m[row][column], sizeof(bits));
-                shadowSceneHash = (shadowSceneHash ^ bits) * 1099511628211ull;
+                shadowSceneHash = (shadowSceneHash ^ bits) * kFnv1aPrime64;
             }
         }
         const BlasEntry& entry = blasEntries_.at(instance.blasKey);
-        if (entry.isDynamic) { shadowSceneHash = (shadowSceneHash ^ entry.geometryRevision) * 1099511628211ull; }
+        if (entry.isDynamic) { shadowSceneHash = (shadowSceneHash ^ entry.geometryRevision) * kFnv1aPrime64; }
         for (const Geometry& geometry : entry.geometries) {
-            shadowSceneHash = (shadowSceneHash ^ geometry.vertices->GetGPUVirtualAddress()) * 1099511628211ull;
-            shadowSceneHash = (shadowSceneHash ^ geometry.vertexOffsetBytes) * 1099511628211ull;
-            shadowSceneHash = (shadowSceneHash ^ geometry.vertexCount) * 1099511628211ull;
-            if (geometry.indices) { shadowSceneHash = (shadowSceneHash ^ geometry.indices->GetGPUVirtualAddress()) * 1099511628211ull; }
-            shadowSceneHash = (shadowSceneHash ^ geometry.indexCount) * 1099511628211ull;
+            shadowSceneHash = (shadowSceneHash ^ geometry.vertices->GetGPUVirtualAddress()) * kFnv1aPrime64;
+            shadowSceneHash = (shadowSceneHash ^ geometry.vertexOffsetBytes) * kFnv1aPrime64;
+            shadowSceneHash = (shadowSceneHash ^ geometry.vertexCount) * kFnv1aPrime64;
+            if (geometry.indices) { shadowSceneHash = (shadowSceneHash ^ geometry.indices->GetGPUVirtualAddress()) * kFnv1aPrime64; }
+            shadowSceneHash = (shadowSceneHash ^ geometry.indexCount) * kFnv1aPrime64;
         }
     }
     if (shadowSceneHash != previousShadowSceneHash_) {

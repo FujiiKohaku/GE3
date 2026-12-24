@@ -1,5 +1,5 @@
 #include "FearWormDriftBurstState.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -44,7 +44,7 @@ void FearWormDriftBurstState::Update(FearWormBattleState& battle, FearWormEnemy&
             || !boss.IsAttackSegmentAlive(segmentIndex_)) {
             shotsRemaining_ = 0;
         } else {
-            const float shotInterval = GetBossSettingsConfig().fearWorm.attacks.driftBurst.shotIntervalSeconds;
+            const float shotInterval = BossConfigLoader::Get().fearWorm.attacks.driftBurst.shotIntervalSeconds;
             const int32_t shotCount = FearWormTiming::AdvanceInterval(shotTimerSeconds_,
                 shotInterval, TimeManager::GetInstance()->GetDeltaTime(), shotsRemaining_);
             for (int32_t shotIndex = 0; shotIndex < shotCount; shotIndex++) {
@@ -57,7 +57,7 @@ void FearWormDriftBurstState::Update(FearWormBattleState& battle, FearWormEnemy&
             }
         }
     } else if (elapsedSeconds_ < battle.movementPatternDuration_) {
-        const auto& fw = GetBossSettingsConfig().fearWorm;
+        const auto& fw = BossConfigLoader::Get().fearWorm;
         const int32_t shotCount = FearWormTiming::AdvanceInterval(fireElapsedSeconds_,
             fw.core.normalFireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 1);
         if (shotCount == 0) {

@@ -1,4 +1,4 @@
-#include "VolumetricCloudConfig.h"
+#include "VolumetricCloudConfigLoader.h"
 #include "App/Game/Config/JsonReadHelper.h"
 #include <chrono>
 #include <filesystem>

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "Engine/math/Easing.h"
 #include "Engine/math/MatrixMath.h"
 #include <algorithm>
@@ -15,21 +16,23 @@ public:
     // 反動を計算する。
     static float CalculateRecoil(float elapsedSeconds)
     {
-        if (elapsedSeconds <= 0.0f || elapsedSeconds >= kRecoilDurationSeconds) { return 0.0f; }
-        if (elapsedSeconds < kRecoilKickSeconds) {
-            const float progress = elapsedSeconds / kRecoilKickSeconds;
-            return kRecoilDistance * Easing::EaseOutQuad(progress);
+        const auto& cfg = EnemyConfigLoader::Get().turret;
+        if (elapsedSeconds <= 0.0f || elapsedSeconds >= cfg.recoilDurationSeconds) { return 0.0f; }
+        if (elapsedSeconds < cfg.recoilKickSeconds) {
+            const float progress = elapsedSeconds / cfg.recoilKickSeconds;
+            return cfg.recoilDistance * Easing::EaseOutQuad(progress);
         }
-        const float progress = (elapsedSeconds - kRecoilKickSeconds) / (kRecoilDurationSeconds - kRecoilKickSeconds);
-        return kRecoilDistance * (1.0f - progress) * (1.0f - progress);
+        const float progress = (elapsedSeconds - cfg.recoilKickSeconds) / (cfg.recoilDurationSeconds - cfg.recoilKickSeconds);
+        return cfg.recoilDistance * (1.0f - progress) * (1.0f - progress);
     }
 
     // 軌跡ワールドを計算する。
     static Matrix4x4 CalculateTrailWorld(const Vector3& headPosition, const Vector3& forward,
         float length, float width)
     {
+        constexpr float kParallelAxisDotThreshold = 0.99f;
         Vector3 referenceAxis { 0.0f, 1.0f, 0.0f };
-        if (std::abs(Dot(forward, referenceAxis)) > 0.99f) { referenceAxis = { 1.0f, 0.0f, 0.0f }; }
+        if (std::abs(Dot(forward, referenceAxis)) > kParallelAxisDotThreshold) { referenceAxis = { 1.0f, 0.0f, 0.0f }; }
         const Vector3 right = Normalize(Cross(referenceAxis, forward));
         const Vector3 up = Normalize(Cross(forward, right));
         const Vector3 origin = headPosition - forward * length;
@@ -64,11 +67,12 @@ public:
         if (!isInRange) { Reset(); return false; }
         if (!std::isfinite(deltaTimeSeconds) || deltaTimeSeconds <= 0.0f ||
             !std::isfinite(intervalSeconds) || intervalSeconds <= 0.0f) { return false; }
-        float delaySeconds = kInitialDelaySeconds;
+        float delaySeconds = EnemyConfigLoader::Get().turret.initialShotDelaySeconds;
         if (hasFired_) { delaySeconds = intervalSeconds; }
         if (!hasFired_ && !isAligned) { elapsedSeconds_ = 0.0f; return false; }
+        constexpr float kShotDelayEpsilon = 0.000001f;
         elapsedSeconds_ = (std::min)(delaySeconds, elapsedSeconds_ + deltaTimeSeconds);
-        if (!isAligned || elapsedSeconds_ + 0.000001f < delaySeconds) { return false; }
+        if (!isAligned || elapsedSeconds_ + kShotDelayEpsilon < delaySeconds) { return false; }
         elapsedSeconds_ = 0.0f;
         hasFired_ = true;
         return true;

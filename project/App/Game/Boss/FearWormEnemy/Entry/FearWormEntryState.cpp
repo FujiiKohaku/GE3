@@ -2,7 +2,7 @@
 #include "FearWormEntryState.h"
 #include "../FearWormEnemy.h"
 #include "../Battle/Movement/FearWormMovement.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Math/Bezier.h"
 #include "Engine/Math/Easing.h"
@@ -134,7 +134,7 @@ void FearWormEntryState::UpdateSegmentPositions(FearWormEnemy& boss)
         const float alignBlend = Easing::SmoothStep(alignProgress);
         // 胴体と尾は頭と同じ軌道を、部位間隔に応じて遅れてたどる。
         boss.segments_[0].position = headPosition;
-        const float turnPathLength = 2.0f * std::numbers::pi_v<float> * GetBossSettingsConfig().fearWorm.entry.turnRadius;
+        const float turnPathLength = 2.0f * std::numbers::pi_v<float> * BossConfigLoader::Get().fearWorm.entry.turnRadius;
         for (size_t index = 1; index < boss.segments_.size(); ++index) {
             const float distanceBehindHead = static_cast<float>(index) * boss.segmentSpacing_;
             const float lag = distanceBehindHead / turnPathLength;
@@ -155,13 +155,13 @@ void FearWormEntryState::UpdateSegmentPositions(FearWormEnemy& boss)
 
 bool FearWormEntryState::IsHeadFlightFinished() const
 {
-    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    const auto& entry = BossConfigLoader::Get().fearWorm.entry;
     return elapsedSeconds_ >= entry.shadowDurationSeconds + entry.flightDurationSeconds;
 }
 
 Vector3 FearWormEntryState::CalculateTurnOffset(float pathProgress)
 {
-    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    const auto& entry = BossConfigLoader::Get().fearWorm.entry;
     constexpr float kPi = std::numbers::pi_v<float>;
     constexpr float kArcEnd = 0.75f;
     const float turnRadius = entry.turnRadius;
@@ -186,7 +186,7 @@ Vector3 FearWormEntryState::CalculateTurnOffset(float pathProgress)
 // 登場継続時間秒を計算する。
 float FearWormEntryState::CalculateEntryDurationSeconds(size_t segmentCount)
 {
-    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    const auto& entry = BossConfigLoader::Get().fearWorm.entry;
     size_t delayedSegmentCount = 0;
     if (segmentCount > 0) {
         delayedSegmentCount = segmentCount - 1;
@@ -197,23 +197,23 @@ float FearWormEntryState::CalculateEntryDurationSeconds(size_t segmentCount)
 
 float FearWormEntryState::GetHeadTurnProgress() const
 {
-    return Easing::Clamp01((elapsedSeconds_ - durationSeconds_) / GetBossSettingsConfig().fearWorm.entry.headTurnSeconds);
+    return Easing::Clamp01((elapsedSeconds_ - durationSeconds_) / BossConfigLoader::Get().fearWorm.entry.headTurnSeconds);
 }
 
 float FearWormEntryState::GetGearJoinProgress() const
 {
-    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    const auto& entry = BossConfigLoader::Get().fearWorm.entry;
     return Easing::Clamp01((elapsedSeconds_ - durationSeconds_ - entry.headTurnSeconds) / entry.gearJoinSeconds);
 }
 
 float FearWormEntryState::GetGearFillProgress() const
 {
-    return Easing::Clamp01(GetGearJoinedSeconds() / GetBossSettingsConfig().fearWorm.entry.gearFillSeconds);
+    return Easing::Clamp01(GetGearJoinedSeconds() / BossConfigLoader::Get().fearWorm.entry.gearFillSeconds);
 }
 
 float FearWormEntryState::GetGearJoinedSeconds() const
 {
-    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    const auto& entry = BossConfigLoader::Get().fearWorm.entry;
     return (std::max)(0.0f, elapsedSeconds_ - (durationSeconds_ + entry.headTurnSeconds + entry.gearJoinSeconds));
 }
 
@@ -221,7 +221,7 @@ float FearWormEntryState::GetGearJoinedSeconds() const
 Vector3 FearWormEntryState::CalculateEntryPosition(const Vector3& surfacePosition, const Vector3& battlePosition,
     float elapsedSeconds, size_t segmentIndex, float segmentSpacing)
 {
-    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    const auto& entry = BossConfigLoader::Get().fearWorm.entry;
     float flightRate = Easing::Clamp01((elapsedSeconds - entry.shadowDurationSeconds
         - static_cast<float>(segmentIndex) * entry.segmentDelaySeconds) / entry.flightDurationSeconds);
     float easedRate = Easing::SmoothStep(flightRate);
@@ -247,7 +247,7 @@ Vector3 FearWormEntryState::CalculateEntryPosition(const Vector3& surfacePositio
 // ボスが登場する水面上の位置を返す。
 Vector3 FearWormEntryState::EntrySurfacePosition(const Vector3& playerPosition) const
 {
-    const auto& entry = GetBossSettingsConfig().fearWorm.entry;
+    const auto& entry = BossConfigLoader::Get().fearWorm.entry;
     return {
         playerPosition.x + entry.surfaceOffsetX,
         waterHeight_,

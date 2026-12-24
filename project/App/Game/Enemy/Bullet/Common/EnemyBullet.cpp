@@ -1,5 +1,6 @@
 // 敵弾に共通する描画設定と、プレイヤーへの命中時に返す演出の種類を定義する。
 #include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include <algorithm>
 
 // 共通の弾を初期化し、敵弾の材質や霧設定を適用する。
@@ -28,30 +29,32 @@ void EnemyBullet::SetTranslate(const Vector3& translate)
 void EnemyBullet::UpdateApproachWarning(const Vector3& playerPosition, const Vector3& playerForward,
     const Vector3& playerMovement, float deltaTimeSeconds)
 {
-    constexpr float kWarningSeconds = 0.45f;
-    constexpr float kFlashLeadSeconds = 0.10f;
-    constexpr float kFlashDurationSeconds = 0.09f;
+    const auto& bulletCfg = EnemyConfigLoader::Get().common.bullet;
+    const float warningSeconds = bulletCfg.approachWarningSeconds;
+    const float flashLeadSeconds = bulletCfg.approachFlashLeadSeconds;
+    const float flashDurationSeconds = bulletCfg.approachFlashDurationSeconds;
+    constexpr float kDepthStepEpsilon = 0.000001f;
     const float depth = Dot(GetPosition() - playerPosition, playerForward);
     const float depthStep = Dot(GetPosition() - GetPreviousPosition() - playerMovement, playerForward);
-    if (!hasFlashedApproachWarning_ && std::abs(depthStep) > 0.000001f) {
+    if (!hasFlashedApproachWarning_ && std::abs(depthStep) > kDepthStepEpsilon) {
         // 自機の前後方向に投影した座標がそろう時刻を求める。
         const float secondsToDepth = -depth * deltaTimeSeconds / depthStep;
-        if (secondsToDepth >= -deltaTimeSeconds && secondsToDepth <= kWarningSeconds) {
-            const float progress = std::clamp((kWarningSeconds - secondsToDepth)
-                / (kWarningSeconds - kFlashLeadSeconds), 0.0f, 1.0f);
+        if (secondsToDepth >= -deltaTimeSeconds && secondsToDepth <= warningSeconds) {
+            const float progress = std::clamp((warningSeconds - secondsToDepth)
+                / (std::max)(warningSeconds - flashLeadSeconds, kDepthStepEpsilon), 0.0f, 1.0f);
             const float eased = progress * progress * progress *
                 (progress * (progress * 6.0f - 15.0f) + 10.0f);
             approachColorStrength_ = std::clamp(eased, approachColorStrength_, 1.0f);
-            if (secondsToDepth <= kFlashLeadSeconds) {
+            if (secondsToDepth <= flashLeadSeconds) {
                 approachColorStrength_ = 1.0f;
                 hasFlashedApproachWarning_ = true;
-                approachFlashSeconds_ = kFlashDurationSeconds;
+                approachFlashSeconds_ = flashDurationSeconds;
             }
         }
     }
     float strength = approachColorStrength_;
     if (approachFlashSeconds_ > 0.0f) {
-        strength = 1.0f + approachFlashSeconds_ / kFlashDurationSeconds;
+        strength = 1.0f + approachFlashSeconds_ / flashDurationSeconds;
         approachFlashSeconds_ = (std::max)(0.0f, approachFlashSeconds_ - deltaTimeSeconds);
     }
     // 敵弾の非ライティング材質では、この値を警告色とフラッシュに使う。

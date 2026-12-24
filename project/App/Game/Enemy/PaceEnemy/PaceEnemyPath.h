@@ -15,19 +15,33 @@ struct PaceEnemyPathSample {
 // レール基準の座標。横から進入し、指定時間並走して反対側へ離脱する。
 class PaceEnemyPath {
 public:
+    static constexpr float kMinActivationDistance = 10.0f;
+    static constexpr float kMaxActivationDistance = 500.0f;
+    static constexpr float kMinPhaseDurationSeconds = 0.1f;
+    static constexpr float kMaxPhaseDurationSeconds = 30.0f;
+    static constexpr float kMaxHoldDurationSeconds = 120.0f;
+    static constexpr float kMinForwardOffset = 10.0f;
+    static constexpr float kMaxForwardOffset = 150.0f;
+    static constexpr float kMaxPositionOffset = 80.0f;
+    static constexpr float kMaxSwayAmplitude = 40.0f;
+    static constexpr float kMinSwayPeriodSeconds = 0.1f;
+    static constexpr float kMaxSwayPeriodSeconds = 60.0f;
+    static constexpr float kMinSideTravelDistance = 40.0f;
+    static constexpr float kMaxSideTravelDistance = 500.0f;
+
     // 有効の設定の状態かを返す。
     static bool IsValidSettings(const LevelData::PaceEnemySpawnData& settings)
     {
-        return ValueValidation::IsInRange(settings.activationDistance, 10.0f, 500.0f) &&
-            ValueValidation::IsInRange(settings.entryDurationSeconds, 0.1f, 30.0f) &&
-            ValueValidation::IsInRange(settings.holdDurationSeconds, 0.0f, 120.0f) &&
-            ValueValidation::IsInRange(settings.exitDurationSeconds, 0.1f, 30.0f) &&
-            ValueValidation::IsInRange(settings.forwardOffset, 10.0f, 150.0f) &&
-            ValueValidation::IsInRange(settings.offsetX, -80.0f, 80.0f) &&
-            ValueValidation::IsInRange(settings.offsetY, -80.0f, 80.0f) &&
-            ValueValidation::IsInRange(settings.swayAmplitude, 0.0f, 40.0f) &&
-            ValueValidation::IsInRange(settings.swayPeriodSeconds, 0.1f, 60.0f) &&
-            ValueValidation::IsInRange(settings.sideTravelDistance, 40.0f, 500.0f);
+        return ValueValidation::IsInRange(settings.activationDistance, kMinActivationDistance, kMaxActivationDistance) &&
+            ValueValidation::IsInRange(settings.entryDurationSeconds, kMinPhaseDurationSeconds, kMaxPhaseDurationSeconds) &&
+            ValueValidation::IsInRange(settings.holdDurationSeconds, 0.0f, kMaxHoldDurationSeconds) &&
+            ValueValidation::IsInRange(settings.exitDurationSeconds, kMinPhaseDurationSeconds, kMaxPhaseDurationSeconds) &&
+            ValueValidation::IsInRange(settings.forwardOffset, kMinForwardOffset, kMaxForwardOffset) &&
+            ValueValidation::IsInRange(settings.offsetX, -kMaxPositionOffset, kMaxPositionOffset) &&
+            ValueValidation::IsInRange(settings.offsetY, -kMaxPositionOffset, kMaxPositionOffset) &&
+            ValueValidation::IsInRange(settings.swayAmplitude, 0.0f, kMaxSwayAmplitude) &&
+            ValueValidation::IsInRange(settings.swayPeriodSeconds, kMinSwayPeriodSeconds, kMaxSwayPeriodSeconds) &&
+            ValueValidation::IsInRange(settings.sideTravelDistance, kMinSideTravelDistance, kMaxSideTravelDistance);
     }
 
     // 往復敵の経路を指定条件でサンプリングする。

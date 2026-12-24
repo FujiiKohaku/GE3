@@ -1,6 +1,6 @@
 #include "TurretEnemy.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Enemy/Bullet/Types/TurretEnemyBullet.h"
 #include "App/Game/Player/Player.h"
@@ -11,13 +11,7 @@
 #include <limits>
 
 namespace {
-constexpr float kPartRoughness = 0.4f;
-constexpr float kPartMetallic = 0.35f;
-constexpr float kPartSpecularStrength = 0.65f;
 constexpr float kMinAimDistance = 0.001f;
-constexpr float kMuzzleFlashMinScale = 0.55f;
-constexpr float kMuzzleFlashScaleGain = 0.65f;
-constexpr Vector3 kMuzzleFlashColorRgb { 1.8f, 1.35f, 2.0f };
 
 // タレット描画のパーツを更新する。
 void UpdateTurretRenderPart(Object3d* object, const Matrix4x4& world, const Vector3& origin, float hitScale)
@@ -44,11 +38,12 @@ void UpdateTurretRenderPart(Object3d* object, const Matrix4x4& world, const Vect
 // パーツに設定を反映する。
 void TurretEnemy::ConfigurePart(Object3d& object, Model* model)
 {
+    const auto& cfg = EnemyConfigLoader::Get().turret;
     object.SetModel(model);
     object.SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
     object.SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     object.SetNormalMapStrength(0.0f);
-    object.SetSurfaceProperties(kPartRoughness, kPartMetallic, kPartSpecularStrength);
+    object.SetSurfaceProperties(cfg.partRoughness, cfg.partMetallic, cfg.partSpecularStrength);
     object.SetCastShadow(true);
     object.SetReceiveShadow(true);
 }
@@ -85,12 +80,13 @@ void TurretEnemy::Initialize(Model* baseModel, Model* yawModel, Model* barrelMod
     bulletSpeedPerFrame_ = appliedSettings.bulletSpeedPerFrame;
     SetPlayer(player);
     bulletModel_ = bulletModel;
-    const float scale = TurretEnemyAim::kDisplayScale;
+    const auto& cfg = EnemyConfigLoader::Get().turret;
+    const float scale = cfg.displayScale;
     transform_.scale = { scale, scale, scale };
     yawRadians_ = std::numbers::pi_v<float>;
     pitchRadians_ = 0.0f;
     shotCycle_.Reset();
-    shotElapsedSeconds_ = TurretShotFeedback::kRecoilDurationSeconds;
+    shotElapsedSeconds_ = cfg.recoilDurationSeconds;
     ConfigurePart(*object_, baseModel);
     yawObject_ = std::make_unique<Object3d>();
     yawObject_->Initialize(Object3dManager::GetInstance());
@@ -153,7 +149,7 @@ void TurretEnemy::Update()
     if (IsDead()) { return; }
     if (player != nullptr) {
         const float forwardDistance = Dot(transform_.translate - player->GetTranslate(), player->GetFlightForward());
-        if (forwardDistance < -GetEnemySettingsConfig().turret.passedDistance) { SetDead(true); return; }
+        if (forwardDistance < -EnemyConfigLoader::Get().turret.passedDistance) { SetDead(true); return; }
     }
     BaseEnemy::Update();
 }
@@ -182,9 +178,9 @@ void TurretEnemy::Attack()
     const float distance = Vector3Length(toPlayer);
     const Vector3 toEnemy = transform_.translate - player->GetTranslate();
     const bool isInRange = IsEnemyAhead(toEnemy, player->GetFlightForward()) &&
-        distance >= kMinAimDistance && distance <= kEnemyShootingRange;
+        distance >= kMinAimDistance && distance <= GetEnemyShootingRange();
     bool isAligned = false;
-    if (isInRange) { isAligned = Dot(toPlayer * (1.0f / distance), pose_.forward) >= GetEnemySettingsConfig().turret.aimToleranceCosine; }
+    if (isInRange) { isAligned = Dot(toPlayer * (1.0f / distance), pose_.forward) >= EnemyConfigLoader::Get().turret.aimToleranceCosine; }
     const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
     if (!shotCycle_.Advance(isInRange, isAligned, deltaSeconds, fireIntervalSeconds_)) { return; }
     std::unique_ptr<TurretEnemyBullet> bullet = std::make_unique<TurretEnemyBullet>();
@@ -202,15 +198,16 @@ void TurretEnemy::UpdateAnimation()
 {
     const float deltaSeconds = TimeManager::GetInstance()->GetDeltaTime();
     if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) { return; }
-    const bool wasRecoiling = shotElapsedSeconds_ < TurretShotFeedback::kRecoilDurationSeconds;
-    shotElapsedSeconds_ = (std::min)(TurretShotFeedback::kRecoilDurationSeconds, shotElapsedSeconds_ + deltaSeconds);
+    const auto& cfg = EnemyConfigLoader::Get().turret;
+    const bool wasRecoiling = shotElapsedSeconds_ < cfg.recoilDurationSeconds;
+    shotElapsedSeconds_ = (std::min)(cfg.recoilDurationSeconds, shotElapsedSeconds_ + deltaSeconds);
     if (wasRecoiling) { UpdatePose(); }
-    if (shotElapsedSeconds_ < TurretShotFeedback::kFlashDurationSeconds) {
-        const float flashRatio = 1.0f - shotElapsedSeconds_ / TurretShotFeedback::kFlashDurationSeconds;
-        const float flashScale = kMuzzleFlashMinScale + flashRatio * kMuzzleFlashScaleGain;
+    if (shotElapsedSeconds_ < cfg.flashDurationSeconds) {
+        const float flashRatio = 1.0f - shotElapsedSeconds_ / cfg.flashDurationSeconds;
+        const float flashScale = cfg.muzzleFlashMinScale + flashRatio * cfg.muzzleFlashScaleGain;
         muzzleFlashObject_->SetTranslate(shotMuzzlePosition_);
         muzzleFlashObject_->SetScale({ flashScale, flashScale, flashScale });
-        muzzleFlashObject_->SetColor({ kMuzzleFlashColorRgb.x, kMuzzleFlashColorRgb.y, kMuzzleFlashColorRgb.z, flashRatio });
+        muzzleFlashObject_->SetColor({ cfg.muzzleFlashColorRgb.x, cfg.muzzleFlashColorRgb.y, cfg.muzzleFlashColorRgb.z, flashRatio });
         muzzleFlashObject_->Update();
     }
 }
@@ -222,7 +219,7 @@ void TurretEnemy::Draw()
     BaseEnemy::Draw();
     yawObject_->Draw();
     barrelObject_->Draw();
-    if (shotElapsedSeconds_ < TurretShotFeedback::kFlashDurationSeconds) { muzzleFlashObject_->Draw(); }
+    if (shotElapsedSeconds_ < EnemyConfigLoader::Get().turret.flashDurationSeconds) { muzzleFlashObject_->Draw(); }
 }
 
 // 影を生成するためにモデルを描画する。
@@ -255,7 +252,7 @@ void TurretEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) cons
         part.isBox = true;
         part.position = MatrixMath::Transform(localBounds_[index].center, matrix);
         part.box.center = part.position;
-        part.box.size = localBounds_[index].size * TurretEnemyAim::kDisplayScale;
+        part.box.size = localBounds_[index].size * EnemyConfigLoader::Get().turret.displayScale;
         for (int axisIndex = 0; axisIndex < 3; ++axisIndex) {
             part.box.orientation[axisIndex] = Normalize(Vector3 {
                 matrix.m[axisIndex][0], matrix.m[axisIndex][1], matrix.m[axisIndex][2] });

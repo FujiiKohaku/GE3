@@ -1,5 +1,5 @@
 #include "FearWormBeam.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3d.h"
@@ -293,7 +293,7 @@ void FearWormBeam::CheckCollision(Player* player)
         || TimeManager::GetInstance()->GetDeltaTime() <= 0.0f) {
         return;
     }
-    const auto& beam = GetBossSettingsConfig().fearWorm.attacks.beam;
+    const auto& beam = BossConfigLoader::Get().fearWorm.attacks.beam;
     const Vector3 playerPosition = player->GetTranslate();
     if (!IntersectsSphere(playerPosition, beam.playerCollisionRadius)) {
         hitEffectElapsedSeconds_ = 0.0f;

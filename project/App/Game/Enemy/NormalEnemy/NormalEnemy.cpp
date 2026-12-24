@@ -5,7 +5,7 @@
 #include "App/Game/Common/GameTiming.h"
 #include "Engine/Time/TimeManager.h"
 #include "App/Game/Enemy/NormalEnemy/NormalEnemy.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 
@@ -21,7 +21,7 @@ void NormalEnemy::Initialize(
     Model* bulletModel,
     const Player* player)
 {
-    const auto& cfg = GetEnemySettingsConfig().normal;
+    const auto& cfg = EnemyConfigLoader::Get().normal;
     BaseEnemy::Initialize(model);
     if (typeid(*this) == typeid(NormalEnemy)) {
         transform_.scale = cfg.scale;
@@ -93,7 +93,7 @@ void NormalEnemy::Attack()
 
     float distance = Vector3Length(toEnemy);
 
-    if (distance <= kEnemyShootingRange) {
+    if (distance <= GetEnemyShootingRange()) {
         const int32_t shotCount = GameTiming::AdvanceInterval(fireElapsedSeconds_,
             fireIntervalSeconds_, TimeManager::GetInstance()->GetDeltaTime(), 3);
         for (int32_t shotIndex = 0; shotIndex < shotCount; shotIndex++) {
@@ -123,7 +123,7 @@ void NormalEnemy::FireBullet()
 
     // 弾の到達時間からPlayerの自動前進位置を予測する。
     // 65%先読みし、補正量を現在の距離より短く抑えて狙いの反転を防ぐ。
-    const auto& cfg = GetEnemySettingsConfig().normal;
+    const auto& cfg = EnemyConfigLoader::Get().normal;
     const float predictionRatio = cfg.leadPredictionRatio;
     const float maxLeadDistanceRatio = cfg.maxLeadDistanceRatio;
     Vector3 aimDirection = directAim * (1.0f / distance);
@@ -143,11 +143,10 @@ void NormalEnemy::FireBullet()
         return;
     }
 
-    constexpr int32_t kRadialBulletCount = 8;
+    const int32_t radialBulletCount = cfg.radialBulletCount;
     constexpr float kPi = std::numbers::pi_v<float>;
-    constexpr float kSpreadAngleDegrees = 15.0f;
     constexpr float kParallelAxisThreshold = 0.99f;
-    const float spreadAngleRadians = kSpreadAngleDegrees * kPi / 180.0f;
+    const float spreadAngleRadians = cfg.radialSpreadAngleDegrees * kPi / 180.0f;
     const float spreadCos = std::cos(spreadAngleRadians);
     const float spreadSin = std::sin(spreadAngleRadians);
 
@@ -158,9 +157,9 @@ void NormalEnemy::FireBullet()
     const Vector3 rightDirection = Normalize(Cross(referenceAxis, aimDirection));
     const Vector3 upDirection = Normalize(Cross(aimDirection, rightDirection));
 
-    for (int32_t bulletIndex = 0; bulletIndex < kRadialBulletCount; ++bulletIndex) {
+    for (int32_t bulletIndex = 0; bulletIndex < radialBulletCount; ++bulletIndex) {
         const float angleRadians = 2.0f * kPi *
-            static_cast<float>(bulletIndex) / static_cast<float>(kRadialBulletCount);
+            static_cast<float>(bulletIndex) / static_cast<float>(radialBulletCount);
         const Vector3 radialDirection = rightDirection * std::cos(angleRadians) +
             upDirection * std::sin(angleRadians);
         const Vector3 direction = Normalize(

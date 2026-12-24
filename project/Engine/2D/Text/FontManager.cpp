@@ -117,7 +117,9 @@ FontHandle FontManager::LoadFont(const std::string& fontPath)
         static_cast<size_t>(kAtlasWidth) * static_cast<size_t>(kAtlasHeight),
         0);
 
-    for (uint32_t codepoint = 32; codepoint <= 126; ++codepoint) {
+    constexpr uint32_t kAsciiPrintableFirst = 32;
+    constexpr uint32_t kAsciiPrintableLast = 126;
+    for (uint32_t codepoint = kAsciiPrintableFirst; codepoint <= kAsciiPrintableLast; ++codepoint) {
         AddGlyph(*entry, codepoint);
     }
     UploadAtlas(*entry);

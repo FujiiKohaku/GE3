@@ -1,5 +1,5 @@
 #include "App/Game/Player/PlayerWingPods.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "App/Game/Player/PlayerAnimation.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
@@ -18,7 +18,7 @@ void PlayerWingPods::Initialize(const PlayerAnimation& animation, Camera* camera
         if (!animation.GetAssaultMuzzlePosition(index == 0)) { continue; }
         pod = std::make_unique<Object3d>();
         pod->Initialize(Object3dManager::GetInstance());
-        pod->SetModel(ModelManager::GetInstance()->Load(GetPlayerSettingsConfig().wingPods.modelPath));
+        pod->SetModel(ModelManager::GetInstance()->Load(PlayerConfigLoader::Get().wingPods.modelPath));
         pod->SetCamera(camera);
         pod->SetEnableLighting(false);
         pod->SetCastShadow(false);
@@ -45,7 +45,7 @@ void PlayerWingPods::Update(const PlayerAnimation& animation, const Vector3& sca
     float deltaTimeSeconds, bool hasFired, bool isLeftShot)
 {
     if (!pods_[0] && !pods_[1]) { return; }
-    const auto& settings = GetPlayerSettingsConfig().wingPods;
+    const auto& settings = PlayerConfigLoader::Get().wingPods;
     phaseRadians_ = std::fmod(phaseRadians_ + deltaTimeSeconds * settings.hoverRateRadiansPerSecond,
         2.0f * std::numbers::pi_v<float>);
     const auto& visual = animation.GetVisual()->GetObject()->GetWorldMatrix();

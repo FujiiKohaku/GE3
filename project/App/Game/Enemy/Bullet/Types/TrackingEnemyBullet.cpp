@@ -1,7 +1,7 @@
 // 一定時間プレイヤーを追尾し、その後は現在の方向へ進む敵弾を扱う。
 #include "App/Game/Enemy/Bullet/Types/TrackingEnemyBullet.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/math/MathStruct.h"
 #include "Engine/Time/TimeManager.h"
@@ -15,7 +15,7 @@ constexpr float kMinOrientationSpeed = 0.001f;
 // 追尾時間や旋回に使う状態を初期化し、追尾弾の見た目を設定する。
 void TrackingEnemyBullet::Initialize(Model* model)
 {
-    const auto& cfg = GetEnemySettingsConfig().trackingBullet;
+    const auto& cfg = EnemyConfigLoader::Get().trackingBullet;
     transform_.scale = cfg.scale; // ミサイルらしく少し目立たせる
     // 追尾終了後もプレイヤー後方へ抜けるまでは飛び続ける。
     SetMaxLifeTime(cfg.maxLifeTimeSeconds);
@@ -66,7 +66,7 @@ void TrackingEnemyBullet::Move()
         hasPreviousTargetRailPosition_ = true;
     }
 
-    const auto& cfg = GetEnemySettingsConfig().trackingBullet;
+    const auto& cfg = EnemyConfigLoader::Get().trackingBullet;
     if (launchTimer_ < cfg.launchDurationSeconds) {
         launchTimer_ += deltaTimeSeconds;
         // 打ち上げフェーズ（EaseOutの減速上昇）

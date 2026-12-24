@@ -3,7 +3,7 @@
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "Engine/Time/TimeManager.h"
 #include "PaintShooterEnemy.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Enemy/Bullet/Types/PaintBullet.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/math/MathStruct.h"
@@ -11,7 +11,7 @@
 // 共通の敵を初期化し、ペイント弾の発射に使うモデルと狙う相手を設定する。
 void PaintShooterEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
 {
-    const auto& cfg = GetEnemySettingsConfig().paintShooter;
+    const auto& cfg = EnemyConfigLoader::Get().paintShooter;
     BaseEnemy::Initialize(model);
     bulletModel_ = bulletModel;
     SetPlayer(player);
@@ -43,9 +43,9 @@ void PaintShooterEnemy::Attack()
 
     float distance = Vector3Length(toEnemy);
 
-    if (distance <= kEnemyShootingRange) {
+    if (distance <= GetEnemyShootingRange()) {
         const int32_t shotCount = GameTiming::AdvanceInterval(fireElapsedSeconds_,
-            GetEnemySettingsConfig().paintShooter.fireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
+            EnemyConfigLoader::Get().paintShooter.fireIntervalSeconds, TimeManager::GetInstance()->GetDeltaTime(), 3);
         for (int32_t shotIndex = 0; shotIndex < shotCount; shotIndex++) {
             FirePaintBullet();
         }

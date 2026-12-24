@@ -5,8 +5,78 @@
 #include <fstream>
 #include <cmath>
 #include "Engine/Logger/Logger.h"
+#include "Engine/Math/MathUtility.h"
 
 namespace {
+constexpr float kDashMinActivationDistance = 50.0f;
+constexpr float kDashMaxActivationDistance = 500.0f;
+constexpr float kDashMinForwardOffset = 50.0f;
+constexpr float kDashMaxForwardOffset = 150.0f;
+constexpr float kDashMinPhaseSeconds = 0.1f;
+constexpr float kDashMaxLongPhaseSeconds = 5.0f;
+constexpr float kDashMinLockSeconds = 0.2f;
+constexpr float kDashMaxShortPhaseSeconds = 3.0f;
+constexpr float kDashMinSpeed = 50.0f;
+constexpr float kDashMaxSpeed = 500.0f;
+constexpr float kDashMinDistance = 50.0f;
+constexpr float kDashMaxDistance = 300.0f;
+constexpr float kDashMinHp = 1.0f;
+constexpr float kDashMaxHp = 100.0f;
+constexpr double kDashMinDamage = 1.0;
+constexpr double kDashMaxDamage = 10.0;
+
+constexpr float kStrafeMinActivationDistance = 10.0f;
+constexpr float kStrafeMaxActivationDistance = 500.0f;
+constexpr float kStrafeMinDurationSeconds = 1.0f;
+constexpr float kStrafeMaxDurationSeconds = 20.0f;
+constexpr float kStrafeMinForwardOffset = 10.0f;
+constexpr float kStrafeMaxForwardOffset = 150.0f;
+constexpr float kStrafeMaxPositionOffset = 80.0f;
+constexpr float kStrafeMinSideDistance = 40.0f;
+constexpr float kStrafeMaxSideDistance = 200.0f;
+constexpr float kStrafeMaxFireProgress = 0.9f;
+constexpr double kStrafeMinShotCount = 1.0;
+constexpr double kStrafeMaxShotCount = 8.0;
+constexpr float kStrafeDefaultFireStartProgress = 0.25f;
+constexpr float kStrafeDefaultFireEndProgress = 0.75f;
+
+constexpr float kPaceMinActivationDistance = 10.0f;
+constexpr float kPaceMaxActivationDistance = 500.0f;
+constexpr float kPaceMinPhaseDurationSeconds = 0.1f;
+constexpr float kPaceMaxPhaseDurationSeconds = 30.0f;
+constexpr float kPaceMaxHoldDurationSeconds = 120.0f;
+constexpr float kPaceMinForwardOffset = 10.0f;
+constexpr float kPaceMaxForwardOffset = 150.0f;
+constexpr float kPaceMaxPositionOffset = 80.0f;
+constexpr float kPaceMaxSwayAmplitude = 40.0f;
+constexpr float kPaceMinSwayPeriodSeconds = 0.1f;
+constexpr float kPaceMaxSwayPeriodSeconds = 60.0f;
+constexpr float kPaceMinSideTravelDistance = 40.0f;
+constexpr float kPaceMaxSideTravelDistance = 500.0f;
+
+constexpr double kLoopMinCount = 1.0;
+constexpr double kLoopMaxCount = 16.0;
+constexpr double kLoopMaxSpawnIntervalSeconds = 10.0;
+constexpr double kLoopMinActivationDistance = 40.0;
+constexpr double kLoopMaxActivationDistance = 150.0;
+constexpr float kLoopMinPhaseSeconds = 1.0f;
+constexpr float kLoopMaxEntryExitSeconds = 20.0f;
+constexpr float kLoopMaxLoopSeconds = 30.0f;
+constexpr float kLoopMinRadius = 2.0f;
+constexpr float kLoopMaxRadius = 50.0f;
+
+constexpr double kMinEnemyLevel = 1.0;
+constexpr double kMaxEnemyLevel = 3.0;
+
+constexpr int kSwarmMinFormation = -1;
+constexpr int kSwarmMaxFormation = 5;
+constexpr int kSwarmMinCount = 1;
+constexpr int kSwarmMaxCount = 18;
+constexpr float kSwarmMaxHeightOffset = 80.0f;
+constexpr float kSwarmMinForwardDistance = 10.0f;
+constexpr float kSwarmMaxForwardDistance = 300.0f;
+constexpr float kSwarmMinCrossingSpeed = 1.0f;
+constexpr float kSwarmMaxCrossingSpeed = 100.0f;
 float ReadEnemyNumber(const nlohmann::json& SettingsJson, const char* name,
     float defaultValue, float minimum, float maximum, const char* enemyName)
 {
@@ -37,19 +107,19 @@ LevelData::DashEnemySpawnData ReadDashEnemySettings(const nlohmann::json& object
     const auto read = [&](const char* key, float& value, float minimum, float maximum) {
         value = ReadEnemyNumber(json, key, value, minimum, maximum, "DASHENEMY");
     };
-    read("activationDistance", settings.activationDistance, 50, 500);
-    read("forwardOffset", settings.forwardOffset, 50, 150);
-    read("entrySeconds", settings.entrySeconds, 0.1f, 5);
-    read("trackingSeconds", settings.trackingSeconds, 0.1f, 5);
-    read("lockSeconds", settings.lockSeconds, 0.2f, 3);
-    read("dashSpeed", settings.dashSpeed, 50, 500);
-    read("dashDistance", settings.dashDistance, 50, 300);
-    read("recoverySeconds", settings.recoverySeconds, 0.1f, 5);
-    read("exitSeconds", settings.exitSeconds, 0.1f, 3);
-    read("hp", settings.hp, 1, 100);
+    read("activationDistance", settings.activationDistance, kDashMinActivationDistance, kDashMaxActivationDistance);
+    read("forwardOffset", settings.forwardOffset, kDashMinForwardOffset, kDashMaxForwardOffset);
+    read("entrySeconds", settings.entrySeconds, kDashMinPhaseSeconds, kDashMaxLongPhaseSeconds);
+    read("trackingSeconds", settings.trackingSeconds, kDashMinPhaseSeconds, kDashMaxLongPhaseSeconds);
+    read("lockSeconds", settings.lockSeconds, kDashMinLockSeconds, kDashMaxShortPhaseSeconds);
+    read("dashSpeed", settings.dashSpeed, kDashMinSpeed, kDashMaxSpeed);
+    read("dashDistance", settings.dashDistance, kDashMinDistance, kDashMaxDistance);
+    read("recoverySeconds", settings.recoverySeconds, kDashMinPhaseSeconds, kDashMaxLongPhaseSeconds);
+    read("exitSeconds", settings.exitSeconds, kDashMinPhaseSeconds, kDashMaxShortPhaseSeconds);
+    read("hp", settings.hp, kDashMinHp, kDashMaxHp);
     if (json.contains("damage")) {
         const auto& damage = json["damage"];
-        if (damage.is_number_integer() && damage.get<double>() >= 1 && damage.get<double>() <= 10) {
+        if (damage.is_number_integer() && damage.get<double>() >= kDashMinDamage && damage.get<double>() <= kDashMaxDamage) {
             settings.damage = damage.get<int>();
         } else { Logger::Warning("Invalid DASHENEMY damage; using default"); }
     }
@@ -69,12 +139,12 @@ LevelData::StrafeEnemySpawnData ReadStrafeEnemySettings(const nlohmann::json& ob
             Logger::Warning("Invalid StrafeEnemy entrySide; using right");
         }
     }
-    settings.activationDistance = ReadEnemyNumber(SettingsJson, "activationDistance", settings.activationDistance, 10.0f, 500.0f, "StrafeEnemy");
-    settings.durationSeconds = ReadEnemyNumber(SettingsJson, "durationSeconds", settings.durationSeconds, 1.0f, 20.0f, "StrafeEnemy");
-    settings.forwardOffset = ReadEnemyNumber(SettingsJson, "forwardOffset", settings.forwardOffset, 10.0f, 150.0f, "StrafeEnemy");
-    settings.offsetX = ReadEnemyNumber(SettingsJson, "offsetX", settings.offsetX, -80.0f, 80.0f, "StrafeEnemy");
-    settings.offsetY = ReadEnemyNumber(SettingsJson, "offsetY", settings.offsetY, -80.0f, 80.0f, "StrafeEnemy");
-    settings.sideDistance = ReadEnemyNumber(SettingsJson, "sideDistance", settings.sideDistance, 40.0f, 200.0f, "StrafeEnemy");
+    settings.activationDistance = ReadEnemyNumber(SettingsJson, "activationDistance", settings.activationDistance, kStrafeMinActivationDistance, kStrafeMaxActivationDistance, "StrafeEnemy");
+    settings.durationSeconds = ReadEnemyNumber(SettingsJson, "durationSeconds", settings.durationSeconds, kStrafeMinDurationSeconds, kStrafeMaxDurationSeconds, "StrafeEnemy");
+    settings.forwardOffset = ReadEnemyNumber(SettingsJson, "forwardOffset", settings.forwardOffset, kStrafeMinForwardOffset, kStrafeMaxForwardOffset, "StrafeEnemy");
+    settings.offsetX = ReadEnemyNumber(SettingsJson, "offsetX", settings.offsetX, -kStrafeMaxPositionOffset, kStrafeMaxPositionOffset, "StrafeEnemy");
+    settings.offsetY = ReadEnemyNumber(SettingsJson, "offsetY", settings.offsetY, -kStrafeMaxPositionOffset, kStrafeMaxPositionOffset, "StrafeEnemy");
+    settings.sideDistance = ReadEnemyNumber(SettingsJson, "sideDistance", settings.sideDistance, kStrafeMinSideDistance, kStrafeMaxSideDistance, "StrafeEnemy");
     const auto readEndpoint = [&](const char* key) -> std::optional<Vector3> {
         const auto point = SettingsJson.find(key);
         if (point == SettingsJson.end() || !point->is_array() || point->size() != 3) return std::nullopt;
@@ -86,19 +156,19 @@ LevelData::StrafeEnemySpawnData ReadStrafeEnemySettings(const nlohmann::json& ob
     const auto entryPoint = readEndpoint("entryPoint");
     const auto exitPoint = readEndpoint("exitPoint");
     if (entryPoint && exitPoint) settings.endpoints = LevelData::StrafeEnemySpawnData::Endpoints{*entryPoint, *exitPoint};
-    settings.fireStartProgress = ReadEnemyNumber(SettingsJson, "fireStartProgress", settings.fireStartProgress, 0.0f, 0.9f, "StrafeEnemy");
-    settings.fireEndProgress = ReadEnemyNumber(SettingsJson, "fireEndProgress", settings.fireEndProgress, 0.0f, 0.9f, "StrafeEnemy");
+    settings.fireStartProgress = ReadEnemyNumber(SettingsJson, "fireStartProgress", settings.fireStartProgress, 0.0f, kStrafeMaxFireProgress, "StrafeEnemy");
+    settings.fireEndProgress = ReadEnemyNumber(SettingsJson, "fireEndProgress", settings.fireEndProgress, 0.0f, kStrafeMaxFireProgress, "StrafeEnemy");
     if (SettingsJson.contains("shotCount")) {
         const nlohmann::json& countJson = SettingsJson["shotCount"];
-        if (countJson.is_number_integer() && countJson.get<double>() >= 1.0 && countJson.get<double>() <= 8.0) {
+        if (countJson.is_number_integer() && countJson.get<double>() >= kStrafeMinShotCount && countJson.get<double>() <= kStrafeMaxShotCount) {
             settings.shotCount = countJson.get<int>();
         } else { Logger::Warning("Invalid StrafeEnemy shotCount; using 3"); }
     }
     if (settings.fireEndProgress < settings.fireStartProgress ||
         (settings.shotCount > 1 && settings.fireEndProgress == settings.fireStartProgress)) {
         Logger::Warning("Invalid StrafeEnemy firing window; using 0.25..0.75");
-        settings.fireStartProgress = 0.25f;
-        settings.fireEndProgress = 0.75f;
+        settings.fireStartProgress = kStrafeDefaultFireStartProgress;
+        settings.fireEndProgress = kStrafeDefaultFireEndProgress;
     }
     return settings;
 }
@@ -120,16 +190,16 @@ LevelData::PaceEnemySpawnData ReadPaceEnemySettings(const nlohmann::json& object
             Logger::Warning("Invalid PaceEnemy entrySide; using right");
         }
     }
-    settings.activationDistance = ReadPaceEnemyNumber(SettingsJson, "activationDistance", settings.activationDistance, 10.0f, 500.0f);
-    settings.entryDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "entryDurationSeconds", settings.entryDurationSeconds, 0.1f, 30.0f);
-    settings.holdDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "holdDurationSeconds", settings.holdDurationSeconds, 0.0f, 120.0f);
-    settings.exitDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "exitDurationSeconds", settings.exitDurationSeconds, 0.1f, 30.0f);
-    settings.forwardOffset = ReadPaceEnemyNumber(SettingsJson, "forwardOffset", settings.forwardOffset, 10.0f, 150.0f);
-    settings.offsetX = ReadPaceEnemyNumber(SettingsJson, "offsetX", settings.offsetX, -80.0f, 80.0f);
-    settings.offsetY = ReadPaceEnemyNumber(SettingsJson, "offsetY", settings.offsetY, -80.0f, 80.0f);
-    settings.swayAmplitude = ReadPaceEnemyNumber(SettingsJson, "swayAmplitude", settings.swayAmplitude, 0.0f, 40.0f);
-    settings.swayPeriodSeconds = ReadPaceEnemyNumber(SettingsJson, "swayPeriodSeconds", settings.swayPeriodSeconds, 0.1f, 60.0f);
-    settings.sideTravelDistance = ReadPaceEnemyNumber(SettingsJson, "sideTravelDistance", settings.sideTravelDistance, 40.0f, 500.0f);
+    settings.activationDistance = ReadPaceEnemyNumber(SettingsJson, "activationDistance", settings.activationDistance, kPaceMinActivationDistance, kPaceMaxActivationDistance);
+    settings.entryDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "entryDurationSeconds", settings.entryDurationSeconds, kPaceMinPhaseDurationSeconds, kPaceMaxPhaseDurationSeconds);
+    settings.holdDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "holdDurationSeconds", settings.holdDurationSeconds, 0.0f, kPaceMaxHoldDurationSeconds);
+    settings.exitDurationSeconds = ReadPaceEnemyNumber(SettingsJson, "exitDurationSeconds", settings.exitDurationSeconds, kPaceMinPhaseDurationSeconds, kPaceMaxPhaseDurationSeconds);
+    settings.forwardOffset = ReadPaceEnemyNumber(SettingsJson, "forwardOffset", settings.forwardOffset, kPaceMinForwardOffset, kPaceMaxForwardOffset);
+    settings.offsetX = ReadPaceEnemyNumber(SettingsJson, "offsetX", settings.offsetX, -kPaceMaxPositionOffset, kPaceMaxPositionOffset);
+    settings.offsetY = ReadPaceEnemyNumber(SettingsJson, "offsetY", settings.offsetY, -kPaceMaxPositionOffset, kPaceMaxPositionOffset);
+    settings.swayAmplitude = ReadPaceEnemyNumber(SettingsJson, "swayAmplitude", settings.swayAmplitude, 0.0f, kPaceMaxSwayAmplitude);
+    settings.swayPeriodSeconds = ReadPaceEnemyNumber(SettingsJson, "swayPeriodSeconds", settings.swayPeriodSeconds, kPaceMinSwayPeriodSeconds, kPaceMaxSwayPeriodSeconds);
+    settings.sideTravelDistance = ReadPaceEnemyNumber(SettingsJson, "sideTravelDistance", settings.sideTravelDistance, kPaceMinSideTravelDistance, kPaceMaxSideTravelDistance);
     return settings;
 }
 
@@ -144,7 +214,7 @@ LevelData::LoopEnemySpawnData ReadLoopEnemySettings(const nlohmann::json& object
     }
     if (SettingsJson.contains("count")) {
         const nlohmann::json& countJson = SettingsJson["count"];
-        if (countJson.is_number_integer() && countJson.get<double>() >= 1.0 && countJson.get<double>() <= 16.0) {
+        if (countJson.is_number_integer() && countJson.get<double>() >= kLoopMinCount && countJson.get<double>() <= kLoopMaxCount) {
             settings.count = countJson.get<int>();
         } else { Logger::Warning("Invalid LoopEnemy count; expected integer 1..16, using 1"); }
     }
@@ -159,22 +229,22 @@ LevelData::LoopEnemySpawnData ReadLoopEnemySettings(const nlohmann::json& object
     if (SettingsJson.contains("spawnIntervalSeconds")) {
         const nlohmann::json& intervalJson = SettingsJson["spawnIntervalSeconds"];
         if (intervalJson.is_number() && std::isfinite(intervalJson.get<double>()) &&
-            intervalJson.get<double>() >= 0.0 && intervalJson.get<double>() <= 10.0) {
+            intervalJson.get<double>() >= 0.0 && intervalJson.get<double>() <= kLoopMaxSpawnIntervalSeconds) {
             settings.spawnIntervalSeconds = intervalJson.get<float>();
         } else { Logger::Warning("Invalid LoopEnemy spawnIntervalSeconds; expected 0..10, using 0.6"); }
     }
     if (SettingsJson.contains("activationDistance")) {
         const nlohmann::json& distanceJson = SettingsJson["activationDistance"];
         if (distanceJson.is_number() && std::isfinite(distanceJson.get<double>()) &&
-            distanceJson.get<double>() >= 40.0 && distanceJson.get<double>() <= 150.0) {
+            distanceJson.get<double>() >= kLoopMinActivationDistance && distanceJson.get<double>() <= kLoopMaxActivationDistance) {
             settings.activationDistance = distanceJson.get<float>();
         } else { Logger::Warning("Invalid LoopEnemy activationDistance; expected 40..150, using 120"); }
     }
-    settings.entrySeconds = ReadEnemyNumber(SettingsJson, "entrySeconds", settings.entrySeconds, 1, 20, "LoopEnemy");
-    settings.loopSeconds = ReadEnemyNumber(SettingsJson, "loopSeconds", settings.loopSeconds, 1, 30, "LoopEnemy");
-    settings.exitSeconds = ReadEnemyNumber(SettingsJson, "exitSeconds", settings.exitSeconds, 1, 20, "LoopEnemy");
-    settings.horizontalRadius = ReadEnemyNumber(SettingsJson, "horizontalRadius", settings.horizontalRadius, 2, 50, "LoopEnemy");
-    settings.verticalRadius = ReadEnemyNumber(SettingsJson, "verticalRadius", settings.verticalRadius, 2, 50, "LoopEnemy");
+    settings.entrySeconds = ReadEnemyNumber(SettingsJson, "entrySeconds", settings.entrySeconds, kLoopMinPhaseSeconds, kLoopMaxEntryExitSeconds, "LoopEnemy");
+    settings.loopSeconds = ReadEnemyNumber(SettingsJson, "loopSeconds", settings.loopSeconds, kLoopMinPhaseSeconds, kLoopMaxLoopSeconds, "LoopEnemy");
+    settings.exitSeconds = ReadEnemyNumber(SettingsJson, "exitSeconds", settings.exitSeconds, kLoopMinPhaseSeconds, kLoopMaxEntryExitSeconds, "LoopEnemy");
+    settings.horizontalRadius = ReadEnemyNumber(SettingsJson, "horizontalRadius", settings.horizontalRadius, kLoopMinRadius, kLoopMaxRadius, "LoopEnemy");
+    settings.verticalRadius = ReadEnemyNumber(SettingsJson, "verticalRadius", settings.verticalRadius, kLoopMinRadius, kLoopMaxRadius, "LoopEnemy");
     return settings;
 }
 
@@ -187,7 +257,7 @@ int ReadEnemyLevel(const nlohmann::json& objectJson)
     const nlohmann::json& level = objectJson["level"];
     if (level.is_number_integer()) {
         const double levelValue = level.get<double>();
-        if (levelValue >= 1.0 && levelValue <= 3.0) {
+        if (levelValue >= kMinEnemyLevel && levelValue <= kMaxEnemyLevel) {
             return level.get<int>();
         }
     }
@@ -224,12 +294,12 @@ LevelData LevelDataLoader::Load(const std::string& filePath)
                 const double number = value->get<double>();
                 return number >= min && number <= max ? static_cast<int>(number) : fallback;
             };
-            wave.formation = readInt("formation", wave.formation, -1, 5);
+            wave.formation = readInt("formation", wave.formation, kSwarmMinFormation, kSwarmMaxFormation);
             wave.direction = readInt("direction", wave.direction, -1, 1);
-            wave.count = readInt("count", wave.count, 1, 18);
-            wave.heightOffset = ReadEnemyNumber(entry, "heightOffset", wave.heightOffset, -80, 80, "SwarmWave");
-            wave.forwardDistance = ReadEnemyNumber(entry, "forwardDistance", wave.forwardDistance, 10, 300, "SwarmWave");
-            wave.crossingSpeed = ReadEnemyNumber(entry, "crossingSpeed", wave.crossingSpeed, 1, 100, "SwarmWave");
+            wave.count = readInt("count", wave.count, kSwarmMinCount, kSwarmMaxCount);
+            wave.heightOffset = ReadEnemyNumber(entry, "heightOffset", wave.heightOffset, -kSwarmMaxHeightOffset, kSwarmMaxHeightOffset, "SwarmWave");
+            wave.forwardDistance = ReadEnemyNumber(entry, "forwardDistance", wave.forwardDistance, kSwarmMinForwardDistance, kSwarmMaxForwardDistance, "SwarmWave");
+            wave.crossingSpeed = ReadEnemyNumber(entry, "crossingSpeed", wave.crossingSpeed, kSwarmMinCrossingSpeed, kSwarmMaxCrossingSpeed, "SwarmWave");
             loaded.push_back(wave);
         }
         std::stable_sort(loaded.begin(), loaded.end(), [](const auto& a, const auto& b) {
@@ -295,7 +365,7 @@ void LevelDataLoader::LoadObject(const nlohmann::json& objectJson, LevelData& le
             }
 
             if (transform.contains("rotation")) {
-                float degreeToRadian = 3.1415926535f / 180.0f;
+                const float degreeToRadian = MathUtility::kDegreesToRadians;
                 spawnData.rotation.x = -transform["rotation"][0].get<float>() * degreeToRadian;
                 spawnData.rotation.y = -transform["rotation"][2].get<float>() * degreeToRadian;
                 spawnData.rotation.z = -transform["rotation"][1].get<float>() * degreeToRadian;
@@ -327,7 +397,7 @@ void LevelDataLoader::LoadObject(const nlohmann::json& objectJson, LevelData& le
             }
 
             if (transform.contains("rotation")) {
-                float degreeToRadian = 3.1415926535f / 180.0f;
+                const float degreeToRadian = MathUtility::kDegreesToRadians;
                 spawnData.rotation.x = -transform["rotation"][0].get<float>() * degreeToRadian;
                 spawnData.rotation.y = -transform["rotation"][2].get<float>() * degreeToRadian;
                 spawnData.rotation.z = -transform["rotation"][1].get<float>() * degreeToRadian;

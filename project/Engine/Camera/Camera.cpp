@@ -3,12 +3,20 @@
 #include <cmath>
 #include <format>
 #include <stdexcept>
+
+namespace {
+constexpr EulerTransform kDefaultCameraTransform { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -20.0f } };
+constexpr float kDefaultFovY = 0.45f;
+constexpr float kDefaultNearClip = 0.1f;
+constexpr float kDefaultFarClip = 1000.0f;
+}
+
 Camera::Camera()
-    : transform_({ { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -20.0f } })
-    , fovY_(0.45f)
+    : transform_(kDefaultCameraTransform)
+    , fovY_(kDefaultFovY)
     , aspectRatio_(static_cast<float>(WinApp::kClientWidth) / static_cast<float>(WinApp::kClientHeight))
-    , nearClip_(0.1f)
-    , farClip_(1000.0f)
+    , nearClip_(kDefaultNearClip)
+    , farClip_(kDefaultFarClip)
 {
     // メンバーは宣言順に初期化されるため、画角などが確定した本体で行列を作る。
     worldMatrix_ = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);

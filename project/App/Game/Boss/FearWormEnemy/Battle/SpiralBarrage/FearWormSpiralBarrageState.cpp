@@ -1,5 +1,5 @@
 #include "FearWormSpiralBarrageState.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -31,7 +31,7 @@ void FearWormSpiralBarrageState::Enter(FearWormBattleState& battle, FearWormEnem
 // フィアワームらせん弾幕の状態を更新する。
 void FearWormSpiralBarrageState::Update(FearWormBattleState& battle, FearWormEnemy& boss)
 {
-    const auto& sb = GetBossSettingsConfig().fearWorm.attacks.spiralBarrage;
+    const auto& sb = BossConfigLoader::Get().fearWorm.attacks.spiralBarrage;
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
     elapsedSeconds_ += deltaTimeSeconds;
     spiralAngle_ += deltaTimeSeconds * sb.spiralAngleSpeed * boss.GetAttackMovementSpeedRate();
@@ -53,7 +53,7 @@ void FearWormSpiralBarrageState::Exit(FearWormBattleState&, FearWormEnemy&)
 // 弾幕を発射する。
 void FearWormSpiralBarrageState::FireBarrage(FearWormBattleState& battle, FearWormEnemy& boss)
 {
-    const auto& sb = GetBossSettingsConfig().fearWorm.attacks.spiralBarrage;
+    const auto& sb = BossConfigLoader::Get().fearWorm.attacks.spiralBarrage;
     // 最初の威嚇中は弾を撃たずにプレイヤーに猶予を与える
     if (elapsedSeconds_ < sb.threatDurationSeconds) {
         return;
@@ -98,7 +98,7 @@ void FearWormSpiralBarrageState::FireBarrage(FearWormBattleState& battle, FearWo
 Vector3 FearWormSpiralBarrageState::CalculateTarget(const FearWormMovementContext& context,
     float elapsedSeconds, float spiralAngleRadians)
 {
-    const auto& sb = GetBossSettingsConfig().fearWorm.attacks.spiralBarrage;
+    const auto& sb = BossConfigLoader::Get().fearWorm.attacks.spiralBarrage;
     Vector3 result = context.playerPosition;
     const float forwardDistance = context.forwardOffset + sb.forwardOffsetAdd;
 

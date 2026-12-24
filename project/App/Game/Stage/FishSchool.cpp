@@ -1,5 +1,5 @@
 #include "App/Game/Stage/FishSchool.h"
-#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
 #include <algorithm>
@@ -14,7 +14,7 @@ constexpr float kQuarterTurnRadians = std::numbers::pi_v<float> * 0.5f;
 // 魚の群れを初期化する。
 void FishSchool::Initialize()
 {
-    const auto& cfg = GetGimmickSettingsConfig().fishSchool;
+    const auto& cfg = GimmickConfigLoader::Get().fishSchool;
     fish_.clear();
     elapsedSeconds_ = 0.0f;
     crossingSeconds_ = 0.0f;
@@ -43,7 +43,7 @@ void FishSchool::UpdateMotion(const Vector3& railPosition, const Vector3& forwar
         return;
     }
 
-    const auto& cfg = GetGimmickSettingsConfig().fishSchool;
+    const auto& cfg = GimmickConfigLoader::Get().fishSchool;
     elapsedSeconds_ += deltaTimeSeconds;
     if (!isActive_) {
         cooldownSeconds_ -= deltaTimeSeconds;

@@ -1,6 +1,6 @@
 #include "StageUnderwaterPresentation.h"
 
-#include "App/Game/Config/GameplaySettingsConfig.h"
+#include "App/Game/Config/GameplayConfigLoader.h"
 #include "App/Game/Config/VisualPresetLibrary.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/Light/LightManager.h"
@@ -32,7 +32,7 @@ void StageUnderwaterPresentation::UpdateFog(float cameraHeight, float deltaTimeS
         return;
     }
 
-    const auto& cfg = GetGameplaySettingsConfig().underwater;
+    const auto& cfg = GameplayConfigLoader::Get().underwater;
     const float depthRatio = (surfaceHeight_ - cameraHeight) / cfg.blendDepth;
     blend_ = Easing::SmoothStep(depthRatio);
     elapsedSeconds_ += deltaTimeSeconds;
@@ -78,7 +78,7 @@ void StageUnderwaterPresentation::ApplyLighting(const StageUnderwaterLightingSet
     if (!isEnabled_) {
         return;
     }
-    const auto& cfg = GetGameplaySettingsConfig().underwater;
+    const auto& cfg = GameplayConfigLoader::Get().underwater;
     auto* lights = LightManager::GetInstance();
     const Vector4& directionalColor = lighting.directionalColor;
     const Vector4& ambientColor = lighting.ambientColor;

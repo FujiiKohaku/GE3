@@ -1,5 +1,5 @@
 // モデル・テクスチャのアセット登録テーブルを SettingsJson/Assets/ から読み込む設定ローダー。
-#include "App/Game/Config/AssetCatalogConfig.h"
+#include "App/Game/Config/AssetCatalogConfigLoader.h"
 
 #include "App/Game/Config/JsonReadHelper.h"
 #include "Engine/3D/ModelManager.h"

@@ -1,5 +1,5 @@
 #include "StrafeEnemy.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "App/Game/Player/Player.h"
@@ -18,7 +18,7 @@ void StrafeEnemy::Initialize(Model* model, Model* bulletModel, const Player* pla
     SetPlayer(player);
     bulletModel_ = bulletModel;
     settings_ = {};
-    const auto& strafeCfg = GetEnemySettingsConfig().strafe;
+    const auto& strafeCfg = EnemyConfigLoader::Get().strafe;
     transform_.scale = strafeCfg.scale;
     object_->SetScale(transform_.scale);
     object_->SetColor(strafeCfg.color);
@@ -70,7 +70,7 @@ void StrafeEnemy::Update()
     if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.0f) { return; }
     const Vector3 previousRailOrigin = railOrigin_;
     UpdateRailFrame();
-    const auto& strafeCfg = GetEnemySettingsConfig().strafe;
+    const auto& strafeCfg = EnemyConfigLoader::Get().strafe;
     if (!hasStartedFlight_) {
         const float forwardDistance = Dot(anchorPosition_ - railOrigin_, railForward_);
         if (forwardDistance < -strafeCfg.passedDistance) { SetDead(true); return; }
@@ -110,9 +110,10 @@ void StrafeEnemy::Attack()
     // 長いフレームや射程外で過ぎた射撃を、後からまとめて発射しない。
     scheduledShotsConsumed_ = expectedShotCount;
     if (bulletModel_ == nullptr || player == nullptr || player->IsDead()) { return; }
+    constexpr float kTargetDistanceEpsilon = 0.001f;
     const Vector3 toPlayer = player->GetTranslate() - transform_.translate;
     const float distance = Vector3Length(toPlayer);
-    if (distance <= 0.001f || distance > kEnemyShootingRange ||
+    if (distance <= kTargetDistanceEpsilon || distance > GetEnemyShootingRange() ||
         !IsEnemyAhead(transform_.translate - player->GetTranslate(), player->GetFlightForward())) { return; }
     auto bullet = AcquireNormalBullet(bulletModel_);
     bullet->SetTranslate(transform_.translate);

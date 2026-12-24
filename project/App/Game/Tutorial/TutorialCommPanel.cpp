@@ -1,7 +1,7 @@
 // チュートリアルのメッセージ・操作ボタン・達成状況をパネルとして描画する。
 #include <numbers>
 #include "TutorialCommPanel.h"
-#include "App/Game/Config/TutorialSettingsConfig.h"
+#include "App/Game/Config/TutorialConfigLoader.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/TextRenderer.h"
 #include "Engine/Math/MathUtility.h"
@@ -142,7 +142,7 @@ void TutorialCommPanel::Initialize()
         buttonLabels_.push_back(CreateText());
         buttonLabels_.back()->SetAnchorPoint({ 0.5f, 0.5f });
     }
-    const auto& cfg = GetTutorialSettingsConfig().commPanel;
+    const auto& cfg = TutorialConfigLoader::Get().commPanel;
     header_->SetAnchorPoint({ 0.5f, 0.5f });
     header_->SetText(cfg.headerLabel);
     header_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.0f });
@@ -159,7 +159,7 @@ void TutorialCommPanel::Initialize()
 void TutorialCommPanel::ShowMessage(const std::string& message, const std::string& operation,
     const std::vector<std::string>& buttons, std::optional<float> holdProgress)
 {
-    const auto& cfg = GetTutorialSettingsConfig().commPanel;
+    const auto& cfg = TutorialConfigLoader::Get().commPanel;
     message_->SetText(message);
     operation_->SetText(operation);
     isPracticeComplete_ = operation == cfg.practiceClearTrigger;
@@ -185,7 +185,7 @@ void TutorialCommPanel::SetProgress(int completed, int total)
 void TutorialCommPanel::Update(float deltaTime)
 {
     if (!header_) return;
-    const auto& cfg = GetTutorialSettingsConfig().commPanel;
+    const auto& cfg = TutorialConfigLoader::Get().commPanel;
     float dt = 0.0f;
     if (std::isfinite(deltaTime)) dt = (std::max)(0.0f, deltaTime);
     elapsed_ += dt;

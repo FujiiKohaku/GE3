@@ -1,6 +1,6 @@
 #include "EnemyBulletTrailRenderer.h"
 
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "Engine/SrvManager/SrvManager.h"
@@ -38,7 +38,7 @@ bool IsTrailVisible(const EnemyBullet& bullet, const std::array<Vector4, 6>& cli
     // Every rendered point lies within the maximum path length from the head.
     const Vector3& head = bullet.GetPosition();
     const EnemyBulletTrailStyle& style = bullet.GetTrailStyle();
-    const float radius = style.maxLength + style.halfWidth * GetEnemySettingsConfig().common.bulletTrailWidthScale;
+    const float radius = style.maxLength + style.halfWidth * EnemyConfigLoader::Get().common.bulletTrailWidthScale;
     for (const Vector4& plane : clipPlanes) {
         if (head.x * plane.x + head.y * plane.y + head.z * plane.z + plane.w < -radius) {
             return false;
@@ -201,7 +201,7 @@ void EnemyBulletTrailRenderer::Draw(const Camera& camera, const std::vector<std:
 
 void EnemyBulletTrailRenderer::AppendAura(const NormalEnemyBullet& bullet, const Vector3& cameraRight, const Vector3& cameraUp)
 {
-    const float radius = bullet.GetRenderRadius() * GetEnemySettingsConfig().common.bulletAuraRadiusScale;
+    const float radius = bullet.GetRenderRadius() * EnemyConfigLoader::Get().common.bulletAuraRadiusScale;
     const auto start = static_cast<uint32_t>(vertices_.size());
     // プール内で弾の並びが変わってもノイズの位相を保つ。
     const float phase = static_cast<float>(
@@ -240,7 +240,7 @@ void EnemyBulletTrailRenderer::AppendTrail(const EnemyBullet& bullet, const Vect
     }
     if (pointCount < 2) { return; }
 
-    const auto& commonCfg = GetEnemySettingsConfig().common;
+    const auto& commonCfg = EnemyConfigLoader::Get().common;
     const auto firstVertex = static_cast<uint32_t>(vertices_.size());
     const float halfWidth = style.halfWidth * commonCfg.bulletTrailWidthScale;
     const Vector4 color { style.color.x, style.color.y, style.color.z, commonCfg.bulletTrailOpacity };

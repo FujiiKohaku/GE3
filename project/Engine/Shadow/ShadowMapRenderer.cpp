@@ -20,7 +20,10 @@ ShadowMapRenderer::~ShadowMapRenderer()
 
 void ShadowMapRenderer::Initialize(DirectXCommon* dx, uint32_t resolution, ID3D12Resource* sharedDepth, uint32_t arraySlice)
 {
-    resolution_ = std::clamp(resolution, 256u, 4096u);
+    constexpr uint32_t kMinShadowMapResolution = 256u;
+    constexpr uint32_t kMaxShadowMapResolution = 4096u;
+    constexpr INT kShadowRasterizerDepthBias = 500;
+    resolution_ = std::clamp(resolution, kMinShadowMapResolution, kMaxShadowMapResolution);
     dx_ = dx;
     D3D12_HEAP_PROPERTIES heap {};
     heap.Type = D3D12_HEAP_TYPE_DEFAULT;
@@ -113,7 +116,7 @@ void ShadowMapRenderer::Initialize(DirectXCommon* dx, uint32_t resolution, ID3D1
     pso.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
     pso.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
     pso.RasterizerState.DepthClipEnable = TRUE;
-    pso.RasterizerState.DepthBias = 500;
+    pso.RasterizerState.DepthBias = kShadowRasterizerDepthBias;
     pso.RasterizerState.SlopeScaledDepthBias = 1.0f;
     pso.DepthStencilState.DepthEnable = TRUE;
     pso.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
@@ -242,6 +245,8 @@ void ShadowMapRenderer::UpdatePerspective(const Vector3& position, const Vector3
     lightDirection_ = direction;
     camera_.UpdatePerspective(position, direction, distance, fovY);
     constants_->lightViewProjection = camera_.GetViewProjection();
-    constants_->parameters = { 1.0f / resolution_, 0.00005f, 0.03f, 1.0f };
+    constexpr float kPerspectiveDepthBias = 0.00005f;
+    constexpr float kPerspectiveNormalBias = 0.03f;
+    constants_->parameters = { 1.0f / resolution_, kPerspectiveDepthBias, kPerspectiveNormalBias, 1.0f };
     constants_->options = { 1.0f, 1.0f, 0.0f, 0.0f };
 }

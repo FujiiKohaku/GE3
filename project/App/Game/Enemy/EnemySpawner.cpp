@@ -3,8 +3,8 @@
 #include "App/Game/Enemy/PaintEnemy/PaintShooterEnemy.h"
 #include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
 #include "App/Game/Player/Player.h"
-#include "App/Game/Stage/EnemyAppearanceParts.h"
-#include "App/Game/Stage/EnemyAppearanceTable.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
+#include "App/Game/Enemy/EnemyAppearanceMotion.h"
 #include "Engine/3D/ModelManager.h"
 #include <algorithm>
 #include <iterator>
@@ -120,19 +120,34 @@ const char* EnemySpawner::GetStrafeModelPath(const std::string& stageId)
     return EnemyFactory::GetStrafeModelPath(stageId);
 }
 
+namespace {
+EnemyAppearancePart ParseEnemyAppearanceMotion(std::string_view motion)
+{
+    if (motion == "Eye") { return EnemyAppearancePart::Eye; }
+    if (motion == "Left") { return EnemyAppearancePart::Left; }
+    if (motion == "Right") { return EnemyAppearancePart::Right; }
+    if (motion == "Tail") { return EnemyAppearancePart::Tail; }
+    if (motion == "Cannon") { return EnemyAppearancePart::Cannon; }
+    return EnemyAppearancePart::Tank;
+}
+}
+
 // ステージごとの外見と描画設定を適用する。
 void EnemySpawner::ConfigureEnemyAppearance(BaseEnemy& enemy) const
 {
-    const std::string_view modelPath = FindEnemyAppearance(stageId_, enemy.GetAppearanceId());
+    const auto& appearances = EnemyConfigLoader::Get().appearances;
+    const std::string_view modelPath = appearances.FindModel(stageId_, enemy.GetAppearanceId());
     if (modelPath.empty()) return;
     // ModelManagerが共有・キャッシュするため、同じ種類の出現ごとに読み込み直さない。
     Model* model = ModelManager::GetInstance()->Load(std::string(modelPath));
     enemy.SetAppearance(model);
     if (stageId_ == "stage01") {
         enemy.SetAppearanceMaterial("resources/Shaders/3D/Object3D/RuinsEnemy");
-        for (const EnemyAppearancePartEntry& part : kEnemyAppearanceParts) {
+        for (const EnemyAppearancePartConfig& part : appearances.parts) {
             if (part.appearance == enemy.GetAppearanceId()) {
-                enemy.AddAppearancePart(ModelManager::GetInstance()->Load(std::string(part.model)), part.motion);
+                enemy.AddAppearancePart(
+                    ModelManager::GetInstance()->Load(part.model),
+                    ParseEnemyAppearanceMotion(part.motion));
             }
         }
         enemy.SetAppearanceTarget(player_->GetTranslate());

@@ -1,5 +1,5 @@
 #include "FearWormHeadChargeState.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -49,11 +49,11 @@ void FearWormHeadChargeState::Update(FearWormBattleState& battle, FearWormEnemy&
     }
     UpdateHeadAimDirection(battle, boss);
     elapsedSeconds_ += deltaTimeSeconds;
-    const auto& hc = GetBossSettingsConfig().fearWorm.attacks.headCharge;
+    const auto& hc = BossConfigLoader::Get().fearWorm.attacks.headCharge;
     if (!isFiring_) {
         effectTimerSeconds_ += deltaTimeSeconds;
-        if (effectTimerSeconds_ >= kHeadChargeEffectIntervalSeconds) {
-            effectTimerSeconds_ = std::fmod(effectTimerSeconds_, kHeadChargeEffectIntervalSeconds);
+        if (effectTimerSeconds_ >= hc.effectIntervalSeconds) {
+            effectTimerSeconds_ = std::fmod(effectTimerSeconds_, hc.effectIntervalSeconds);
             EffectManager::GetInstance()->PlayEffect("WormShotFlash", battle.HeadMuzzlePosition(boss));
         }
         if (elapsedSeconds_ >= hc.chargeDurationSeconds) {
@@ -100,7 +100,7 @@ void FearWormHeadChargeState::UpdateHeadAimDirection(FearWormBattleState& battle
             battle.headAimDirection_,
             targetDirection,
             FearWormTiming::CalculateFollowBlend(
-                GetBossSettingsConfig().fearWorm.attacks.headCharge.headAimFollowRate,
+                BossConfigLoader::Get().fearWorm.attacks.headCharge.headAimFollowRate,
                 TimeManager::GetInstance()->GetDeltaTime())));
 }
 
@@ -123,7 +123,7 @@ void FearWormHeadChargeState::FireChargedBullet(FearWormBattleState& battle, Fea
 
     Vector3 direction = NormalizeSafe(boss.GetAttackTargetPosition() - position);
 
-    const auto& hc = GetBossSettingsConfig().fearWorm.attacks.headCharge;
+    const auto& hc = BossConfigLoader::Get().fearWorm.attacks.headCharge;
     Vector3 velocity { };
     velocity.x = direction.x * hc.bulletSpeed;
     velocity.y = direction.y * hc.bulletSpeed;
@@ -133,7 +133,7 @@ void FearWormHeadChargeState::FireChargedBullet(FearWormBattleState& battle, Fea
     bullet->SetScale({ hc.bulletScale,
         hc.bulletScale,
         hc.bulletScale });
-    bullet->SetColor(kChargedBulletColor);
+    bullet->SetColor(hc.chargedBulletColor);
     bullet->SetDamage(hc.bulletDamage);
     bullet->SetCollisionRadius(hc.bulletCollisionRadius);
     bullet->SetMaxLifeTime(hc.bulletLifetimeSeconds);
@@ -151,13 +151,14 @@ void FearWormHeadChargeState::FireChargedBullet(FearWormBattleState& battle, Fea
 // 頭部の攻撃演出に使う色を返す。
 Vector4 FearWormHeadChargeState::HeadAttackColor(const Vector4& baseColor) const
 {
+    const auto& hc = BossConfigLoader::Get().fearWorm.attacks.headCharge;
     Vector4 color = baseColor;
     if (isActive_) {
-        color = kChargingHeadColor;
+        color = hc.chargingHeadColor;
     }
 
     if (isFiring_) {
-        color = kFiringHeadColor;
+        color = hc.firingHeadColor;
     }
     return color;
 }
@@ -167,8 +168,9 @@ float FearWormHeadChargeState::ApplyHeadChargePulse(float basePulse) const
 {
     float pulse = basePulse;
     if (isActive_) {
-        pulse += kChargePulseAdd;
-        pulse += std::sin(elapsedSeconds_ * kChargePulseFrequency) * kChargePulseAmplitude;
+        const auto& hc = BossConfigLoader::Get().fearWorm.attacks.headCharge;
+        pulse += hc.chargePulseAdd;
+        pulse += std::sin(elapsedSeconds_ * hc.chargePulseFrequency) * hc.chargePulseAmplitude;
     }
     return pulse;
 }

@@ -13,17 +13,33 @@ struct StrafeEnemyPathSample {
 
 class StrafeEnemyPath {
 public:
+    static constexpr float kMinActivationDistance = 10.0f;
+    static constexpr float kMaxActivationDistance = 500.0f;
+    static constexpr float kMinDurationSeconds = 1.0f;
+    static constexpr float kMaxDurationSeconds = 20.0f;
+    static constexpr float kMinForwardOffset = 10.0f;
+    static constexpr float kMaxForwardOffset = 150.0f;
+    static constexpr float kMaxPositionOffset = 80.0f;
+    static constexpr float kMinSideDistance = 40.0f;
+    static constexpr float kMaxSideDistance = 200.0f;
+    static constexpr int kMinShotCount = 1;
+    static constexpr int kMaxShotCount = 8;
+    static constexpr float kMaxFireProgress = 0.9f;
+
     // 有効の設定の状態かを返す。
     static bool IsValidSettings(const LevelData::StrafeEnemySpawnData& settings)
     {
-        return ValueValidation::IsInRange(settings.activationDistance, 10.0f, 500.0f) &&
-            ValueValidation::IsInRange(settings.durationSeconds, 1.0f, 20.0f) &&
-            ValueValidation::IsInRange(settings.forwardOffset, 10.0f, 150.0f) &&
-            ValueValidation::IsInRange(settings.offsetX, -80.0f, 80.0f) && ValueValidation::IsInRange(settings.offsetY, -80.0f, 80.0f) &&
-            ValueValidation::IsInRange(settings.sideDistance, 40.0f, 200.0f) && settings.shotCount >= 1 && settings.shotCount <= 8 &&
-            ValueValidation::IsInRange(settings.fireStartProgress, 0.0f, 0.9f) &&
-            ValueValidation::IsInRange(settings.fireEndProgress, 0.0f, 0.9f) && settings.fireEndProgress >= settings.fireStartProgress &&
-            (settings.shotCount == 1 || settings.fireEndProgress > settings.fireStartProgress) &&
+        return ValueValidation::IsInRange(settings.activationDistance, kMinActivationDistance, kMaxActivationDistance) &&
+            ValueValidation::IsInRange(settings.durationSeconds, kMinDurationSeconds, kMaxDurationSeconds) &&
+            ValueValidation::IsInRange(settings.forwardOffset, kMinForwardOffset, kMaxForwardOffset) &&
+            ValueValidation::IsInRange(settings.offsetX, -kMaxPositionOffset, kMaxPositionOffset) &&
+            ValueValidation::IsInRange(settings.offsetY, -kMaxPositionOffset, kMaxPositionOffset) &&
+            ValueValidation::IsInRange(settings.sideDistance, kMinSideDistance, kMaxSideDistance) &&
+            settings.shotCount >= kMinShotCount && settings.shotCount <= kMaxShotCount &&
+            ValueValidation::IsInRange(settings.fireStartProgress, 0.0f, kMaxFireProgress) &&
+            ValueValidation::IsInRange(settings.fireEndProgress, 0.0f, kMaxFireProgress) &&
+            settings.fireEndProgress >= settings.fireStartProgress &&
+            (settings.shotCount == kMinShotCount || settings.fireEndProgress > settings.fireStartProgress) &&
             (!settings.endpoints || (ValueValidation::IsFinite(settings.endpoints->entry) &&
                 ValueValidation::IsFinite(settings.endpoints->exit)));
     }
@@ -71,7 +87,8 @@ public:
                 progress += (settings.fireEndProgress - settings.fireStartProgress) *
                     static_cast<float>(shotIndex) / static_cast<float>(settings.shotCount - 1);
             }
-            if (elapsedSeconds + 0.00001f >= progress * settings.durationSeconds) { ++count; }
+            constexpr float kShotScheduleEpsilon = 0.00001f;
+            if (elapsedSeconds + kShotScheduleEpsilon >= progress * settings.durationSeconds) { ++count; }
         }
         return count;
     }

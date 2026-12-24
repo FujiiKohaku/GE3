@@ -1,5 +1,5 @@
 // ゲームプレイ中のカメラ追従・水中表現・ステージ照明/フォグ・戦闘フィードバック設定ローダー。
-#include "App/Game/Config/GameplaySettingsConfig.h"
+#include "App/Game/Config/GameplayConfigLoader.h"
 #include "App/Game/Config/JsonReadHelper.h"
 
 namespace {
@@ -45,15 +45,23 @@ void LoadCameraAndPresentation(GameplaySettingsConfig& dst)
         ReadFloat(c, "RailFovFollowRate", dst.camera.railFovFollowRate, 0.001f);
         ReadFloat(c, "RailPositionFollowRate", dst.camera.railPositionFollowRate, 0.001f);
         ReadFloat(c, "RailForwardFollowRate", dst.camera.railForwardFollowRate, 0.001f);
+        ReadFloat(c, "RailUpwardOffset", dst.camera.railUpwardOffset);
+        ReadFloat(c, "LookAheadDistance", dst.camera.lookAheadDistance, 1.0f);
         ReadFloat(c, "HorizontalFollowFactor", dst.camera.horizontalFollowFactor, 0.0f);
         ReadFloat(c, "LookHorizontalFactor", dst.camera.lookHorizontalFactor, 0.0f);
         ReadFloat(c, "AllRangeFovFollowRate", dst.camera.allRangeFovFollowRate, 0.01f);
         ReadFloat(c, "AllRangePositionFollowRate", dst.camera.allRangePositionFollowRate, 0.01f);
+        ReadFloat(c, "AllRangeUpwardOffset", dst.camera.allRangeUpwardOffset);
         ReadFloat(c, "AllRangeLookAheadDistance", dst.camera.allRangeLookAheadDistance, 1.0f);
         ReadFloat(c, "DeathFollowRate", dst.camera.deathFollowRate, 0.001f);
         ReadFloat(c, "RuinsCameraPullbackEnd", dst.camera.ruinsCameraPullbackEnd, 0.0f);
         ReadFloat(c, "RuinsCameraReturnStart", dst.camera.ruinsCameraReturnStart, 0.0f);
         ReadFloat(c, "RuinsEntryFovYRadians", dst.camera.ruinsEntryFovYRadians, 0.1f);
+        ReadFloat(c, "RuinsSideEyeRightOffset", dst.camera.ruinsSideEyeRightOffset);
+        ReadFloat(c, "RuinsSideEyeUpOffset", dst.camera.ruinsSideEyeUpOffset);
+        ReadFloat(c, "RuinsSideEyeBackOffset", dst.camera.ruinsSideEyeBackOffset);
+        ReadFloat(c, "RuinsSideTargetUpOffset", dst.camera.ruinsSideTargetUpOffset);
+        ReadFloat(c, "RuinsSideTargetForwardOffset", dst.camera.ruinsSideTargetForwardOffset);
     }
 
     if (const auto it = root.find("Underwater"); it != root.end() && it->is_object()) {

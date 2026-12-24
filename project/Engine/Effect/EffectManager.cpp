@@ -709,11 +709,17 @@ EffectManager::EffectLightSettings EffectManager::ReadLightSettings(const Effect
     if (config.contains("Light")) {
         const nlohmann::json& light = config.at("Light");
         auto& profile = settings.profile;
-        profile.priority = std::clamp(light.value("Priority", 50), 0, 100);
+        constexpr int kDefaultEffectLightPriority = 50;
+        constexpr int kMaxEffectLightPriority = 100;
+        constexpr float kDefaultEffectLightMaxDistance = 150.0f;
+        constexpr float kMaxEffectLightDistance = 10000.0f;
+        constexpr float kMaxEffectLightDurationSeconds = 3600.0f;
+        constexpr float kMinEffectLightRadius = 0.01f;
+        profile.priority = std::clamp(light.value("Priority", kDefaultEffectLightPriority), 0, kMaxEffectLightPriority);
         profile.maxInstances = std::clamp(light.value("MaxInstances", EffectLightPool::kCapacity), 0, EffectLightPool::kCapacity);
-        profile.maxDistance = std::clamp(light.value("MaxDistance", 150.0f), 0.0f, 10000.0f);
-        profile.mergeDistance = std::clamp(light.value("MergeDistance", 0.0f), 0.0f, 10000.0f);
-        profile.durationSeconds = std::clamp(light.value("DurationSeconds", 0.0f), 0.0f, 3600.0f);
+        profile.maxDistance = std::clamp(light.value("MaxDistance", kDefaultEffectLightMaxDistance), 0.0f, kMaxEffectLightDistance);
+        profile.mergeDistance = std::clamp(light.value("MergeDistance", 0.0f), 0.0f, kMaxEffectLightDistance);
+        profile.durationSeconds = std::clamp(light.value("DurationSeconds", 0.0f), 0.0f, kMaxEffectLightDurationSeconds);
         settings.enabled = ReadBoolFlag(
             light,
             "Enabled",
@@ -764,8 +770,8 @@ EffectManager::EffectLightSettings EffectManager::ReadLightSettings(const Effect
         if (settings.intensity < 0.0f) {
             settings.intensity = 0.0f;
         }
-        if (settings.radius < 0.01f) {
-            settings.radius = 0.01f;
+        if (settings.radius < kMinEffectLightRadius) {
+            settings.radius = kMinEffectLightRadius;
         }
         if (settings.decay < 0.0f) {
             settings.decay = 0.0f;
@@ -835,8 +841,9 @@ void EffectManager::ApplyEffectConfig(const EffectData& effectData, EffectRuntim
     runtime.resourcePoolReserve = config.value(
         "ResourcePoolReserve",
         runtime.resourcePoolReserve);
-    if (runtime.resourcePoolReserve > 64u) {
-        runtime.resourcePoolReserve = 64u;
+    constexpr uint32_t kMaxResourcePoolReserve = 64u;
+    if (runtime.resourcePoolReserve > kMaxResourcePoolReserve) {
+        runtime.resourcePoolReserve = kMaxResourcePoolReserve;
     }
 
     if (config.contains("Shaders")) {
@@ -1006,8 +1013,9 @@ void EffectManager::ApplyEffectConfig(const EffectData& effectData, EffectRuntim
         if (runtime.renderParameter.maxTrailPoints > kMaxTrailPoints) {
             runtime.renderParameter.maxTrailPoints = kMaxTrailPoints;
         }
+        constexpr float kMinTrailLifeTimeSeconds = 0.01f;
         if (runtime.renderParameter.trailLifeTime <= 0.0f) {
-            runtime.renderParameter.trailLifeTime = 0.01f;
+            runtime.renderParameter.trailLifeTime = kMinTrailLifeTimeSeconds;
         }
         if (runtime.renderParameter.trailMinVertexDistance < 0.0f) {
             runtime.renderParameter.trailMinVertexDistance = 0.0f;
@@ -1074,11 +1082,12 @@ void EffectManager::ApplyEffectConfig(const EffectData& effectData, EffectRuntim
                 "Falloff",
                 definition.field.falloff);
 
-            if (definition.field.radius < 0.01f) {
-                definition.field.radius = 0.01f;
+            constexpr float kMinFieldValue = 0.01f;
+            if (definition.field.radius < kMinFieldValue) {
+                definition.field.radius = kMinFieldValue;
             }
-            if (definition.field.falloff < 0.01f) {
-                definition.field.falloff = 0.01f;
+            if (definition.field.falloff < kMinFieldValue) {
+                definition.field.falloff = kMinFieldValue;
             }
 
             runtime.fieldCount++;

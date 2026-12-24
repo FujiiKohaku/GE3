@@ -52,13 +52,17 @@ void SkinningObject3d::Initialize(SkinningObject3dManager* skinningObject3DManag
     materialResource->Map(
         0, nullptr, reinterpret_cast<void**>(&materialData_));
 
+    constexpr float kDefaultShininess = 32.0f;
+    constexpr float kDefaultRoughness = 0.55f;
+    constexpr float kDefaultSpecularStrength = 0.35f;
+
     materialData_->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
     materialData_->enableLighting = false;
     materialData_->uvTransform = MatrixMath::MakeIdentity4x4();
-    materialData_->shininess = 32.0f;
-    materialData_->roughness = 0.55f;
+    materialData_->shininess = kDefaultShininess;
+    materialData_->roughness = kDefaultRoughness;
     materialData_->metallic = 0.0f;
-    materialData_->specularStrength = 0.35f;
+    materialData_->specularStrength = kDefaultSpecularStrength;
     materialData_->surfacePadding = 0.0f;
     materialData_->normalMapEnabled = 0;
     materialData_->normalMapStrength = 0.0f;
@@ -99,11 +103,12 @@ void SkinningObject3d::Initialize(SkinningObject3dManager* skinningObject3DManag
         { 0.0f, 0.0f, 0.0f }
     };
 
-    cameraTransform = {
+    constexpr EulerTransform kDefaultCameraTransform {
         { 1.0f, 1.0f, 1.0f },
         { 0.3f, 0.0f, 0.0f },
         { 0.0f, 4.0f, -10.0f }
     };
+    cameraTransform = kDefaultCameraTransform;
 
     skinClusterData_ = SkinCluster::CreateSkinCluster(DirectXCommon::GetInstance()->GetDevice(), *playAnimation_->GetSkeleton(), model_->GetModelData());
 

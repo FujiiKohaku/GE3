@@ -22,6 +22,28 @@ bool Valid(double value, double minimum, double maximum) {
 }
 
 thread_local FpsMonitor* FpsMonitor::activeMonitor_ = nullptr;
+namespace {
+constexpr double kMaxThresholdFps = 1000.0;
+constexpr double kMinSampleSeconds = 0.1;
+constexpr double kMaxSampleSeconds = 10.0;
+constexpr double kMaxLowFpsSeconds = 60.0;
+constexpr double kMinCooldownSeconds = 0.1;
+constexpr double kMaxCooldownSeconds = 600.0;
+constexpr double kMaxWarmupSeconds = 120.0;
+constexpr double kMaxSpikeMilliseconds = 60000.0;
+constexpr double kMaxRecoveryMarginFps = 100.0;
+constexpr uint32_t kMaxTopSections = 12u;
+constexpr size_t kMaxEntryNameLength = 63;
+constexpr double kMillisecondsPerSecond = 1000.0;
+constexpr double kCooldownEpsilonSeconds = 0.000000001;
+constexpr double kWindowTimeEpsilon = 0.000001;
+constexpr double kGapCandidateFrameRatio = 0.35;
+constexpr double kGpuCandidateBusyRatio = 0.8;
+constexpr double kWaitCandidateFrameRatio = 0.35;
+constexpr double kTopBusyMinimumMs = 0.1;
+constexpr double kMinReportedSectionMs = 0.001;
+}
+
 FpsMonitor::FpsMonitor(ClockSource clock) : clock_(clock ? clock : &Clock::now) { Initialize(Config {}); }
 FpsMonitor& FpsMonitor::GetInstance() { static FpsMonitor monitor; return monitor; }
 
@@ -30,14 +52,14 @@ void FpsMonitor::Initialize(const Config& input)
     config_ = input;
     if (activeMonitor_ == this) { activeMonitor_ = nullptr; }
     const Config defaults;
-    if (!Valid(config_.thresholdFps, 1, 1000)) { config_.thresholdFps = defaults.thresholdFps; }
-    if (!Valid(config_.sampleSeconds, 0.1, 10)) { config_.sampleSeconds = defaults.sampleSeconds; }
-    if (!Valid(config_.lowFpsSeconds, 0, 60)) { config_.lowFpsSeconds = defaults.lowFpsSeconds; }
-    if (!Valid(config_.cooldownSeconds, 0.1, 600)) { config_.cooldownSeconds = defaults.cooldownSeconds; }
-    if (!Valid(config_.warmupSeconds, 0, 120)) { config_.warmupSeconds = defaults.warmupSeconds; }
-    if (!Valid(config_.spikeMilliseconds, 0, 60000)) { config_.spikeMilliseconds = defaults.spikeMilliseconds; }
-    if (!Valid(config_.recoveryMarginFps, 0, 100)) { config_.recoveryMarginFps = defaults.recoveryMarginFps; }
-    config_.topSections = std::clamp(config_.topSections, 1u, 12u);
+    if (!Valid(config_.thresholdFps, 1, kMaxThresholdFps)) { config_.thresholdFps = defaults.thresholdFps; }
+    if (!Valid(config_.sampleSeconds, kMinSampleSeconds, kMaxSampleSeconds)) { config_.sampleSeconds = defaults.sampleSeconds; }
+    if (!Valid(config_.lowFpsSeconds, 0, kMaxLowFpsSeconds)) { config_.lowFpsSeconds = defaults.lowFpsSeconds; }
+    if (!Valid(config_.cooldownSeconds, kMinCooldownSeconds, kMaxCooldownSeconds)) { config_.cooldownSeconds = defaults.cooldownSeconds; }
+    if (!Valid(config_.warmupSeconds, 0, kMaxWarmupSeconds)) { config_.warmupSeconds = defaults.warmupSeconds; }
+    if (!Valid(config_.spikeMilliseconds, 0, kMaxSpikeMilliseconds)) { config_.spikeMilliseconds = defaults.spikeMilliseconds; }
+    if (!Valid(config_.recoveryMarginFps, 0, kMaxRecoveryMarginFps)) { config_.recoveryMarginFps = defaults.recoveryMarginFps; }
+    config_.topSections = std::clamp(config_.topSections, 1u, kMaxTopSections);
     initialized_ = clock_();
     sectionCount_ = depth_ = gpuDetailCount_ = counterCount_ = 0;
     frameActive_ = havePreviousEnd_ = haveBegunFrame_ = lowActive_ = haveIncident_ = capacityExceeded_ = false;
@@ -66,7 +88,7 @@ bool FpsMonitor::LoadConfig(const std::string& path)
         config.spikeMilliseconds = json.value("spikeMilliseconds", config.spikeMilliseconds);
         config.recoveryMarginFps = json.value("recoveryMarginFps", config.recoveryMarginFps);
         const int top = json.value("topSections", static_cast<int>(config.topSections));
-        config.topSections = static_cast<uint32_t>(std::clamp(top, 1, 12));
+        config.topSections = static_cast<uint32_t>(std::clamp(top, 1, static_cast<int>(kMaxTopSections)));
         Initialize(config);
         return true;
     } catch (const std::exception& error) {
@@ -83,7 +105,7 @@ void FpsMonitor::SetContext(std::string_view name)
 
 size_t FpsMonitor::SectionIndex(std::string_view name)
 {
-    name = name.substr(0, 63);
+    name = name.substr(0, kMaxEntryNameLength);
     for (size_t index = 0; index < sectionCount_; ++index) {
         if (name == sections_[index].name.data()) { return index; }
     }
@@ -148,14 +170,14 @@ void FpsMonitor::BeginFrame()
 
 void FpsMonitor::SkipFrame() { ignored_ = true; }
 void FpsMonitor::SetGpuFrame(double milliseconds, bool valid) {
-    frameGpuValid_ = valid && Valid(milliseconds, 0, 60000);
+    frameGpuValid_ = valid && Valid(milliseconds, 0, kMaxSpikeMilliseconds);
     frameGpuMs_ = frameGpuValid_ ? milliseconds : 0;
 }
 
 void FpsMonitor::SetGpuDetail(std::string_view name, double milliseconds, bool valid)
 {
-    if (!config_.enabled || !valid || !Valid(milliseconds, 0, 60000)) { return; }
-    name = name.substr(0, 63);
+    if (!config_.enabled || !valid || !Valid(milliseconds, 0, kMaxSpikeMilliseconds)) { return; }
+    name = name.substr(0, kMaxEntryNameLength);
     for (size_t index = 0; index <= gpuDetailCount_ && index < gpuDetails_.size(); ++index) {
         auto& detail = gpuDetails_[index];
         if (index == gpuDetailCount_) { CopyName(detail.name, name); ++gpuDetailCount_; }
@@ -166,7 +188,7 @@ void FpsMonitor::SetGpuDetail(std::string_view name, double milliseconds, bool v
 void FpsMonitor::SetCounter(std::string_view name, uint64_t value)
 {
     if (!config_.enabled) { return; }
-    name = name.substr(0, 63);
+    name = name.substr(0, kMaxEntryNameLength);
     for (size_t index = 0; index <= counterCount_ && index < counters_.size(); ++index) {
         auto& counter = counters_[index];
         if (index == counterCount_) { CopyName(counter.name, name); ++counterCount_; }
@@ -220,18 +242,18 @@ void FpsMonitor::EndFrame()
         worstGpuMs_ = frameGpuValid_ ? frameGpuMs_ : -1;
         for (auto& section : sections_) { section.worstExclusive = section.frameExclusive; }
     }
-    const bool canLog = !haveIncident_ || elapsedSeconds_ - lastIncidentSeconds_ + 0.000000001 >= config_.cooldownSeconds;
-    const double fps = 1000.0 * windowFrames_ / windowMs_;
+    const bool canLog = !haveIncident_ || elapsedSeconds_ - lastIncidentSeconds_ + kCooldownEpsilonSeconds >= config_.cooldownSeconds;
+    const double fps = kMillisecondsPerSecond * windowFrames_ / windowMs_;
     if (config_.spikeMilliseconds > 0 && frameMs >= config_.spikeMilliseconds && canLog) {
-        EmitIncident("FrameSpike", 1000.0 / frameMs, frameMs, true);
+        EmitIncident("FrameSpike", kMillisecondsPerSecond / frameMs, frameMs, true);
     }
-    if (windowMs_ + 0.000001 < config_.sampleSeconds * 1000) { return; }
+    if (windowMs_ + kWindowTimeEpsilon < config_.sampleSeconds * kMillisecondsPerSecond) { return; }
     lastFps_ = fps;
     if (fps < config_.thresholdFps) {
-        lowSeconds_ += windowMs_ / 1000;
-        if (lowSeconds_ + 0.000001 >= config_.lowFpsSeconds) {
+        lowSeconds_ += windowMs_ / kMillisecondsPerSecond;
+        if (lowSeconds_ + kWindowTimeEpsilon >= config_.lowFpsSeconds) {
             lowActive_ = true;
-            if (!haveIncident_ || elapsedSeconds_ - lastIncidentSeconds_ + 0.000000001 >= config_.cooldownSeconds) {
+            if (!haveIncident_ || elapsedSeconds_ - lastIncidentSeconds_ + kCooldownEpsilonSeconds >= config_.cooldownSeconds) {
                 EmitIncident("LowFPS", fps, windowMs_ / windowFrames_, false);
             }
         }
@@ -261,13 +283,13 @@ void FpsMonitor::EmitIncident(std::string_view kind, double fps, double frameMs,
         else { busy += value(section); if (!topBusy) { topBusy = &section; } }
     }
     const double gpu = singleFrame ? (frameGpuValid_ ? frameGpuMs_ : -1) : (gpuSamples_ ? sumGpuMs_ / gpuSamples_ : -1);
-    const double budget = 1000 / config_.thresholdFps;
+    const double budget = kMillisecondsPerSecond / config_.thresholdFps;
     std::string candidate = "insufficient timing coverage";
-    if (gap > frameMs * 0.35) { candidate = "frame gap/message pump/monitor logging (unattributed)"; }
-    else if (gpu >= budget && gpu >= busy * 0.8) { candidate = "GPU workload"; }
+    if (gap > frameMs * kGapCandidateFrameRatio) { candidate = "frame gap/message pump/monitor logging (unattributed)"; }
+    else if (gpu >= budget && gpu >= busy * kGpuCandidateBusyRatio) { candidate = "GPU workload"; }
     else if (busy >= budget && topBusy) { candidate = std::string("CPU-side ") + topBusy->name.data(); }
-    else if (waiting > frameMs * 0.35) { candidate = "Present/VSync or GPU fence wait; not proof of GPU overload"; }
-    else if (topBusy && value(*topBusy) > 0.1) { candidate = std::string("CPU-side ") + topBusy->name.data(); }
+    else if (waiting > frameMs * kWaitCandidateFrameRatio) { candidate = "Present/VSync or GPU fence wait; not proof of GPU overload"; }
+    else if (topBusy && value(*topBusy) > kTopBusyMinimumMs) { candidate = std::string("CPU-side ") + topBusy->name.data(); }
     Emit(std::format("[FpsMonitor][{}] context={} frame={} fps={:.2f} threshold={:.2f} frameMs={:.3f} "
         "windowFrames={} windowMs={:.3f} worstFrame={} worstMs={:.3f} candidate={} (inference)",
         kind, context_, frameIndex_, fps, config_.thresholdFps, frameMs, windowFrames_, windowMs_, worstFrameIndex_, worstFrameMs_, candidate));
@@ -278,7 +300,7 @@ void FpsMonitor::EmitIncident(std::string_view kind, double fps, double frameMs,
     for (size_t rank = 0; rank < (std::min)(sectionCount_, static_cast<size_t>(config_.topSections)); ++rank) {
         const auto& section = sections_[order[rank]];
         const double exclusive = value(section);
-        if (exclusive < 0.001) { continue; }
+        if (exclusive < kMinReportedSectionMs) { continue; }
         Emit(std::format("[FpsMonitor] CPU {} exclusive={:.3f}ms inclusive={:.3f}ms peak={:.3f}ms worstFrame={:.3f}ms",
             section.name.data(), exclusive, singleFrame ? section.frameInclusive : section.sumInclusive / windowFrames_,
             section.maxExclusive, section.worstExclusive));

@@ -3,7 +3,7 @@
 
 #include "App/Game/Enemy/BaseEnemy.h"
 #include "App/Game/Tutorial/TutorialCommPanel.h"
-#include "App/Game/Config/TutorialSettingsConfig.h"
+#include "App/Game/Config/TutorialConfigLoader.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/Text.h"
@@ -310,7 +310,7 @@ public:
     {
         BaseEnemy::Initialize(model);
         transform_.scale = kQteEnemyScale;
-        InitializeHealth(GetTutorialSettingsConfig().openingQte.homing.formationEnemyHp);
+        InitializeHealth(TutorialConfigLoader::Get().openingQte.homing.formationEnemyHp);
         ApplyPoseAtTime(0.0f);
         BaseEnemy::Update();
     }
@@ -446,8 +446,8 @@ void GamePlayScene::QueueConnectedTrainingAssets()
 // 接続済み訓練を開始する。
 void GamePlayScene::BeginConnectedTraining()
 {
-    ReloadTutorialSettingsConfig();
-    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
+    TutorialConfigLoader::Reload();
+    const auto& flow = TutorialConfigLoader::Get().trainingFlow;
     stageRail_->SetTrainingDescent(flow.trainingRoomRise, flow.trainingDescentHorizontalLength);
     const StageRailPose gatePose = stageRail_->GetPose(stageRail_->GetMarkerDistance(StageRailMarker::TutorialGate));
     trainingGatePose_ = gatePose;
@@ -565,7 +565,7 @@ void GamePlayScene::UpdateConnectedTrainingPresentation(const Input& input)
         gameplayCollisionSystem_->SyncRaycastTargets(enemies_, nullptr);
     }
 
-    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
+    const auto& flow = TutorialConfigLoader::Get().trainingFlow;
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetUnscaledDeltaTime();
     if (isConnectedTrainingExiting_) {
         const float viewingStartDistance = stageRail_->GetMarkerDistance(StageRailMarker::TutorialGate) - flow.gateViewingDistance;
@@ -595,7 +595,7 @@ void GamePlayScene::UpdateConnectedTrainingPresentation(const Input& input)
 // 接続済み訓練の距離を進める。
 float GamePlayScene::AdvanceConnectedTrainingDistance(float frameScale) const
 {
-    const auto& flow = GetTutorialSettingsConfig().trainingFlow;
+    const auto& flow = TutorialConfigLoader::Get().trainingFlow;
     const float gateDistance = stageRail_->GetMarkerDistance(StageRailMarker::TutorialGate);
     const float viewingStartDistance = gateDistance - flow.gateViewingDistance;
     if (isConnectedTrainingExiting_) {
@@ -651,7 +651,7 @@ void GamePlayScene::FinishConnectedTraining()
 
 void GamePlayScene::ResetOpeningQteState()
 {
-    ReloadTutorialSettingsConfig();
+    TutorialConfigLoader::Reload();
     openingQtePhase_ = OpeningQtePhase::Inactive;
     shieldPracticeBullet_.reset();
     openingQteFormationEnemies_.clear();
@@ -748,7 +748,7 @@ void GamePlayScene::EnsureOpeningQteUi()
             openingQteTargetGuides_[i] = CreateQteSprite(kQteModeTargetGuide, kQteTargetGuideSize);
         }
     }
-    const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
+    const auto& qteCfg = TutorialConfigLoader::Get().openingQte;
     if (!openingQtePromptText_) {
         openingQtePromptText_ = std::make_unique<Text>();
         openingQtePromptText_->Initialize(kQteFontPath);
@@ -782,7 +782,7 @@ void GamePlayScene::ShowOpeningQteKeycap(
     bool attachWings)
 {
     EnsureOpeningQteUi();
-    const auto& qteColors = GetTutorialSettingsConfig().openingQte.colors;
+    const auto& qteColors = TutorialConfigLoader::Get().openingQte.colors;
     const float popScale = 1.0f + kQtePopScaleAmplitude * std::exp(-openingQtePhaseSeconds_ * kQtePopScaleDecayRate);
     const bool isCheckIcon = actionMode >= kQteCheckIconThreshold;
     const bool isMouseShape = inputShape >= kQteMouseShapeMin && inputShape < kQteMouseShapeMax;
@@ -925,7 +925,7 @@ void GamePlayScene::UpdateOpeningQteShieldPhase(
     float& targetTimeScale,
     float& targetVignette)
 {
-    const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
+    const auto& qteCfg = TutorialConfigLoader::Get().openingQte;
     const auto& shieldCfg = qteCfg.shield;
     const auto& qteColors = qteCfg.colors;
     const Vector2 kPrimeQteCenter { static_cast<float>(WinApp::kClientWidth) * 0.5f, kQtePrimeCenterY };
@@ -1103,7 +1103,7 @@ void GamePlayScene::UpdateOpeningQteHomingPhase(
     float& targetTimeScale,
     float& targetVignette)
 {
-    const auto& qteCfg = GetTutorialSettingsConfig().openingQte;
+    const auto& qteCfg = TutorialConfigLoader::Get().openingQte;
     const auto& homingCfg = qteCfg.homing;
     const auto& qteColors = qteCfg.colors;
     const Vector2 kPrimeQteCenter { static_cast<float>(WinApp::kClientWidth) * 0.5f, kQtePrimeCenterY };
@@ -1505,7 +1505,7 @@ void GamePlayScene::UpdateOpeningQte(const Input& input)
     }
 
     // タイムスケールとビネットを滑らかに追従させる。
-    const auto& shieldCfg = GetTutorialSettingsConfig().openingQte.shield;
+    const auto& shieldCfg = TutorialConfigLoader::Get().openingQte.shield;
     const float currentScale = TimeManager::GetInstance()->GetTimeScale();
     const float scaleRate = targetTimeScale < currentScale ? kQteTimeScaleSlowDownRate : kQteTimeScaleRecoverRate;
     const float nextScale = targetTimeScale == shieldCfg.hitstopTimeScale
@@ -1571,7 +1571,7 @@ bool GamePlayScene::ShouldDrawLevelObject(const Object3d& object) const
 void GamePlayScene::DrawConnectedTrainingGeometry()
 {
     // 通過後も、追従カメラが出口の外へ出るまで訓練室を描画する。
-    if (!IsConnectedTrainingActive() && railDistance_ >= GetTutorialSettingsConfig().trainingFlow.retireGeometryDistance) {
+    if (!IsConnectedTrainingActive() && railDistance_ >= TutorialConfigLoader::Get().trainingFlow.retireGeometryDistance) {
         return;
     }
     for (const auto& object : connectedTrainingObjects_) {

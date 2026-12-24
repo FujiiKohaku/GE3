@@ -2,7 +2,7 @@
 #include "App/Game/UI/BossNamePresentation.h"
 
 #include "App/Game/Boss/Common/BaseBoss.h"
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/FontManager.h"
 #include "Engine/Math/Easing.h"
@@ -182,7 +182,7 @@ void BossNamePresentation::PrepareFont(const char* fontPath)
 
 void BossNamePresentation::Initialize(const char* fontPath)
 {
-    const auto& cfg = GetUiSettingsConfig().bossNamePresentation;
+    const auto& cfg = UiConfigLoader::Get().bossNamePresentation;
 
     // 加算合成スプライトPSOが未生成でもゲームプレイ中にスパイクしないよう事前確保する。
     if (SpriteRenderManager* renderManager = SpriteManager::GetInstance()->GetRenderManager()) {
@@ -291,7 +291,7 @@ void BossNamePresentation::Reset()
 
 void BossNamePresentation::StartForBoss(const BaseBoss& boss)
 {
-    const auto& cfg = GetUiSettingsConfig().bossNamePresentation;
+    const auto& cfg = UiConfigLoader::Get().bossNamePresentation;
     const char* displayName = boss.GetBossDisplayName();
     const char* titlePrefix = boss.GetBossTitlePrefix();
     const char* subtitleName = boss.GetBossSubtitleName();
@@ -368,7 +368,7 @@ void BossNamePresentation::Update(const BaseBoss* boss, float deltaTimeSeconds)
         return;
     }
 
-    const auto& cfg = GetUiSettingsConfig().bossNamePresentation;
+    const auto& cfg = UiConfigLoader::Get().bossNamePresentation;
     const float dt = (std::max)(0.0f, deltaTimeSeconds);
     elapsedSeconds_ += dt;
 

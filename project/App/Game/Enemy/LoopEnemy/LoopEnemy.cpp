@@ -1,11 +1,17 @@
 #include "LoopEnemy.h"
 #include "Engine/Math/MathUtility.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 
 #include "App/Game/Player/Player.h"
 #include "Engine/Logger/Logger.h"
 #include "Engine/Time/TimeManager.h"
 #include <cmath>
+
+namespace {
+constexpr float kMaxSpawnDelaySeconds = 150.0f;
+constexpr float kMinActivationDistance = 40.0f;
+constexpr float kMaxActivationDistance = 150.0f;
+}
 
 // 周回敵を初期化する。
 void LoopEnemy::Initialize(Model* model, Model* bulletModel, const Player* player)
@@ -13,7 +19,7 @@ void LoopEnemy::Initialize(Model* model, Model* bulletModel, const Player* playe
     transform_ = {};
     NormalEnemy::Initialize(model, bulletModel, player);
     SetRadialShotEnabled(false);
-    const auto& loopCfg = GetEnemySettingsConfig().loop;
+    const auto& loopCfg = EnemyConfigLoader::Get().loop;
     elapsedSeconds_ = 0.0f;
     spawnDelaySeconds_ = 0.0f;
     activationDistance_ = loopCfg.defaultActivationDistance;
@@ -43,8 +49,8 @@ void LoopEnemy::ConfigureFlight(bool isEnteringFromLeft, float spawnDelaySeconds
     const LevelData::LoopEnemySpawnData& path)
 {
     isEnteringFromLeft_ = isEnteringFromLeft;
-    spawnDelaySeconds_ = std::clamp(spawnDelaySeconds, 0.0f, 150.0f);
-    activationDistance_ = std::clamp(activationDistance, 40.0f, 150.0f);
+    spawnDelaySeconds_ = std::clamp(spawnDelaySeconds, 0.0f, kMaxSpawnDelaySeconds);
+    activationDistance_ = std::clamp(activationDistance, kMinActivationDistance, kMaxActivationDistance);
     path_ = path;
     elapsedSeconds_ = -spawnDelaySeconds_;
 }
@@ -69,7 +75,7 @@ void LoopEnemy::Update()
     if (IsDead() || player == nullptr || player->IsDead()) { return; }
     const Vector3 previousRailOrigin = railOrigin_;
     UpdateRailFrame();
-    const auto& loopCfg = GetEnemySettingsConfig().loop;
+    const auto& loopCfg = EnemyConfigLoader::Get().loop;
     if (!hasTriggeredFlight_) {
         const Vector3 offset = anchorPosition_ - railOrigin_;
         const float forwardDistance = Dot(offset, railForward_);

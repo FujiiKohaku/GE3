@@ -4,6 +4,30 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+constexpr float kSprayCooldownBaseSeconds = 0.085f;
+constexpr float kSprayCooldownStrengthBias = 0.4f;
+constexpr float kSprayCooldownStrengthScale = 0.6f;
+constexpr float kMinWakeStrength = 0.005f;
+constexpr float kWakeStrengthFollowRate = 12.0f;
+constexpr float kWakeTargetStopThreshold = 0.001f;
+constexpr float kWakeStrengthStopThreshold = 0.01f;
+constexpr float kWakeTeleportResetDistanceSquared = 1600.0f;
+constexpr float kPlayerWakeMinSpacingSquared = 2.25f;
+constexpr float kPlayerWakeMaxIntervalSeconds = 0.12f;
+constexpr float kBoostWakeScale = 1.45f;
+constexpr float kHorizontalDirectionEpsilon = 0.001f;
+constexpr float kWakeHeadingMinSpeedSquared = 0.25f;
+constexpr float kWakeHeadingFollowTimeSeconds = 0.18f;
+constexpr float kWakeHeadingMaxTurnRateRadians = 2.5f;
+constexpr float kWakeLeadSpeedFactor = 0.30f;
+constexpr float kWakeLeadMinDistance = 9.0f;
+constexpr float kWakeLeadMaxDistance = 16.0f;
+constexpr float kWakeProximityMaxClearance = 6.0f;
+constexpr float kWakeProximityRange = 5.5f;
+constexpr float kWakeStrengthReferenceSpeed = 30.0f;
+}
+
 void OceanSurface::UpdatePlayerWake(const Vector3& position, const Vector3& flightForward,
     bool isPlayerAlive, float deltaTimeSeconds)
 {
@@ -36,7 +60,7 @@ void OceanSurface::UpdatePlayerWake(const Vector3& position, const Vector3& flig
                 const auto handle = effects->PlayEffect("OceanSpray", sprayPosition);
                 effects->SetEffectDirection(handle, playerWakeForward_);
                 effects->SetEffectVelocity(handle, { 0.0f, strength, 0.0f });
-                sprayCooldownSeconds_ = 0.085f / (0.4f + strength * 0.6f);
+                sprayCooldownSeconds_ = kSprayCooldownBaseSeconds / (kSprayCooldownStrengthBias + strength * kSprayCooldownStrengthScale);
             }
         }
     } else {
@@ -83,8 +107,8 @@ bool OceanSurface::AddWake(const Vector3& position, const Vector3& direction, fl
     WakeType wakeType, WakeSource wakeSource, float ageSeconds)
 {
     if (!Contains(position.x, position.z) || !std::isfinite(strength) || !std::isfinite(scale)
-        || !std::isfinite(ageSeconds) || ageSeconds < 0.0f || ageSeconds >= 2.5f
-        || strength < 0.005f || scale <= 0.0f) {
+        || !std::isfinite(ageSeconds) || ageSeconds < 0.0f || ageSeconds >= kMaxWakeLifeSeconds
+        || strength < kMinWakeStrength || scale <= 0.0f) {
         return false;
     }
     constexpr uint32_t kMaxBossWakePoints = 16;
@@ -154,22 +178,22 @@ float OceanSurface::EmitPlayerWake(const Vector3& position, const Vector3& forwa
     const Vector3 source = CalculateWakeSourcePosition(position, forward, speed);
     const float clearance = position.y - 1.0f - GetHeightAt(source.x, source.z);
     const float target = CalculateWakeStrength(clearance, speed);
-    interactionStrength_ += (target - interactionStrength_) * (1.0f - std::exp(-12.0f * deltaTimeSeconds));
-    if (target <= 0.001f && interactionStrength_ < 0.01f) {
+    interactionStrength_ += (target - interactionStrength_) * (1.0f - std::exp(-kWakeStrengthFollowRate * deltaTimeSeconds));
+    if (target <= kWakeTargetStopThreshold && interactionStrength_ < kWakeStrengthStopThreshold) {
         EndWakeEmission();
         return 0.0f;
     }
     const float dx = position.x - lastWakePosition_.x, dz = position.z - lastWakePosition_.z;
     const float distanceSquared = dx * dx + dz * dz;
-    if (hasWakePosition_ && distanceSquared > 1600.0f) {
+    if (hasWakePosition_ && distanceSquared > kWakeTeleportResetDistanceSquared) {
         // Scene jumps must not leave a line connecting unrelated positions.
         EndWakeEmission();
         return 0.0f;
     }
-    if (!hasWakePosition_ || distanceSquared >= 2.25f || time_ - lastPlayerWakeTime_ >= 0.12f) {
+    if (!hasWakePosition_ || distanceSquared >= kPlayerWakeMinSpacingSquared || time_ - lastPlayerWakeTime_ >= kPlayerWakeMaxIntervalSeconds) {
         float scale = 1.0f;
         if (isBoosting) {
-            scale = 1.45f;
+            scale = kBoostWakeScale;
         }
         AddWake(source, forward, interactionStrength_, scale, WakeType::Directional, WakeSource::Player);
         lastWakePosition_ = position;
@@ -225,7 +249,7 @@ float OceanSurface::FindSphereContactFraction(float previousOffset, float curren
 Vector3 OceanSurface::HorizontalDirection(const Vector3& direction)
 {
     const float length = std::sqrt(direction.x * direction.x + direction.z * direction.z);
-    if (length > 0.001f) {
+    if (length > kHorizontalDirectionEpsilon) {
         return { direction.x / length, 0.0f, direction.z / length };
     }
     return { 0.0f, 0.0f, 1.0f };
@@ -235,14 +259,14 @@ Vector3 OceanSurface::HorizontalDirection(const Vector3& direction)
 Vector3 OceanSurface::FollowWakeDirection(const Vector3& current, const Vector3& velocity, float deltaTimeSeconds)
 {
     const auto heading = HorizontalDirection(current);
-    if (deltaTimeSeconds <= 0.0f || velocity.x * velocity.x + velocity.z * velocity.z < 0.25f) {
+    if (deltaTimeSeconds <= 0.0f || velocity.x * velocity.x + velocity.z * velocity.z < kWakeHeadingMinSpeedSquared) {
         return heading;
     }
     const auto target = HorizontalDirection(velocity);
     const float angle = std::atan2(heading.z * target.x - heading.x * target.z,
         heading.x * target.x + heading.z * target.z);
-    const float follow = 1.0f - std::exp(-deltaTimeSeconds / 0.18f);
-    const float step = std::clamp(angle * follow, -2.5f * deltaTimeSeconds, 2.5f * deltaTimeSeconds);
+    const float follow = 1.0f - std::exp(-deltaTimeSeconds / kWakeHeadingFollowTimeSeconds);
+    const float step = std::clamp(angle * follow, -kWakeHeadingMaxTurnRateRadians * deltaTimeSeconds, kWakeHeadingMaxTurnRateRadians * deltaTimeSeconds);
     const float sine = std::sin(step), cosine = std::cos(step);
     return {heading.x * cosine + heading.z * sine, 0, heading.z * cosine - heading.x * sine};
 }
@@ -250,13 +274,13 @@ Vector3 OceanSurface::FollowWakeDirection(const Vector3& current, const Vector3&
 Vector3 OceanSurface::CalculateWakeSourcePosition(const Vector3& position, const Vector3& forward, float speed)
 {
     const Vector3 heading = HorizontalDirection(forward);
-    const float lead = std::clamp(speed * 0.30f, 9.0f, 16.0f);
+    const float lead = std::clamp(speed * kWakeLeadSpeedFactor, kWakeLeadMinDistance, kWakeLeadMaxDistance);
     return { position.x + heading.x * lead, position.y, position.z + heading.z * lead };
 }
 
 float OceanSurface::CalculateWakeStrength(float clearance, float speed)
 {
-    float proximity = std::clamp((6.0f - clearance) / 5.5f, 0.0f, 1.0f);
+    float proximity = std::clamp((kWakeProximityMaxClearance - clearance) / kWakeProximityRange, 0.0f, 1.0f);
     proximity = proximity * proximity * (3.0f - 2.0f * proximity);
-    return proximity * std::clamp(speed / 30.0f, 0.0f, 1.0f);
+    return proximity * std::clamp(speed / kWakeStrengthReferenceSpeed, 0.0f, 1.0f);
 }

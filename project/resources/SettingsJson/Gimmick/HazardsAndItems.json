@@ -41,6 +41,7 @@
     "ArrivalPanelColor": [1.0, 1.0, 1.0, 0.96]
   },
   "ElectricGate": {
+    "ContactDamage": 1,
     "ShapeIntervalSeconds": 0.06,
     "LowerArcHeight": 2.20,
     "ArcHeightInterval": 1.35,
@@ -73,6 +74,9 @@
     "ContactDamage": 2,
     "WarningDurationSeconds": 3.0,
     "WarningLeadDistance": 120.0,
+    "WarningEffectHeightOffset": 0.1,
+    "WarningPreviewStartRatio": 0.42,
+    "WarningPreviewDurationRatio": 0.58,
     "RisingDurationSeconds": 0.35,
     "ActiveDurationSeconds": 5.5,
     "FadingDurationSeconds": 0.75,

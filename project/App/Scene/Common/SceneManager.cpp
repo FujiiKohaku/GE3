@@ -10,9 +10,6 @@
 #include "Engine/Renderer/Renderer.h"
 
 namespace {
-constexpr Vector4 kDefaultSceneClearColor { 0.4f, 0.7f, 1.0f, 1.0f };
-constexpr Vector4 kDefaultSceneFogColor { 0.58f, 0.80f, 0.96f, 1.0f };
-constexpr DistanceFogData kDefaultSceneDistanceFog { 380.0f, 720.0f, 1.0f, 1.2f };
 constexpr int kMinRadialBlurSampleCount = 8;
 constexpr int kMaxRadialBlurSampleCount = 128;
 constexpr float kMaxCameraShakeStrength = 0.05f;

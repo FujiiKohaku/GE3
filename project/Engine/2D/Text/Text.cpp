@@ -165,7 +165,8 @@ void Text::BuildGeometry()
         float leading = 0.0f;
         float advance = 0.0f;
         if (codepoint == '\t') {
-            advance = spaceGlyph.advance * scale * 4.0f;
+            constexpr float kTabSpaceMultiplier = 4.0f;
+        advance = spaceGlyph.advance * scale * kTabSpaceMultiplier;
         } else {
             const FontGlyph& glyph = fontManager->GetGlyph(fontHandle_, codepoint);
             advance = glyph.advance * scale;
@@ -239,7 +240,8 @@ void Text::BuildGeometry()
 
         for (uint32_t codepoint : line.codepoints) {
             if (codepoint == '\t') {
-                cursorX += spaceGlyph.advance * scale * 4.0f;
+                constexpr float kTabSpaceMultiplier = 4.0f;
+        cursorX += spaceGlyph.advance * scale * kTabSpaceMultiplier;
                 hasPreviousCodepoint = false;
                 continue;
             }

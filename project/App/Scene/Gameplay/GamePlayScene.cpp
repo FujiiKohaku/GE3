@@ -1,8 +1,9 @@
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/GameplaySettingsConfig.h"
-#include "App/Game/Config/VolumetricCloudConfig.h"
+#include "App/Game/Config/GameplayConfigLoader.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
+#include "App/Game/Config/VolumetricCloudConfigLoader.h"
 #include "App/Game/Player/PlayerBullet/PlayerBullet.h"
-#include "App/Game/Config/TutorialSettingsConfig.h"
+#include "App/Game/Config/TutorialConfigLoader.h"
 #include "Engine/Math/Easing.h"
 #include "Engine/Math/MathUtility.h"
 #include "Engine/Time/TimeManager.h"
@@ -13,13 +14,13 @@
 #include "Engine/Renderer/Renderer.h"
 #include "Engine/3D/OceanSurface.h"
 #include "App/Scene/Gameplay/GamePlayScene.h"
-#include "App/Game/Config/AudioSettingsConfig.h"
+#include "App/Game/Config/AudioConfigLoader.h"
 #include "App/Game/Boss/Common/BaseBoss.h"
 #include "App/Game/Boss/Encounter/BossEncounterController.h"
 #include "App/Game/Boss/FearWormEnemy/FearWormEnemy.h"
 #include "App/Game/Enemy/ArmoredEnemy/ArmoredEnemy.h"
 #include "App/Game/Enemy/BaseEnemy.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Enemy/Bullet/Types/PaintBullet.h"
 #include "App/Game/Enemy/DashEnemy/DashEnemy.h"
 #include "App/Game/Enemy/MoveEnemy/MoveEnemy.h"
@@ -381,13 +382,14 @@ void GamePlayScene::BeginLoadingResources()
     }
     loadingAssets_.push_back({ LoadingAssetType::FlightAnimation, kFlightModelPath });
 
-    for (const EnemyAppearanceEntry& appearance : kEnemyAppearances) {
+    const auto& enemyAppearances = EnemyConfigLoader::Get().appearances;
+    for (const EnemyAppearanceModelConfig& appearance : enemyAppearances.stageModels) {
         if (appearance.stage == stageId_) {
-            loadingAssets_.push_back({ LoadingAssetType::Model, std::string(appearance.model) });
+            loadingAssets_.push_back({ LoadingAssetType::Model, appearance.model });
         }
     }
-    for (const EnemyAppearancePartEntry& part : kEnemyAppearanceParts) {
-        loadingAssets_.push_back({ LoadingAssetType::Model, std::string(part.model) });
+    for (const EnemyAppearancePartConfig& part : enemyAppearances.parts) {
+        loadingAssets_.push_back({ LoadingAssetType::Model, part.model });
     }
 
     std::unordered_set<std::string> queuedModelPaths;
@@ -505,8 +507,8 @@ void GamePlayScene::Initialize()
     if (renderer != nullptr) {
         renderer->PrepareDlaaForGameplay();
     }
-    ReloadEnemySettingsConfig();
-    ReloadAudioSettingsConfig();
+    EnemyConfigLoader::Reload();
+    AudioConfigLoader::Reload();
     RegisterAudioSoundGroup("Gameplay");
     BaseEnemy::SetBulletManager(&enemyBulletManager_);
     enemyBulletManager_.Clear();
@@ -541,7 +543,7 @@ void GamePlayScene::Initialize()
     aimCamera_->SetTranslate(kInitializeAimCameraTranslate);
     aimCamera_->SetRotate({ 0.0f, 0.0f, 0.0f });
     if (stageId_ == "stage01") {
-        const auto& lightCfg = GetGameplaySettingsConfig().lightingAndFog;
+        const auto& lightCfg = GameplayConfigLoader::Get().lightingAndFog;
         camera_->SetFarClip(lightCfg.stage01CameraFarClip);
         camera_->SetNearClip(lightCfg.stage01CameraNearClip);
         aimCamera_->SetFarClip(lightCfg.stage01CameraFarClip);
@@ -579,13 +581,14 @@ void GamePlayScene::Initialize()
     // エネミー・弾モデル
     enemyModel_ = ModelManager::GetInstance()->Load("Debug/BaikinMusi/baikinMusi.obj");
     if (stageId_ == "stage01") {
-        for (const EnemyAppearanceEntry& appearance : kEnemyAppearances) {
+        const auto& enemyAppearances = EnemyConfigLoader::Get().appearances;
+        for (const EnemyAppearanceModelConfig& appearance : enemyAppearances.stageModels) {
             if (appearance.stage == stageId_) {
-                ModelManager::GetInstance()->Load(std::string(appearance.model));
+                ModelManager::GetInstance()->Load(appearance.model);
             }
         }
-        for (const EnemyAppearancePartEntry& part : kEnemyAppearanceParts) {
-            ModelManager::GetInstance()->Load(std::string(part.model));
+        for (const EnemyAppearancePartConfig& part : enemyAppearances.parts) {
+            ModelManager::GetInstance()->Load(part.model);
         }
     }
     enemyBulletModel_ = ModelManager::GetInstance()->Load("Enemy/Bullet/LowPolySphere/lowPolySphere.obj");
@@ -602,7 +605,7 @@ void GamePlayScene::Initialize()
 
     // フローズンステージの敵弾は、ボス・通常敵ともに霧から除外する。
     enemyBulletManager_.SetFogExclusionEnabled(stageId_ == "stage03");
-    const auto& lightCfg = GetGameplaySettingsConfig().lightingAndFog;
+    const auto& lightCfg = GameplayConfigLoader::Get().lightingAndFog;
     AtmospherePreset atmosphere = VisualPresetLibrary::GetInstance().GetAtmosphere(stageId_);
     if (stageId_ == "stage01" && !lightCfg.stage01FogEnabled) { atmosphere.distanceFog.density = 0.0f; }
     SceneManager::GetInstance()->ApplyAtmospherePreset(atmosphere);
@@ -737,7 +740,7 @@ void GamePlayScene::Initialize()
     bossHpHud_.Initialize(kDefaultFont);
     bossNamePresentation_.Initialize(kDefaultFont);
     // サーキットバイザーHUD（CombatFlow.json の EnableCircuitVisorHud で制御）。
-    if (GetGameplaySettingsConfig().damageAndFeedback.enableCircuitVisorHud) {
+    if (GameplayConfigLoader::Get().damageAndFeedback.enableCircuitVisorHud) {
         circuitVisorHud_.Initialize();
     }
 
@@ -925,7 +928,7 @@ void GamePlayScene::Initialize()
     }
     if (stageId_ == "stage01" &&
         std::wstring_view(GetCommandLineW()).find(L"--verify-ruins-entry") != std::wstring_view::npos) {
-        railDistance_ = GetGameplaySettingsConfig().ruinsAndFlow.ruinsEntryCameraStartDistance - 12.0f;
+        railDistance_ = GameplayConfigLoader::Get().ruinsAndFlow.ruinsEntryCameraStartDistance - 12.0f;
         const StageRailPose pose = player_->RefreshRailFrame(railDistance_);
         player_->SetRotate({ 0.0f, -std::atan2(pose.forward.x, pose.forward.z), 0.0f });
         player_->SetTranslate(pose.position);
@@ -983,7 +986,7 @@ void GamePlayScene::Update()
 {
     auto& fpsMonitor = FpsMonitor::GetInstance();
     fpsMonitor.SetContext(stageId_);
-    EffectManager::GetInstance()->BeginLightFrame(GetGameplaySettingsConfig().effectLightPool);
+    EffectManager::GetInstance()->BeginLightFrame(GameplayConfigLoader::Get().effectLightPool);
     fpsMonitor.SetCounter("Enemies", enemies_.size());
     fpsMonitor.SetCounter("EnemyBullets", enemyBulletManager_.GetBullets().size());
     fpsMonitor.SetCounter("StageObjects", levelObjects_.size());
@@ -1095,7 +1098,7 @@ void GamePlayScene::Update()
         }
 
         if (player_->IsDeathExplosionReady()) {
-            const auto& damageCfg = GetGameplaySettingsConfig().damageAndFeedback;
+            const auto& damageCfg = GameplayConfigLoader::Get().damageAndFeedback;
             if (player_->TryPlayDeathExplosion()) {
                 cameraShakeTime_ = damageCfg.cameraShakeTimeSeconds;
                 cameraShakeDuration_ = damageCfg.cameraShakeDurationSeconds;
@@ -1132,7 +1135,7 @@ void GamePlayScene::Update()
     }
     */
     // V: ボスの登場直前まで進む。
-    const float bossWarpDistance = (std::max)(0.0f, stageSettings_.bossSpawnDistance - GetGameplaySettingsConfig().ruinsAndFlow.bossWarpLeadDistance);
+    const float bossWarpDistance = (std::max)(0.0f, stageSettings_.bossSpawnDistance - GameplayConfigLoader::Get().ruinsAndFlow.bossWarpLeadDistance);
     if (input && input->IsKeyTrigger(DIK_V) && stageSettings_.bossType != "None" &&
         (IsConnectedTrainingActive() || isStageOpeningActive_ || railDistance_ < bossWarpDistance)) {
         if (IsConnectedTrainingActive()) { FinishConnectedTraining(); }
@@ -1151,7 +1154,7 @@ void GamePlayScene::Update()
         UpdateRailBranchPresentation(railDistance_);
     }
     // 遺跡突入中も戦闘を進め、自機の操縦だけを演出に切り替える。
-    const auto& ruinsFlow = GetGameplaySettingsConfig().ruinsAndFlow;
+    const auto& ruinsFlow = GameplayConfigLoader::Get().ruinsAndFlow;
     const bool isRuinsEntry = stageId_ == "stage01" && !IsConnectedTrainingActive() && !isStageOpeningActive_ &&
         railDistance_ >= ruinsFlow.ruinsEntryStartDistance && railDistance_ < ruinsFlow.ruinsEntryEndDistance &&
         stageRail_->IsRuinsRouteActive(railDistance_) && !debugCameraController_->GetDebugMode();
@@ -1315,8 +1318,8 @@ void GamePlayScene::Update()
         for (const auto& gate : electricGates_) {
             gate->Update(player_->GetTranslate(), TimeManager::GetInstance()->GetDeltaTime());
             if (gate->CheckCollision(previousPlayerPosition, player_->GetTranslate()) &&
-                player_->ApplyDamage(ElectricGate::kContactDamage)) {
-                electricGateShockRemainingSeconds_ = GetGameplaySettingsConfig().damageAndFeedback.electricGateShockDurationSeconds;
+                player_->ApplyDamage(GimmickConfigLoader::Get().electricGate.contactDamage)) {
+                electricGateShockRemainingSeconds_ = GameplayConfigLoader::Get().damageAndFeedback.electricGateShockDurationSeconds;
                 EffectManager::GetInstance()->PlayEffect("DamageHit", player_->GetTranslate());
             }
         }
@@ -1720,7 +1723,7 @@ StageRailPose GamePlayScene::UpdatePlayerTransform(float railDistance, bool isRu
 // 大遺跡の手前で、既存の進路に沿いながら機体を縦の弧で飛ばす。
 StageRailPose GamePlayScene::UpdateRuinsEntry(float nextRailDistance)
 {
-    const auto& flowCfg = GetGameplaySettingsConfig().ruinsAndFlow;
+    const auto& flowCfg = GameplayConfigLoader::Get().ruinsAndFlow;
 
     if (!player_->IsCinematic()) {
         ruinsEntryStartOffset_ = player_->GetRailOffset();
@@ -1791,7 +1794,7 @@ StageRailPose GamePlayScene::UpdateRuinsEntry(float nextRailDistance)
 // 機体とレールに追従する視点を作り、旋回によるカメラ演出を加える。
 void GamePlayScene::ConfigureMainGameplayCamera()
 {
-    const auto& flowCfg = GetGameplaySettingsConfig().ruinsAndFlow;
+    const auto& flowCfg = GameplayConfigLoader::Get().ruinsAndFlow;
     gameplayCamera_.Configure(stageSettings_.cameraRailPoints, stageSettings_.allRangeMode,
         { stageId_ == "stage01", flowCfg.ruinsEntryCameraStartDistance, flowCfg.ruinsEntryEndDistance });
 }
@@ -1871,10 +1874,11 @@ void UpdateBulletTrails(CloudWake& wake, const Player& player, const VolumetricC
 
         auto* slot = &wake.bullets.front();
         Vector3 origin = start;
+        constexpr float kTrailGapSquaredEpsilon = 0.0001f;
         for (auto& trail : wake.bullets) {
             if (trail.strength < slot->strength) { slot = &trail; }
             const Vector3 gap = start - trail.end;
-            if (trail.strength <= 0 || Dot(gap, gap) > 0.0001f) { continue; }
+            if (trail.strength <= 0 || Dot(gap, gap) > kTrailGapSquaredEpsilon) { continue; }
             // Split a homing missile's track when the chord would cut across its turn.
             const Vector3 path = start - trail.start;
             const float projection = Dot(path, step);
@@ -1903,11 +1907,11 @@ bool GamePlayScene::IsAssaultPathBlocked(const Sphere& bullet, const Vector3& mo
 void GamePlayScene::UpdateCloudWake(float deltaTimeSeconds)
 {
     if (stageId_ != "stage01" || IsConnectedTrainingActive() || player_->IsDead() ||
-        !GetGameplaySettingsConfig().lightingAndFog.stage01OceanCloudsEnabled) {
+        !GameplayConfigLoader::Get().lightingAndFog.stage01OceanCloudsEnabled) {
         cloudWake_ = {};
         return;
     }
-    const auto& clouds = GetVolumetricCloudSettings();
+    const auto& clouds = VolumetricCloudConfigLoader::Get();
     if (!clouds.isEnabled || clouds.density <= 0.0f || clouds.coverage <= 0.0f) {
         cloudWake_ = {};
         return;
@@ -1948,8 +1952,8 @@ void GamePlayScene::Draw3D()
     // OceanSurface owns a dedicated root signature and PSO, so draw it
     // before restoring the regular Object3d pipeline for gameplay objects.
     if (stageId_ == "stage01") {
-        const auto& clouds = GetVolumetricCloudSettings();
-        const auto& settings = GetGameplaySettingsConfig().lightingAndFog;
+        const auto& clouds = VolumetricCloudConfigLoader::Get();
+        const auto& settings = GameplayConfigLoader::Get().lightingAndFog;
         const bool areCloudsEnabled = settings.stage01OceanCloudsEnabled && clouds.isEnabled &&
             clouds.density > 0.0f && clouds.coverage > 0.0f;
         const bool isTrainingRoomClosed = IsConnectedTrainingActive() && trainingRiftOpeningSeconds_ <= 0.0f;
@@ -1957,7 +1961,7 @@ void GamePlayScene::Draw3D()
             Vector4 cloudEntryPlane {};
             // プレイヤーの通過後も追従カメラがゲートを抜けるまで室内を除外する。
             if (!connectedTrainingObjects_.empty() &&
-                (IsConnectedTrainingActive() || railDistance_ < GetTutorialSettingsConfig().trainingFlow.retireGeometryDistance)) {
+                (IsConnectedTrainingActive() || railDistance_ < TutorialConfigLoader::Get().trainingFlow.retireGeometryDistance)) {
                 const Vector3& forward = trainingGatePose_.forward;
                 const float distanceToGate = Dot(trainingGatePose_.position - camera_->GetTranslate(), forward);
                 if (distanceToGate > 0.0f) {
@@ -2328,7 +2332,7 @@ bool GamePlayScene::UpdateTutorialPresentation()
 {
     if (stageId_ != "tutorial" || !tutorialTitleText_) return false;
     auto* input = Input::GetInstance();
-    const auto& flowCfg = GetGameplaySettingsConfig().ruinsAndFlow;
+    const auto& flowCfg = GameplayConfigLoader::Get().ruinsAndFlow;
     const bool pad = input->IsUsingGamepad();
     std::string titleText = tutorialController_.GetTitle();
     if (tutorialExitTime_ >= 0.0f) {
@@ -2596,22 +2600,31 @@ void GamePlayScene::StartPaintHitEffect()
         { 0.98f, 0.42f, 0.10f },
         { 0.72f, 0.15f, 0.98f }
     };
+    constexpr int kPaintPatternRollMax = 9;
+    constexpr int kPaintPatternOneThreshold = 3;
+    constexpr int kPaintPatternTwoThreshold = 5;
+    constexpr int kPaintPatternThreeThreshold = 7;
+    constexpr int kPaintPatternDefault = 0;
+    constexpr int kPaintPatternOne = 1;
+    constexpr int kPaintPatternTwo = 2;
+    constexpr int kPaintPatternThree = 3;
+
     static std::mt19937 randomEngine(std::random_device {}());
-    std::uniform_int_distribution<int> colorDistribution(0, 5);
+    std::uniform_int_distribution<int> colorDistribution(0, static_cast<int>(std::size(kPaintColors)) - 1);
     std::uniform_int_distribution<int> seedDistribution(0, kPaintSeedMax);
-    std::uniform_int_distribution<int> patternDistribution(0, 9);
+    std::uniform_int_distribution<int> patternDistribution(0, kPaintPatternRollMax);
     const int colorIndex = colorDistribution(randomEngine);
     const float randomSeed =
         static_cast<float>(seedDistribution(randomEngine)) * kPaintSeedScale;
 
-    int patternType = 0;
+    int patternType = kPaintPatternDefault;
     const int roll = patternDistribution(randomEngine);
-    if (roll < 3) {
-        patternType = 1;
-    } else if (roll < 5) {
-        patternType = 2;
-    } else if (roll < 7) {
-        patternType = 3;
+    if (roll < kPaintPatternOneThreshold) {
+        patternType = kPaintPatternOne;
+    } else if (roll < kPaintPatternTwoThreshold) {
+        patternType = kPaintPatternTwo;
+    } else if (roll < kPaintPatternThreeThreshold) {
+        patternType = kPaintPatternThree;
     }
 
     SceneManager::GetInstance()->SetPaintColor(kPaintColors[colorIndex]);
@@ -2700,7 +2713,7 @@ void GamePlayScene::ConfigureGameplayPostEffects()
     if (stageId_ == "tutorial") { presetId = "tutorial"; }
     SceneManager* sceneManager = SceneManager::GetInstance();
     sceneManager->ApplyPostEffectChain(VisualPresetLibrary::GetInstance().GetPostEffects(presetId));
-    if ((stageId_ == "stage01" && !GetGameplaySettingsConfig().lightingAndFog.stage01FogEnabled) || stageId_ == "stage04") {
+    if ((stageId_ == "stage01" && !GameplayConfigLoader::Get().lightingAndFog.stage01FogEnabled) || stageId_ == "stage04") {
         sceneManager->RemovePostEffect(PostEffectType::Fog);
     }
     Vector3 heatParameters {};
@@ -2716,8 +2729,9 @@ void GamePlayScene::ApplyDevelopmentLighting()
 {
     LightManager* lightManager = LightManager::GetInstance();
     if (lightManager == nullptr) return;
+    constexpr float kLightDirectionSumEpsilon = 0.001f;
     Vector3 direction = Normalize(lightDir_);
-    if (std::abs(direction.x) + std::abs(direction.y) + std::abs(direction.z) < 0.001f) {
+    if (std::abs(direction.x) + std::abs(direction.y) + std::abs(direction.z) < kLightDirectionSumEpsilon) {
         direction = VisualPresetLibrary::GetInstance().GetLighting(stageId_).direction;
     }
     lightManager->SetDirectional(lightColor_, direction, isLightEnabled_ ? lightIntensity_ : 0.0f);
@@ -2727,7 +2741,7 @@ void GamePlayScene::ApplyDevelopmentLighting()
     lightManager->SetPointDecay(pointDecay_);
     lightManager->SetPointLight(pointColor_, pointPos_, pointEnabled_ ? pointIntensity_ : 0.0f);
     direction = Normalize(spotDir_);
-    if (std::abs(direction.x) + std::abs(direction.y) + std::abs(direction.z) < 0.001f) {
+    if (std::abs(direction.x) + std::abs(direction.y) + std::abs(direction.z) < kLightDirectionSumEpsilon) {
         direction = { -1.0f, 0.0f, 0.0f };
     }
     lightManager->SetSpotLightColor(spotColor_);
@@ -2823,7 +2837,7 @@ void GamePlayScene::UpdatePlayerDamagePostEffects()
         return;
     }
 
-    const auto& damageCfg = GetGameplaySettingsConfig().damageAndFeedback;
+    const auto& damageCfg = GameplayConfigLoader::Get().damageAndFeedback;
     const float deltaTimeSeconds = (std::max)(TimeManager::GetInstance()->GetDeltaTime(), 0.0f);
     if (electricGateShockRemainingSeconds_ > 0.0f) {
         const float progress = 1.0f - electricGateShockRemainingSeconds_ / damageCfg.electricGateShockDurationSeconds;
@@ -3267,7 +3281,7 @@ void GamePlayScene::UpdateRailBranchPresentation(float distance)
     }
     railBranchHud_.Update(*stageRail_, stageSettings_.railBranch, distance, player_->GetRailOffset(), *camera_);
     underwaterPresentation_.UpdateFog(
-        camera_->GetTranslate().y, TimeManager::GetInstance()->GetDeltaTime(), GetGameplaySettingsConfig().lightingAndFog.stage01FogEnabled);
+        camera_->GetTranslate().y, TimeManager::GetInstance()->GetDeltaTime(), GameplayConfigLoader::Get().lightingAndFog.stage01FogEnabled);
 }
 
 // 水面照明の設定を返す。

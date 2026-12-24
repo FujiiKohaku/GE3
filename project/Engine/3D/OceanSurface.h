@@ -14,6 +14,7 @@ class OceanSurface {
 public:
     enum class WakeType { Directional, Radial };
     enum class WakeSource { Player, Boss };
+    static constexpr float kMaxWakeLifeSeconds = 2.5f;
     void Initialize(Camera* camera, float width, float length, float height);
     void Update(float deltaTime);
     void SetCloudShadow(float strength, float scale, float softness, const Vector2& direction, float speedPerSecond);

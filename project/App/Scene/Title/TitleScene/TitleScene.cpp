@@ -5,8 +5,8 @@
 // タイトルの基地背景・ステージ選択・設定画面と、各画面をつなぐカメラ演出を扱う。
 #include "App/Scene/Title/TitleScene/TitleScene.h"
 #include "App/Scene/Title/Base/TitleStateFactory.h"
-#include "App/Game/Config/TitleSettingsConfig.h"
-#include "App/Game/Config/AudioSettingsConfig.h"
+#include "App/Game/Config/TitleConfigLoader.h"
+#include "App/Game/Config/AudioConfigLoader.h"
 
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
@@ -65,6 +65,8 @@ constexpr float kInitializeFogPresetParametersNoiseScaleDefault = 0.025f;
 constexpr float kDistanceFogStart = 300.0f;
 constexpr float kDistanceFogEnd = 1100.0f;
 constexpr float kDistanceFogPower = 1.4f;
+constexpr float kFloorFogEdgeSoftness = 3.0f;
+constexpr float kRoomImpactOscillationHalfCycles = 3.0f;
 constexpr float kLogoOutlineWidth = 2.0f;
 
 constexpr float kStageNameMaxWidth = 640.0f;
@@ -341,8 +343,9 @@ float FindHangarPathTimeByDistance(float distanceProgress)
         const Vector3 delta = current - previous;
         const float segmentLength = Vector3Length(delta);
         if (accumulated + segmentLength >= targetLength) {
+            constexpr float kSegmentLengthEpsilon = 0.0001f;
             float segmentProgress = 0.0f;
-            if (segmentLength > 0.0001f) {
+            if (segmentLength > kSegmentLengthEpsilon) {
                 segmentProgress = (targetLength - accumulated) / segmentLength;
             }
             const float previousTime =
@@ -366,14 +369,14 @@ TitleScene::~TitleScene() = default;
 void TitleScene::Initialize()
 {
     StartupTimingScope startupScope("Title.Total");
-    ReloadTitleSettingsConfig();
+    TitleConfigLoader::Reload();
     Renderer* renderer = SceneManager::GetInstance()->GetRenderer();
     if (renderer != nullptr) {
         renderer->SetTemporalAntiAliasing(true, false);
     }
     {
         StartupTimingScope audioScope("Title.AudioRegistration");
-        ReloadAudioSettingsConfig();
+        AudioConfigLoader::Reload();
         RegisterAudioSoundGroup("Title");
         PlayAudioBgm("Title");
     }
@@ -422,7 +425,7 @@ void TitleScene::Initialize()
         floorFog.center = kFloorFogCenter;
         floorFog.halfExtents = kFloorFogHalfExtents;
         floorFog.density = kFloorFogBaseDensity;
-        floorFog.edgeSoftness = 3.0f;
+        floorFog.edgeSoftness = kFloorFogEdgeSoftness;
         FogVolumeSettings& windowFog = fogPreset.volumes[1];
         windowFog.isEnabled = true;
         windowFog.shape = FogVolumeShape::Box;
@@ -524,7 +527,7 @@ Object3d* TitleScene::AddStageRoomObject(
 void TitleScene::InitializeLaunchBase()
 {
     StartupTimingScope startupScope("Title.LaunchBase");
-    const auto& launchBase = GetTitleSettingsConfig().launchBase;
+    const auto& launchBase = TitleConfigLoader::Get().launchBase;
     const auto& ocean = launchBase.ocean;
 
     oceanSurface_ = std::make_unique<OceanSurface>();
@@ -609,7 +612,7 @@ void TitleScene::InitializeStageRoomSets()
     StartupTimingScope startupScope("Title.StageRoomSets");
     stageRooms_.clear();
 
-    for (const auto& [stageId, props] : GetTitleSettingsConfig().stageRooms) {
+    for (const auto& [stageId, props] : TitleConfigLoader::Get().stageRooms) {
         auto& roomObjects = stageRooms_[stageId];
         roomObjects.reserve(props.size());
         for (const auto& prop : props) {
@@ -848,7 +851,7 @@ void TitleScene::UpdateStageRoomTransition(float deltaTime)
 
     stageRoomTransitionTime_ += deltaTime;
     const float progress = Easing::Clamp01(
-        stageRoomTransitionTime_ / GetTitleSettingsConfig().transitions.stageRoomTransitionDurationSeconds);
+        stageRoomTransitionTime_ / TitleConfigLoader::Get().transitions.stageRoomTransitionDurationSeconds);
     const float outgoingProgress = Easing::SmoothStep(progress / kRoomOutgoingEndProgress);
     const float incomingProgress = Easing::Clamp01((progress - kRoomIncomingStartProgress) / kRoomIncomingDurationProgress);
     const float incomingEase = Easing::SmoothStep(incomingProgress);
@@ -1155,7 +1158,7 @@ void TitleScene::UpdateInterface(float deltaTime)
     if (viewState_ == ViewState::StartingTutorial) {
         stageTitleExit = Easing::SmoothStep(Easing::Clamp01(animationTime_ / kUpdateInterfaceStageTitleExitDivisor));
     }
-    const auto& trans = GetTitleSettingsConfig().transitions;
+    const auto& trans = TitleConfigLoader::Get().transitions;
     if (viewState_ == ViewState::StageSelect) {
         stageAmount = 1.0f;
         stageTitleExit = 1.0f;
@@ -1225,7 +1228,7 @@ void TitleScene::UpdateInterface(float deltaTime)
             const float impactProgress =
                 Easing::Clamp01((progress - kRoomImpactStartProgress) / kRoomImpactSpanProgress);
             panelKick = direction *
-                std::sin(impactProgress * 3.0f *
+                std::sin(impactProgress * kRoomImpactOscillationHalfCycles *
                     std::numbers::pi_v<float>) *
                 (1.0f - impactProgress) * kRoomPanelKickAmpRadians;
         }
@@ -1453,7 +1456,7 @@ ShadowSettings TitleScene::GetShadowSettings() const
 // 表示中の背景とステージに合わせて、照明や霧を更新する。
 void TitleScene::UpdateSceneLighting()
 {
-    const auto& trans = GetTitleSettingsConfig().transitions;
+    const auto& trans = TitleConfigLoader::Get().transitions;
     float roomAmount = 1.0f;
     if (viewState_ == ViewState::Title || viewState_ == ViewState::Settings ||
         viewState_ == ViewState::EnteringSettings || viewState_ == ViewState::LeavingSettings) {

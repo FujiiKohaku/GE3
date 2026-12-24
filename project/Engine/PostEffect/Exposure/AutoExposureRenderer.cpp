@@ -3,6 +3,13 @@
 #include <cmath>
 #include <stdexcept>
 namespace {
+constexpr float kMinExposureLimit = 0.0001f;
+constexpr float kMaxExposureLimit = 128.0f;
+constexpr float kMinMiddleGray = 0.01f;
+constexpr float kMaxAdaptationSpeedPerSecond = 20.0f;
+constexpr float kHistogramMinLog2Luminance = -12.0f;
+constexpr float kHistogramLog2LuminanceRange = 16.0f;
+
 void RequireExposure(HRESULT result) {
     if (FAILED(result)) { throw std::runtime_error("Auto exposure resource/pipeline creation failed"); }
 }
@@ -14,11 +21,11 @@ bool AutoExposureRenderer::SetSettings(const AutoExposureSettings& settings) {
     const float kValues[] = {settings.minExposure, settings.maxExposure, settings.middleGray,
         settings.lowPercentile, settings.highPercentile, settings.brightenSpeedPerSecond, settings.darkenSpeedPerSecond};
     for (float value : kValues) { if (!std::isfinite(value)) { return false; } }
-    if (settings.minExposure < 0.0001f || settings.maxExposure > 128 || settings.maxExposure < settings.minExposure
-        || settings.middleGray < 0.01f || settings.middleGray > 1 || settings.lowPercentile < 0
+    if (settings.minExposure < kMinExposureLimit || settings.maxExposure > kMaxExposureLimit || settings.maxExposure < settings.minExposure
+        || settings.middleGray < kMinMiddleGray || settings.middleGray > 1 || settings.lowPercentile < 0
         || settings.highPercentile > 1 || settings.highPercentile <= settings.lowPercentile
-        || settings.brightenSpeedPerSecond <= 0 || settings.brightenSpeedPerSecond > 20
-        || settings.darkenSpeedPerSecond <= 0 || settings.darkenSpeedPerSecond > 20) { return false; }
+        || settings.brightenSpeedPerSecond <= 0 || settings.brightenSpeedPerSecond > kMaxAdaptationSpeedPerSecond
+        || settings.darkenSpeedPerSecond <= 0 || settings.darkenSpeedPerSecond > kMaxAdaptationSpeedPerSecond) { return false; }
     if (settings.isEnabled != settings_.isEnabled || settings.minExposure != settings_.minExposure
         || settings.maxExposure != settings_.maxExposure || settings.middleGray != settings_.middleGray
         || settings.lowPercentile != settings_.lowPercentile || settings.highPercentile != settings_.highPercentile) { ResetHistory(); }
@@ -90,7 +97,7 @@ void AutoExposureRenderer::Generate(ID3D12Resource* sceneTexture, D3D12_GPU_DESC
     if (!std::isfinite(deltaSeconds) || deltaSeconds < 0) { deltaSeconds = 0; }
     if (deltaSeconds > 1) { deltaSeconds = 1; }
     auto description = sceneTexture->GetDesc();
-    constants_->luminanceRange = {-12, 16, float(description.Width), float(description.Height)};
+    constants_->luminanceRange = {kHistogramMinLog2Luminance, kHistogramLog2LuminanceRange, float(description.Width), float(description.Height)};
     constants_->exposureRange = {settings_.minExposure, settings_.maxExposure, settings_.middleGray, 0};
     constants_->adaptation = {deltaSeconds, settings_.brightenSpeedPerSecond, settings_.darkenSpeedPerSecond, 0};
     if (hasHistory_) { constants_->adaptation.w = 1; }

@@ -1,0 +1,5 @@
+{
+  "_comment": "全ボス共通の被弾リアクション演出設定。保存後 F5 ホットリロードまたはステージ再突入で反映されます。",
+  "PartHitScaleDurationSeconds": 0.15,
+  "PartHitScaleIncrease": 0.20
+}

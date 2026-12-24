@@ -1,7 +1,7 @@
 #include "HomingMissileBullet.h"
 #include "App/Game/Common/CombatTarget.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/Time/TimeManager.h"
 #include <algorithm>
 #include <cmath>
@@ -15,7 +15,7 @@ constexpr float kMinStepDistanceSquared = 0.0001f;
 // ミサイルの見た目と威力を設定し、追従する航跡エフェクトを開始する。
 void HomingMissileBullet::Initialize(Model* model)
 {
-	const auto& homing = GetPlayerSettingsConfig().weapons.homing;
+	const auto& homing = PlayerConfigLoader::Get().weapons.homing;
 	PlayerBullet::Initialize(model);
 	SetEnableLighting(false);
 	SetColor(homing.tracerColor);
@@ -91,7 +91,7 @@ void HomingMissileBullet::UpdateTrailPosition()
 	float velocityLength = Vector3Length(velocity_);
 
 	if (velocityLength > kMinTrailVelocityLength) {
-		const float trailOffset = GetPlayerSettingsConfig().weapons.homing.trailOffset;
+		const float trailOffset = PlayerConfigLoader::Get().weapons.homing.trailOffset;
 		trailPosition.x -= velocity_.x / velocityLength * trailOffset;
 		trailPosition.y -= velocity_.y / velocityLength * trailOffset;
 		trailPosition.z -= velocity_.z / velocityLength * trailOffset;
@@ -141,7 +141,7 @@ void HomingMissileBullet::Move()
 		const Vector3 toTarget = targetPosition - transform_.translate;
 		const float distanceSquared = Dot(toTarget, toTarget);
 		if (distanceSquared > kMinTargetDistanceSquared) {
-			const auto& homing = GetPlayerSettingsConfig().weapons.homing;
+			const auto& homing = PlayerConfigLoader::Get().weapons.homing;
 			const float speed = std::sqrt(Dot(velocity_, velocity_));
 			const Vector3 desiredVelocity = Normalize(toTarget) * speed;
 			const float frameScale = TimeManager::GetInstance()->GetDeltaTime() * GameTiming::kReferenceFramesPerSecond;

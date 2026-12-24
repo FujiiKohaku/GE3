@@ -1,7 +1,7 @@
 #include "App/Game/UI/BossHpHud.h"
 
 #include "App/Game/Boss/Common/BaseBoss.h"
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/Camera/Camera.h"
 #include "Engine/Winapp/WinApp.h"
@@ -21,13 +21,7 @@ constexpr float kMinVisibleAlpha = 0.01f;
 constexpr float kShieldVisibleThreshold = 0.001f;
 constexpr float kFillCompleteDamageThreshold = 0.99f;
 constexpr float kDamageDeltaThreshold = 0.001f;
-constexpr float kGearFlashWeight = 0.9f;
-constexpr float kBottomBorderAlpha = 0.80f;
-constexpr float kAccentFlashWeight = 0.6f;
 constexpr float kGearBackdropRotationRadians = std::numbers::pi_v<float> * 0.25f;
-constexpr float kGearBackdropAlpha = 0.96f;
-constexpr float kGaugeFillFlashWeight = 0.85f;
-constexpr float kShieldTrailAlpha = 0.90f;
 
 std::unique_ptr<Sprite> CreatePartSprite(const char* texturePath, const Vector2& anchor)
 {
@@ -53,7 +47,7 @@ Vector4 BlendFlash(const Vector4& baseColor, float flashAmount, float alpha)
 
 void BossHpHud::Initialize(const char* fontPath)
 {
-    const auto& cfg = GetUiSettingsConfig().bossHpHud;
+    const auto& cfg = UiConfigLoader::Get().bossHpHud;
     panelBgSprite_ = CreatePartSprite(kWhiteTexturePath, { 0.0f, 0.0f });
     topBorderSprite_ = CreatePartSprite(kWhiteTexturePath, { 0.0f, 0.0f });
     bottomBorderSprite_ = CreatePartSprite(kWhiteTexturePath, { 0.0f, 0.0f });
@@ -105,7 +99,7 @@ void BossHpHud::Initialize(const char* fontPath)
 
 void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTimeSeconds)
 {
-    const auto& cfg = GetUiSettingsConfig().bossHpHud;
+    const auto& cfg = UiConfigLoader::Get().bossHpHud;
     const float dt = (std::max)(0.0f, deltaTimeSeconds);
     const bool shouldShow = boss != nullptr && boss->ShouldShowHpGauge();
     alpha_ = MathUtility::ApproachExp(alpha_, shouldShow ? 1.0f : 0.0f, cfg.fadeFollowRate, dt);
@@ -177,7 +171,7 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
 
     const float flashRatio = damageFlashSeconds_ / cfg.damageFlashDurationSeconds;
     const Vector4 activeAccent = hasShield ? cfg.shieldCyan : cfg.coreOrange;
-    const Vector4 gearColor = BlendFlash(activeAccent, flashRatio * kGearFlashWeight, alpha_);
+    const Vector4 gearColor = BlendFlash(activeAccent, flashRatio * cfg.gearFlashWeight, alpha_);
 
     const float panelLeft = smoothedPosition_.x - cfg.panelWidth * 0.5f;
     const float panelTop = smoothedPosition_.y - cfg.panelHeight * 0.5f;
@@ -195,18 +189,18 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
 
     bottomBorderSprite_->SetPosition({ panelLeft, panelTop + cfg.panelHeight - cfg.borderThickness });
     bottomBorderSprite_->SetSize({ cfg.panelWidth, cfg.borderThickness });
-    bottomBorderSprite_->SetColor({ activeAccent.x, activeAccent.y, activeAccent.z, kBottomBorderAlpha * alpha_ });
+    bottomBorderSprite_->SetColor({ activeAccent.x, activeAccent.y, activeAccent.z, cfg.bottomBorderAlpha * alpha_ });
     bottomBorderSprite_->Update();
 
     accentBarSprite_->SetPosition({ panelLeft + cfg.panelWidth - cfg.accentBarWidth, panelTop });
     accentBarSprite_->SetSize({ cfg.accentBarWidth, cfg.accentBarHeight });
-    accentBarSprite_->SetColor(BlendFlash(activeAccent, flashRatio * kAccentFlashWeight, alpha_));
+    accentBarSprite_->SetColor(BlendFlash(activeAccent, flashRatio * cfg.accentFlashWeight, alpha_));
     accentBarSprite_->Update();
 
     gearBackdropSprite_->SetPosition(gearCenter);
     gearBackdropSprite_->SetSize({ cfg.gearBackdropSize, cfg.gearBackdropSize });
     gearBackdropSprite_->SetRotation(kGearBackdropRotationRadians);
-    gearBackdropSprite_->SetColor({ cfg.panelDark.x, cfg.panelDark.y, cfg.panelDark.z, kGearBackdropAlpha * alpha_ });
+    gearBackdropSprite_->SetColor({ cfg.panelDark.x, cfg.panelDark.y, cfg.panelDark.z, cfg.gearBackdropAlpha * alpha_ });
     gearBackdropSprite_->Update();
 
     const float gearScaleBoost = 1.0f + cfg.gearFlashScaleBoost * flashRatio + cfg.gearBreakScaleBoost * phaseBreakSpinBoost_;
@@ -223,7 +217,7 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
     trackSprite_->Update();
 
     // 下層：頭部コアHP（シールド残存中は暗めの待機オレンジ、露出で鮮やかに発光）。
-    const Vector4 coreColor = hasShield ? cfg.coreLockedOrange : BlendFlash(cfg.coreOrange, flashRatio * kGaugeFillFlashWeight, 1.0f);
+    const Vector4 coreColor = hasShield ? cfg.coreLockedOrange : BlendFlash(cfg.coreOrange, flashRatio * cfg.gaugeFillFlashWeight, 1.0f);
     headTrailSprite_->SetPosition(barOrigin);
     headTrailSprite_->SetSize({ cfg.barWidth * displayedHeadTrail_, cfg.barHeight });
     headTrailSprite_->SetColor({ cfg.trailWhite.x, cfg.trailWhite.y, cfg.trailWhite.z, cfg.trailWhite.w * alpha_ });
@@ -237,12 +231,12 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
     // 上層：胴体シールドHP（シアンで覆い、削れると下のオレンジが覗く）。
     shieldTrailSprite_->SetPosition(barOrigin);
     shieldTrailSprite_->SetSize({ cfg.barWidth * displayedShieldTrail_, cfg.barHeight });
-    shieldTrailSprite_->SetColor({ cfg.trailWhite.x, cfg.trailWhite.y, cfg.trailWhite.z, kShieldTrailAlpha * alpha_ });
+    shieldTrailSprite_->SetColor({ cfg.trailWhite.x, cfg.trailWhite.y, cfg.trailWhite.z, cfg.shieldTrailAlpha * alpha_ });
     shieldTrailSprite_->Update();
 
     shieldFillSprite_->SetPosition(barOrigin);
     shieldFillSprite_->SetSize({ cfg.barWidth * shieldFraction, cfg.barHeight });
-    shieldFillSprite_->SetColor(BlendFlash(cfg.shieldCyan, flashRatio * kGaugeFillFlashWeight, alpha_));
+    shieldFillSprite_->SetColor(BlendFlash(cfg.shieldCyan, flashRatio * cfg.gaugeFillFlashWeight, alpha_));
     shieldFillSprite_->Update();
 
     for (size_t i = 0; i < tickSprites_.size(); ++i) {
@@ -268,7 +262,7 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
         phaseStatusText_->SetText(cachedPhaseStatus_);
     }
     phaseStatusText_->SetPosition({ barOrigin.x + cfg.barWidth, panelTop + cfg.headerTextOffsetY });
-    phaseStatusText_->SetColor(BlendFlash(activeAccent, flashRatio * kAccentFlashWeight, alpha_));
+    phaseStatusText_->SetColor(BlendFlash(activeAccent, flashRatio * cfg.accentFlashWeight, alpha_));
     phaseStatusText_->Update();
 }
 

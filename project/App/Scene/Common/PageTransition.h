@@ -19,9 +19,10 @@ public:
     {
         if (!std::isfinite(duration) || !std::isfinite(color.x) ||
             !std::isfinite(color.y) || !std::isfinite(color.z) || !std::isfinite(color.w)) { return; }
+        constexpr float kMinTransitionDurationSeconds = 0.01f;
         hasPendingTransition_ = true;
         color_ = color;
-        duration_ = (std::max)(duration, 0.01f);
+        duration_ = (std::max)(duration, kMinTransitionDurationSeconds);
     }
     // 予約された演出を受け取り、同じ予約を繰り返し使わないよう消費する。
     bool Consume(Vector4& color, float& duration)

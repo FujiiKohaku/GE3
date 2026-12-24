@@ -29,10 +29,14 @@ void GifRecordingManager::Initialize(DirectXCommon* dx, WinApp* window) {
     dx_ = dx;
     notification_.Initialize("resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
     (void)window;
-    notification_.SetPosition({static_cast<float>(WinApp::kClientWidth) - 24.0f, 58.0f});
+    constexpr float kNotificationRightMargin = 24.0f;
+    constexpr float kNotificationTopY = 58.0f;
+    constexpr float kNotificationFontSize = 24.0f;
+    constexpr Vector4 kNotificationColor { 0.475f, 0.902f, 0.702f, 1.0f };
+    notification_.SetPosition({static_cast<float>(WinApp::kClientWidth) - kNotificationRightMargin, kNotificationTopY});
     notification_.SetAnchorPoint({1.0f, 0.0f});
-    notification_.SetFontSize(24.0f);
-    notification_.SetColor({0.475f, 0.902f, 0.702f, 1.0f});
+    notification_.SetFontSize(kNotificationFontSize);
+    notification_.SetColor(kNotificationColor);
     notification_.SetOutlineColor({0, 0, 0, 1});
     notification_.SetOutlineWidth(1.0f);
     initialized_ = true;
@@ -40,7 +44,8 @@ void GifRecordingManager::Initialize(DirectXCommon* dx, WinApp* window) {
 double GifRecordingManager::Elapsed() const { return std::chrono::duration<double>(Clock::now() - started_).count(); }
 void GifRecordingManager::Notify(const std::string& message) {
     notification_.SetText(message);
-    notifyUntil_ = Clock::now() + std::chrono::seconds(4);
+    constexpr auto kNotificationDuration = std::chrono::seconds(4);
+    notifyUntil_ = Clock::now() + kNotificationDuration;
     Logger::Log(message);
 }
 void GifRecordingManager::ChangeRecordingDuration(int direction) {
@@ -51,7 +56,8 @@ void GifRecordingManager::ChangeRecordingDuration(int direction) {
     }
     const auto current = std::find(std::begin(kDurationOptions), std::end(kDurationOptions), recordingSeconds_);
     const int index = static_cast<int>(current - std::begin(kDurationOptions));
-    recordingSeconds_ = kDurationOptions[std::clamp(index + (direction < 0 ? -1 : 1), 0, 3)];
+    constexpr int kMaxDurationOptionIndex = static_cast<int>(std::size(kDurationOptions)) - 1;
+    recordingSeconds_ = kDurationOptions[std::clamp(index + (direction < 0 ? -1 : 1), 0, kMaxDurationOptionIndex)];
     Notify("GIF duration: " + std::to_string(recordingSeconds_) + "s (F7 - / F8 + / F9 record)");
 }
 void GifRecordingManager::ToggleRecording() {
@@ -77,7 +83,8 @@ void GifRecordingManager::StopRecording() {
     if (!recording_) return;
     recording_ = false;
     { std::lock_guard lock(mutex_); stopping_ = true;
-      endTimeCs_ = std::clamp(static_cast<int>(std::lround(Elapsed() * 100)), 1, activeSeconds_ * 100); }
+      constexpr double kCentisecondsPerSecond = 100.0;
+    endTimeCs_ = std::clamp(static_cast<int>(std::lround(Elapsed() * kCentisecondsPerSecond)), 1, activeSeconds_ * static_cast<int>(kCentisecondsPerSecond)); }
     ready_.notify_one();
 }
 void GifRecordingManager::FailCapture(const std::string& message) {
@@ -136,7 +143,8 @@ void GifRecordingManager::PrepareCapture() {
         D3D12_TEXTURE_COPY_LOCATION to{}; to.pResource = readback_.Get(); to.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT; to.PlacedFootprint = footprint_;
         commands->CopyTextureRegion(&to, 0, 0, 0, &from, nullptr);
         std::swap(barrier.Transition.StateBefore, barrier.Transition.StateAfter); commands->ResourceBarrier(1, &barrier);
-        captureTimeCs_ = static_cast<int>(std::lround(elapsed * 100));
+        constexpr double kCentisecondsPerSecond = 100.0;
+    captureTimeCs_ = static_cast<int>(std::lround(elapsed * kCentisecondsPerSecond));
         nextCapture_ = (std::floor(elapsed * kFps) + 1) / kFps;
         prepared_ = true;
     } catch (const std::exception& e) { FailCapture(e.what()); }

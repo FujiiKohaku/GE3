@@ -29,13 +29,15 @@ void ShadowCamera::Update(const Camera& camera, const Vector3& direction, const 
     for (const Vector3& corner : corners) {
         radius = (std::max)(radius, Vector3Length(corner - center));
     }
+    constexpr float kExtentSnapStep = 16.0f;
+    constexpr float kParallelAxisCosThreshold = 0.95f;
     // A fixed sphere avoids changing the shadow scale when the camera rotates.
-    extent_ = std::ceil((radius + 16.0f) / 16.0f) * 16.0f;
+    extent_ = std::ceil((radius + kExtentSnapStep) / kExtentSnapStep) * kExtentSnapStep;
     depthExtent_ = extent_ + settings.casterMargin;
     Vector3 forward = NormalizeSafe(direction);
     if (IsNearlyZero(forward)) { forward = { 0.0f, -1.0f, 0.0f }; }
     Vector3 reference { 0.0f, 1.0f, 0.0f };
-    if (std::abs(Dot(reference, forward)) > 0.95f) { reference = { 0.0f, 0.0f, 1.0f }; }
+    if (std::abs(Dot(reference, forward)) > kParallelAxisCosThreshold) { reference = { 0.0f, 0.0f, 1.0f }; }
     Vector3 right = Normalize(Cross(reference, forward));
     Vector3 up = Cross(forward, right);
     float texel = extent_ * 2.0f / static_cast<float>(settings.resolution);
@@ -71,9 +73,11 @@ void ShadowCamera::UpdatePerspective(const Vector3& position, const Vector3& dir
     isPerspective_ = true;
     lightPosition_ = position;
     lightDistance_ = distance;
+    constexpr float kParallelAxisCosThreshold = 0.95f;
+    constexpr float kPerspectiveNearClip = 0.1f;
     const Vector3 forward = NormalizeSafe(direction);
     Vector3 reference { 0.0f, 1.0f, 0.0f };
-    if (std::abs(Dot(reference, forward)) > 0.95f) { reference = { 0.0f, 0.0f, 1.0f }; }
+    if (std::abs(Dot(reference, forward)) > kParallelAxisCosThreshold) { reference = { 0.0f, 0.0f, 1.0f }; }
     const Vector3 right = NormalizeSafe(Cross(reference, forward));
     const Vector3 up = Cross(forward, right);
     Matrix4x4 view = MatrixMath::MakeIdentity4x4();
@@ -81,7 +85,7 @@ void ShadowCamera::UpdatePerspective(const Vector3& position, const Vector3& dir
     view.m[0][1] = up.x; view.m[1][1] = up.y; view.m[2][1] = up.z;
     view.m[0][2] = forward.x; view.m[1][2] = forward.y; view.m[2][2] = forward.z;
     view.m[3][0] = -Dot(position, right); view.m[3][1] = -Dot(position, up); view.m[3][2] = -Dot(position, forward);
-    viewProjection_ = MatrixMath::Multiply(view, MatrixMath::MakePerspectiveFovMatrix(fovY, 1.0f, 0.1f, distance));
+    viewProjection_ = MatrixMath::Multiply(view, MatrixMath::MakePerspectiveFovMatrix(fovY, 1.0f, kPerspectiveNearClip, distance));
     // 球の境界と各面の視錐台で絞り、ポイントライト6面の重複描画を減らす。
     const auto& matrix = viewProjection_.m;
     for (uint32_t planeIndex = 0; planeIndex < 6; ++planeIndex) {

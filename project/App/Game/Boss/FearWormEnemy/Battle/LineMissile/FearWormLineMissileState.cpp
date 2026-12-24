@@ -1,5 +1,5 @@
 #include "FearWormLineMissileState.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "../FearWormBattleState.h"
 #include "../../FearWormEnemy.h"
 #include "App/Game/Player/Player.h"
@@ -38,7 +38,7 @@ void FearWormLineMissileState::Update(FearWormBattleState& battle, FearWormEnemy
     const FearWormMovementContext context = battle.CreateMovementContext(boss);
     battle.UpdateBattleMovement(boss, CalculateTarget(context));
     phaseTimerSeconds_ += deltaTimeSeconds;
-    const auto& lm = GetBossSettingsConfig().fearWorm.attacks.lineMissile;
+    const auto& lm = BossConfigLoader::Get().fearWorm.attacks.lineMissile;
     switch (phase_) {
     case Phase::Formation:
         if (phaseTimerSeconds_ >= lm.aimWaitDurationSeconds) {
@@ -106,7 +106,7 @@ void FearWormLineMissileState::FireSingleMissile(FearWormBattleState& battle, Fe
 // 対象を計算する。
 Vector3 FearWormLineMissileState::CalculateTarget(const FearWormMovementContext& context)
 {
-    const auto& lm = GetBossSettingsConfig().fearWorm.attacks.lineMissile;
+    const auto& lm = BossConfigLoader::Get().fearWorm.attacks.lineMissile;
     Vector3 result = context.playerPosition;
     result.x += lm.targetOffsetX;
     result.y += lm.attackHeight;
@@ -117,7 +117,7 @@ Vector3 FearWormLineMissileState::CalculateTarget(const FearWormMovementContext&
 // 隊形ブレンドを計算する。
 float FearWormLineMissileState::CalculateFormationBlend(float transitionSeconds)
 {
-    return (std::min)(transitionSeconds / GetBossSettingsConfig().fearWorm.attacks.lineMissile.formationDurationSeconds, 1.0f);
+    return (std::min)(transitionSeconds / BossConfigLoader::Get().fearWorm.attacks.lineMissile.formationDurationSeconds, 1.0f);
 }
 
 // 隊形の位置を計算する。
@@ -125,11 +125,12 @@ Vector3 FearWormLineMissileState::CalculateFormationPosition(const Vector3& head
     int32_t segmentOrder, float segmentSpacing, float movementElapsedSeconds,
     const Vector3& followPosition, float formationBlend)
 {
+    const auto& lm = BossConfigLoader::Get().fearWorm.attacks.lineMissile;
     // ミサイル攻撃時の横並びと揺れを、共通の追従位置へ合成する。
     Vector3 posLine = {
         headPosition.x - (segmentSpacing * static_cast<float>(segmentOrder)),
-        headPosition.y + std::sin(movementElapsedSeconds * kFormationWaveFrequency + static_cast<float>(segmentOrder) * kFormationVerticalPhaseStepRadians) * kFormationWaveScaleY,
-        headPosition.z + std::cos(movementElapsedSeconds * (kFormationWaveFrequency * kFormationDepthFrequencyRate) + static_cast<float>(segmentOrder) * kFormationDepthPhaseStepRadians) * kFormationWaveScaleZ
+        headPosition.y + std::sin(movementElapsedSeconds * lm.formationWaveFrequency + static_cast<float>(segmentOrder) * lm.formationVerticalPhaseStepRadians) * lm.formationWaveScaleY,
+        headPosition.z + std::cos(movementElapsedSeconds * (lm.formationWaveFrequency * lm.formationDepthFrequencyRate) + static_cast<float>(segmentOrder) * lm.formationDepthPhaseStepRadians) * lm.formationWaveScaleZ
     };
 
     // 補間率0では、通常の追従位置を維持する。

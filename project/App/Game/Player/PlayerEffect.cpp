@@ -1,5 +1,5 @@
 #include "App/Game/Player/PlayerEffect.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/Math/Easing.h"
 #include "Engine/Math/MathUtility.h"
 #include "Engine/math/MatrixMath.h"
@@ -16,7 +16,7 @@ PlayerEffect::~PlayerEffect()
 void PlayerEffect::StartEngineEffects()
 {
     StopEngineEffects();
-    const auto& core = GetPlayerSettingsConfig().core;
+    const auto& core = PlayerConfigLoader::Get().core;
     auto* effects = EffectManager::GetInstance();
     const auto exhaustPosition = std::bind_front(&PlayerEffect::GetEngineExhaustPosition, this);
     jetHandle_ = effects->AttachEffect(core.jetEffectName, exhaustPosition);
@@ -37,7 +37,7 @@ void PlayerEffect::UpdateEngineEffectDirection()
 void PlayerEffect::UpdateEngineEffects()
 {
     UpdateEngineEffectDirection();
-    const auto& core = GetPlayerSettingsConfig().core;
+    const auto& core = PlayerConfigLoader::Get().core;
     auto* effects = EffectManager::GetInstance();
     effects->SetEffectVelocity(jetHandle_, { 0.0f, 0.0f, -core.jetSpeed });
     effects->SetEffectVelocity(jetSparkHandle_, { 0.0f, 0.0f, -core.jetSparkSpeed });
@@ -67,7 +67,7 @@ void PlayerEffect::Reset()
 Vector3 PlayerEffect::UpdateWeaponHeatEffects(float deltaTimeSeconds, bool isPlayerActive,
     bool isWeaponOverheated, float weaponHeatRatio)
 {
-    const auto& config = GetPlayerSettingsConfig();
+    const auto& config = PlayerConfigLoader::Get();
     const float overheatFlashDurationSeconds = config.core.overheatFlashDurationSeconds;
     const auto& visual = config.visual;
     const float recoveryFlashDurationSeconds = visual.recoveryFlashDurationSeconds;
@@ -150,7 +150,7 @@ Vector3 PlayerEffect::GetEngineExhaustPosition() const
 {
     const Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(
         transform_.scale, transform_.rotate, transform_.translate);
-    return MatrixMath::Transform(GetPlayerSettingsConfig().core.exhaustLocalPosition, worldMatrix);
+    return MatrixMath::Transform(PlayerConfigLoader::Get().core.exhaustLocalPosition, worldMatrix);
 }
 
 // エンジン排気の方向を返す。

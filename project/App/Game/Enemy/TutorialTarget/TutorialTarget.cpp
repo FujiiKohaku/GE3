@@ -1,17 +1,12 @@
 #include "App/Game/Enemy/TutorialTarget/TutorialTarget.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Time/TimeManager.h"
 #include <cmath>
 #include <utility>
 
 namespace {
-constexpr Vector4 kGlowColor = { 5.0f, 1.3f, 0.12f, 1.0f };
-constexpr float kTargetRadius = 2.5f;
-constexpr float kForwardOffset = 85.0f;
 constexpr float kSlotCenterFraction = 0.5f;
-constexpr float kTargetSpacing = 10.0f;
-constexpr float kSwayFrequency = 0.65f;
-constexpr float kSwayAmplitude = 4.0f;
 }
 
 // チュートリアルの対象のインスタンスを作る。
@@ -28,14 +23,15 @@ TutorialTarget::TutorialTarget(const Player* player, std::shared_ptr<int> defeat
 // チュートリアルの対象を初期化する。
 void TutorialTarget::Initialize(Model* model)
 {
+    const auto& cfg = EnemyConfigLoader::Get().tutorialTarget;
     BaseEnemy::Initialize(model);
-    transform_.scale = { kTargetRadius, kTargetRadius, kTargetRadius };
+    transform_.scale = { cfg.targetRadius, cfg.targetRadius, cfg.targetRadius };
     object_->SetEnableLighting(false);
     object_->SetEnableEnvironmentMap(false);
     object_->SetCastShadow(false);
     object_->SetReceiveShadow(false);
     object_->SetRaytracingEnabled(false);
-    object_->SetColor(kGlowColor);
+    object_->SetColor(cfg.glowColor);
     InitializeHealth(1.0f);
     Move();
     BaseEnemy::Update();
@@ -44,13 +40,14 @@ void TutorialTarget::Initialize(Model* model)
 // 移動処理を進めて位置を更新する。
 void TutorialTarget::Move()
 {
+    const auto& cfg = EnemyConfigLoader::Get().tutorialTarget;
     const Player* player = GetPlayer();
     elapsedSeconds_ += TimeManager::GetInstance()->GetDeltaTime();
     Vector3 position = player->GetRailBasePosition();
-    position.z = player->GetTranslate().z + kForwardOffset;
-    position.x += (slotIndex_ - (targetCount_ - 1) * kSlotCenterFraction) * kTargetSpacing;
+    position.z = player->GetTranslate().z + cfg.forwardOffset;
+    position.x += (slotIndex_ - (targetCount_ - 1) * kSlotCenterFraction) * cfg.targetSpacing;
     if (isMoving_) {
-        position.x += std::sin(elapsedSeconds_ * kSwayFrequency + slotIndex_) * kSwayAmplitude;
+        position.x += std::sin(elapsedSeconds_ * cfg.swayFrequency + slotIndex_) * cfg.swayAmplitude;
     }
     SetPosition(position);
 }

@@ -1,5 +1,6 @@
 // 生成された敵弾を所有し、更新・描画・不要な弾の削除をまとめて行う。
 #include "EnemyBulletManager.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 
 #include <algorithm>
 #include <utility>
@@ -47,12 +48,12 @@ void EnemyBulletManager::Add(std::unique_ptr<EnemyBullet> bullet)
 // 敵弾を移動させ、寿命やプレイヤーとの位置関係から不要になった弾を削除する。
 void EnemyBulletManager::Update(const Vector3& playerPosition, const Vector3& playerForward)
 {
-    constexpr float kBulletCullDistanceBehindPlayer = 120.0f;
+    const float cullDistanceBehindPlayer = EnemyConfigLoader::Get().common.bullet.cullDistanceBehindPlayer;
     for (std::unique_ptr<EnemyBullet>& bullet : bullets_) {
         bullet->Update();
         const Vector3 playerToBullet = bullet->GetPosition() - playerPosition;
         const float forwardDistance = Dot(playerToBullet, playerForward);
-        if (forwardDistance < -kBulletCullDistanceBehindPlayer) {
+        if (forwardDistance < -cullDistanceBehindPlayer) {
             bullet->SetDead();
         }
         if (bullet->IsAlive()) {

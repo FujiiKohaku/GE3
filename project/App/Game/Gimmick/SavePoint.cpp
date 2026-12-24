@@ -1,6 +1,6 @@
 #include "App/Game/Gimmick/SavePoint.h"
 
-#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
@@ -38,7 +38,7 @@ SavePoint::~SavePoint() = default;
 // セーブ地点を初期化する。
 void SavePoint::Initialize(const SavePointSettings& settings, const Vector3& playerPosition)
 {
-    const auto& cfg = GetGimmickSettingsConfig().savePoint;
+    const auto& cfg = GimmickConfigLoader::Get().savePoint;
     settings_ = settings;
     previousPlayerPosition_ = playerPosition;
     hasActivated_ = false;
@@ -109,7 +109,7 @@ bool SavePoint::IsPassageCrossed(const SavePointSettings& settings,
     const float localX = crossingX * forwardZ - crossingZ * forwardX;
     const float localY = previousPosition.y
         + (currentPosition.y - previousPosition.y) * crossingRatio - settings.position.y;
-    const auto& cfg = GetGimmickSettingsConfig().savePoint;
+    const auto& cfg = GimmickConfigLoader::Get().savePoint;
     const float triggerHalfWidth = (std::max)(cfg.boundaryHalfWidth * settings.scale.x, cfg.minTriggerHalfWidth);
     const float triggerHalfHeight = (std::max)(cfg.boundaryHeight * 0.5f * settings.scale.y, cfg.minTriggerHalfHeight);
     const float centerHeight = cfg.boundaryCenterHeight * settings.scale.y;
@@ -121,7 +121,7 @@ bool SavePoint::IsPassageCrossed(const SavePointSettings& settings,
 // セーブ地点を更新する。
 bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
 {
-    const auto& cfg = GetGimmickSettingsConfig().savePoint;
+    const auto& cfg = GimmickConfigLoader::Get().savePoint;
     const float elapsedSeconds = (std::max)(deltaTimeSeconds, 0.0f);
     animationTimeSeconds_ += elapsedSeconds;
     arrivalRemainingSeconds_ = (std::max)(0.0f, arrivalRemainingSeconds_ - elapsedSeconds);
@@ -180,7 +180,7 @@ bool SavePoint::Update(const Vector3& playerPosition, float deltaTimeSeconds)
 // シーン内の3D要素を描画する。
 void SavePoint::Draw3D()
 {
-    const auto& cfg = GetGimmickSettingsConfig().savePoint;
+    const auto& cfg = GimmickConfigLoader::Get().savePoint;
     const float forwardDistance = (settings_.position.x - previousPlayerPosition_.x) * std::sin(settings_.yawRadians)
         + (settings_.position.z - previousPlayerPosition_.z) * std::cos(settings_.yawRadians);
     if (forwardDistance < -cfg.behindDistance || forwardDistance > cfg.previewDistance) { return; }

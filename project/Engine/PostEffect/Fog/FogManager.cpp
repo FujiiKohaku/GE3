@@ -3,10 +3,27 @@
 
 #include "Engine/Winapp/WinApp.h"
 #include "Engine/Time/TimeManager.h"
+#include <numbers>
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
 #endif
+
+namespace {
+constexpr float kMinFogDistanceGap = 0.01f;
+constexpr float kMinFogCurve = 0.01f;
+constexpr float kMinFogCameraValue = 0.001f;
+constexpr float kMaxFogFovYRadians = std::numbers::pi_v<float>;
+constexpr Vector4 kDefaultFogColor { 0.58f, 0.80f, 0.96f, 1.0f };
+constexpr float kDefaultFogStart = 380.0f;
+constexpr float kDefaultFogEnd = 720.0f;
+constexpr float kDefaultFogCurve = 1.2f;
+constexpr float kDefaultHeightFogEnd = 100.0f;
+constexpr float kDefaultVolumetricMaxDistance = 1000.0f;
+constexpr float kDefaultCameraNearClip = 0.1f;
+constexpr float kDefaultCameraFarClip = 1000.0f;
+constexpr float kDefaultCameraFovY = 0.45f;
+}
 
 void FogManager::Initialize(DirectXCommon* dxCommon)
 {
@@ -22,15 +39,15 @@ void FogManager::Update()
     }
 
     if (fogData_->distance.end <= fogData_->distance.start) {
-        fogData_->distance.end = fogData_->distance.start + 0.01f;
+        fogData_->distance.end = fogData_->distance.start + kMinFogDistanceGap;
     }
 
     if (fogData_->distance.start < 0.0f) {
         fogData_->distance.start = 0.0f;
     }
 
-    if (fogData_->distance.curve < 0.01f) {
-        fogData_->distance.curve = 0.01f;
+    if (fogData_->distance.curve < kMinFogCurve) {
+        fogData_->distance.curve = kMinFogCurve;
     }
 
     if (fogData_->distance.density < 0.0f) {
@@ -41,20 +58,20 @@ void FogManager::Update()
         fogData_->distance.density = 1.0f;
     }
 
-    if (fogData_->nearClip < 0.001f) {
-        fogData_->nearClip = 0.001f;
+    if (fogData_->nearClip < kMinFogCameraValue) {
+        fogData_->nearClip = kMinFogCameraValue;
     }
 
     if (fogData_->farClip <= fogData_->nearClip) {
-        fogData_->farClip = fogData_->nearClip + 0.001f;
+        fogData_->farClip = fogData_->nearClip + kMinFogCameraValue;
     }
 
-    if (fogData_->fovY < 0.001f) {
-        fogData_->fovY = 0.001f;
+    if (fogData_->fovY < kMinFogCameraValue) {
+        fogData_->fovY = kMinFogCameraValue;
     }
 
-    if (fogData_->aspectRatio < 0.001f) {
-        fogData_->aspectRatio = 0.001f;
+    if (fogData_->aspectRatio < kMinFogCameraValue) {
+        fogData_->aspectRatio = kMinFogCameraValue;
     }
 
     fogData_->time += TimeManager::GetInstance()->GetDeltaTime();
@@ -111,24 +128,24 @@ void FogManager::SetCameraInfo(float nearClip, float farClip, float fovY, float 
         return;
     }
 
-    if (nearClip < 0.001f) {
-        nearClip = 0.001f;
+    if (nearClip < kMinFogCameraValue) {
+        nearClip = kMinFogCameraValue;
     }
 
     if (farClip <= nearClip) {
-        farClip = nearClip + 0.001f;
+        farClip = nearClip + kMinFogCameraValue;
     }
 
-    if (fovY < 0.001f) {
-        fovY = 0.001f;
+    if (fovY < kMinFogCameraValue) {
+        fovY = kMinFogCameraValue;
     }
 
-    if (aspectRatio < 0.001f) {
-        aspectRatio = 0.001f;
+    if (aspectRatio < kMinFogCameraValue) {
+        aspectRatio = kMinFogCameraValue;
     }
 
     if (!std::isfinite(nearClip) || !std::isfinite(farClip) || !std::isfinite(fovY) ||
-        !std::isfinite(aspectRatio) || fovY >= 3.14159265f) return;
+        !std::isfinite(aspectRatio) || fovY >= kMaxFogFovYRadians) return;
     fogData_->nearClip = nearClip;
     fogData_->farClip = farClip;
     fogData_->fovY = fovY;
@@ -162,15 +179,15 @@ void FogManager::SetDefaultData()
         return;
     }
 
-    fogData_->color = { 0.58f, 0.80f, 0.96f, 1.0f };
+    fogData_->color = kDefaultFogColor;
 
-    fogData_->distance.start = 380.0f;
-    fogData_->distance.end = 720.0f;
+    fogData_->distance.start = kDefaultFogStart;
+    fogData_->distance.end = kDefaultFogEnd;
     fogData_->distance.density = 1.0f;
-    fogData_->distance.curve = 1.2f;
+    fogData_->distance.curve = kDefaultFogCurve;
 
     fogData_->height.startHeight = 0.0f;
-    fogData_->height.endHeight = 100.0f;
+    fogData_->height.endHeight = kDefaultHeightFogEnd;
     fogData_->height.density = 0.0f;
     fogData_->height.padding = 0.0f;
 
@@ -186,12 +203,12 @@ void FogManager::SetDefaultData()
 
     fogData_->volumetric.scattering = 0.0f;
     fogData_->volumetric.stepLength = 1.0f;
-    fogData_->volumetric.maxDistance = 1000.0f;
+    fogData_->volumetric.maxDistance = kDefaultVolumetricMaxDistance;
     fogData_->volumetric.padding = 0.0f;
 
-    fogData_->nearClip = 0.1f;
-    fogData_->farClip = 1000.0f;
-    fogData_->fovY = 0.45f;
+    fogData_->nearClip = kDefaultCameraNearClip;
+    fogData_->farClip = kDefaultCameraFarClip;
+    fogData_->fovY = kDefaultCameraFovY;
     fogData_->aspectRatio = static_cast<float>(WinApp::kClientWidth) / static_cast<float>(WinApp::kClientHeight);
 
     fogData_->isEnabled = 1;
@@ -245,7 +262,7 @@ bool FogManager::IsValidParameter(const FogData& value)
         (value.nearClip > 0) &&
         (value.farClip > value.nearClip) &&
         (value.fovY > 0) &&
-        (value.fovY < 3.14159265f) &&
+        (value.fovY < kMaxFogFovYRadians) &&
         (value.aspectRatio > 0) &&
         (value.isEnabled == 0 || value.isEnabled == 1) &&
         (value.distanceEnabled == 0 || value.distanceEnabled == 1) &&

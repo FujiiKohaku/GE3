@@ -1,5 +1,5 @@
 #include "NormalBullet.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/Math/MathUtility.h"
 #include <cmath>
@@ -7,7 +7,7 @@
 // 両翼から交互に撃つアサルトの威力を設定倍率で調整する。
 float NormalBullet::GetHitDamage() const
 {
-	return PlayerBullet::GetHitDamage() * GetPlayerSettingsConfig().weapons.assault.hitDamageMultiplier;
+	return PlayerBullet::GetHitDamage() * PlayerConfigLoader::Get().weapons.assault.hitDamageMultiplier;
 }
 
 // NormalBullet
@@ -15,7 +15,7 @@ float NormalBullet::GetHitDamage() const
 // 通常弾の色・シェーダー・霧や影の設定を適用し、機体から見やすい弾にする。
 void NormalBullet::Initialize(Model* model)
 {
-	const auto& assault = GetPlayerSettingsConfig().weapons.assault;
+	const auto& assault = PlayerConfigLoader::Get().weapons.assault;
 	// ここでは、BaseBulletのInitialize関数を呼び出して、モデルの設定やオブジェクトの初期化を行います。
 	BaseBullet::Initialize(model);
 	SetEnableLighting(false);

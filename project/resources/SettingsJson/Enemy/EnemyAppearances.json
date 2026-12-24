@@ -1,0 +1,38 @@
+{
+  "_comment": "ステージ別の敵モデル差し替え表（StageModels）と、遺跡ステージ等で動く付属パーツ構成表（Parts）。F5ホットリロード対応。",
+  "_field_comments": {
+    "StageModels": "Stage（ステージID）× Appearance（敵の外見識別名）→ Model（resources/Models基準パス）の対応表。",
+    "Parts": "Appearance（敵の外見識別名）に付与する付属パーツのモデルと動き方（Eye / Left / Right / Tail / Cannon / Tank）。"
+  },
+  "StageModels": [
+    { "Stage": "stage03", "Appearance": "NormalEnemy", "Model": "Enemy/Frozen/NormalEnemy.obj" },
+    { "Stage": "stage03", "Appearance": "MoveEnemy", "Model": "Enemy/Frozen/MoveEnemy.obj" },
+    { "Stage": "stage03", "Appearance": "ArmoredEnemy", "Model": "Enemy/Frozen/ArmoredEnemy.obj" },
+    { "Stage": "stage03", "Appearance": "PaintShooterEnemy", "Model": "Enemy/Frozen/PaintShooterEnemy.obj" },
+    { "Stage": "stage03", "Appearance": "SwarmEnemy", "Model": "Enemy/Frozen/SwarmEnemy.obj" },
+    { "Stage": "stage01", "Appearance": "NormalEnemy", "Model": "Enemy/Ruins/NormalEnemy_Body.obj" },
+    { "Stage": "stage01", "Appearance": "MoveEnemy", "Model": "Enemy/Ruins/MoveEnemy_Body.obj" },
+    { "Stage": "stage01", "Appearance": "ArmoredEnemy", "Model": "Enemy/Ruins/ArmoredEnemy_Body.obj" },
+    { "Stage": "stage01", "Appearance": "PaintShooterEnemy", "Model": "Enemy/Ruins/PaintShooterEnemy_Body.obj" },
+    { "Stage": "stage01", "Appearance": "SwarmEnemy", "Model": "Enemy/Ruins/SwarmEnemy_Body.obj" }
+  ],
+  "Parts": [
+    { "Appearance": "NormalEnemy", "Model": "Enemy/Ruins/NormalEnemy_Eye.obj", "Motion": "Eye" },
+    { "Appearance": "NormalEnemy", "Model": "Enemy/Ruins/NormalEnemy_Left.obj", "Motion": "Left" },
+    { "Appearance": "NormalEnemy", "Model": "Enemy/Ruins/NormalEnemy_Right.obj", "Motion": "Right" },
+    { "Appearance": "MoveEnemy", "Model": "Enemy/Ruins/MoveEnemy_Eye.obj", "Motion": "Eye" },
+    { "Appearance": "MoveEnemy", "Model": "Enemy/Ruins/MoveEnemy_Left.obj", "Motion": "Left" },
+    { "Appearance": "MoveEnemy", "Model": "Enemy/Ruins/MoveEnemy_Right.obj", "Motion": "Right" },
+    { "Appearance": "MoveEnemy", "Model": "Enemy/Ruins/MoveEnemy_Cannon.obj", "Motion": "Cannon" },
+    { "Appearance": "ArmoredEnemy", "Model": "Enemy/Ruins/ArmoredEnemy_Eye.obj", "Motion": "Eye" },
+    { "Appearance": "ArmoredEnemy", "Model": "Enemy/Ruins/ArmoredEnemy_Left.obj", "Motion": "Left" },
+    { "Appearance": "ArmoredEnemy", "Model": "Enemy/Ruins/ArmoredEnemy_Right.obj", "Motion": "Right" },
+    { "Appearance": "ArmoredEnemy", "Model": "Enemy/Ruins/ArmoredEnemy_Cannon.obj", "Motion": "Cannon" },
+    { "Appearance": "SwarmEnemy", "Model": "Enemy/Ruins/SwarmEnemy_Tail.obj", "Motion": "Tail" },
+    { "Appearance": "PaintShooterEnemy", "Model": "Enemy/Ruins/PaintShooterEnemy_Eye.obj", "Motion": "Eye" },
+    { "Appearance": "PaintShooterEnemy", "Model": "Enemy/Ruins/PaintShooterEnemy_Left.obj", "Motion": "Left" },
+    { "Appearance": "PaintShooterEnemy", "Model": "Enemy/Ruins/PaintShooterEnemy_Right.obj", "Motion": "Right" },
+    { "Appearance": "PaintShooterEnemy", "Model": "Enemy/Ruins/PaintShooterEnemy_Cannon.obj", "Motion": "Cannon" },
+    { "Appearance": "PaintShooterEnemy", "Model": "Enemy/Ruins/PaintShooterEnemy_Tank.obj", "Motion": "Tank" }
+  ]
+}

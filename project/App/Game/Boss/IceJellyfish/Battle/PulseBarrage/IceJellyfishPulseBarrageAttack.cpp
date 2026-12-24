@@ -1,7 +1,7 @@
 #include "IceJellyfishPulseBarrageAttack.h"
 #include "../IceJellyfishBattleState.h"
 #include "../../IceJellyfish.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "Engine/Effect/EffectManager.h"
@@ -13,6 +13,7 @@
 
 namespace {
 constexpr float kTwoPi = MathUtility::kTwoPi;
+constexpr int32_t kWaveCount = 3;
 }
 
 // アイスジェリーフィッシュパルス弾幕攻撃を初期状態に戻す。
@@ -27,7 +28,7 @@ void IceJellyfishPulseBarrageAttack::FireRing(IceJellyfish& boss,
     int count, float spread, float speed, float angleOffset, bool includeCenter)
 {
     if (!boss.HasAttackTarget() || boss.GetAttackBulletModel() == nullptr || count <= 0) return;
-    const auto& pb = GetBossSettingsConfig().iceJellyfish.attacks.pulseBarrage;
+    const auto& pb = BossConfigLoader::Get().iceJellyfish.attacks.pulseBarrage;
     const Vector3 muzzle = boss.GetAttackBodyPosition() + pb.muzzleOffset;
     const Vector3 targetDirection = Normalize(boss.GetAttackTargetPosition() - muzzle);
     int ringCount = count;
@@ -72,9 +73,9 @@ void IceJellyfishPulseBarrageAttack::Start()
 void IceJellyfishPulseBarrageAttack::Update(IceJellyfish& boss, float deltaTimeSeconds)
 {
     if (pulseBarrageWave_ >= 0) {
-        const auto& pb = GetBossSettingsConfig().iceJellyfish.attacks.pulseBarrage;
+        const auto& pb = BossConfigLoader::Get().iceJellyfish.attacks.pulseBarrage;
         pulseBarrageTimer_ += deltaTimeSeconds;
-        while (pulseBarrageWave_ < 3 &&
+        while (pulseBarrageWave_ < kWaveCount &&
         pulseBarrageTimer_ >= static_cast<float>(pulseBarrageWave_) * pb.waveIntervalSeconds) {
             int32_t aliveTentacles = 0;
             for (size_t tentacle = 0; tentacle < IceJellyfish::kTentacleCount; ++tentacle) {
@@ -96,7 +97,7 @@ void IceJellyfishPulseBarrageAttack::Update(IceJellyfish& boss, float deltaTimeS
             }
             ++pulseBarrageWave_;
         }
-        if (pulseBarrageWave_ >= 3) pulseBarrageWave_ = -1;
+        if (pulseBarrageWave_ >= kWaveCount) pulseBarrageWave_ = -1;
     }
 
 }

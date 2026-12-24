@@ -154,3 +154,10 @@ const TutorialSettingsConfig& GetTutorialSettingsConfig();
 
 // SettingsJson/Tutorial/ の各JSONファイルを再読み込みする。
 void ReloadTutorialSettingsConfig();
+
+// チュートリアル設定JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class TutorialConfigLoader final {
+public:
+    static const TutorialSettingsConfig& Get() { return GetTutorialSettingsConfig(); }
+    static void Reload() { ReloadTutorialSettingsConfig(); }
+};

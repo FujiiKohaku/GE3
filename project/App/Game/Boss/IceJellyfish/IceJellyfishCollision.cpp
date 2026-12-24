@@ -1,39 +1,20 @@
 #include "IceJellyfish.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include <algorithm>
 #include <limits>
 #include <cmath>
 #include <numbers>
 
 namespace {
-// 調整用の設定値。意味が異なる値は、数値が同じでも個別に保持する。
-constexpr float kBellRadius = 22.0f;
-constexpr float kBellAnimationFrequency = 1.10f;
-constexpr float kPrimaryWaveXFrequency = 0.16f;
-constexpr float kPrimaryWaveZFrequency = 0.12f;
-constexpr float kPrimaryWaveWeight = 0.65f;
-constexpr float kSecondaryWavePhaseOffset = 0.45f;
-constexpr float kSecondaryWaveXFrequency = 0.11f;
-constexpr float kSecondaryWaveZFrequency = 0.18f;
-constexpr float kSecondaryWaveWeight = 0.35f;
-constexpr float kRadialPulseAmplitudeScale = 0.020f;
-constexpr float kLegacyPulseRadialScale = 0.018f;
-constexpr float kLegacyPulseHeightScale = 0.025f;
-constexpr float kBellSurfaceHeightOffset = 0.5f;
-constexpr float kPanelWidthPadding = 0.12f;
-constexpr float kPanelLengthPadding = 0.3f;
-constexpr float kPanelThickness = 1.65f;
-constexpr float kRimToothRadius = 21.45f;
-constexpr float kRimToothHeight = -1.55f;
-constexpr Vector3 kRimToothSize = { 1.5f, 3.1f, 4.4f };
-
 // Deformation.hlsliのDeformBellと同じ位置変形。法線の処理は判定では不要。
 Vector3 DeformBellPosition(Vector3 position, const Vector4& animation)
 {
-    const float rimWeight = std::clamp((position.x * position.x + position.z * position.z) / (kBellRadius * kBellRadius), 0.0f, 1.0f);
-    const float phase = animation.x * kBellAnimationFrequency + animation.z;
-    const float wave = std::sin(phase + position.x * kPrimaryWaveXFrequency + position.z * kPrimaryWaveZFrequency) * kPrimaryWaveWeight +
-        std::sin(phase - kSecondaryWavePhaseOffset - position.x * kSecondaryWaveXFrequency + position.z * kSecondaryWaveZFrequency) * kSecondaryWaveWeight;
-    const float radialScale = 1.0f + animation.y * kRadialPulseAmplitudeScale * std::sin(animation.x * kBellAnimationFrequency);
+    const auto& col = BossConfigLoader::Get().iceJellyfish.collision;
+    const float rimWeight = std::clamp((position.x * position.x + position.z * position.z) / (col.bellRadius * col.bellRadius), 0.0f, 1.0f);
+    const float phase = animation.x * col.bellAnimationFrequency + animation.z;
+    const float wave = std::sin(phase + position.x * col.primaryWaveXFrequency + position.z * col.primaryWaveZFrequency) * col.primaryWaveWeight +
+        std::sin(phase - col.secondaryWavePhaseOffset - position.x * col.secondaryWaveXFrequency + position.z * col.secondaryWaveZFrequency) * col.secondaryWaveWeight;
+    const float radialScale = 1.0f + animation.y * col.radialPulseAmplitudeScale * std::sin(animation.x * col.bellAnimationFrequency);
     position.y += animation.y * rimWeight * wave;
     position.x *= radialScale;
     position.z *= radialScale;
@@ -94,23 +75,25 @@ OBB IceJellyfish::MakeCollisionBox(const Matrix4x4& world, const Vector3& center
 void IceJellyfish::BuildBellColliders(const Matrix4x4& bellWorld, float pulse, std::vector<OBB>& boxes, const Vector4& animation)
 {
     // Follow the dome's surface with thin panels, never a solid bounding box.
-    constexpr std::array<float, 7> kRadii = { 0.0f, 4.4f, 8.8f, 13.2f, 17.3f, 20.3f, 22.0f };
-    constexpr std::array<float, 7> kHeights = { 12.0f, 11.7f, 10.9f, 9.4f, 7.2f, 4.3f, 0.0f };
-    constexpr int kSlices = 32;
-    const float radialScale = 1.0f + pulse * kLegacyPulseRadialScale;
-    const float heightScale = 1.0f - pulse * kLegacyPulseHeightScale;
-    const float halfAngle = std::numbers::pi_v<float> / kSlices;
+    const auto& col = BossConfigLoader::Get().iceJellyfish.collision;
+    const auto& radii = col.domeRadii;
+    const auto& heights = col.domeHeights;
+    const int slices = col.domeSlices;
+    const int rimToothCount = col.rimToothCount;
+    const float radialScale = 1.0f + pulse * col.legacyPulseRadialScale;
+    const float heightScale = 1.0f - pulse * col.legacyPulseHeightScale;
+    const float halfAngle = std::numbers::pi_v<float> / static_cast<float>(slices);
     boxes.clear();
-    boxes.reserve((kRadii.size() - 1) * kSlices + 16);
-    for (size_t ring = 0; ring + 1 < kRadii.size(); ++ring) {
-        const float innerRadius = kRadii[ring] * radialScale;
-        const float outerRadius = kRadii[ring + 1] * radialScale;
-        const float upper = kHeights[ring] * heightScale;
-        const float lower = kHeights[ring + 1] * heightScale;
+    boxes.reserve((radii.size() - 1) * static_cast<size_t>(slices) + static_cast<size_t>(rimToothCount));
+    for (size_t ring = 0; ring + 1 < radii.size(); ++ring) {
+        const float innerRadius = radii[ring] * radialScale;
+        const float outerRadius = radii[ring + 1] * radialScale;
+        const float upper = heights[ring] * heightScale;
+        const float lower = heights[ring + 1] * heightScale;
         const float dr = outerRadius - innerRadius;
         const float dy = lower - upper;
         const float length = std::sqrt(dr * dr + dy * dy);
-        for (int slice = 0; slice < kSlices; ++slice) {
+        for (int slice = 0; slice < slices; ++slice) {
             const float angle = 2.0f * halfAngle * static_cast<float>(slice);
             const float c = std::cos(angle);
             const float s = std::sin(angle);
@@ -119,7 +102,7 @@ void IceJellyfish::BuildBellColliders(const Matrix4x4& bellWorld, float pulse, s
             const Vector3 normal = Cross(tangent, meridian);
             const Vector3 center = {
                 c * (innerRadius + outerRadius) * 0.5f,
-                (upper + lower) * 0.5f - kBellSurfaceHeightOffset * heightScale,
+                (upper + lower) * 0.5f - col.bellSurfaceHeightOffset * heightScale,
                 s * (innerRadius + outerRadius) * 0.5f
             };
             Matrix4x4 local = MatrixMath::MakeIdentity4x4();
@@ -136,16 +119,16 @@ void IceJellyfish::BuildBellColliders(const Matrix4x4& bellWorld, float pulse, s
             local.m[3][1] = center.y;
             local.m[3][2] = center.z;
             boxes.push_back(MakeDeformedBellBox(local,
-                { 2.0f * outerRadius * std::tan(halfAngle) + kPanelWidthPadding, length + kPanelLengthPadding, kPanelThickness }, bellWorld, animation));
+                { 2.0f * outerRadius * std::tan(halfAngle) + col.panelWidthPadding, length + col.panelLengthPadding, col.panelThickness }, bellWorld, animation));
         }
     }
-    for (int tooth = 0; tooth < 16; ++tooth) {
-        const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(tooth) / 16.0f;
+    for (int tooth = 0; tooth < rimToothCount; ++tooth) {
+        const float angle = 2.0f * std::numbers::pi_v<float> * static_cast<float>(tooth) / static_cast<float>(rimToothCount);
         const Matrix4x4 local = MatrixMath::MakeAffineMatrix(
             { 1.0f, 1.0f, 1.0f }, Vector3 { 0.0f, -angle, 0.0f },
-            { std::cos(angle) * kRimToothRadius * radialScale, kRimToothHeight * heightScale,
-              std::sin(angle) * kRimToothRadius * radialScale });
+            { std::cos(angle) * col.rimToothRadius * radialScale, col.rimToothHeight * heightScale,
+              std::sin(angle) * col.rimToothRadius * radialScale });
         boxes.push_back(MakeDeformedBellBox(local,
-            { kRimToothSize.x * radialScale, kRimToothSize.y * heightScale, kRimToothSize.z * radialScale }, bellWorld, animation));
+            { col.rimToothSize.x * radialScale, col.rimToothSize.y * heightScale, col.rimToothSize.z * radialScale }, bellWorld, animation));
     }
 }

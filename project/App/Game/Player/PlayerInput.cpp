@@ -1,7 +1,7 @@
 #include "App/Game/Player/PlayerInput.h"
 #include "App/Game/Player/Aim/PlayerAim.h"
 #include "App/Game/Player/PlayerMovement.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/Input/Input.h"
 #include "Engine/Development/DevelopmentToolWindow.h"
 
@@ -36,7 +36,7 @@ PlayerInput::ControlInput PlayerInput::UpdateAimSteering(const Vector2& screenSi
     bool isAllRangeMode, float deltaTimeSeconds)
 {
     movement_.UpdateSteering(aim_.GetAimScreenPosition(), screenSizePixels, isAllRangeMode, deltaTimeSeconds, false);
-    return { movement_.GetSteeringInput(), GetPlayerSettingsConfig().core.aimRailResponse };
+    return { movement_.GetSteeringInput(), PlayerConfigLoader::Get().core.aimRailResponse };
 }
 
 // キーボード・マウス・パッドの違いを、移動処理が共通に扱える入力へまとめる。
@@ -77,7 +77,7 @@ PlayerInput::ControlInput PlayerInput::GetDirectGamepadControl(const Input& inpu
 {
     const Vector2 steering = aim_.UpdateDirectGamepadControl(input, deltaTimeSeconds);
     movement_.SetSteeringInput(steering);
-    return { steering, GetPlayerSettingsConfig().visual.directMovementResponse };
+    return { steering, PlayerConfigLoader::Get().visual.directMovementResponse };
 }
 
 // 使用クラス：GamePlayScene。キーボード移動とマウス操舵を切り替える。

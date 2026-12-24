@@ -2,7 +2,7 @@
 #include "Engine/Math/Easing.h"
 #include "IceJellyfishIceSpearAttack.h"
 #include "../../IceJellyfish.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include "Engine/Effect/EffectManager.h"
@@ -50,7 +50,7 @@ bool IceJellyfishIceSpearAttack::TryApplyTentacleColor(const IceJellyfish& boss,
     if (!isChargedSegment) {
         return false;
     }
-    const Vector4& chargedColor = GetBossSettingsConfig().iceJellyfish.attacks.iceSpear.chargedColor;
+    const Vector4& chargedColor = BossConfigLoader::Get().iceJellyfish.attacks.iceSpear.chargedColor;
     color = MathUtility::LerpColor(baseColor, chargedColor, Easing::SmoothStep(iceSpearPoseWeight_));
     return true;
 }
@@ -81,7 +81,7 @@ void IceJellyfishIceSpearAttack::FireVolley(IceJellyfish& boss, const PendingVol
         const Vector3 muzzle = boss.GetAttackSegmentPosition(tentacle, segment);
         EffectManager::GetInstance()->PlayEffect("JellyfishSpearFlash", muzzle);
         const Vector3 targetDirection = Normalize(target - muzzle);
-        const auto& is = GetBossSettingsConfig().iceJellyfish.attacks.iceSpear;
+        const auto& is = BossConfigLoader::Get().iceJellyfish.attacks.iceSpear;
         const float speed = is.bulletBaseSpeed + static_cast<float>(shot.volley) * is.bulletSpeedPerVolley;
         const int32_t spearCount = is.spearCount;
         for (int32_t spear = 0; spear < spearCount; ++spear) {
@@ -136,7 +136,7 @@ bool IceJellyfishIceSpearAttack::IsTentacleSelected(size_t tentacle) const
 // 照準の対象を返す。
 Vector3 IceJellyfishIceSpearAttack::GetAimTarget(size_t tentacle) const
 {
-    constexpr std::array<Vector3, 3> kTargetOffsets = {
+    constexpr std::array<Vector3, static_cast<size_t>(kVolleyCount)> kTargetOffsets = {
         Vector3 { -14.0f, 0.0f, 0.0f },
         Vector3 { 14.0f, 0.0f, 0.0f },
         Vector3 { 0.0f, 0.0f, 0.0f }
@@ -181,10 +181,10 @@ void IceJellyfishIceSpearAttack::Update(IceJellyfish& boss, float deltaTimeSecon
 {
     if (iceSpearVolley_ >= 0) {
         iceSpearTimer_ += deltaTimeSeconds;
-        if (iceSpearVolley_ < 3) {
+        if (iceSpearVolley_ < kVolleyCount) {
             iceSpearPoseWeight_ = (std::min)(1.0f, iceSpearPoseWeight_ + deltaTimeSeconds * kPoseChargeRate);
-            const auto& is = GetBossSettingsConfig().iceJellyfish.attacks.iceSpear;
-            while (iceSpearVolley_ < 3 &&
+            const auto& is = BossConfigLoader::Get().iceJellyfish.attacks.iceSpear;
+            while (iceSpearVolley_ < kVolleyCount &&
             iceSpearTimer_ >= is.firstVolleyDelaySeconds + static_cast<float>(iceSpearVolley_) * is.volleyIntervalSeconds) {
                 const int32_t tentacle = iceSpearTentacles_[iceSpearVolley_];
                 if (tentacle >= 0 && pendingVolleyCount_ < pendingVolleys_.size()) {
@@ -195,7 +195,7 @@ void IceJellyfishIceSpearAttack::Update(IceJellyfish& boss, float deltaTimeSecon
                 ++iceSpearVolley_;
             }
         }
-        if (iceSpearVolley_ >= 3) {
+        if (iceSpearVolley_ >= kVolleyCount) {
             iceSpearPoseWeight_ = (std::max)(0.0f, iceSpearPoseWeight_ - deltaTimeSeconds * kPoseReleaseRate);
             if (iceSpearPoseWeight_ <= 0.0f) {
                 iceSpearVolley_ = -1;

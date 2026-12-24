@@ -1,6 +1,7 @@
 #include "FearWormJumpOutState.h"
 #include "../FearWormEntryState.h"
 #include "../../FearWormEnemy.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Effect/EffectManager.h"
 #include "Engine/3D/Object3d.h"
@@ -56,7 +57,7 @@ void FearWormJumpOutState::PlaySplashIfNeeded(FearWormEntryState& entry, FearWor
     }
     // 水しぶきエフェクトを再生する位置を計算する
     Vector3 splashPosition = boss.segments_[0].position;
-    splashPosition.y = entry.waterHeight_ + kSplashHeightOffset;
+    splashPosition.y = entry.waterHeight_ + BossConfigLoader::Get().fearWorm.entry.splashHeightOffset;
     EffectManager::GetInstance()->PlayEffect("FearWormBreachSplash", splashPosition);
     entry.hasPlayedSplash_ = true;
 }
@@ -76,17 +77,19 @@ void FearWormJumpOutState::Initialize()
     surface_->SetReceiveShadow(false);
     surface_->SetRaytracingEnabled(false);
     surface_->SetRotate({ kSurfaceRotationRadians, 0.0f, 0.0f });
-    surface_->SetScale(kSurfaceScale);
+    surface_->SetScale(BossConfigLoader::Get().fearWorm.entry.surfaceScale);
 }
 
 // 水面を更新する。
 void FearWormJumpOutState::UpdateSurface(FearWormEntryState& entry, FearWormEnemy& boss)
 {
     if (!surface_ || !boss.player_) { return; }
+    const auto& entryConfig = BossConfigLoader::Get().fearWorm.entry;
     Vector3 surfacePosition = entry.EntrySurfacePosition(boss.player_->GetRailBasePosition());
     // 海面の波頂より上に置き、深度の競合を避ける。
-    surfacePosition.y += kSurfaceHeightOffset;
-    surfacePosition.z += kSurfaceOffsetZ;
+    surfacePosition.y += entryConfig.surfaceHeightOffset;
+    surfacePosition.z += entryConfig.surfaceVisualOffsetZ;
+    surface_->SetScale(entryConfig.surfaceScale);
     surface_->SetTranslate(surfacePosition);
     float shadowVisibility = 1.0f;
     if (entry.hasPlayedSplash_) {

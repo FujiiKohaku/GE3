@@ -1,5 +1,5 @@
 #include "FearWormDeadState.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "../FearWormEnemy.h"
 #include "Engine/Time/TimeManager.h"
 #include "Engine/Effect/EffectManager.h"
@@ -76,7 +76,7 @@ void FearWormDeadState::Burst(FearWormEnemy& boss)
 // カメラ揺れの強度を返す。
 float FearWormDeadState::GetCameraShakeStrength() const
 {
-    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const auto& fwCore = BossConfigLoader::Get().fearWorm.core;
     const float freezeSeconds = fwCore.deathFreezeDurationSeconds;
     const float burstSeconds = (std::max)(freezeSeconds + kMinBurstOffsetAfterFreezeSeconds, fwCore.deathBurstStartSeconds);
     if (isDeathSequenceFinished_ || elapsedSeconds_ < freezeSeconds) {
@@ -119,7 +119,7 @@ void FearWormDeadState::Update(FearWormEnemy& boss)
         hasPreviousMovementOrigin_ = true;
     }
 
-    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const auto& fwCore = BossConfigLoader::Get().fearWorm.core;
     const float freezeSeconds = fwCore.deathFreezeDurationSeconds;
     const float burstSeconds = (std::max)(freezeSeconds + kMinBurstOffsetAfterFreezeSeconds, fwCore.deathBurstStartSeconds);
     if (!hasPlayedPrelude_ && elapsedSeconds_ >= freezeSeconds) {

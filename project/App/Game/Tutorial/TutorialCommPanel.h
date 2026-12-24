@@ -18,8 +18,10 @@ public:
         const std::vector<std::string>& buttons = {}, std::optional<float> holdProgress = std::nullopt);
     // コンパクトを設定する。
     void SetCompact(bool compact) { isCompact_ = compact; }
+    static constexpr int kDefaultTotalSteps = 5;
+    static constexpr size_t kProgressFeatherCount = 14;
     // 進行度を設定する。
-    void SetProgress(int completed, int total = 5);
+    void SetProgress(int completed, int total = kDefaultTotalSteps);
     // チュートリアルCommパネルを非表示にする。
     void Hide() { isVisible_ = false; }
     // 表示の透明度や経過時間を進め、パネルの位置と文字・図形の配置を更新する。
@@ -43,7 +45,7 @@ private:
     size_t activePartCount_ = 0;
     std::unique_ptr<Sprite> frameSprite_;
     std::unique_ptr<Sprite> compactFrameSprite_;
-    std::array<std::unique_ptr<Sprite>, 14> progressFeatherSprites_;
+    std::array<std::unique_ptr<Sprite>, kProgressFeatherCount> progressFeatherSprites_;
     Vector2 panelPosition_ {};
     float panelScale_ = 1.0f;
     std::unique_ptr<Text> header_;
@@ -57,7 +59,7 @@ private:
     bool isVisible_ = false;
     bool isCompact_ = false;
     int completed_ = 0;
-    int total_ = 5;
+    int total_ = kDefaultTotalSteps;
     float alpha_ = 0.0f;
     float elapsed_ = 0.0f;
 };

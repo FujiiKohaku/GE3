@@ -1,6 +1,6 @@
 #include "App/Game/Player/PlayerWeaponController.h"
 #include "Engine/Effect/EffectManager.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/Development/DevelopmentToolWindow.h"
 #include "App/Game/Player/PlayerBullet/HomingMissileBullet.h"
 #include "App/Game/Player/PlayerBullet/NormalBullet.h"
@@ -60,7 +60,7 @@ void PlayerWeaponController::UpdateInput(Input* input, bool isDebugMode)
 	UpdateAssaultHeat(dt, isAssaultFiring);
 
 	if (isAssaultFiring) {
-		const auto& assault = GetPlayerSettingsConfig().weapons.assault;
+		const auto& assault = PlayerConfigLoader::Get().weapons.assault;
 		const float heatRatio = isOverheated_ ? 1.0f : std::clamp(heatGauge_, 0.0f, 1.0f);
 		const float leftMotor = std::clamp(
 			assault.vibrationLeftBase + assault.vibrationLeftHeatScale * (heatRatio * heatRatio), 0.0f, 1.0f);
@@ -137,7 +137,7 @@ void PlayerWeaponController::UpdateHomingInput(bool isFireHeld)
 void PlayerWeaponController::Initialize()
 {
 	ResetCombatState();
-	bulletModel_ = ModelManager::GetInstance()->Load(GetPlayerSettingsConfig().weapons.bulletModelPath);
+	bulletModel_ = ModelManager::GetInstance()->Load(PlayerConfigLoader::Get().weapons.bulletModelPath);
 }
 // クールダウンの残り時間を減らし、0未満になった場合は0に揃える。
 void PlayerWeaponController::UpdateCooldowns(float deltaTimeSeconds)
@@ -164,7 +164,7 @@ bool PlayerWeaponController::IsWeaponReady() const
 void PlayerWeaponController::StartCooldown()
 {
 	if (currentWeapon_ == WeaponType::HomingMissile) {
-		homingCooldownRemainingSeconds_ = GetPlayerSettingsConfig().weapons.homing.fireIntervalSeconds;
+		homingCooldownRemainingSeconds_ = PlayerConfigLoader::Get().weapons.homing.fireIntervalSeconds;
 	}
 }
 
@@ -172,7 +172,7 @@ void PlayerWeaponController::StartCooldown()
 float PlayerWeaponController::GetMissileReloadRatio() const
 {
 	if (IsWeaponReady()) { return 1.0f; }
-	const float fireInterval = GetPlayerSettingsConfig().weapons.homing.fireIntervalSeconds;
+	const float fireInterval = PlayerConfigLoader::Get().weapons.homing.fireIntervalSeconds;
 	return std::clamp(static_cast<float>(1.0 - homingCooldownRemainingSeconds_ / fireInterval), 0.0f, 1.0f);
 }
 
@@ -183,7 +183,7 @@ int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered,
 		if (isTriggered) { return 1; }
 		return 0;
 	}
-	const float fireInterval = GetPlayerSettingsConfig().weapons.assault.fireIntervalSeconds;
+	const float fireInterval = PlayerConfigLoader::Get().weapons.assault.fireIntervalSeconds;
 	int requestedShotCount = 0;
 	if (isTriggered) {
 		assaultCooldownSeconds_ = 0.0f;
@@ -300,13 +300,13 @@ bool PlayerWeaponController::FireBullet()
 		RemoveInvalidHomingLocks();
 		if (lockedTargets_.empty()) { return false; }
 
-		SoundManager::GetInstance()->Play(GetPlayerSettingsConfig().weapons.homing.shotSoundName);
+		SoundManager::GetInstance()->Play(PlayerConfigLoader::Get().weapons.homing.shotSoundName);
 		for (const HomingTarget& target : lockedTargets_) {
 			FireSingleBullet(target);
 		}
 	}
 	else {
-		SoundManager::GetInstance()->Play(GetPlayerSettingsConfig().weapons.assault.shotSoundName);
+		SoundManager::GetInstance()->Play(PlayerConfigLoader::Get().weapons.assault.shotSoundName);
 		FireSingleBullet({});
 	}
 	StartCooldown();
@@ -319,7 +319,7 @@ bool PlayerWeaponController::FireBullet()
 // 武器に弾を生成させ、熱量の色・銃口位置・照準方向・機体速度を反映して所有する。
 void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 {
-	const auto& weapons = GetPlayerSettingsConfig().weapons;
+	const auto& weapons = PlayerConfigLoader::Get().weapons;
 	const auto& assault = weapons.assault;
 	float shotSpeed = assault.bulletSpeed;
 	std::unique_ptr<PlayerBullet> bullet;
@@ -393,7 +393,7 @@ void PlayerWeaponController::FireSingleBullet(const HomingTarget& homingTarget)
 std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::FindConeRayPoint(const Sphere& muzzle, float speedPerFrame,
 	const Vector3& rayOrigin, const Vector3& aimPoint) const
 {
-	const auto& settings = GetPlayerSettingsConfig().aim;
+	const auto& settings = PlayerConfigLoader::Get().aim;
 	const Vector3 ray = aimPoint - rayOrigin;
 	if (!settings.isConeRayEnabled || !assaultSight_ || settings.coneRayHalfAngleDegrees <= 0 ||
 		settings.coneRayMaxDistance <= 0 || speedPerFrame <= 0 || Dot(ray, ray) < kMinRayLengthSquared) {
@@ -466,7 +466,7 @@ std::optional<PlayerWeaponController::ConeRayTarget> PlayerWeaponController::Fin
 // 機体に対する銃口の相対位置を、現在の姿勢でワールド位置へ変換する。
 Vector3 PlayerWeaponController::CalculateMuzzlePosition() const
 {
-	const auto& assault = GetPlayerSettingsConfig().weapons.assault;
+	const auto& assault = PlayerConfigLoader::Get().weapons.assault;
 	const Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
 	return MatrixMath::Transform({ 0.0f, assault.bulletSpawnOffsetY, assault.bulletSpawnOffsetZ }, worldMatrix);
 }
@@ -479,7 +479,7 @@ Vector3 PlayerWeaponController::CalculateShotMuzzlePosition() const
 			return *muzzlePosition;
 		}
 	}
-	const auto& assault = GetPlayerSettingsConfig().weapons.assault;
+	const auto& assault = PlayerConfigLoader::Get().weapons.assault;
 	Matrix4x4 worldMatrix = MatrixMath::MakeAffineMatrix(transform_.scale, transform_.rotate, transform_.translate);
 	Vector3 localMuzzle = { 0.0f, assault.bulletSpawnOffsetY, assault.bulletSpawnOffsetZ };
 	if (currentWeapon_ == WeaponType::Assault) {
@@ -568,7 +568,7 @@ int PlayerWeaponController::GetShotDamage(int baseDamage) const
 	// 発射時の熱量で威力を確定する。0%で等倍、100%およびオーバーヒート中は上限2倍。
 	if (baseDamage <= 0) { return 0; }
 	if (isOverheated_) {
-		return static_cast<int>(std::lround(baseDamage * GetPlayerSettingsConfig().weapons.assault.overheatDamageMultiplier));
+		return static_cast<int>(std::lround(baseDamage * PlayerConfigLoader::Get().weapons.assault.overheatDamageMultiplier));
 	}
 	return static_cast<int>(std::lround(baseDamage * (1.0f + heatGauge_)));
 }
@@ -584,7 +584,7 @@ void PlayerWeaponController::UpdateAssaultHeat(float deltaTimeSeconds, bool isAs
 	if (!isAssaultFireActive) {
 		isOverheated_ = false;
 		graceRemainingSeconds_ = 0.0f;
-		heatGauge_ = (std::max)(0.0f, heatGauge_ - GetPlayerSettingsConfig().weapons.assault.coolingPerSecond * deltaTimeSeconds);
+		heatGauge_ = (std::max)(0.0f, heatGauge_ - PlayerConfigLoader::Get().weapons.assault.coolingPerSecond * deltaTimeSeconds);
 		return;
 	}
 
@@ -608,7 +608,7 @@ void PlayerWeaponController::AddShotHeat()
 	if (isOverheated_) {
 		return;
 	}
-	const auto& assault = GetPlayerSettingsConfig().weapons.assault;
+	const auto& assault = PlayerConfigLoader::Get().weapons.assault;
 	//ヒートゲージ追加 100パーセント(0～1)を超えないようにminを使用
 	heatGauge_ = (std::min)(1.0f, heatGauge_ + assault.shotHeat);
 	// 熱量が100％以上で、猶予が0秒以下なら猶予を設定
@@ -683,7 +683,7 @@ bool PlayerWeaponController::UpdateHomingFireInput(bool isFireHeld, bool isEnabl
 void PlayerWeaponController::UpdateHomingTargets(bool isLocking, Camera* camera,
 	const Vector3& position, const Vector3& forward, const Vector2& aimPosition)
 {
-	const auto& weapons = GetPlayerSettingsConfig().weapons;
+	const auto& weapons = PlayerConfigLoader::Get().weapons;
 	const size_t maxLockCount = weapons.homing.maxLockCount;
 	if (!isLocking ||
 		camera == nullptr || lockedTargets_.size() >= maxLockCount) {

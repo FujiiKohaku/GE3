@@ -85,3 +85,10 @@ const TitleSettingsConfig& GetTitleSettingsConfig();
 
 // SettingsJson/Title/ の各JSONファイルを再読み込みする。
 void ReloadTitleSettingsConfig();
+
+// タイトル画面設定JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class TitleConfigLoader final {
+public:
+    static const TitleSettingsConfig& Get() { return GetTitleSettingsConfig(); }
+    static void Reload() { ReloadTitleSettingsConfig(); }
+};

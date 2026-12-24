@@ -60,10 +60,11 @@ void TimeManager::Update()
 
 void TimeManager::SetTimeScale(float timeScale)
 {
+    constexpr float kMaxTimeScale = 100.0f;
     if (!std::isfinite(timeScale)) {
         return;
     }
-    timeScale_ = std::clamp(timeScale, 0.0f, 100.0f);
+    timeScale_ = std::clamp(timeScale, 0.0f, kMaxTimeScale);
 }
 
 void TimeManager::SetMaxDeltaTime(float maxDeltaTime)
@@ -76,18 +77,22 @@ void TimeManager::SetMaxDeltaTime(float maxDeltaTime)
 
 void TimeManager::SetDebugTimeScale(float debugTimeScale)
 {
+    constexpr float kMaxDebugTimeScale = 4.0f;
     if (!std::isfinite(debugTimeScale)) {
         return;
     }
-    debugTimeScale_ = std::clamp(debugTimeScale, 0.0f, 4.0f);
+    debugTimeScale_ = std::clamp(debugTimeScale, 0.0f, kMaxDebugTimeScale);
 }
 
 float TimeManager::CycleDebugTimeScale()
 {
-    if (debugTimeScale_ > 0.75f) {
+    constexpr float kHalfSpeedThreshold = 0.75f;
+    constexpr float kQuarterSpeedThreshold = 0.35f;
+    constexpr float kQuarterSpeedScale = 0.25f;
+    if (debugTimeScale_ > kHalfSpeedThreshold) {
         debugTimeScale_ = 0.5f;
-    } else if (debugTimeScale_ > 0.35f) {
-        debugTimeScale_ = 0.25f;
+    } else if (debugTimeScale_ > kQuarterSpeedThreshold) {
+        debugTimeScale_ = kQuarterSpeedScale;
     } else {
         debugTimeScale_ = 1.0f;
     }
@@ -103,9 +108,10 @@ bool TimeManager::ToggleDebugPaused()
 
 void TimeManager::RequestDebugStepFrame(float stepSeconds)
 {
+    constexpr float kMinDebugStepSeconds = 0.001f;
     if (!std::isfinite(stepSeconds) || stepSeconds <= 0.0f) {
         return;
     }
     isDebugPaused_ = true;
-    pendingDebugStepSeconds_ = std::clamp(stepSeconds, 0.001f, maxDeltaTime_);
+    pendingDebugStepSeconds_ = std::clamp(stepSeconds, kMinDebugStepSeconds, maxDeltaTime_);
 }

@@ -8,6 +8,18 @@
 #include <fstream>
 
 namespace {
+constexpr uint32_t kDefaultShadowResolution = 2048u;
+constexpr float kDefaultShadowDistance = 350.0f;
+constexpr float kDefaultShadowCasterMargin = 220.0f;
+constexpr float kDefaultShadowStrength = 0.65f;
+constexpr float kDefaultShadowDepthBias = 0.00025f;
+constexpr float kDefaultShadowNormalBias = 0.18f;
+constexpr float kDefaultShadowPcfRadius = 1.0f;
+constexpr uint32_t kMinShadowResolution = 256u;
+constexpr uint32_t kMaxShadowResolution = 4096u;
+constexpr float kMaxShadowPcfRadius = 4.0f;
+constexpr float kMinFlightAreaRadius = 100.0f;
+
 // 高さ範囲を読み取る。
 RailHeightRangeSettings ReadHeightRange(const nlohmann::json& value, RailHeightRangeSettings fallback)
 {
@@ -119,18 +131,18 @@ bool StageCatalog::LoadStageSettings(
     if (json.contains("shadows")) {
         const auto& shadows = json["shadows"];
         settings.shadows.enabled = shadows.value("enabled", false);
-        settings.shadows.resolution = shadows.value("resolution", 2048u);
-        settings.shadows.distance = shadows.value("distance", 350.0f);
-        settings.shadows.casterMargin = shadows.value("caster_margin", 220.0f);
-        settings.shadows.strength = shadows.value("strength", 0.65f);
-        settings.shadows.depthBias = shadows.value("depth_bias", 0.00025f);
-        settings.shadows.normalBias = shadows.value("normal_bias", 0.18f);
-        settings.shadows.pcfRadius = shadows.value("pcf_radius", 1.0f);
-        if (settings.shadows.resolution < 256 || settings.shadows.resolution > 4096 ||
+        settings.shadows.resolution = shadows.value("resolution", kDefaultShadowResolution);
+        settings.shadows.distance = shadows.value("distance", kDefaultShadowDistance);
+        settings.shadows.casterMargin = shadows.value("caster_margin", kDefaultShadowCasterMargin);
+        settings.shadows.strength = shadows.value("strength", kDefaultShadowStrength);
+        settings.shadows.depthBias = shadows.value("depth_bias", kDefaultShadowDepthBias);
+        settings.shadows.normalBias = shadows.value("normal_bias", kDefaultShadowNormalBias);
+        settings.shadows.pcfRadius = shadows.value("pcf_radius", kDefaultShadowPcfRadius);
+        if (settings.shadows.resolution < kMinShadowResolution || settings.shadows.resolution > kMaxShadowResolution ||
             settings.shadows.distance <= 1.0f || settings.shadows.casterMargin < 0.0f ||
             settings.shadows.strength < 0.0f || settings.shadows.strength > 1.0f ||
             settings.shadows.depthBias < 0.0f || settings.shadows.normalBias < 0.0f ||
-            settings.shadows.pcfRadius < 0.0f || settings.shadows.pcfRadius > 4.0f) {
+            settings.shadows.pcfRadius < 0.0f || settings.shadows.pcfRadius > kMaxShadowPcfRadius) {
             lastError_ = "Invalid shadow settings: " + settings.id;
             return false;
         }
@@ -142,7 +154,7 @@ bool StageCatalog::LoadStageSettings(
         settings.flightAreaRadius = flight.value("area_radius", settings.flightAreaRadius);
         settings.flightMinHeight = flight.value("min_height", settings.flightMinHeight);
         settings.flightMaxHeight = flight.value("max_height", settings.flightMaxHeight);
-        if (settings.flightAreaRadius <= 100.0f ||
+        if (settings.flightAreaRadius <= kMinFlightAreaRadius ||
             settings.flightMinHeight >= settings.flightMaxHeight) {
             lastError_ = "Invalid flight area: " + settings.id;
             return false;
@@ -224,8 +236,8 @@ bool StageCatalog::LoadStageSettings(
         settings.ruinsBranch.isForced = branch.value("forced", false);
         settings.ruinsBranch.startDistance = branch.at("start_distance").get<float>();
         settings.ruinsBranch.endDistance = branch.at("end_distance").get<float>();
-        settings.ruinsBranch.previewDistance = branch.value("preview_distance", 240.0f);
-        settings.ruinsBranch.selectionOffsetX = branch.value("selection_offset_x", -3.0f);
+        settings.ruinsBranch.previewDistance = branch.value("preview_distance", settings.ruinsBranch.previewDistance);
+        settings.ruinsBranch.selectionOffsetX = branch.value("selection_offset_x", settings.ruinsBranch.selectionOffsetX);
         for (const auto& point : branch.at("control_points")) {
             if (!point.is_array() || point.size() != 3) {
                 lastError_ = "Invalid ruins branch control point: " + settings.id;
@@ -314,10 +326,10 @@ bool StageCatalog::LoadStageSettings(
                 return false;
             }
         }
-        settings.electricGateCycle.offDurationSeconds = cycle.value("off_duration_seconds", 3.0);
-        settings.electricGateCycle.warningDurationSeconds = cycle.value("warning_duration_seconds", 0.75);
-        settings.electricGateCycle.onDurationSeconds = cycle.value("on_duration_seconds", 2.0);
-        settings.electricGateCycle.initialPhaseSeconds = cycle.value("initial_phase_seconds", 0.0);
+        settings.electricGateCycle.offDurationSeconds = cycle.value("off_duration_seconds", settings.electricGateCycle.offDurationSeconds);
+        settings.electricGateCycle.warningDurationSeconds = cycle.value("warning_duration_seconds", settings.electricGateCycle.warningDurationSeconds);
+        settings.electricGateCycle.onDurationSeconds = cycle.value("on_duration_seconds", settings.electricGateCycle.onDurationSeconds);
+        settings.electricGateCycle.initialPhaseSeconds = cycle.value("initial_phase_seconds", settings.electricGateCycle.initialPhaseSeconds);
     }
     if (!settings.electricGateCycle.IsValid()) {
         lastError_ = "Invalid electric_gate_cycle (off_duration_seconds, warning_duration_seconds, "

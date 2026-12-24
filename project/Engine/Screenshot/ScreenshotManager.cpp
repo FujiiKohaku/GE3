@@ -44,16 +44,21 @@ void ScreenshotManager::Initialize(DirectXCommon* dxCommon, WinApp* winApp)
     dxCommon_ = dxCommon;
     winApp_ = winApp;
 
+    constexpr float kNotificationRightMargin = 24.0f;
+    constexpr float kNotificationTopMargin = 24.0f;
+    constexpr float kNotificationFontSize = 24.0f;
+    constexpr Vector4 kNotificationSuccessColor { 0.475f, 0.902f, 0.702f, 1.0f };
+
     notificationText_.Initialize(
         "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf");
     notificationText_.SetText("Screenshot copied");
     notificationText_.SetPosition({
-        static_cast<float>(WinApp::kClientWidth) - 24.0f,
-        24.0f
+        static_cast<float>(WinApp::kClientWidth) - kNotificationRightMargin,
+        kNotificationTopMargin
     });
     notificationText_.SetAnchorPoint({ 1.0f, 0.0f });
-    notificationText_.SetFontSize(24.0f);
-    notificationText_.SetColor({ 0.475f, 0.902f, 0.702f, 1.0f });
+    notificationText_.SetFontSize(kNotificationFontSize);
+    notificationText_.SetColor(kNotificationSuccessColor);
     notificationText_.SetOutlineColor({ 0.0f, 0.0f, 0.0f, 1.0f });
     notificationText_.SetOutlineWidth(1.0f);
     notificationText_.SetShadowOffset({ 2.0f, 2.0f });
@@ -403,14 +408,16 @@ std::filesystem::path ScreenshotManager::CreatePngPath() const
 
 void ScreenshotManager::ShowSuccessNotification()
 {
+    constexpr Vector4 kNotificationSuccessColor { 0.475f, 0.902f, 0.702f, 1.0f };
     notificationText_.SetText("Screenshot copied");
-    notificationText_.SetColor({ 0.475f, 0.902f, 0.702f, 1.0f });
+    notificationText_.SetColor(kNotificationSuccessColor);
     notificationTimer_ = kNotificationDuration;
 }
 
 void ScreenshotManager::ShowFailureNotification()
 {
+    constexpr Vector4 kNotificationErrorColor { 1.0f, 0.353f, 0.239f, 1.0f };
     notificationText_.SetText("Screenshot failed");
-    notificationText_.SetColor({ 1.0f, 0.353f, 0.239f, 1.0f });
+    notificationText_.SetColor(kNotificationErrorColor);
     notificationTimer_ = kNotificationDuration;
 }

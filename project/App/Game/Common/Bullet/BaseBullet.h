@@ -114,10 +114,11 @@ protected:
     // 時間の倍率を返す。
     virtual float GetTimeScale() const { return 1.0f; }
 private:
+    static constexpr float kDefaultMaxLifeTimeSeconds = 5.0f;
     bool isAlive_ = true;
     bool fogEnabled_ = true;
     float lifeTime_ = 0.0f;
-    float maxLifeTime_ = 5.0f; // 最大寿命時間（秒）
+    float maxLifeTime_ = kDefaultMaxLifeTimeSeconds; // 最大寿命時間（秒）
     int damage_ = 1; // ダメージ
     float collisionRadius_ = 1.0f; // 衝突判定用の半径
 };

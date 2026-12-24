@@ -1,6 +1,6 @@
 // 戦闘行動の切り替えと、共通の座標・弾生成・描画処理。
 #include "FearWormBattleState.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 #include "State/FearWormTiming.h"
 #include "../FearWormEnemy.h"
@@ -16,6 +16,10 @@
 #include "App/Game/Enemy/Bullet/Types/NormalEnemyBullet.h"
 #include <utility>
 
+namespace {
+constexpr float kMadModeHealthRateThreshold = 0.30f;
+}
+
 // フィアワーム戦闘の状態を更新する。
 void FearWormBattleState::Update(FearWormEnemy& boss)
 {
@@ -27,13 +31,13 @@ void FearWormBattleState::Update(FearWormEnemy& boss)
     }
     if (!boss.HasAliveBodyParts()) {
         ChangeAction(ActionType::Beam, boss);
-    } else if (boss.HealthRate() <= 0.30f && !hasTriggeredMadMode_) {
+    } else if (boss.HealthRate() <= kMadModeHealthRateThreshold && !hasTriggeredMadMode_) {
         ChangeAction(ActionType::SpiralBarrage, boss);
     }
 
     const float deltaTimeSeconds = TimeManager::GetInstance()->GetDeltaTime();
     const float movementSpeedRate = boss.MovementSpeedRate();
-    orbitAngle_ += deltaTimeSeconds * GetBossSettingsConfig().fearWorm.movement.orbitAngularSpeed * movementSpeedRate;
+    orbitAngle_ += deltaTimeSeconds * BossConfigLoader::Get().fearWorm.movement.orbitAngularSpeed * movementSpeedRate;
     if (actionType_ != ActionType::LineMissile && actionType_ != ActionType::SpiralBarrage
         && actionType_ != ActionType::Beam) {
         missileAttackTimer_ += deltaTimeSeconds;
@@ -90,7 +94,7 @@ void FearWormBattleState::UpdateBattleMovement(FearWormEnemy& boss, const Vector
     if (movementTransitionRemainingSeconds_ > 0.0f && deltaTimeSeconds > 0.0f) {
         movementTransitionRemainingSeconds_ =
             (std::max)(0.0f, movementTransitionRemainingSeconds_ - deltaTimeSeconds);
-        const float transitionSeconds = GetBossSettingsConfig().fearWorm.core.movementTransitionSeconds;
+        const float transitionSeconds = BossConfigLoader::Get().fearWorm.core.movementTransitionSeconds;
         const float progress = 1.0f - movementTransitionRemainingSeconds_ / transitionSeconds;
         const float blend = Easing::SmoothStep(progress);
         nextPosition = Lerp(position + transitionStartVelocity_ * deltaTimeSeconds, nextPosition, blend);
@@ -145,7 +149,7 @@ Vector3 FearWormBattleState::HeadMuzzlePosition(const FearWormEnemy& boss) const
 
     Vector3 direction = NormalizeSafe(headAimDirection_);
 
-    const float headMuzzleOffset = GetBossSettingsConfig().fearWorm.core.headMuzzleOffset;
+    const float headMuzzleOffset = BossConfigLoader::Get().fearWorm.core.headMuzzleOffset;
     position.x += direction.x * headMuzzleOffset;
     position.y += direction.y * headMuzzleOffset;
     position.z += direction.z * headMuzzleOffset;
@@ -347,7 +351,7 @@ void FearWormBattleState::ChangeAction(ActionType type, FearWormEnemy& boss)
     case ActionType::Beam: nextAction = &beamActionState_; break;
     default: return;
     }
-    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const auto& fwCore = BossConfigLoader::Get().fearWorm.core;
     // ビームへの移行は専用のセンタリング演出に任せる。
     movementTransitionRemainingSeconds_ =
         currentAction_ != nullptr && type != ActionType::Beam ? fwCore.movementTransitionSeconds : 0.0f;
@@ -370,7 +374,7 @@ void FearWormBattleState::ChangeAction(ActionType type, FearWormEnemy& boss)
 // 行動を完了する。
 void FearWormBattleState::FinishAction(FearWormEnemy& boss)
 {
-    const auto& fwCore = GetBossSettingsConfig().fearWorm.core;
+    const auto& fwCore = BossConfigLoader::Get().fearWorm.core;
     ActionType nextAction = ActionType::OrbitShot;
     if (missileAttackTimer_ >= fwCore.missileAttackIntervalSeconds
         && actionType_ != ActionType::LineMissile && actionType_ != ActionType::SpiralBarrage) {
@@ -399,7 +403,7 @@ bool FearWormBattleState::CanFire(const FearWormEnemy& boss) const
         return false;
     }
     const Vector3 toEnemy = boss.GetPosition() - boss.player_->GetTranslate();
-    return IsEnemyAhead(toEnemy, boss.player_->GetFlightForward()) && Vector3Length(toEnemy) <= kEnemyShootingRange;
+    return IsEnemyAhead(toEnemy, boss.player_->GetFlightForward()) && Vector3Length(toEnemy) <= GetEnemyShootingRange();
 }
 
 // 発射区間を選択する。

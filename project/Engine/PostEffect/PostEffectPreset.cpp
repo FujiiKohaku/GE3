@@ -25,9 +25,15 @@ constexpr FloatBinding kFloatBindings[] = {
     { "lightThreshold", &Parameters::lightThreshold }, { "lightStrength", &Parameters::lightStrength },
     { "lightRadius", &Parameters::lightRadius }, { "lightAngle", &Parameters::lightAngle }
 };
+constexpr double kMaxPresetNumericMagnitude = 1.0e8;
+constexpr float kMaxPresetCompensationEv = 10.0f;
+constexpr int kMinPresetRadialBlurSamples = 8;
+constexpr size_t kMaxPresetEffectCount = 48;
+constexpr float kMaxPresetExposure = 64.0f;
+
 void ValidateFinite(const nlohmann::json& value)
 {
-    if (value.is_number() && (!std::isfinite(value.get<double>()) || std::abs(value.get<double>()) > 1.0e8)) {
+    if (value.is_number() && (!std::isfinite(value.get<double>()) || std::abs(value.get<double>()) > kMaxPresetNumericMagnitude)) {
         throw std::runtime_error("設定値が範囲外です");
     }
     if (value.is_structured()) { for (const auto& child : value) { ValidateFinite(child); } }
@@ -105,12 +111,12 @@ bool PostEffectManager::ApplyPresetConfig(const nlohmann::json& config, std::str
         if (!finalPass.at("toneMapping").is_number_integer()) { throw std::runtime_error("色の変換方式は整数で指定してください"); }
         const int toneMapping = finalPass.at("toneMapping").get<int>();
         const float compensationEv = finalPass.at("compensationEv").get<float>();
-        if (toneMapping < 0 || toneMapping > 1 || compensationEv < -10 || compensationEv > 10) { throw std::runtime_error("露出設定が範囲外です"); }
+        if (toneMapping < 0 || toneMapping > 1 || compensationEv < -kMaxPresetCompensationEv || compensationEv > kMaxPresetCompensationEv) { throw std::runtime_error("露出設定が範囲外です"); }
         const bool isFxaaEnabled = finalPass.at("fxaa").get<bool>();
         parameters.colorFinishSettings.x = static_cast<float>(toneMapping);
         parameters.colorFinishSettings.z = compensationEv;
         if (!CopyImageRenderer::IsValidParameter(parameters)) { throw std::runtime_error("ポストエフェクト設定が範囲外です"); }
-        if (parameters.radialBlurSampleCount < 8 || parameters.radialBlurWidth > 1.0f) { throw std::runtime_error("放射状ブラーは8〜128サンプル、幅0〜1で指定してください"); }
+        if (parameters.radialBlurSampleCount < kMinPresetRadialBlurSamples || parameters.radialBlurWidth > 1.0f) { throw std::runtime_error("放射状ブラーは8〜128サンプル、幅0〜1で指定してください"); }
         auto bloom = *bloomRenderer_->GetBloomParameter();
         const auto& bloomConfig = config.at("bloom");
         bloom.threshold = bloomConfig.at("threshold").get<float>();
@@ -125,7 +131,7 @@ bool PostEffectManager::ApplyPresetConfig(const nlohmann::json& config, std::str
         std::vector<std::pair<PostEffectType, Vector3>> customParameters;
         std::set<PostEffectType> types;
         const auto& effects = config.at("effects");
-        if (!effects.is_array() || effects.size() > 48) { throw std::runtime_error("効果の一覧が不正です"); }
+        if (!effects.is_array() || effects.size() > kMaxPresetEffectCount) { throw std::runtime_error("効果の一覧が不正です"); }
         for (const auto& entry : effects) {
             PostEffectInfo effect;
             effect.type = ParseType(entry.at("type").get<std::string>());
@@ -158,7 +164,7 @@ bool PostEffectManager::ApplyPresetConfig(const nlohmann::json& config, std::str
         DistanceFogData fog { fogArray.at(0).get<float>(), fogArray.at(1).get<float>(), fogArray.at(2).get<float>(), fogArray.at(3).get<float>() };
         Vector4 color { colorArray.at(0).get<float>(), colorArray.at(1).get<float>(), colorArray.at(2).get<float>(), colorArray.at(3).get<float>() };
         const float exposure = atmosphere.at("exposure").get<float>();
-        if (fog.start < 0 || fog.end <= fog.start || fog.density < 0 || fog.curve <= 0 || exposure <= 0 || exposure > 64) { throw std::runtime_error("霧・露出が範囲外です"); }
+        if (fog.start < 0 || fog.end <= fog.start || fog.density < 0 || fog.curve <= 0 || exposure <= 0 || exposure > kMaxPresetExposure) { throw std::runtime_error("霧・露出が範囲外です"); }
         nlohmann::json savedConfig = config;
         std::vector<PostEffectType> pipelineTypes { PostEffectType::Copy, PostEffectType::ToneMap, PostEffectType::FXAA };
         for (const auto& effect : chain) { if (effect.enabled) { pipelineTypes.push_back(effect.type); } }

@@ -1,5 +1,5 @@
 #include "App/Game/Stage/StageFloor.h"
-#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
 #include "App/Game/Stage/StageCatalog.h"
 #include "App/Game/Stage/StageRail.h"
 #include "Engine/3D/ModelManager.h"
@@ -15,54 +15,6 @@
 #include <random>
 
 namespace {
-constexpr size_t kBossSceneryClusterCount = 20;
-constexpr float kBossSceneryDistanceJitter = 46.0f;
-constexpr float kBossSceneryMinSideDistance = 72.0f;
-constexpr float kBossSceneryMaxSideDistance = 142.0f;
-constexpr float kBossSceneryMinHeightOffset = 0.35f;
-constexpr float kBossSceneryMaxHeightOffset = 1.40f;
-constexpr float kBossSceneryMinScale = 0.80f;
-constexpr float kBossSceneryMaxScale = 1.55f;
-constexpr float kBossSceneryMinBrightness = 0.72f;
-constexpr float kBossSceneryMaxBrightness = 0.96f;
-constexpr size_t kBossSceneryMinPartCount = 2;
-constexpr float kBossSceneryMinFirstDistance = 46.0f;
-constexpr float kBossSceneryPreSpawnMargin = 90.0f;
-constexpr float kBossSceneryFarClipMargin = 120.0f;
-constexpr float kDefaultPlaneTileWidth = 100.0f;
-constexpr float kDefaultPlaneTileLength = 360.0f;
-constexpr const char* kReefClusterModel = "Environment/Ocean/reef_cluster.obj";
-constexpr const char* kCoralGardenModel = "Environment/Ocean/coral_garden.obj";
-constexpr const char* kRockArchModel = "Environment/Ocean/rock_arch.obj";
-constexpr const char* kStoneGateModel = "Environment/Ocean/FloatingRuins/floating_gate_offsetgate.obj";
-constexpr const char* kStoneWallModel = "Environment/Ocean/FloatingRuins/floating_slalom_wall_masonry.obj";
-constexpr const char* kFloatingRuinsMaterial = "resources/Shaders/3D/Object3D/FloatingRuins";
-
-struct BossSceneryPart {
-    const char* modelPath;
-    Vector3 offset;
-    float scale;
-    const char* materialPath = nullptr;
-};
-
-constexpr BossSceneryPart kBossSceneryLayouts[][3] = {
-    {
-        { kReefClusterModel, { 0.0f, -1.5f, 0.0f }, 1.45f },
-        { kCoralGardenModel, { 15.0f, -1.5f, -10.0f }, 1.25f },
-        { kStoneWallModel, { -13.0f, -2.0f, 14.0f }, 1.3f, kFloatingRuinsMaterial },
-    },
-    {
-        { kStoneGateModel, { 0.0f, 5.0f, 0.0f }, 0.95f, kFloatingRuinsMaterial },
-        { kCoralGardenModel, { -15.0f, -1.0f, 12.0f }, 1.35f },
-        { kStoneWallModel, { 15.0f, -1.5f, -15.0f }, 1.05f, kFloatingRuinsMaterial },
-    },
-    {
-        { kRockArchModel, {}, 1.25f },
-        { kReefClusterModel, { 12.0f, -1.5f, 12.0f }, 1.05f },
-        { kCoralGardenModel, { -12.0f, -1.5f, -14.0f }, 1.2f },
-    },
-};
-
 struct BossSceneryPlacement {
     float railDistance;
     float sideOffset;
@@ -75,21 +27,25 @@ struct BossSceneryPlacement {
 };
 
 // 間隔に余裕を持たせ、隣り合う2組を左右に分けてから個々の配置を変える。
-std::array<BossSceneryPlacement, kBossSceneryClusterCount> GenerateBossSceneryPlacements(
+std::vector<BossSceneryPlacement> GenerateBossSceneryPlacements(
     float bossSpawnDistance, std::mt19937& randomEngine)
 {
-    std::uniform_real_distribution<float> distanceJitter(-kBossSceneryDistanceJitter, kBossSceneryDistanceJitter);
-    std::uniform_real_distribution<float> sideDistance(kBossSceneryMinSideDistance, kBossSceneryMaxSideDistance);
-    std::uniform_real_distribution<float> heightOffset(kBossSceneryMinHeightOffset, kBossSceneryMaxHeightOffset);
+    const auto& cfg = GimmickConfigLoader::Get().stageFloor;
+    const size_t clusterCount = static_cast<size_t>((std::max)(0, cfg.bossSceneryClusterCount));
+    if (clusterCount == 0 || cfg.bossSceneryLayouts.empty()) {
+        return {};
+    }
+    std::uniform_real_distribution<float> distanceJitter(-cfg.bossSceneryDistanceJitter, cfg.bossSceneryDistanceJitter);
+    std::uniform_real_distribution<float> sideDistance(cfg.bossSceneryMinSideDistance, cfg.bossSceneryMaxSideDistance);
+    std::uniform_real_distribution<float> heightOffset(cfg.bossSceneryMinHeightOffset, cfg.bossSceneryMaxHeightOffset);
     std::uniform_real_distribution<float> yaw(-std::numbers::pi_v<float>, std::numbers::pi_v<float>);
-    std::uniform_real_distribution<float> scale(kBossSceneryMinScale, kBossSceneryMaxScale);
-    std::uniform_real_distribution<float> brightness(kBossSceneryMinBrightness, kBossSceneryMaxBrightness);
-    std::uniform_int_distribution<size_t> layoutIndex(0, std::size(kBossSceneryLayouts) - 1);
-    std::uniform_int_distribution<size_t> partCount(kBossSceneryMinPartCount, std::size(kBossSceneryLayouts[0]));
+    std::uniform_real_distribution<float> scale(cfg.bossSceneryMinScale, cfg.bossSceneryMaxScale);
+    std::uniform_real_distribution<float> brightness(cfg.bossSceneryMinBrightness, cfg.bossSceneryMaxBrightness);
+    std::uniform_int_distribution<size_t> layoutIndexDist(0, cfg.bossSceneryLayouts.size() - 1);
     std::bernoulli_distribution chooseLeft;
 
-    const float firstDistance = (std::max)(kBossSceneryMinFirstDistance, bossSpawnDistance - kBossSceneryPreSpawnMargin);
-    std::array<BossSceneryPlacement, kBossSceneryClusterCount> placements {};
+    const float firstDistance = (std::max)(cfg.bossSceneryMinFirstDistance, bossSpawnDistance - cfg.bossSceneryPreSpawnMargin);
+    std::vector<BossSceneryPlacement> placements(clusterCount);
     float sideSign = 1.0f;
     for (size_t index = 0; index < placements.size(); ++index) {
         if (index % 2 == 0) {
@@ -98,15 +54,19 @@ std::array<BossSceneryPlacement, kBossSceneryClusterCount> GenerateBossSceneryPl
         } else {
             sideSign = -sideSign;
         }
+        const size_t chosenLayout = layoutIndexDist(randomEngine);
+        const size_t maxPartCount = (std::max)(size_t(1), cfg.bossSceneryLayouts[chosenLayout].size());
+        const size_t minPartCount = std::clamp(static_cast<size_t>(cfg.bossSceneryMinPartCount), size_t(1), maxPartCount);
+        std::uniform_int_distribution<size_t> partCountDist(minPartCount, maxPartCount);
         placements[index] = {
-            firstDistance + static_cast<float>(index) * GetGimmickSettingsConfig().stageFloor.bossSceneryClusterSpacing + distanceJitter(randomEngine),
+            firstDistance + static_cast<float>(index) * cfg.bossSceneryClusterSpacing + distanceJitter(randomEngine),
             sideSign * sideDistance(randomEngine),
             heightOffset(randomEngine),
             yaw(randomEngine),
             scale(randomEngine),
             brightness(randomEngine),
-            layoutIndex(randomEngine),
-            partCount(randomEngine),
+            chosenLayout,
+            partCountDist(randomEngine),
         };
     }
     return placements;
@@ -130,7 +90,7 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
         return;
     }
 
-    const auto& cfg = GetGimmickSettingsConfig().stageFloor;
+    const auto& cfg = GimmickConfigLoader::Get().stageFloor;
     if (stageId == "stage01" || settings.allRangeMode) {
         oceanSurface_ = std::make_unique<OceanSurface>();
         const float farClip = camera.GetFarClip();
@@ -157,7 +117,7 @@ void StageFloor::Initialize(const StageSettings& settings, std::string_view stag
     }
 
     Model* model = ModelManager::GetInstance()->CreatePlane(
-        settings.floorTexture, kDefaultPlaneTileWidth, kDefaultPlaneTileLength);
+        settings.floorTexture, cfg.defaultPlaneTileWidth, cfg.defaultPlaneTileLength);
     plane_ = std::make_unique<Object3d>();
     plane_->Initialize(Object3dManager::GetInstance());
     plane_->SetModel(model);
@@ -201,11 +161,13 @@ void StageFloor::InitializeBossScenery(const StageRail& rail, float bossSpawnDis
         const Vector3 objectRight { cosYaw, 0.0f, -sinYaw };
         const Vector3 objectForward { sinYaw, 0.0f, cosYaw };
 
+        const auto& layouts = GimmickConfigLoader::Get().stageFloor.bossSceneryLayouts;
         BossSceneryCluster& cluster = bossScenery_.emplace_back();
         cluster.railDistance = placement.railDistance;
-        const auto& layout = kBossSceneryLayouts[placement.layoutIndex];
-        for (size_t index = 0; index < placement.partCount; ++index) {
-            const BossSceneryPart& part = layout[index];
+        const auto& layout = layouts[placement.layoutIndex];
+        cluster.objects.reserve(placement.partCount);
+        for (size_t index = 0; index < placement.partCount && index < layout.size(); ++index) {
+            const BossSceneryPartConfig& part = layout[index];
             Model* model = ModelManager::GetInstance()->Load(part.modelPath);
             if (model == nullptr) { continue; }
             const Vector3 offset = part.offset * placement.scale;
@@ -213,7 +175,7 @@ void StageFloor::InitializeBossScenery(const StageRail& rail, float bossSpawnDis
             auto object = std::make_unique<Object3d>();
             object->Initialize(Object3dManager::GetInstance());
             object->SetModel(model);
-            if (part.materialPath != nullptr) {
+            if (!part.materialPath.empty()) {
                 object->SetMaterial(part.materialPath);
             }
             object->SetTranslate(center + objectRight * offset.x + objectForward * offset.z +
@@ -225,7 +187,7 @@ void StageFloor::InitializeBossScenery(const StageRail& rail, float bossSpawnDis
             object->SetReceiveShadow(false);
             object->SetRaytracingEnabled(false);
             object->Update();
-            cluster.objects[index] = std::move(object);
+            cluster.objects.push_back(std::move(object));
         }
     }
 }
@@ -234,7 +196,7 @@ void StageFloor::InitializeBossScenery(const StageRail& rail, float bossSpawnDis
 void StageFloor::ExtendToRailLength(float railLength, float cameraFarClip)
 {
     if (oceanSurface_) {
-        oceanSurface_->SetLength(railLength + cameraFarClip + GetGimmickSettingsConfig().stageFloor.oceanForwardMargin - oceanSurface_->GetStartZ());
+        oceanSurface_->SetLength(railLength + cameraFarClip + GimmickConfigLoader::Get().stageFloor.oceanForwardMargin - oceanSurface_->GetStartZ());
     }
     if (plane_) {
         ResizePlane(railLength);
@@ -245,7 +207,7 @@ void StageFloor::ExtendToRailLength(float railLength, float cameraFarClip)
 void StageFloor::ResizePlane(float length)
 {
     plane_->SetTranslate({ 0.0f, floorHeight_, length * 0.5f });
-    plane_->SetScale({ GetGimmickSettingsConfig().stageFloor.planeWidth, length, 1.0f });
+    plane_->SetScale({ GimmickConfigLoader::Get().stageFloor.planeWidth, length, 1.0f });
 }
 
 // 平面を更新する。
@@ -285,9 +247,9 @@ void StageFloor::DrawPlane()
 // ボス背景を描画する。
 void StageFloor::DrawBossScenery(const Camera& camera, float railDistance)
 {
-    const auto& cfg = GetGimmickSettingsConfig().stageFloor;
+    const auto& cfg = GimmickConfigLoader::Get().stageFloor;
     const float maxDrawDistanceAhead =
-        (std::max)(cfg.bossSceneryDrawDistanceAhead, camera.GetFarClip() + kBossSceneryFarClipMargin);
+        (std::max)(cfg.bossSceneryDrawDistanceAhead, camera.GetFarClip() + cfg.bossSceneryFarClipMargin);
     for (const BossSceneryCluster& cluster : bossScenery_) {
         const float distanceAhead = cluster.railDistance - railDistance;
         if (distanceAhead > maxDrawDistanceAhead) { break; }

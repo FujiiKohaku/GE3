@@ -20,17 +20,24 @@ void DxrLocalShadowRenderer::Initialize() {
 #endif
 }
 bool DxrLocalShadowRenderer::SetSettings(const DxrLocalShadowSettings& settings) {
-    if (settings.maxLightCount < 1 || settings.maxLightCount > 8 || settings.sampleCount < 1 || settings.sampleCount > 16
-        || settings.spatialPassCount > 3 || !std::isfinite(settings.emitterRadius) || settings.emitterRadius < 0 || settings.emitterRadius > 1000
-        || !std::isfinite(settings.normalBias) || settings.normalBias < 0 || settings.normalBias > 10
+    constexpr uint32_t kMaxLocalShadowLightCount = 8;
+    constexpr uint32_t kMaxSampleCount = 16;
+    constexpr uint32_t kMaxSpatialPassCount = 3;
+    constexpr float kMaxEmitterRadius = 1000.0f;
+    constexpr float kMaxNormalBias = 10.0f;
+    constexpr float kMaxHistoryWeight = 0.95f;
+    constexpr float kLocalShadowPassMaxDistance = 100000.0f;
+    if (settings.maxLightCount < 1 || settings.maxLightCount > kMaxLocalShadowLightCount || settings.sampleCount < 1 || settings.sampleCount > kMaxSampleCount
+        || settings.spatialPassCount > kMaxSpatialPassCount || !std::isfinite(settings.emitterRadius) || settings.emitterRadius < 0 || settings.emitterRadius > kMaxEmitterRadius
+        || !std::isfinite(settings.normalBias) || settings.normalBias < 0 || settings.normalBias > kMaxNormalBias
         || !std::isfinite(settings.rayBias) || settings.rayBias <= 0 || settings.rayBias > 1
-        || !std::isfinite(settings.historyWeight) || settings.historyWeight < 0 || settings.historyWeight > 0.95f) { return false; }
+        || !std::isfinite(settings.historyWeight) || settings.historyWeight < 0 || settings.historyWeight > kMaxHistoryWeight) { return false; }
     if (settings.emitterRadius != settings_.emitterRadius || settings.maxLightCount != settings_.maxLightCount) { pass_.ResetHistory(); }
     auto passSettings = pass_.GetSettings(); passSettings.isEnabled = settings.isEnabled;
     passSettings.isDebugVisible = settings.isDebugVisible; passSettings.shouldUseTemporalHistory = settings.shouldUseTemporalHistory;
     passSettings.sampleCount = settings.sampleCount; passSettings.spatialPassCount = settings.spatialPassCount;
     passSettings.normalBias = settings.normalBias; passSettings.rayBias = settings.rayBias; passSettings.historyWeight = settings.historyWeight;
-    passSettings.maxRoughness = 1; passSettings.maxDistance = 100000;
+    passSettings.maxRoughness = 1; passSettings.maxDistance = kLocalShadowPassMaxDistance;
     if (!pass_.SetSettings(passSettings)) { return false; }
     settings_ = settings; return true;
 }

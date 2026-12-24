@@ -130,12 +130,21 @@ void ScreenSpaceGlobalIllumination::Initialize()
 
 bool ScreenSpaceGlobalIllumination::SetSettings(const ScreenSpaceGlobalIlluminationSettings& settings)
 {
+    constexpr float kMaxDistance = 100.0f;
+    constexpr float kMinThickness = 0.01f;
+    constexpr float kMaxThickness = 5.0f;
+    constexpr float kMaxHistoryWeight = 0.95f;
+    constexpr float kMinRadiance = 0.1f;
+    constexpr float kMaxRadiance = 32.0f;
+    constexpr uint32_t kMaxRayCount = 16;
+    constexpr uint32_t kMinStepCount = 4;
+    constexpr uint32_t kMaxStepCount = 64;
     if (!std::isfinite(settings.strength) || settings.strength < 0 || settings.strength > 2 ||
-        !std::isfinite(settings.maxDistance) || settings.maxDistance < 0.5f || settings.maxDistance > 100 ||
-        !std::isfinite(settings.thickness) || settings.thickness < 0.01f || settings.thickness > 5 ||
-        !std::isfinite(settings.historyWeight) || settings.historyWeight < 0 || settings.historyWeight > 0.95f ||
-        !std::isfinite(settings.maxRadiance) || settings.maxRadiance < 0.1f || settings.maxRadiance > 32 ||
-        settings.rayCount < 1 || settings.rayCount > 16 || settings.stepCount < 4 || settings.stepCount > 64 ||
+        !std::isfinite(settings.maxDistance) || settings.maxDistance < 0.5f || settings.maxDistance > kMaxDistance ||
+        !std::isfinite(settings.thickness) || settings.thickness < kMinThickness || settings.thickness > kMaxThickness ||
+        !std::isfinite(settings.historyWeight) || settings.historyWeight < 0 || settings.historyWeight > kMaxHistoryWeight ||
+        !std::isfinite(settings.maxRadiance) || settings.maxRadiance < kMinRadiance || settings.maxRadiance > kMaxRadiance ||
+        settings.rayCount < 1 || settings.rayCount > kMaxRayCount || settings.stepCount < kMinStepCount || settings.stepCount > kMaxStepCount ||
         static_cast<uint32_t>(settings.debugMode) > 2) { return false; }
     if (settings.isEnabled != settings_.isEnabled || settings.strength != settings_.strength ||
         settings.maxDistance != settings_.maxDistance || settings.thickness != settings_.thickness ||

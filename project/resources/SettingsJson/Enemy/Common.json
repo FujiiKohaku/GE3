@@ -12,6 +12,7 @@
   },
   "DefaultScale": [2.0, 2.0, 2.0],
   "DefaultCollisionRadius": 3.0,
+  "ShootingRange": 280.0,
   "FallOut": {
     "Gravity": 42.0,
     "MaxDurationSeconds": 4.0,
@@ -19,6 +20,12 @@
     "OffscreenMarginPixels": 160.0,
     "InitialVelocity": [6.0, 5.0, 3.0],
     "InitialAngularVelocity": [3.2, 4.5, 5.2]
+  },
+  "Bullet": {
+    "CullDistanceBehindPlayer": 120.0,
+    "ApproachWarningSeconds": 0.45,
+    "ApproachFlashLeadSeconds": 0.10,
+    "ApproachFlashDurationSeconds": 0.09
   },
   "Surface": {
     "DefaultNormalMapStrength": 0.2,
@@ -34,7 +41,18 @@
     "EyeTravelMaxX": 0.14,
     "EyeTravelRadiusRatioY": 0.55,
     "EyeTravelMaxY": 0.10,
-    "EyeSmoothingRate": 14.0
+    "EyeSmoothingRate": 14.0,
+    "BodyHover": 0.035,
+    "RecoilDurationSeconds": 0.16,
+    "GazeGain": 8.0,
+    "SidePartWaveFrequency": 3.5,
+    "SidePartOffsetX": 0.09,
+    "SidePartOffsetY": 0.14,
+    "TailOffsetY": 0.18,
+    "TailWaveFrequency": 7.0,
+    "CannonRecoilOffsetZ": 0.11,
+    "TankOffsetY": 0.07,
+    "TankWaveFrequency": 2.4
   },
   "BulletTrail": {
     "WidthScale": 1.3,

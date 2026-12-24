@@ -1,6 +1,6 @@
 #include "IceJellyfishBattleState.h"
 #include "../IceJellyfish.h"
-#include "App/Game/Config/BossSettingsConfig.h"
+#include "App/Game/Config/BossConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/Time/TimeManager.h"
 #include <algorithm>
@@ -9,6 +9,7 @@
 namespace {
 constexpr float kAttackArmThreshold = -0.72f;
 constexpr float kAttackStartThreshold = -0.05f;
+constexpr int32_t kAttackPatternCount = 3;
 }
 
 
@@ -32,7 +33,7 @@ void IceJellyfishBattleState::Exit(IceJellyfish&)
 // アイスジェリーフィッシュ戦闘の状態を更新する。
 void IceJellyfishBattleState::Update(IceJellyfish& boss)
 {
-    const auto& ijCore = GetBossSettingsConfig().iceJellyfish.core;
+    const auto& ijCore = BossConfigLoader::Get().iceJellyfish.core;
     if (boss.player_ != nullptr) {
         const Vector3 playerPosition = boss.player_->GetTranslate();
         boss.bodyPosition_ = {
@@ -73,9 +74,9 @@ void IceJellyfishBattleState::UpdateAttackSequence(IceJellyfish& boss, float flo
     case 1: iceSpearAttack_.Start(boss); break;
     case 2: icePillarAttack_.Start(boss); break;
     }
-    nextAttackIndex_ = (nextAttackIndex_ + 1) % 3;
+    nextAttackIndex_ = (nextAttackIndex_ + 1) % kAttackPatternCount;
     isPulseAttackArmed_ = false;
-    attackIntervalRemainingSeconds_ = GetBossSettingsConfig().iceJellyfish.core.attackIntervalSeconds;
+    attackIntervalRemainingSeconds_ = BossConfigLoader::Get().iceJellyfish.core.attackIntervalSeconds;
 }
 
 // 氷の槍エミッターの状態かを返す。

@@ -16,9 +16,32 @@
 #include "externals/imgui/imgui.h"
 #endif
 namespace {
+constexpr uint64_t kFnv1aOffsetBasis64 = 14695981039346656037ull;
+constexpr uint64_t kFnv1aPrime64 = 1099511628211ull;
+constexpr float kMaxHistoryWeight = 0.95f;
+constexpr int32_t kLowQualitySampleCount = 16;
+constexpr int32_t kMediumQualitySampleCount = 32;
+constexpr int32_t kHighQualitySampleCount = 64;
+constexpr int32_t kMinSampleCount = 8;
+constexpr int32_t kMaxSampleCount = 64;
+constexpr float kMaxLightColorComponent = 4.0f;
+constexpr float kMaxLightIntensity = 4.0f;
+constexpr float kMaxFogDensity = 0.05f;
+constexpr float kMaxVolumeDistance = 1000.0f;
+constexpr float kDefaultVolumeDistance = 240.0f;
+constexpr float kMaxAnisotropyMagnitude = 0.8f;
+constexpr float kDirectionLengthSquaredEpsilon = 0.000001f;
+constexpr float kDefaultShadowDepthBias = 0.00025f;
+constexpr float kMaxShadowDepthBias = 0.01f;
+constexpr float kShadowAlignmentCosThreshold = 0.9999f;
+constexpr float kMaxDirectionalLightComponent = 8.0f;
+constexpr float kHistoryForwardCosThreshold = 0.98f;
+constexpr float kHistoryMaxCameraMoveSquared = 4.0f;
+constexpr uint32_t kTemporalFrameIndexMask = 63u;
+
 uint64_t HashVolumeBytes(uint64_t hash, const void* value, size_t sizeBytes) {
     const auto* bytes = static_cast<const uint8_t*>(value);
-    for (size_t index = 0; index < sizeBytes; ++index) { hash = (hash ^ bytes[index]) * 1099511628211ull; }
+    for (size_t index = 0; index < sizeBytes; ++index) { hash = (hash ^ bytes[index]) * kFnv1aPrime64; }
     return hash;
 }
 void CheckVolume(HRESULT result) {
@@ -126,7 +149,7 @@ void VolumetricLightRenderer::SetTemporalEnabled(bool isEnabled) {
     parameters_.shouldUseTemporalHistory = isEnabled;
 }
 bool VolumetricLightRenderer::SetHistoryWeight(float weight) {
-    if (!std::isfinite(weight) || weight < 0 || weight > 0.95f) { return false; }
+    if (!std::isfinite(weight) || weight < 0 || weight > kMaxHistoryWeight) { return false; }
     if (parameters_.historyWeight != weight) { ResetHistory(); }
     parameters_.historyWeight = weight; return true;
 }
@@ -136,9 +159,9 @@ bool VolumetricLightRenderer::SetScatteringAlbedo(float albedo) {
     parameters_.scatteringAlbedo = albedo; return true;
 }
 bool VolumetricLightRenderer::SetQuality(VolumetricQuality quality) {
-    if (quality == VolumetricQuality::Low) { SetSampleCount(16); }
-    else if (quality == VolumetricQuality::Medium) { SetSampleCount(32); }
-    else if (quality == VolumetricQuality::High) { SetSampleCount(64); }
+    if (quality == VolumetricQuality::Low) { SetSampleCount(kLowQualitySampleCount); }
+    else if (quality == VolumetricQuality::Medium) { SetSampleCount(kMediumQualitySampleCount); }
+    else if (quality == VolumetricQuality::High) { SetSampleCount(kHighQualitySampleCount); }
     else if (quality != VolumetricQuality::Custom) { return false; }
     parameters_.quality = quality; return true;
 }
@@ -147,15 +170,15 @@ ID3D12Resource* VolumetricLightRenderer::GetFilteredTransmittanceTexture() const
     return transmittanceTexture_.Get();
 }
 void VolumetricLightRenderer::SetLightColor(const Vector3& color) {
-    parameters_.lightColor = { SafeVolumeValue(color.x, 0.0f, 4.0f, 1.0f),
-        SafeVolumeValue(color.y, 0.0f, 4.0f, 1.0f), SafeVolumeValue(color.z, 0.0f, 4.0f, 1.0f) };
+    parameters_.lightColor = { SafeVolumeValue(color.x, 0.0f, kMaxLightColorComponent, 1.0f),
+        SafeVolumeValue(color.y, 0.0f, kMaxLightColorComponent, 1.0f), SafeVolumeValue(color.z, 0.0f, kMaxLightColorComponent, 1.0f) };
 }
-void VolumetricLightRenderer::SetLightIntensity(float value) { parameters_.lightIntensity = SafeVolumeValue(value, 0.0f, 4.0f, 0.0f); }
-void VolumetricLightRenderer::SetFogDensity(float value) { parameters_.fogDensity = SafeVolumeValue(value, 0.0f, 0.05f, 0.0f); }
-void VolumetricLightRenderer::SetMaxDistance(float value) { parameters_.maxDistance = SafeVolumeValue(value, 1.0f, 1000.0f, 240.0f); }
-void VolumetricLightRenderer::SetAnisotropy(float value) { parameters_.anisotropy = SafeVolumeValue(value, -0.8f, 0.8f, 0.0f); }
+void VolumetricLightRenderer::SetLightIntensity(float value) { parameters_.lightIntensity = SafeVolumeValue(value, 0.0f, kMaxLightIntensity, 0.0f); }
+void VolumetricLightRenderer::SetFogDensity(float value) { parameters_.fogDensity = SafeVolumeValue(value, 0.0f, kMaxFogDensity, 0.0f); }
+void VolumetricLightRenderer::SetMaxDistance(float value) { parameters_.maxDistance = SafeVolumeValue(value, 1.0f, kMaxVolumeDistance, kDefaultVolumeDistance); }
+void VolumetricLightRenderer::SetAnisotropy(float value) { parameters_.anisotropy = SafeVolumeValue(value, -kMaxAnisotropyMagnitude, kMaxAnisotropyMagnitude, 0.0f); }
 void VolumetricLightRenderer::SetSampleCount(int32_t samples) {
-    int32_t sampleCount = std::clamp(samples, 8, 64);
+    int32_t sampleCount = std::clamp(samples, kMinSampleCount, kMaxSampleCount);
     if (parameters_.sampleCount != sampleCount) { ResetHistory(); }
     parameters_.sampleCount = sampleCount; parameters_.quality = VolumetricQuality::Custom;
 }
@@ -165,7 +188,7 @@ void VolumetricLightRenderer::SetUnderwaterAppearance(float surfaceHeight, float
 }
 void VolumetricLightRenderer::SetLightDirection(const Vector3& direction) {
     float length = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
-    if (!std::isfinite(length) || length < 0.000001f) { return; }
+    if (!std::isfinite(length) || length < kDirectionLengthSquaredEpsilon) { return; }
     if (!LightManager::GetInstance()->IsInitialized()) { return; }
     float inverseLength = 1.0f / std::sqrt(length);
     LightManager::GetInstance()->SetDirection({ direction.x * inverseLength, direction.y * inverseLength, direction.z * inverseLength });
@@ -191,25 +214,25 @@ void VolumetricLightRenderer::SetFrameInputs(const Camera* camera, const ShadowM
     Vector3 direction { 0.0f, -1.0f, 0.0f };
     frameConstants_.lightColorAndIntensity = {};
     frameConstants_.lightViewProjection = {};
-    frameConstants_.settings = { parameters_.anisotropy, static_cast<float>(parameters_.sampleCount), 0.00025f, 0.0f };
+    frameConstants_.settings = { parameters_.anisotropy, static_cast<float>(parameters_.sampleCount), kDefaultShadowDepthBias, 0.0f };
     if (shadows != nullptr && shadows->IsReadyForSampling() && LightManager::GetInstance()->IsInitialized()) {
         const auto light = LightManager::GetInstance()->GetDirectionalLight();
         direction = shadows->GetLightDirection();
         const float sunLength = light.direction.x * light.direction.x + light.direction.y * light.direction.y + light.direction.z * light.direction.z;
         const float shadowLength = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
-        if (std::isfinite(sunLength) && std::isfinite(shadowLength) && sunLength > 0.000001f && shadowLength > 0.000001f &&
+        if (std::isfinite(sunLength) && std::isfinite(shadowLength) && sunLength > kDirectionLengthSquaredEpsilon && shadowLength > kDirectionLengthSquaredEpsilon &&
             std::isfinite(light.intensity) && FiniteMatrix(shadows->GetLightViewProjection())) {
             const float alignment = (direction.x * light.direction.x + direction.y * light.direction.y + direction.z * light.direction.z) / std::sqrt(shadowLength * sunLength);
-            if (std::isfinite(alignment) && alignment >= 0.9999f && shadows->GetSrv().ptr != 0) {
+            if (std::isfinite(alignment) && alignment >= kShadowAlignmentCosThreshold && shadows->GetSrv().ptr != 0) {
                 const float inverseLength = 1.0f / std::sqrt(shadowLength);
                 direction = { direction.x * inverseLength, direction.y * inverseLength, direction.z * inverseLength };
                 frameConstants_.lightViewProjection = shadows->GetLightViewProjection();
                 frameConstants_.lightColorAndIntensity = {
-                    SafeVolumeValue(light.color.x, 0.0f, 8.0f, 0.0f) * parameters_.lightColor.x,
-                    SafeVolumeValue(light.color.y, 0.0f, 8.0f, 0.0f) * parameters_.lightColor.y,
-                    SafeVolumeValue(light.color.z, 0.0f, 8.0f, 0.0f) * parameters_.lightColor.z,
-                    SafeVolumeValue(light.intensity, 0.0f, 8.0f, 0.0f) * parameters_.lightIntensity };
-                frameConstants_.settings.z = SafeVolumeValue(shadows->GetDepthBias(), 0.0f, 0.01f, 0.00025f);
+                    SafeVolumeValue(light.color.x, 0.0f, kMaxDirectionalLightComponent, 0.0f) * parameters_.lightColor.x,
+                    SafeVolumeValue(light.color.y, 0.0f, kMaxDirectionalLightComponent, 0.0f) * parameters_.lightColor.y,
+                    SafeVolumeValue(light.color.z, 0.0f, kMaxDirectionalLightComponent, 0.0f) * parameters_.lightColor.z,
+                    SafeVolumeValue(light.intensity, 0.0f, kMaxDirectionalLightComponent, 0.0f) * parameters_.lightIntensity };
+                frameConstants_.settings.z = SafeVolumeValue(shadows->GetDepthBias(), 0.0f, kMaxShadowDepthBias, kDefaultShadowDepthBias);
                 frameConstants_.settings.w = 1.0f;
                 shadowSrv_ = shadows->GetSrv();
                 hasValidShadow = true;
@@ -528,7 +551,7 @@ bool VolumetricLightRenderer::Generate(D3D12_GPU_DESCRIPTOR_HANDLE depthHandle, 
         (!localFog.isEnabled && (parameters_.fogDensity <= 0.0f ||
             (frameConstants_.lightColorAndIntensity.w <= 0.0f && frameConstants_.spotCountAndBias.x == 0.0f)))) { ResetHistory(); return false; }
     if (shadowSrv_.ptr == 0) { shadowSrv_ = depthHandle; }
-    uint64_t lightingHash = 14695981039346656037ull;
+    uint64_t lightingHash = kFnv1aOffsetBasis64;
     const Vector4 kValues[] = {frameConstants_.lightDirectionAndDensity, frameConstants_.lightColorAndIntensity,
         frameConstants_.settings, frameConstants_.fogColorAndEnabled, frameConstants_.heightAndVolumeCount, frameConstants_.spotCountAndBias,
         {localFog.noiseScale, localFog.noiseStrength, parameters_.scatteringAlbedo, parameters_.maxDistance},
@@ -556,15 +579,15 @@ bool VolumetricLightRenderer::Generate(D3D12_GPU_DESCRIPTOR_HANDLE depthHandle, 
     float forwardDot = cameraForward.x * previousCameraForward_.x + cameraForward.y * previousCameraForward_.y + cameraForward.z * previousCameraForward_.z;
     float forwardLengthSquared = cameraForward.x * cameraForward.x + cameraForward.y * cameraForward.y + cameraForward.z * cameraForward.z;
     float previousForwardLengthSquared = previousCameraForward_.x * previousCameraForward_.x + previousCameraForward_.y * previousCameraForward_.y + previousCameraForward_.z * previousCameraForward_.z;
-    if (hasHistory_ && forwardDot < 0.98f * std::sqrt(forwardLengthSquared * previousForwardLengthSquared)) { ResetHistory(); }
+    if (hasHistory_ && forwardDot < kHistoryForwardCosThreshold * std::sqrt(forwardLengthSquared * previousForwardLengthSquared)) { ResetHistory(); }
     if (previousCamera_ != frameCamera_ || previousSceneRevision_ != frameSceneRevision_
         || previousCameraHistoryId_ != frameCamera_->GetMotionHistoryId() || previousLightingHash_ != lightingHash
-        || cameraDelta.x * cameraDelta.x + cameraDelta.y * cameraDelta.y + cameraDelta.z * cameraDelta.z > 4) { ResetHistory(); }
+        || cameraDelta.x * cameraDelta.x + cameraDelta.y * cameraDelta.y + cameraDelta.z * cameraDelta.z > kHistoryMaxCameraMoveSquared) { ResetHistory(); }
     frameConstants_.temporalControls = {0, parameters_.historyWeight, -1, parameters_.scatteringAlbedo};
     frameConstants_.previousRelativeViewProjection = previousRelativeViewProjection_;
     frameConstants_.previousCameraDelta = {cameraDelta.x, cameraDelta.y, cameraDelta.z, 0};
     if (parameters_.shouldUseTemporalHistory) {
-        CreateHistoryResources(); frameConstants_.temporalControls.z = static_cast<float>(frameIndex_ & 63u);
+        CreateHistoryResources(); frameConstants_.temporalControls.z = static_cast<float>(frameIndex_ & kTemporalFrameIndexMask);
         if (hasHistory_) { frameConstants_.temporalControls.x = 1; hasUsedHistory_ = true; }
     } else { ResetHistory(); }
     *constantsData_ = frameConstants_;

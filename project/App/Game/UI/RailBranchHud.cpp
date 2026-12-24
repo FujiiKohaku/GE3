@@ -2,7 +2,7 @@
 
 #include "App/Game/Stage/StageRail.h"
 #include "App/Game/UI/HudFrame.h"
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/2D/Text/FontManager.h"
 #include "Engine/Camera/Camera.h"
@@ -59,7 +59,7 @@ void SetFrameHighlight(const std::vector<std::unique_ptr<Sprite>>& frame, bool i
 // フォントを準備する。
 void RailBranchHud::PrepareFont(const std::string& fontPath)
 {
-    const auto& cfg = GetUiSettingsConfig().railBranchHud;
+    const auto& cfg = UiConfigLoader::Get().railBranchHud;
     FontManager* fontManager = FontManager::GetInstance();
     const FontHandle fontHandle = fontManager->LoadFont(fontPath);
     fontManager->EnsureGlyphs(fontHandle, cfg.upperRouteLabel);
@@ -74,7 +74,7 @@ void RailBranchHud::PrepareFont(const std::string& fontPath)
 // レール分岐HUDを初期化する。
 void RailBranchHud::Initialize(const std::string& fontPath, bool isEnabled)
 {
-    const auto& cfg = GetUiSettingsConfig().railBranchHud;
+    const auto& cfg = UiConfigLoader::Get().railBranchHud;
     const Vector2 upperLabelPosition = GetUpperLabelPosition(cfg);
     const Vector2 lowerLabelPosition = GetLowerLabelPosition(cfg);
     const float dividerSegmentWidth = kScreenWidth * cfg.dividerSegmentWidthRatio;
@@ -155,7 +155,7 @@ void RailBranchHud::Update(const StageRail& stageRail, const RailBranchSettings&
     if (statusText_ == nullptr) {
         return;
     }
-    const auto& cfg = GetUiSettingsConfig().railBranchHud;
+    const auto& cfg = UiConfigLoader::Get().railBranchHud;
     static const std::string kEmptyStatus;
     const std::string* status = &kEmptyStatus;
     const bool isPreviewVisible = stageRail.IsLowerRoutePreviewVisible(distance);
@@ -202,7 +202,7 @@ void RailBranchHud::Update(const StageRail& stageRail, const RailBranchSettings&
 
 void RailBranchHud::UpdateDirectionArrows(bool isLowerSelected, float confirmationStrength)
 {
-    const auto& cfg = GetUiSettingsConfig().railBranchHud;
+    const auto& cfg = UiConfigLoader::Get().railBranchHud;
     const Vector2 upperLabelPosition = GetUpperLabelPosition(cfg);
     const Vector2 lowerLabelPosition = GetLowerLabelPosition(cfg);
     const float phase = arrowTime_ / cfg.arrowCycleSeconds;
@@ -235,7 +235,7 @@ void RailBranchHud::UpdateDirectionArrows(bool isLowerSelected, float confirmati
 
 void RailBranchHud::UpdateConfirmationPulse()
 {
-    const auto& cfg = GetUiSettingsConfig().railBranchHud;
+    const auto& cfg = UiConfigLoader::Get().railBranchHud;
     Vector2 center = GetUpperLabelPosition(cfg);
     Vector4 color = cfg.surfaceHighlight;
     if (confirmedLowerRoute_) {
@@ -266,7 +266,7 @@ void RailBranchHud::UpdateConfirmationPulse()
 void RailBranchHud::UpdateSelection(const StageRail& stageRail, const RailBranchSettings& branchSettings,
     float distance, const Vector3& playerRailOffset, const Camera& camera)
 {
-    const auto& cfg = GetUiSettingsConfig().railBranchHud;
+    const auto& cfg = UiConfigLoader::Get().railBranchHud;
     const Vector2 upperLabelPosition = GetUpperLabelPosition(cfg);
     const Vector2 lowerLabelPosition = GetLowerLabelPosition(cfg);
     const float dividerSegmentWidth = kScreenWidth * cfg.dividerSegmentWidthRatio;

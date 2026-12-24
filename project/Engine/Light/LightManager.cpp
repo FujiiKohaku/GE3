@@ -10,6 +10,40 @@
 #include "Engine/Math/MatrixMath.h"
 
 namespace {
+constexpr int kClusterTilesX = 12;
+constexpr int kClusterTilesY = 8;
+constexpr int kClusterSlicesZ = 16;
+constexpr int kClusterMaxTileX = kClusterTilesX - 1;
+constexpr int kClusterMaxTileY = kClusterTilesY - 1;
+constexpr int kClusterMaxSliceZ = kClusterSlicesZ - 1;
+constexpr float kClusterHalfTilesX = static_cast<float>(kClusterTilesX) * 0.5f;
+constexpr float kClusterHalfTilesY = static_cast<float>(kClusterTilesY) * 0.5f;
+constexpr float kClusterSlicesZFloat = static_cast<float>(kClusterSlicesZ);
+constexpr float kClusterBoundaryPadding = 0.0001f;
+
+constexpr float kMaxLightColorComponent = 64.0f;
+constexpr float kMaxLightIntensity = 64.0f;
+constexpr float kMinLightRange = 0.1f;
+constexpr float kMaxLightRange = 10000.0f;
+constexpr float kMaxLightDecay = 16.0f;
+constexpr float kMaxAmbientColorComponent = 4.0f;
+constexpr float kMaxAmbientIntensity = 4.0f;
+constexpr float kMaxAtmosphereDensity = 0.01f;
+constexpr float kMaxAtmosphereStrength = 2.0f;
+constexpr float kMaxAtmosphereAnisotropy = 0.9f;
+constexpr float kLightEpsilon = 0.000001f;
+
+constexpr Vector4 kDefaultEnvironmentSettings { 0.12f, 0.20f, 0.0f, 1.0f };
+constexpr Vector4 kDefaultAtmosphereSettings { 1.0f, 0.00035f, 0.45f, 0.65f };
+constexpr Vector4 kDefaultAmbientColor { 1.0f, 1.0f, 1.0f, 0.25f };
+constexpr Vector4 kDefaultHemisphereSkyColor { 0.78f, 0.90f, 1.10f, 1.0f };
+constexpr Vector4 kDefaultHemisphereGroundColor { 0.42f, 0.38f, 0.34f, 1.0f };
+constexpr float kDefaultPointLightRadius = 10.0f;
+constexpr Vector3 kDefaultSpotLightPosition { 2.0f, 1.25f, 0.0f };
+constexpr float kDefaultSpotLightDistance = 7.0f;
+constexpr float kDefaultSpotLightIntensity = 4.0f;
+constexpr float kDefaultSpotLightAngleRadians = std::numbers::pi_v<float> / 3.0f;
+
 // ライトの保守的な投影範囲だけを走査する。全クラスタ×全ライトの判定を避ける。
 void AssignLightToClusters(AmbientLight& ambient, const Vector3& position, float radius,
     float tangentX, float tangentY, uint32_t lightIndex, bool isSpot)
@@ -20,7 +54,7 @@ void AssignLightToClusters(AmbientLight& ambient, const Vector3& position, float
     if (position.z + radius < nearClip || position.z - radius > farClip) { return; }
     const float minZ = (std::max)(nearClip, position.z - radius);
     const float maxZ = (std::min)(farClip, position.z + radius);
-    int minX = 0; int maxX = 11; int minY = 0; int maxY = 7;
+    int minX = 0; int maxX = kClusterMaxTileX; int minY = 0; int maxY = kClusterMaxTileY;
     if (position.z - radius > nearClip) {
         const float left = position.x - radius;
         const float right = position.x + radius;
@@ -32,20 +66,20 @@ void AssignLightToClusters(AmbientLight& ambient, const Vector3& position, float
         const float screenTop = (std::max)(top / minZ, top / maxZ) / tangentY;
         if (screenLeft > 1.0f || screenRight < -1.0f || screenBottom > 1.0f || screenTop < -1.0f) { return; }
         // 境界の小さな余白で浮動小数点誤差を吸収する。
-        minX = std::clamp(static_cast<int>(std::floor((std::clamp(screenLeft, -1.0f, 1.0f) + 1.0f) * 6.0f - 0.0001f)), 0, 11);
-        maxX = std::clamp(static_cast<int>(std::floor((std::clamp(screenRight, -1.0f, 1.0f) + 1.0f) * 6.0f + 0.0001f)), 0, 11);
-        minY = std::clamp(static_cast<int>(std::floor((1.0f - std::clamp(screenTop, -1.0f, 1.0f)) * 4.0f - 0.0001f)), 0, 7);
-        maxY = std::clamp(static_cast<int>(std::floor((1.0f - std::clamp(screenBottom, -1.0f, 1.0f)) * 4.0f + 0.0001f)), 0, 7);
+        minX = std::clamp(static_cast<int>(std::floor((std::clamp(screenLeft, -1.0f, 1.0f) + 1.0f) * kClusterHalfTilesX - kClusterBoundaryPadding)), 0, kClusterMaxTileX);
+        maxX = std::clamp(static_cast<int>(std::floor((std::clamp(screenRight, -1.0f, 1.0f) + 1.0f) * kClusterHalfTilesX + kClusterBoundaryPadding)), 0, kClusterMaxTileX);
+        minY = std::clamp(static_cast<int>(std::floor((1.0f - std::clamp(screenTop, -1.0f, 1.0f)) * kClusterHalfTilesY - kClusterBoundaryPadding)), 0, kClusterMaxTileY);
+        maxY = std::clamp(static_cast<int>(std::floor((1.0f - std::clamp(screenBottom, -1.0f, 1.0f)) * kClusterHalfTilesY + kClusterBoundaryPadding)), 0, kClusterMaxTileY);
     }
-    const int minSlice = std::clamp(static_cast<int>(std::floor(std::log(minZ / nearClip) * ambient.clusterSettings.z - 0.0001f)), 0, 15);
-    const int maxSlice = std::clamp(static_cast<int>(std::floor(std::log(maxZ / nearClip) * ambient.clusterSettings.z + 0.0001f)), 0, 15);
+    const int minSlice = std::clamp(static_cast<int>(std::floor(std::log(minZ / nearClip) * ambient.clusterSettings.z - kClusterBoundaryPadding)), 0, kClusterMaxSliceZ);
+    const int maxSlice = std::clamp(static_cast<int>(std::floor(std::log(maxZ / nearClip) * ambient.clusterSettings.z + kClusterBoundaryPadding)), 0, kClusterMaxSliceZ);
     uint32_t maskIndex = 0;
     if (isSpot) { maskIndex = 1; }
     const uint32_t lightMask = 1u << lightIndex;
     for (int slice = minSlice; slice <= maxSlice; ++slice) {
         for (int tileY = minY; tileY <= maxY; ++tileY) {
             for (int tileX = minX; tileX <= maxX; ++tileX) {
-                ambient.clusterMasks[(slice * 8 + tileY) * 12 + tileX][maskIndex] |= lightMask;
+                ambient.clusterMasks[(slice * kClusterTilesY + tileY) * kClusterTilesX + tileX][maskIndex] |= lightMask;
             }
         }
     }
@@ -58,16 +92,17 @@ bool IsFiniteLightVector(const Vector3& value) {
 }
 bool IsValidLightColor(const Vector4& color) {
     return std::isfinite(color.x) && std::isfinite(color.y) && std::isfinite(color.z) && std::isfinite(color.w) &&
-        color.x >= 0.0f && color.y >= 0.0f && color.z >= 0.0f && color.x <= 64.0f && color.y <= 64.0f && color.z <= 64.0f;
+        color.x >= 0.0f && color.y >= 0.0f && color.z >= 0.0f &&
+        color.x <= kMaxLightColorComponent && color.y <= kMaxLightColorComponent && color.z <= kMaxLightColorComponent;
 }
 bool IsValidLightNumber(float value) { return std::isfinite(value) && value >= 0.0f; }
 bool IsValidLightDirection(const Vector3& direction) {
     const float lengthSquared = Dot(direction, direction);
-    return IsFiniteLightVector(direction) && std::isfinite(lengthSquared) && lengthSquared > 0.000001f;
+    return IsFiniteLightVector(direction) && std::isfinite(lengthSquared) && lengthSquared > kLightEpsilon;
 }
 bool IsValidPointSettings(const Vector4& color, const Vector3& position, float intensity, float radius, float decay) {
-    return IsValidLightColor(color) && IsFiniteLightVector(position) && (IsValidLightNumber(intensity) && intensity <= 64.0f) &&
-        IsValidLightNumber(radius) && radius > 0.1f && radius <= 10000.0f && IsValidLightNumber(decay) && decay <= 16.0f;
+    return IsValidLightColor(color) && IsFiniteLightVector(position) && (IsValidLightNumber(intensity) && intensity <= kMaxLightIntensity) &&
+        IsValidLightNumber(radius) && radius > kMinLightRange && radius <= kMaxLightRange && IsValidLightNumber(decay) && decay <= kMaxLightDecay;
 }
 bool IsValidSpotSettings(const Vector4& color, const Vector3& position, const Vector3& direction,
     float intensity, float distance, float decay, float cosAngle) {
@@ -146,11 +181,11 @@ void LightManager::Initialize(DirectXCommon* dxCommon)
     ambientLightResource_->SetName(L"Object3d::AmbientLightCB");
     *ambientLightData_ = {};
     ambientLightData_->componentSettings = {1.0f, 1.0f, 1.0f, 0.0f};
-    ambientLightData_->environmentSettings = { 0.12f, 0.20f, 0.0f, 1.0f };
-    ambientLightData_->atmosphereSettings = { 1.0f, 0.00035f, 0.45f, 0.65f };
-    ambientLightData_->color = { 1.0f, 1.0f, 1.0f, 0.25f };
-    ambientLightData_->skyColor = { 0.78f, 0.90f, 1.10f, 1.0f };
-    ambientLightData_->groundColor = { 0.42f, 0.38f, 0.34f, 1.0f };
+    ambientLightData_->environmentSettings = kDefaultEnvironmentSettings;
+    ambientLightData_->atmosphereSettings = kDefaultAtmosphereSettings;
+    ambientLightData_->color = kDefaultAmbientColor;
+    ambientLightData_->skyColor = kDefaultHemisphereSkyColor;
+    ambientLightData_->groundColor = kDefaultHemisphereGroundColor;
 
     pointLightResource_ = dxCommon_->CreateBufferResource(sizeof(PointLightCollection));
     pointLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&pointLightData_));
@@ -164,7 +199,7 @@ void LightManager::Initialize(DirectXCommon* dxCommon)
     defaultPointLight.color = { 1.0f, 1.0f, 1.0f, 1.0f };
     defaultPointLight.position = { 0.0f, 2.0f, 0.0f };
     defaultPointLight.intensity = 1.0f;
-    defaultPointLight.radius = 10.0f;
+    defaultPointLight.radius = kDefaultPointLightRadius;
     defaultPointLight.decay = 1.0f;
     defaultPointLight.isActive = 1;
     pointLightData_->activeCount = 1;
@@ -180,12 +215,12 @@ void LightManager::Initialize(DirectXCommon* dxCommon)
 
     SpotLight& defaultSpotLight = spotLightData_->lights[0];
     defaultSpotLight.color = { 1.0f, 1.0f, 1.0f, 1.0f };
-    defaultSpotLight.position = { 2.0f, 1.25f, 0.0f };
-    defaultSpotLight.distance = 7.0f;
+    defaultSpotLight.position = kDefaultSpotLightPosition;
+    defaultSpotLight.distance = kDefaultSpotLightDistance;
     defaultSpotLight.direction = Normalize(Vector3 { -1.0f, -1.0f, 0.0f });
-    defaultSpotLight.intensity = 4.0f;
+    defaultSpotLight.intensity = kDefaultSpotLightIntensity;
     defaultSpotLight.decay = 2.0f;
-    defaultSpotLight.cosAngle = std::cos(std::numbers::pi_v<float> / 3.0f);
+    defaultSpotLight.cosAngle = std::cos(kDefaultSpotLightAngleRadians);
     defaultSpotLight.cosFalloffStart = 1.0f;
     defaultSpotLight.isActive = 1;
     spotLightData_->activeCount = 1;
@@ -197,7 +232,7 @@ void LightManager::Update()
 
 void LightManager::SetDirectional(const Vector4& color, const Vector3& dir, float intensity)
 {
-    if (!(IsInitialized() && IsValidLightColor(color) && IsValidLightDirection(dir) && (IsValidLightNumber(intensity) && intensity <= 64.0f))) { return; }
+    if (!(IsInitialized() && IsValidLightColor(color) && IsValidLightDirection(dir) && (IsValidLightNumber(intensity) && intensity <= kMaxLightIntensity))) { return; }
     lightData_->color = color;
     lightData_->direction = Normalize(dir);
     lightData_->intensity = intensity;
@@ -211,13 +246,13 @@ void LightManager::SetDirection(const Vector3& dir)
 
 void LightManager::SetIntensity(float intensity)
 {
-    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= 64.0f))) { return; }
+    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= kMaxLightIntensity))) { return; }
     lightData_->intensity = intensity;
 }
 
 void LightManager::SetPointLight(const Vector4& color, const Vector3& pos, float intensity)
 {
-    if (!(IsInitialized() && IsValidLightColor(color) && IsFiniteLightVector(pos) && (IsValidLightNumber(intensity) && intensity <= 64.0f))) { return; }
+    if (!(IsInitialized() && IsValidLightColor(color) && IsFiniteLightVector(pos) && (IsValidLightNumber(intensity) && intensity <= kMaxLightIntensity))) { return; }
     PointLight& pointLight = pointLightData_->lights[0];
     pointLight.color = color;
     pointLight.position = pos;
@@ -233,7 +268,7 @@ void LightManager::SetPointPosition(const Vector3& pos)
 
 void LightManager::SetPointIntensity(float intensity)
 {
-    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= 64.0f))) { return; }
+    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= kMaxLightIntensity))) { return; }
     pointLightData_->lights[0].intensity = intensity;
 }
 
@@ -245,13 +280,13 @@ void LightManager::SetPointColor(const Vector4& color)
 
 void LightManager::SetPointRadius(float radius)
 {
-    if (!(IsInitialized() && IsValidLightNumber(radius) && radius > 0.1f && radius <= 10000.0f)) { return; }
+    if (!(IsInitialized() && IsValidLightNumber(radius) && radius > kMinLightRange && radius <= kMaxLightRange)) { return; }
     pointLightData_->lights[0].radius = radius;
 }
 
 void LightManager::SetPointDecay(float decay)
 {
-    if (!(IsInitialized() && IsValidLightNumber(decay) && decay <= 16.0f)) { return; }
+    if (!(IsInitialized() && IsValidLightNumber(decay) && decay <= kMaxLightDecay)) { return; }
     pointLightData_->lights[0].decay = decay;
 }
 
@@ -326,7 +361,7 @@ bool LightManager::SetPointLightPosition(PointLightHandle handle, const Vector3&
 
 bool LightManager::SetPointLightIntensity(PointLightHandle handle, float intensity)
 {
-    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= 64.0f))) { return false; }
+    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= kMaxLightIntensity))) { return false; }
     if (!IsValidDynamicPointLightHandle(handle)) {
         return false;
     }
@@ -348,7 +383,7 @@ bool LightManager::SetPointLightColor(PointLightHandle handle, const Vector4& co
 
 bool LightManager::SetPointLightRadius(PointLightHandle handle, float radius)
 {
-    if (!(IsInitialized() && IsValidLightNumber(radius) && radius > 0.1f && radius <= 10000.0f)) { return false; }
+    if (!(IsInitialized() && IsValidLightNumber(radius) && radius > kMinLightRange && radius <= kMaxLightRange)) { return false; }
     if (!IsValidDynamicPointLightHandle(handle)) {
         return false;
     }
@@ -359,7 +394,7 @@ bool LightManager::SetPointLightRadius(PointLightHandle handle, float radius)
 
 bool LightManager::SetPointLightDecay(PointLightHandle handle, float decay)
 {
-    if (!(IsInitialized() && IsValidLightNumber(decay) && decay <= 16.0f)) { return false; }
+    if (!(IsInitialized() && IsValidLightNumber(decay) && decay <= kMaxLightDecay)) { return false; }
     if (!IsValidDynamicPointLightHandle(handle)) {
         return false;
     }
@@ -427,19 +462,19 @@ void LightManager::SetSpotLightDirection(const Vector3& dir)
 
 void LightManager::SetSpotLightIntensity(float intensity)
 {
-    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= 64.0f))) { return; }
+    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= kMaxLightIntensity))) { return; }
     spotLightData_->lights[0].intensity = intensity;
 }
 
 void LightManager::SetSpotLightDistance(float distance)
 {
-    if (!(IsInitialized() && IsValidLightNumber(distance) && distance > 0.1f && distance <= 10000.0f)) { return; }
+    if (!(IsInitialized() && IsValidLightNumber(distance) && distance > kMinLightRange && distance <= kMaxLightRange)) { return; }
     spotLightData_->lights[0].distance = distance;
 }
 
 void LightManager::SetSpotLightDecay(float decay)
 {
-    if (!(IsInitialized() && IsValidLightNumber(decay) && decay <= 16.0f)) { return; }
+    if (!(IsInitialized() && IsValidLightNumber(decay) && decay <= kMaxLightDecay)) { return; }
     spotLightData_->lights[0].decay = decay;
 }
 
@@ -539,7 +574,7 @@ bool LightManager::SetSpotLightDirection(SpotLightHandle handle, const Vector3& 
 
 bool LightManager::SetSpotLightIntensity(SpotLightHandle handle, float intensity)
 {
-    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= 64.0f))) { return false; }
+    if (!(IsInitialized() && (IsValidLightNumber(intensity) && intensity <= kMaxLightIntensity))) { return false; }
     if (!IsValidDynamicSpotLightHandle(handle)) {
         return false;
     }
@@ -561,7 +596,7 @@ bool LightManager::SetSpotLightColor(SpotLightHandle handle, const Vector4& colo
 
 bool LightManager::SetSpotLightDistance(SpotLightHandle handle, float distance)
 {
-    if (!(IsInitialized() && IsValidLightNumber(distance) && distance > 0.1f && distance <= 10000.0f)) { return false; }
+    if (!(IsInitialized() && IsValidLightNumber(distance) && distance > kMinLightRange && distance <= kMaxLightRange)) { return false; }
     if (!IsValidDynamicSpotLightHandle(handle)) {
         return false;
     }
@@ -572,7 +607,7 @@ bool LightManager::SetSpotLightDistance(SpotLightHandle handle, float distance)
 
 bool LightManager::SetSpotLightDecay(SpotLightHandle handle, float decay)
 {
-    if (!(IsInitialized() && IsValidLightNumber(decay) && decay <= 16.0f)) { return false; }
+    if (!(IsInitialized() && IsValidLightNumber(decay) && decay <= kMaxLightDecay)) { return false; }
     if (!IsValidDynamicSpotLightHandle(handle)) {
         return false;
     }
@@ -635,7 +670,8 @@ bool LightManager::IsValidDynamicSpotLightHandle(SpotLightHandle handle) const
 
 void LightManager::SetAmbientColor(const Vector3& color)
 {
-    if (!IsInitialized() || !IsFiniteLightVector(color) || color.x < 0.0f || color.y < 0.0f || color.z < 0.0f || color.x > 4.0f || color.y > 4.0f || color.z > 4.0f) { return; }
+    if (!IsInitialized() || !IsFiniteLightVector(color) || color.x < 0.0f || color.y < 0.0f || color.z < 0.0f ||
+        color.x > kMaxAmbientColorComponent || color.y > kMaxAmbientColorComponent || color.z > kMaxAmbientColorComponent) { return; }
     ambientLightData_->color.x = color.x;
     ambientLightData_->color.y = color.y;
     ambientLightData_->color.z = color.z;
@@ -648,7 +684,7 @@ Vector3 LightManager::GetAmbientColor() const
 
 void LightManager::SetAmbientIntensity(float intensity)
 {
-    if (!IsInitialized() || !IsValidLightNumber(intensity) || intensity > 4.0f) { return; }
+    if (!IsInitialized() || !IsValidLightNumber(intensity) || intensity > kMaxAmbientIntensity) { return; }
     ambientLightData_->color.w = intensity;
 }
 
@@ -777,7 +813,7 @@ bool LightManager::SetLightingComponents(float directStrength, float indirectStr
 bool LightManager::SetAtmosphere(bool isEnabled, float density, float strength, float anisotropy)
 {
     if (!IsInitialized() || !std::isfinite(density) || !std::isfinite(strength) || !std::isfinite(anisotropy) ||
-        density < 0.0f || density > 0.01f || strength < 0.0f || strength > 2.0f || anisotropy < 0.0f || anisotropy > 0.9f) { return false; }
+        density < 0.0f || density > kMaxAtmosphereDensity || strength < 0.0f || strength > kMaxAtmosphereStrength || anisotropy < 0.0f || anisotropy > kMaxAtmosphereAnisotropy) { return false; }
     float enabled = 0.0f;
     if (isEnabled) { enabled = 1.0f; }
     ambientLightData_->atmosphereSettings = { enabled, density, strength, anisotropy };
@@ -797,7 +833,7 @@ void LightManager::UpdateClusters(const Camera* camera)
         !std::isfinite(tangentX) || !std::isfinite(tangentY) || tangentX <= 0.0f || tangentY <= 0.0f) { return; }
     const Vector3 scale = camera->GetScale();
     const float minimumScale = (std::min)((std::min)(std::abs(scale.x), std::abs(scale.y)), std::abs(scale.z));
-    if (!IsFiniteLightVector(scale) || minimumScale < 0.000001f) { return; }
+    if (!IsFiniteLightVector(scale) || minimumScale < kLightEpsilon) { return; }
     const float radiusScale = 1.0f / minimumScale;
     const Matrix4x4 view = camera->GetViewMatrix();
     const Matrix4x4 projection = camera->GetProjectionMatrix();
@@ -809,11 +845,11 @@ void LightManager::UpdateClusters(const Camera* camera)
     ambientLightData_->clusterView = view;
     ambientLightData_->clusterProjection = projection;
     const float logarithmicRange = std::log(farClip / nearClip);
-    if (!std::isfinite(logarithmicRange) || logarithmicRange <= 0.000001f) { return; }
-    ambientLightData_->clusterSettings = { nearClip, farClip, 16.0f / logarithmicRange, 1.0f };
+    if (!std::isfinite(logarithmicRange) || logarithmicRange <= kLightEpsilon) { return; }
+    ambientLightData_->clusterSettings = { nearClip, farClip, kClusterSlicesZFloat / logarithmicRange, 1.0f };
     // Uploadメモリを読みながらビットを更新するとCPUが待たされるため、通常RAMで組み立てて一括転送する。
     AmbientLight clusterData {};
-    clusterData.clusterSettings = { nearClip, farClip, 16.0f / logarithmicRange, 1.0f };
+    clusterData.clusterSettings = { nearClip, farClip, kClusterSlicesZFloat / logarithmicRange, 1.0f };
     PointLightCollection pointLights {};
     SpotLightCollection spotLights {};
     std::memcpy(&pointLights, pointLightData_, sizeof(pointLights));

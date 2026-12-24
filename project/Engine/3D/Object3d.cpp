@@ -42,13 +42,18 @@ void Object3d::Initialize(Object3dManager* object3DManager)
     *materialData_ = {};
 
 
+    constexpr float kDefaultShininess = 32.0f;
+    constexpr float kDefaultRoughness = 0.55f;
+    constexpr float kDefaultSpecularStrength = 0.35f;
+    constexpr EulerTransform kDefaultCameraTransform { { 1.0f, 1.0f, 1.0f }, { 0.3f, 0.0f, 0.0f }, { 0.0f, 4.0f, -10.0f } };
+
     materialData_->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
     materialData_->enableLighting = false;
     materialData_->uvTransform = MatrixMath::MakeIdentity4x4();
-    materialData_->shininess = 32.0f;
-    materialData_->roughness = 0.55f;
+    materialData_->shininess = kDefaultShininess;
+    materialData_->roughness = kDefaultRoughness;
     materialData_->metallic = 0.0f;
-    materialData_->specularStrength = 0.35f;
+    materialData_->specularStrength = kDefaultSpecularStrength;
     materialData_->surfacePadding = 0.0f;
     materialData_->normalMapEnabled = 0;
     materialData_->normalMapStrength = 0.0f;
@@ -61,7 +66,7 @@ void Object3d::Initialize(Object3dManager* object3DManager)
     // Transform初期値設定
     // ================================
     transform = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
-    cameraTransform = { { 1.0f, 1.0f, 1.0f }, { 0.3f, 0.0f, 0.0f }, { 0.0f, 4.0f, -10.0f } };
+    cameraTransform = kDefaultCameraTransform;
    // environmentTextureHandle_ = TextureManager::GetInstance()->GetSrvHandleGPU("resources/Textures/skybox.dds");
 }
 #pragma endregion
@@ -298,14 +303,22 @@ void Object3d::QueueMotionVectors()
 
 void Object3d::SetMaterial(const std::string& materialFolderPath)
 {
+    constexpr float kFloorMaterialRoughness = 0.90f;
+    constexpr float kFloorMaterialSpecular = 0.10f;
+    constexpr float kIceMaterialRoughness = 0.25f;
+    constexpr float kIceMaterialSpecular = 0.85f;
+    constexpr float kBrassMaterialRoughness = 0.32f;
+    constexpr float kBrassMaterialMetallic = 0.80f;
+    constexpr float kBrassMaterialSpecular = 0.90f;
+
     pixelShaderPath_ = materialFolderPath + "/Render.PS.hlsl";
     if (materialFolderPath.find("Floor") != std::string::npos || materialFolderPath.find("Ground") != std::string::npos) {
-        SetSurfaceProperties(0.90f, 0.0f, 0.10f);
+        SetSurfaceProperties(kFloorMaterialRoughness, 0.0f, kFloorMaterialSpecular);
     } else if (materialFolderPath.find("Ice") != std::string::npos) {
-        SetSurfaceProperties(0.25f, 0.0f, 0.85f);
+        SetSurfaceProperties(kIceMaterialRoughness, 0.0f, kIceMaterialSpecular);
 
     } else if (materialFolderPath.find("Brass") != std::string::npos) {
-        SetSurfaceProperties(0.32f, 0.80f, 0.90f);
+        SetSurfaceProperties(kBrassMaterialRoughness, kBrassMaterialMetallic, kBrassMaterialSpecular);
     }
 }
 
@@ -527,18 +540,28 @@ ModelData Object3d::LoadModeFile(const std::string& directoryPath,
 
 void Object3d::SetModel(const std::string& filePath)
 {
+    constexpr float kDefaultModelRoughness = 0.58f;
+    constexpr float kDefaultModelSpecular = 0.32f;
+    constexpr float kIceModelRoughness = 0.22f;
+    constexpr float kIceModelSpecular = 0.85f;
+    constexpr float kCharacterModelRoughness = 0.30f;
+    constexpr float kCharacterModelMetallic = 0.72f;
+    constexpr float kCharacterModelSpecular = 0.90f;
+    constexpr float kTerrainModelRoughness = 0.88f;
+    constexpr float kTerrainModelSpecular = 0.12f;
+
     ResetMotionHistory();
 
     model_ = ModelManager::GetInstance()->FindModel(filePath);
     isWorldUpdatePending_ = true;
     modelFilePath_ = filePath;
-    SetSurfaceProperties(0.58f, 0.0f, 0.32f);
+    SetSurfaceProperties(kDefaultModelRoughness, 0.0f, kDefaultModelSpecular);
     if (filePath.find("Ice") != std::string::npos || filePath.find("ice") != std::string::npos) {
-        SetSurfaceProperties(0.22f, 0.0f, 0.85f);
+        SetSurfaceProperties(kIceModelRoughness, 0.0f, kIceModelSpecular);
     } else if (filePath.find("Player") != std::string::npos || filePath.find("Enemy") != std::string::npos || filePath.find("Boss") != std::string::npos) {
-        SetSurfaceProperties(0.30f, 0.72f, 0.90f);
+        SetSurfaceProperties(kCharacterModelRoughness, kCharacterModelMetallic, kCharacterModelSpecular);
     } else if (filePath.find("ground") != std::string::npos || filePath.find("floor") != std::string::npos || filePath.find("island") != std::string::npos) {
-        SetSurfaceProperties(0.88f, 0.0f, 0.12f);
+        SetSurfaceProperties(kTerrainModelRoughness, 0.0f, kTerrainModelSpecular);
     }
 }
 Node Object3d::ReadNode(aiNode* node)
@@ -632,8 +655,9 @@ void Object3d::DrawShadow(ShadowMapRenderer& renderer, bool opaqueTransparentSha
 
 void Object3d::SetSurfaceProperties(float roughness, float metallic, float specularStrength)
 {
+    constexpr float kMinSurfaceRoughness = 0.08f;
     if (materialData_ == nullptr) { return; }
-    materialData_->roughness = std::clamp(roughness, 0.08f, 1.0f);
+    materialData_->roughness = std::clamp(roughness, kMinSurfaceRoughness, 1.0f);
     materialData_->metallic = std::clamp(metallic, 0.0f, 1.0f);
     materialData_->specularStrength = std::clamp(specularStrength, 0.0f, 2.0f);
 }

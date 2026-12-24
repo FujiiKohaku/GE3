@@ -28,6 +28,13 @@ const AudioSettingsConfig& GetAudioSettingsConfig();
 // SettingsJson/Audio/SoundTable.json を再読み込みする。
 void ReloadAudioSettingsConfig();
 
+// オーディオ設定JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class AudioConfigLoader final {
+public:
+    static const AudioSettingsConfig& Get() { return GetAudioSettingsConfig(); }
+    static void Reload() { ReloadAudioSettingsConfig(); }
+};
+
 // 指定したグループ名のSEをすべて SoundManager へ登録する。
 void RegisterAudioSoundGroup(const std::string& groupName);
 

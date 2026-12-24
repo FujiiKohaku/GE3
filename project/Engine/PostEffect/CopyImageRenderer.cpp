@@ -5,6 +5,53 @@
 #include <cassert>
 #include <stdexcept>
 
+namespace {
+constexpr Vector4 kDefaultSsaoSettings { 0.25f, 6.0f, 0.08f, 1.0f };
+constexpr float kDefaultToneExposure = 1.05f;
+constexpr float kDefaultToneContrast = 1.02f;
+constexpr float kDefaultToneSaturation = 1.03f;
+constexpr float kDefaultFxaaSubpixel = 0.65f;
+constexpr float kDefaultFxaaEdgeThreshold = 0.125f;
+constexpr float kDefaultFxaaEdgeThresholdMin = 0.0312f;
+constexpr float kDefaultOutlineScale = 1000.0f;
+constexpr float kDefaultOutlineNearClip = 0.1f;
+constexpr float kDefaultOutlineFarClip = 1000.0f;
+constexpr float kDefaultOutlineThreshold = 0.012f;
+constexpr float kDefaultOutlineSoftness = 0.016f;
+constexpr float kDefaultOutlineNormalThreshold = 0.08f;
+constexpr float kDefaultOutlineNormalSoftness = 0.14f;
+constexpr float kDefaultOutlineNormalStrength = 0.60f;
+constexpr int kDefaultRadialBlurSampleCount = 32;
+constexpr float kDefaultRadialBlurWidth = 0.08f;
+constexpr float kDefaultDissolveEdgeWidth = 0.05f;
+constexpr float kDefaultPixelSize = 8.0f;
+constexpr float kDefaultColorBrightness = 0.03f;
+constexpr float kDefaultColorContrast = 1.15f;
+constexpr float kDefaultColorSaturation = 1.25f;
+constexpr float kDefaultFocusDepth = 0.99f;
+constexpr float kDefaultFocusRange = 0.01f;
+constexpr float kDefaultDepthOfFieldRadius = 8.0f;
+constexpr float kDefaultMotionBlurStrength = 0.025f;
+constexpr Vector2 kDefaultMotionBlurDirection { 1.0f, 0.2f };
+constexpr int kDefaultMotionBlurSampleCount = 12;
+constexpr float kDefaultChromaticAberrationStrength = 0.008f;
+constexpr float kDefaultLensDistortionStrength = 0.2f;
+constexpr float kDefaultFilmGrainStrength = 0.08f;
+constexpr float kDefaultCameraShakeStrength = 0.008f;
+constexpr float kDefaultBokehRadius = 10.0f;
+constexpr int kDefaultBokehSides = 6;
+constexpr float kDefaultFisheyeStrength = 1.2f;
+constexpr float kDefaultLightThreshold = 0.65f;
+constexpr float kDefaultLightRadius = 0.2f;
+constexpr float kDefaultBlackHoleRadius = 0.16f;
+
+constexpr int kMaxRadialBlurSampleCount = 128;
+constexpr int kMaxMotionBlurSampleCount = 64;
+constexpr int kMinBokehSides = 3;
+constexpr int kMaxBokehSides = 32;
+constexpr int kMaxPaintPatternType = 3;
+}
+
 void CopyImageRenderer::Initialize(DirectXCommon* dxCommon)
 {
     dxCommon_ = dxCommon;
@@ -412,65 +459,65 @@ void CopyImageRenderer::CreatePostEffectParameterResource()
     drawParameterResource_->Map(0, nullptr, reinterpret_cast<void**>(&drawParameterData_));
 
     *postEffectParameterData_ = {};
-    postEffectParameterData_->ssaoSettings = { 0.25f, 6.0f, 0.08f, 1.0f };
+    postEffectParameterData_->ssaoSettings = kDefaultSsaoSettings;
     postEffectParameterData_->grayScaleStrength = 1.0f;
     postEffectParameterData_->toneMapEnabled = 1;
-    postEffectParameterData_->toneExposure = 1.05f;
-    postEffectParameterData_->toneContrast = 1.02f;
-    postEffectParameterData_->toneSaturation = 1.03f;
+    postEffectParameterData_->toneExposure = kDefaultToneExposure;
+    postEffectParameterData_->toneContrast = kDefaultToneContrast;
+    postEffectParameterData_->toneSaturation = kDefaultToneSaturation;
     postEffectParameterData_->fxaaStrength = 1.0f;
-    postEffectParameterData_->fxaaSubpixel = 0.65f;
-    postEffectParameterData_->fxaaEdgeThreshold = 0.125f;
-    postEffectParameterData_->fxaaEdgeThresholdMin = 0.0312f;
+    postEffectParameterData_->fxaaSubpixel = kDefaultFxaaSubpixel;
+    postEffectParameterData_->fxaaEdgeThreshold = kDefaultFxaaEdgeThreshold;
+    postEffectParameterData_->fxaaEdgeThresholdMin = kDefaultFxaaEdgeThresholdMin;
     postEffectParameterData_->vignetteStrength = 1.0f;
-    postEffectParameterData_->outlineScale = 1000.0f;
-    postEffectParameterData_->outlineNearClip = 0.1f;
-    postEffectParameterData_->outlineFarClip = 1000.0f;
-    postEffectParameterData_->outlineThreshold = 0.012f;
-    postEffectParameterData_->outlineSoftness = 0.016f;
-    postEffectParameterData_->outlineNormalThreshold = 0.08f;
-    postEffectParameterData_->outlineNormalSoftness = 0.14f;
-    postEffectParameterData_->outlineNormalStrength = 0.60f;
+    postEffectParameterData_->outlineScale = kDefaultOutlineScale;
+    postEffectParameterData_->outlineNearClip = kDefaultOutlineNearClip;
+    postEffectParameterData_->outlineFarClip = kDefaultOutlineFarClip;
+    postEffectParameterData_->outlineThreshold = kDefaultOutlineThreshold;
+    postEffectParameterData_->outlineSoftness = kDefaultOutlineSoftness;
+    postEffectParameterData_->outlineNormalThreshold = kDefaultOutlineNormalThreshold;
+    postEffectParameterData_->outlineNormalSoftness = kDefaultOutlineNormalSoftness;
+    postEffectParameterData_->outlineNormalStrength = kDefaultOutlineNormalStrength;
     postEffectParameterData_->outlineNormalPadding = 0.0f;
     postEffectParameterData_->time = 0.0f;
 
     postEffectParameterData_->radialBlurCenter = { 0.5f, 0.5f };
-    postEffectParameterData_->radialBlurSampleCount = 32;
-    postEffectParameterData_->radialBlurWidth = 0.08f;
+    postEffectParameterData_->radialBlurSampleCount = kDefaultRadialBlurSampleCount;
+    postEffectParameterData_->radialBlurWidth = kDefaultRadialBlurWidth;
 
     postEffectParameterData_->dissolveThreshold = 0.5f;
-    postEffectParameterData_->dissolveEdgeWidth = 0.05f;
+    postEffectParameterData_->dissolveEdgeWidth = kDefaultDissolveEdgeWidth;
     postEffectParameterData_->dissolveEdgeStrength = 2.0f;
     postEffectParameterData_->dissolvePadding = 0.0f;
     postEffectParameterData_->radialBlurImpulseStrength = 0.0f;
-    postEffectParameterData_->pixelSize = 8.0f;
-    postEffectParameterData_->colorBrightness = 0.03f;
-    postEffectParameterData_->colorContrast = 1.15f;
-    postEffectParameterData_->colorSaturation = 1.25f;
+    postEffectParameterData_->pixelSize = kDefaultPixelSize;
+    postEffectParameterData_->colorBrightness = kDefaultColorBrightness;
+    postEffectParameterData_->colorContrast = kDefaultColorContrast;
+    postEffectParameterData_->colorSaturation = kDefaultColorSaturation;
     postEffectParameterData_->customParameter0 = 0.0f;
     postEffectParameterData_->customParameter1 = 0.0f;
     postEffectParameterData_->customParameter2 = 0.0f;
-    postEffectParameterData_->focusDepth = 0.99f;
-    postEffectParameterData_->focusRange = 0.01f;
-    postEffectParameterData_->depthOfFieldRadius = 8.0f;
-    postEffectParameterData_->motionBlurStrength = 0.025f;
-    postEffectParameterData_->motionBlurDirection = { 1.0f, 0.2f };
-    postEffectParameterData_->motionBlurSampleCount = 12;
-    postEffectParameterData_->chromaticAberrationStrength = 0.008f;
-    postEffectParameterData_->lensDistortionStrength = 0.2f;
-    postEffectParameterData_->filmGrainStrength = 0.08f;
+    postEffectParameterData_->focusDepth = kDefaultFocusDepth;
+    postEffectParameterData_->focusRange = kDefaultFocusRange;
+    postEffectParameterData_->depthOfFieldRadius = kDefaultDepthOfFieldRadius;
+    postEffectParameterData_->motionBlurStrength = kDefaultMotionBlurStrength;
+    postEffectParameterData_->motionBlurDirection = kDefaultMotionBlurDirection;
+    postEffectParameterData_->motionBlurSampleCount = kDefaultMotionBlurSampleCount;
+    postEffectParameterData_->chromaticAberrationStrength = kDefaultChromaticAberrationStrength;
+    postEffectParameterData_->lensDistortionStrength = kDefaultLensDistortionStrength;
+    postEffectParameterData_->filmGrainStrength = kDefaultFilmGrainStrength;
     postEffectParameterData_->lensDirtStrength = 1.0f;
-    postEffectParameterData_->cameraShakeStrength = 0.008f;
-    postEffectParameterData_->bokehRadius = 10.0f;
-    postEffectParameterData_->bokehSides = 6;
-    postEffectParameterData_->fisheyeStrength = 1.2f;
+    postEffectParameterData_->cameraShakeStrength = kDefaultCameraShakeStrength;
+    postEffectParameterData_->bokehRadius = kDefaultBokehRadius;
+    postEffectParameterData_->bokehSides = kDefaultBokehSides;
+    postEffectParameterData_->fisheyeStrength = kDefaultFisheyeStrength;
     postEffectParameterData_->animationEnabled = 1;
-    postEffectParameterData_->lightThreshold = 0.65f;
+    postEffectParameterData_->lightThreshold = kDefaultLightThreshold;
     postEffectParameterData_->lightStrength = 1.0f;
-    postEffectParameterData_->lightRadius = 0.2f;
+    postEffectParameterData_->lightRadius = kDefaultLightRadius;
     postEffectParameterData_->lightAngle = 0.0f;
     postEffectParameterData_->blackHoleCenter = { 0.5f, 0.5f };
-    postEffectParameterData_->blackHoleRadius = 0.16f;
+    postEffectParameterData_->blackHoleRadius = kDefaultBlackHoleRadius;
     postEffectParameterData_->blackHoleStrength = 1.0f;
     postEffectParameterData_->waterEffectIntensity = 0.0f;
     postEffectParameterData_->paddingWaterEffect = {};
@@ -600,13 +647,13 @@ bool CopyImageRenderer::IsValidParameter(const PostEffectParameter& value)
         (value.outlineNearClip > 0) &&
         (value.outlineFarClip > value.outlineNearClip) &&
         (value.radialBlurSampleCount >= 1) &&
-        (value.radialBlurSampleCount <= 128) &&
+        (value.radialBlurSampleCount <= kMaxRadialBlurSampleCount) &&
         (value.motionBlurSampleCount >= 1) &&
-        (value.motionBlurSampleCount <= 64) &&
-        (value.bokehSides >= 3) &&
-        (value.bokehSides <= 32) &&
+        (value.motionBlurSampleCount <= kMaxMotionBlurSampleCount) &&
+        (value.bokehSides >= kMinBokehSides) &&
+        (value.bokehSides <= kMaxBokehSides) &&
         (value.paintPatternType >= 0) &&
-        (value.paintPatternType <= 3) &&
+        (value.paintPatternType <= kMaxPaintPatternType) &&
         (value.ssaoSettings.x >= 0) &&
         (value.ssaoSettings.y > 0) &&
         (value.ssaoSettings.z >= 0) &&

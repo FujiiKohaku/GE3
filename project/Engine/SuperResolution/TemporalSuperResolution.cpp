@@ -23,11 +23,17 @@ TemporalSuperResolution::~TemporalSuperResolution() {
     for (uint32_t index : descriptorIndices_) { if (index != UINT_MAX) { SrvManager::GetInstance()->Free(index); } }
 }
 bool TemporalSuperResolution::SetSettings(const TemporalResolutionSettings& settings) {
-    if (settings.inputWidth < 16 || settings.inputHeight < 9 || settings.outputWidth > 3840 || settings.outputHeight > 2160
+    constexpr uint32_t kMinInputWidth = 16;
+    constexpr uint32_t kMinInputHeight = 9;
+    constexpr uint32_t kMaxOutputWidth = 3840;
+    constexpr uint32_t kMaxOutputHeight = 2160;
+    constexpr float kMaxHistoryWeight = 0.95f;
+    constexpr float kMaxVarianceGamma = 3.0f;
+    if (settings.inputWidth < kMinInputWidth || settings.inputHeight < kMinInputHeight || settings.outputWidth > kMaxOutputWidth || settings.outputHeight > kMaxOutputHeight
         || settings.outputWidth < settings.inputWidth || settings.outputHeight < settings.inputHeight
         || uint64_t(settings.inputWidth) * settings.outputHeight != uint64_t(settings.inputHeight) * settings.outputWidth
-        || !std::isfinite(settings.historyWeight) || settings.historyWeight < 0 || settings.historyWeight > 0.95f
-        || !std::isfinite(settings.varianceGamma) || settings.varianceGamma < 0.5f || settings.varianceGamma > 3) { return false; }
+        || !std::isfinite(settings.historyWeight) || settings.historyWeight < 0 || settings.historyWeight > kMaxHistoryWeight
+        || !std::isfinite(settings.varianceGamma) || settings.varianceGamma < 0.5f || settings.varianceGamma > kMaxVarianceGamma) { return false; }
     if (settings.outputWidth != settings_.outputWidth || settings.outputHeight != settings_.outputHeight) { shouldRecreateResources_ = true; }
     if (settings.isEnabled != settings_.isEnabled || settings.shouldUseBicubic != settings_.shouldUseBicubic
         || settings.inputWidth != settings_.inputWidth || settings.inputHeight != settings_.inputHeight
@@ -44,8 +50,11 @@ void TemporalSuperResolution::BeginFrame(const SuperResolutionHistoryInputs& inp
         ResetHistory(); frameIndex_ = 0;
     }
     historyInputs_ = inputs; isActive_ = true;
-    uint32_t sample = frameIndex_++ % 32 + 1;
-    jitterPixels_ = {HaltonTemporal(sample, 2) - 0.5f, HaltonTemporal(sample, 3) - 0.5f};
+    constexpr uint32_t kHaltonSequenceLength = 32;
+    constexpr uint32_t kHaltonBaseX = 2;
+    constexpr uint32_t kHaltonBaseY = 3;
+    uint32_t sample = frameIndex_++ % kHaltonSequenceLength + 1;
+    jitterPixels_ = {HaltonTemporal(sample, kHaltonBaseX) - 0.5f, HaltonTemporal(sample, kHaltonBaseY) - 0.5f};
 }
 Vector2 TemporalSuperResolution::GetProjectionJitterNdc() const {
     if (!isActive_) { return {}; }

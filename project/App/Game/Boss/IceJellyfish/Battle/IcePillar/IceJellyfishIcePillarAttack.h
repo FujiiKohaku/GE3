@@ -12,6 +12,8 @@ public:
     // アイスジェリーフィッシュ氷柱攻撃を初期状態に戻す。
     void Reset();
     static constexpr size_t kModelCount = 6;
+    static constexpr int32_t kWaveCount = 3;
+    static constexpr int32_t kLaneCount = 3;
     // モデルがあるかを返す。
     bool HasModels() const { return icePillarModelSpawnedForWave_; }
     // 位置一覧を返す。
@@ -50,5 +52,5 @@ private:
     std::array<Vector3, kModelCount> icePillarModelPositions_ {};
     float icePillarModelTimer_ = 0.0f;
     bool icePillarModelSpawnedForWave_ = false;
-    std::array<bool, 3> hasHitPlayerByWave_ {};
+    std::array<bool, static_cast<size_t>(kWaveCount)> hasHitPlayerByWave_ {};
 };

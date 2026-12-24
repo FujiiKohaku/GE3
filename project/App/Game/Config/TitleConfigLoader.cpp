@@ -1,7 +1,7 @@
 // タイトル画面の3D配置・ステージ紹介部屋・遷移時間設定を SettingsJson/Title/ から読み込むローダー。
-#include "App/Game/Config/TitleSettingsConfig.h"
+#include "App/Game/Config/TitleConfigLoader.h"
 
-#include "App/Game/Config/AssetCatalogConfig.h"
+#include "App/Game/Config/AssetCatalogConfigLoader.h"
 #include "App/Game/Config/JsonReadHelper.h"
 
 namespace {

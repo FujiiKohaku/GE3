@@ -266,7 +266,16 @@ struct PlayerVisualSettings {
     };
 };
 
-// プレイヤーHUD（ゲージ・武器パネル・武器切替ポップアップ・HP配色）の設定。
+// ヒットマーカー1種類ぶんの見た目設定。
+struct PlayerHitMarkerVisualSettings {
+    float startRadius = 12.0f;
+    float endRadius = 21.0f;
+    float tickLength = 11.0f;
+    float tickThickness = 2.6f;
+    Vector3 color { 1.0f, 1.0f, 1.0f };
+};
+
+// プレイヤーHUD（ゲージ・武器パネル・武器切替ポップアップ・HP配色・ヒットマーカー）の設定。
 struct PlayerHudSettings {
     Vector2 playerGaugeSizeUi { 144.0f, 144.0f };
     Vector2 playerShieldGaugeCanvasSizeUi { 192.0f, 192.0f };
@@ -277,10 +286,12 @@ struct PlayerHudSettings {
     Vector2 weaponHudFramePositionUi { 8.0f, 8.0f };
     Vector2 weaponHudBackgroundSizeUi { 304.0f, 108.0f };
     float weaponLabelFontSize = 13.5f;
+    float weaponLabelLetterSpacing = 1.2f;
     float weaponNameFontSize = 21.0f;
     float weaponNameMinFontSize = 12.5f;
     float weaponNameSingleLineMaxWidth = 144.0f;
     float weaponNameOutlineWidth = 0.8f;
+    Vector4 weaponNameColor { 0.97f, 0.99f, 1.0f, 1.0f };
     Vector2 persistentWeaponIconSizeUi { 42.0f, 42.0f };
     Vector2 persistentWeaponIconInsetUi { 85.5f, 49.6f };
     Vector2 weaponHudLabelTextOffset { 126.0f, 76.5f };
@@ -297,6 +308,8 @@ struct PlayerHudSettings {
     float weaponSwitchAimOffset = 108.0f;
     float weaponSwitchPopScale = 0.14f;
     float weaponSwitchDisplaySeconds = 0.8f;
+    float weaponSwitchFadeDurationSeconds = 0.2f;
+    float weaponSwitchPopDurationSeconds = 0.12f;
     float weaponSwitchReticlePulseSeconds = 0.40f;
     float weaponSwitchCrosshairTurnSeconds = 0.16f;
     float weaponSwitchNameOffsetY = 40.0f;
@@ -304,6 +317,35 @@ struct PlayerHudSettings {
     float weaponSwitchNameOutlineWidth = 2.0f;
     Vector3 weaponSwitchNameColor { 0.95f, 0.97f, 1.0f };
     float weaponSwitchShadowOpacity = 0.6f;
+
+    float normalShieldFlashDurationSeconds = 0.16f;
+    float qteShieldFlashDurationSeconds = 1.15f;
+    float qteShieldDamageHoldDurationSeconds = 0.34f;
+    float qteShieldDamageTrailDropSpeed = 1.05f;
+    float qteHitPopScaleGain = 0.42f;
+    float qteHitPopExponent = 2.0f;
+    float qteHighlightPopScaleGain = 0.18f;
+    float qteShakeStartRatio = 0.62f;
+    float qteShakeRangeRatio = 0.38f;
+    float qteShakeFrequencyX = 68.0f;
+    float qteShakeAmplitudeX = 8.0f;
+    float qteShakeFrequencyY = 54.0f;
+    float qteShakeAmplitudeY = 4.0f;
+    float shieldHighlightLerpFactor = 0.45f;
+    Vector4 activeShieldPipColor { 1.0f, 0.72f, 0.27f, 1.0f };
+    Vector4 shieldHighlightColor { 0.94f, 1.0f, 1.0f, 1.0f };
+
+    float missileReadyFlashDurationSeconds = 0.22f;
+    float overheatReadyFlashDurationSeconds = 0.22f;
+
+    float normalHitMarkerDurationSeconds = 0.14f;
+    float killHitMarkerDurationSeconds = 0.24f;
+    PlayerHitMarkerVisualSettings normalHitMarker { 12.0f, 21.0f, 11.0f, 2.6f, { 1.0f, 1.0f, 1.0f } };
+    PlayerHitMarkerVisualSettings killHitMarker { 14.0f, 28.0f, 15.0f, 3.2f, { 1.0f, 0.24f, 0.20f } };
+    PlayerHitMarkerVisualSettings guardedHitMarker { 11.0f, 15.0f, 8.5f, 2.2f, { 0.52f, 0.58f, 0.64f } };
+    float hitMarkerOutlinePadding = 2.4f;
+    Vector3 hitMarkerOutlineColorRgb { 0.02f, 0.03f, 0.05f };
+    float hitMarkerOutlineAlphaScale = 0.85f;
 
     Vector3 assaultWeaponColor { 1.0f, 0.62f, 0.24f };
     Vector3 homingWeaponColor { 0.63f, 0.68f, 1.0f };
@@ -331,3 +373,10 @@ const PlayerSettingsConfig& GetPlayerSettingsConfig();
 
 // resources/SettingsJson/Player/ 配下の各セクションJSONを再読み込みする。
 void ReloadPlayerSettingsConfig();
+
+// プレイヤー設定JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class PlayerConfigLoader final {
+public:
+    static const PlayerSettingsConfig& Get() { return GetPlayerSettingsConfig(); }
+    static void Reload() { ReloadPlayerSettingsConfig(); }
+};

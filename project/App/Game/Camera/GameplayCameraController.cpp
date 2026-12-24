@@ -1,6 +1,6 @@
 #include "GameplayCameraController.h"
 
-#include "App/Game/Config/GameplaySettingsConfig.h"
+#include "App/Game/Config/GameplayConfigLoader.h"
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Stage/StageRail.h"
 #include "Engine/Camera/Camera.h"
@@ -8,14 +8,6 @@
 #include "Engine/Math/MathUtility.h"
 #include <algorithm>
 #include <cmath>
-
-namespace {
-constexpr float kRuinsSideEyeRightOffset = 49.0f;
-constexpr float kRuinsSideEyeUpOffset = 23.0f;
-constexpr float kRuinsSideEyeBackOffset = 38.0f;
-constexpr float kRuinsSideTargetUpOffset = 19.0f;
-constexpr float kRuinsSideTargetForwardOffset = 8.0f;
-}
 
 // ゲームプレイカメラコントローラーに設定を反映する。
 void GameplayCameraController::Configure(const std::vector<CameraRailPoint>& railPoints, bool isAllRangeMode,
@@ -95,7 +87,7 @@ void GameplayCameraController::UpdateDeathFollow(
         deathFollowLookTarget_ = smoothedLookAheadPosition_;
     }
 
-    const auto& cfg = GetGameplaySettingsConfig().camera;
+    const auto& cfg = GameplayConfigLoader::Get().camera;
     const float followBlend = GameTiming::CalculateFollowBlend(cfg.deathFollowRate, deltaTimeSeconds);
     const Vector3 targetCameraPosition = playerPosition + deathFollowOffset_;
     const Vector3 cameraPosition = Lerp(currentCameraPosition, targetCameraPosition, followBlend);
@@ -108,14 +100,14 @@ void GameplayCameraController::UpdateDeathFollow(
 void GameplayCameraController::UpdateAllRange(
     Camera& camera, Camera& aimCamera, const GameplayCameraFrame& frame)
 {
-    const auto& cfg = GetGameplaySettingsConfig().camera;
+    const auto& cfg = GameplayConfigLoader::Get().camera;
     currentFovY_ = MathUtility::ApproachExp(
         currentFovY_, normalFovY_, cfg.allRangeFovFollowRate, frame.deltaTimeSeconds);
     camera.SetFovY(currentFovY_);
 
     if (!frame.isDebugMode) {
         const Vector3 targetEye = frame.position - frame.forward * backwardOffset_ +
-            Vector3{ 0.0f, kAllRangeUpwardOffset, 0.0f };
+            Vector3{ 0.0f, cfg.allRangeUpwardOffset, 0.0f };
         const Vector3 targetLook = frame.position + frame.forward * cfg.allRangeLookAheadDistance;
         FollowTargets(targetEye, targetLook,
             MathUtility::ExpDecayBlend(cfg.allRangePositionFollowRate, frame.deltaTimeSeconds));
@@ -156,14 +148,14 @@ void GameplayCameraController::UpdateCameraPoint(Camera& camera, const CameraPoi
 void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, const StageRail& stageRail,
     const GameplayCameraFrame& frame)
 {
-    const auto& cfg = GetGameplaySettingsConfig().camera;
+    const auto& cfg = GameplayConfigLoader::Get().camera;
     currentFovY_ += (normalFovY_ - currentFovY_) *
         GameTiming::CalculateFollowBlend(cfg.railFovFollowRate, frame.deltaTimeSeconds);
     camera.SetFovY(currentFovY_);
 
     const Vector3 railCameraPosition = cameraRail_.GetBasePosition(
         frame.railDistance, frame.position, frame.railRight, frame.railUp, frame.forward);
-    const float lookAheadDistance = frame.railDistance + kLookAheadDistance;
+    const float lookAheadDistance = frame.railDistance + cfg.lookAheadDistance;
     const Vector3 lookAheadPosition = stageRail.GetPositionByDistance(lookAheadDistance);
 
     if (!frame.isDebugMode) {
@@ -178,7 +170,7 @@ void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, con
         smoothedForward_ = cameraForward;
 
         Vector3 targetPosition = railCameraPosition - cameraForward * backwardOffset_;
-        targetPosition += frame.railUp * (kRailUpwardOffset + frame.playerRailOffset.y * followSettings_.heightFollowFactor);
+        targetPosition += frame.railUp * (cfg.railUpwardOffset + frame.playerRailOffset.y * followSettings_.heightFollowFactor);
         targetPosition += frame.railRight * (frame.playerRailOffset.x * cfg.horizontalFollowFactor);
         Vector3 targetLookAhead = lookAheadPosition;
         targetLookAhead += frame.railUp * (frame.playerRailOffset.y * followSettings_.lookUpFactor);
@@ -194,10 +186,10 @@ void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, con
                 (ruinsSettings_.endDistance - cfg.ruinsCameraReturnStart), 0.0f, 1.0f);
             const float sideBlend = Easing::SmoothStep(slideIn) * (1.0f - Easing::SmoothStep(slideOut));
             // ループ中の機体を追い回さず、軌道全体を見せる。
-            const Vector3 sideEye = frame.position + frame.railRight * kRuinsSideEyeRightOffset +
-                frame.railUp * kRuinsSideEyeUpOffset - frame.forward * kRuinsSideEyeBackOffset;
-            const Vector3 sideTarget = frame.position + frame.railUp * kRuinsSideTargetUpOffset +
-                frame.forward * kRuinsSideTargetForwardOffset;
+            const Vector3 sideEye = frame.position + frame.railRight * cfg.ruinsSideEyeRightOffset +
+                frame.railUp * cfg.ruinsSideEyeUpOffset - frame.forward * cfg.ruinsSideEyeBackOffset;
+            const Vector3 sideTarget = frame.position + frame.railUp * cfg.ruinsSideTargetUpOffset +
+                frame.forward * cfg.ruinsSideTargetForwardOffset;
             camera.SetFovY(std::lerp(currentFovY_, cfg.ruinsEntryFovYRadians, sideBlend));
             camera.LookAt(Lerp(smoothedPosition_, sideEye, sideBlend),
                 Lerp(smoothedLookAheadPosition_, sideTarget, sideBlend));
@@ -210,7 +202,7 @@ void GameplayCameraController::UpdateRail(Camera& camera, Camera& aimCamera, con
     camera.Update();
 
     Vector3 aimPosition = railCameraPosition - frame.forward * backwardOffset_;
-    aimPosition.y += kRailUpwardOffset;
+    aimPosition.y += cfg.railUpwardOffset;
     aimCamera.LookAt(aimPosition, lookAheadPosition);
     aimCamera.SetFovY(currentFovY_);
     aimCamera.SetAspectRatio(camera.GetAspectRatio());

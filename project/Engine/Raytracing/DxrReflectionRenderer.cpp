@@ -26,13 +26,24 @@ void CreateReflectionRoot(ID3D12Device* device, const D3D12_ROOT_SIGNATURE_DESC&
     RequireReflection(result, "Reflection root serialization failed");
     RequireReflection(device->CreateRootSignature(0, blob->GetBufferPointer(), blob->GetBufferSize(), IID_PPV_ARGS(&root)), "Reflection root creation failed");
 }
+constexpr uint64_t kFnv1aOffsetBasis64 = 14695981039346656037ull;
+constexpr uint64_t kFnv1aPrime64 = 1099511628211ull;
+constexpr float kDefaultDiffuseIndirectMaxDistance = 12.0f;
+constexpr uint32_t kMaxReflectionSamples = 16;
+constexpr uint32_t kMaxSpatialPassCount = 3;
+constexpr uint32_t kMaxReflectionBounces = 2;
+constexpr float kMaxReflectionDistance = 100000.0f;
+constexpr float kMaxNormalBias = 10.0f;
+constexpr float kMaxHistoryWeight = 0.95f;
+constexpr float kMaxReflectionRadiance = 65000.0f;
+
 uint64_t HashLightingBytes(uint64_t hash, const void* value, size_t sizeBytes) {
     const auto* bytes = static_cast<const uint8_t*>(value);
-    for (size_t index = 0; index < sizeBytes; ++index) { hash = (hash ^ bytes[index]) * 1099511628211ull; }
+    for (size_t index = 0; index < sizeBytes; ++index) { hash = (hash ^ bytes[index]) * kFnv1aPrime64; }
     return hash;
 }
 uint64_t GetReflectionLightingHash(const LightManager& lights) {
-    uint64_t hash = 14695981039346656037ull;
+    uint64_t hash = kFnv1aOffsetBasis64;
     DirectionalLight directional = lights.GetDirectionalLight();
     hash = HashLightingBytes(hash, &directional, sizeof(directional));
     Vector3 ambient = lights.GetAmbientColor(); float intensity = lights.GetAmbientIntensity();
@@ -59,7 +70,7 @@ bool IsFiniteReflectionMatrix(const Matrix4x4& matrix) {
 DxrReflectionRenderer::DxrReflectionRenderer(DxrLightingMode mode) : mode_(mode) {
     if (mode_ == DxrLightingMode::LocalShadow) { status_ = "RT local shadows disabled"; }
     if (mode_ == DxrLightingMode::DiffuseIndirect) {
-        settings_.sampleCount = 1; settings_.maxDistance = 12; settings_.maxRoughness = 1;
+        settings_.sampleCount = 1; settings_.maxDistance = kDefaultDiffuseIndirectMaxDistance; settings_.maxRoughness = 1;
         status_ = "RT indirect light disabled";
     }
 }
@@ -81,16 +92,16 @@ void DxrReflectionRenderer::Initialize() {
 #endif
 }
 bool DxrReflectionRenderer::SetSettings(const DxrReflectionSettings& settings) {
-    if (settings.sampleCount < 1 || settings.sampleCount > 16 || settings.spatialPassCount > 3
-        || settings.maxReflectionBounces < 1 || settings.maxReflectionBounces > 2
-        || !std::isfinite(settings.maxDistance) || settings.maxDistance <= 0 || settings.maxDistance > 100000
+    if (settings.sampleCount < 1 || settings.sampleCount > kMaxReflectionSamples || settings.spatialPassCount > kMaxSpatialPassCount
+        || settings.maxReflectionBounces < 1 || settings.maxReflectionBounces > kMaxReflectionBounces
+        || !std::isfinite(settings.maxDistance) || settings.maxDistance <= 0 || settings.maxDistance > kMaxReflectionDistance
         || !std::isfinite(settings.maxRoughness) || settings.maxRoughness < 0 || settings.maxRoughness > 1
-        || !std::isfinite(settings.normalBias) || settings.normalBias < 0 || settings.normalBias > 10
+        || !std::isfinite(settings.normalBias) || settings.normalBias < 0 || settings.normalBias > kMaxNormalBias
         || !std::isfinite(settings.rayBias) || settings.rayBias <= 0 || settings.rayBias >= settings.maxDistance
         || !std::isfinite(settings.strength) || settings.strength < 0 || settings.strength > 1
-        || !std::isfinite(settings.historyWeight) || settings.historyWeight < 0 || settings.historyWeight > 0.95f
+        || !std::isfinite(settings.historyWeight) || settings.historyWeight < 0 || settings.historyWeight > kMaxHistoryWeight
         || !std::isfinite(settings.indirectDistanceFadeRatio) || settings.indirectDistanceFadeRatio < 0 || settings.indirectDistanceFadeRatio > 1
-        || !std::isfinite(settings.maxRadiance) || settings.maxRadiance <= 0 || settings.maxRadiance > 65000) { return false; }
+        || !std::isfinite(settings.maxRadiance) || settings.maxRadiance <= 0 || settings.maxRadiance > kMaxReflectionRadiance) { return false; }
     if (settings.isEnabled != settings_.isEnabled || settings.shouldUseTemporalHistory != settings_.shouldUseTemporalHistory
         || settings.shouldTraceMultipleReflections != settings_.shouldTraceMultipleReflections
         || settings.maxReflectionBounces != settings_.maxReflectionBounces

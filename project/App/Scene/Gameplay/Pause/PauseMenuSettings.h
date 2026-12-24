@@ -6,7 +6,10 @@
 
 // 項目の描画とマウス判定で共用する論理ピクセル単位の配置。
 struct PauseMenuRowLayout {
-    std::array<float, 5> rowCentersYPixels { 258.0f, 320.0f, 382.0f, 444.0f, 506.0f };
+    static constexpr std::size_t kRowCount = 5;
+    static constexpr std::size_t kAdjustmentButtonsPerRow = 2;
+    static constexpr std::size_t kAdjustmentButtonCount = kRowCount * kAdjustmentButtonsPerRow;
+    std::array<float, kRowCount> rowCentersYPixels { 258.0f, 320.0f, 382.0f, 444.0f, 506.0f };
     float rowOffsetFromSlashPixels = 162.0f;
     float rowWidthPixels = 464.0f;
     float rowHeightPixels = 48.0f;
@@ -37,7 +40,8 @@ struct PauseMenuScatterFeatherSettings {
 
 struct PauseMenuGaugeSettings {
     static constexpr int kMaximumSegmentCount = 32;
-    int segmentCount = 10;
+    static constexpr std::size_t kDefaultSegmentCount = 10;
+    int segmentCount = static_cast<int>(kDefaultSegmentCount);
     Vector2 segmentSizePixels { 8.0f, 14.0f };
     float segmentSpacingPixels = 11.2f;
     float leftInsetPixels = 36.0f;
@@ -55,6 +59,30 @@ struct PauseMenuSelectionSettings {
     float flashDurationSeconds = 0.22f;
     Vector4 flashColor { 0.22f, 0.88f, 1.0f, 0.85f };
     Vector4 burstColor { 0.94f, 0.98f, 1.0f, 0.9f };
+    float burstAirDragRate = 3.4f;
+    float burstStrongSpeedScale = 1.25f;
+    float burstStrongSizeScale = 1.15f;
+    float burstGravityAcceleration = 42.0f;
+    float burstFadeInSeconds = 0.05f;
+    float burstFadeOutStartRatio = 0.35f;
+    float burstFadeOutDurationRatio = 0.65f;
+    float burstWidthBaseRatio = 0.72f;
+    float burstWidthPopRatio = 0.28f;
+    float dampingRate = 13.5f;
+    float scaleXAmplitude = 0.24f;
+    float scaleXFrequency = 19.0f;
+    float scaleYAmplitude = 0.22f;
+    float scaleYFrequency = 21.0f;
+    float slideDecayRate = 15.0f;
+    float tiltAmplitude = -0.045f;
+    float tiltFrequency = 17.0f;
+    float idleFloatAmplitude = 1.4f;
+    float idleFloatFrequency = 2.4f;
+    float idleTiltAmplitude = 0.006f;
+    float idleTiltFrequency = 1.9f;
+    float flashBaseScale = 1.02f;
+    float flashExpandScale = 0.14f;
+    float rowSlideFollowRatio = 0.42f;
     std::array<PauseMenuFeatherSettings, kBurstFeatherCount> burstFeathers {{
         { { 240.0f, -12.0f }, { 420.0f, -155.0f }, 86.0f, -0.26f, 2.2f, 0.62f },
         { { 255.0f, 10.0f }, { 480.0f, 95.0f }, 74.0f, 0.18f, -2.5f, 0.56f },
@@ -74,6 +102,30 @@ struct PauseMenuTransitionSettings {
     float controlsProgress = 0.86f;
     Vector4 fadeColor { 0.94f, 0.97f, 1.0f, 0.48f };
     Vector4 scatterColor { 0.92f, 0.97f, 1.0f, 1.0f };
+    float scatterAirDragRate = 2.3f;
+    float scatterGravityAcceleration = 22.0f;
+    float scatterFadeInSeconds = 0.10f;
+    float scatterFadeOutStartRatio = 0.55f;
+    float scatterFadeOutDurationRatio = 0.45f;
+    float scatterFlutterRotationAmplitude = 0.22f;
+    float scatterScalePulseBase = 0.85f;
+    float scatterScalePulseAmplitude = 0.15f;
+    float scatterScalePulseFrequencyRatio = 0.7f;
+    float wingWaveSpeed = 1.95f;
+    float rootDriftAmplitudePixels = 2.5f;
+    float rootBreathAmplitudePixels = 6.5f;
+    float wingBreathScaleXAmplitude = 0.007f;
+    float wingBreathScaleXPhaseLag = 0.35f;
+    float wingBreathScaleYAmplitude = 0.011f;
+    float rootBreathRotationAmplitude = 0.016f;
+    float innerWaveRotationAmplitude = 0.024f;
+    float innerWavePhaseLag = 0.60f;
+    float midWaveRotationAmplitude = 0.032f;
+    float midWavePhaseLag = 1.15f;
+    float midEntryWhipAmplitude = 0.055f;
+    float outerWaveRotationAmplitude = 0.030f;
+    float outerWavePhaseLag = 1.75f;
+    float outerEntryWhipAmplitude = 0.045f;
     std::array<PauseMenuScatterFeatherSettings, kScatterFeatherCount> scatterFeathers {{
         { { { 470.0f, 110.0f }, { 860.0f, -150.0f }, 156.0f, -0.32f, 1.05f, 1.75f }, 22.0f, 3.2f, 0.2f, 0.68f },
         { { { 520.0f, 185.0f }, { 1120.0f, -85.0f }, 178.0f, -0.18f, -0.82f, 1.95f }, 26.0f, 2.8f, 1.1f, 0.52f },
@@ -136,12 +188,39 @@ struct PauseMenuSettings {
         PauseMenuRowLayout rows = kDefaultPauseMenuRowLayout;
     };
 
+    struct TitleSettings {
+        Vector2 shortcutTextPosition { 90.0f, 602.0f };
+        Vector4 shortcutTextColor { 0.72f, 0.86f, 0.94f, 1.0f };
+        float shortcutFontSize = 20.0f;
+        float shortcutExitOffsetScale = 1.34f;
+        float textShadowAlpha = 0.6f;
+        float backdropAlpha = 0.96f;
+        Vector2 rightBackdropCenter { 1119.26f, 208.00f };
+        Vector2 rightBackdropSize { 1100.0f, 1560.0f };
+        float slideTravelX = 760.0f;
+        float controlsRevealAmountThreshold = 0.85f;
+    };
+
     Style style;
     Layout layout;
     PauseMenuGaugeSettings gauge;
     PauseMenuSelectionSettings selection;
     PauseMenuTransitionSettings transition;
+    TitleSettings titleSettings;
 };
 
 // ファイルや個々の項目が無効な場合は、対応する既定値を使う。
 PauseMenuSettings LoadPauseMenuSettings(const char* path);
+
+// 読み込み済みのポーズ・設定画面設定を返す（初回は自動読み込み）。
+const PauseMenuSettings& GetPauseMenuSettings();
+
+// resources/SettingsJson/PauseMenu.json を再読み込みする。
+void ReloadPauseMenuSettings();
+
+// ポーズ・設定画面JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class PauseMenuConfigLoader final {
+public:
+    static const PauseMenuSettings& Get() { return GetPauseMenuSettings(); }
+    static void Reload() { ReloadPauseMenuSettings(); }
+};

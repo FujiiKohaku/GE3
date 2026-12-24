@@ -1,7 +1,7 @@
 // クリア時の表示と入力を扱い、次の画面へ移るまでの結果画面を構成する。
 #include "App/Scene/Result/ClearScene.h"
-#include "App/Game/Config/AssetCatalogConfig.h"
-#include "App/Game/Config/AudioSettingsConfig.h"
+#include "App/Game/Config/AssetCatalogConfigLoader.h"
+#include "App/Game/Config/AudioConfigLoader.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/SpriteManager.h"
@@ -39,8 +39,8 @@ void ClearScene::Initialize()
     returnGuideText_->SetAnchorPoint(kCenterAnchor);
     returnGuideText_->SetFontSize(kGuideFontSize);
     returnGuideText_->SetOutlineWidth(kGuideOutlineWidth);
-    ReloadAssetCatalogConfig();
-    ReloadAudioSettingsConfig();
+    AssetCatalogConfigLoader::Reload();
+    AudioConfigLoader::Reload();
     RegisterAudioSoundGroup("Clear");
     SoundManager::GetInstance()->Play("StageClear");
     camera_ = std::make_unique<Camera>();

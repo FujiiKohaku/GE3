@@ -19,8 +19,9 @@ struct PauseStateInput {
     bool settings = false, retry = false, title = false;
 };
 struct PauseStateContext {
+    static constexpr std::size_t kMenuActionCount = 4;
     int& selection;
-    std::array<std::function<void()>, 4> menuActions;
+    std::array<std::function<void()>, kMenuActionCount> menuActions;
     std::function<void(PauseViewState, int)> changeState;
     std::function<void(float)> adjustPad;
     std::function<void(float)> adjustMouse;
@@ -53,19 +54,20 @@ struct PauseDisplayInput {
 };
 struct PauseDisplay {
     std::string title;
-    std::array<std::string, 5> rows;
+    std::array<std::string, PauseMenuRowLayout::kRowCount> rows;
     std::string hint;
-    std::array<std::string, 5> rowDetails {};
+    std::array<std::string, PauseMenuRowLayout::kRowCount> rowDetails {};
 };
 
 class BasePauseState {
 public:
+    static constexpr int kDefaultRowCount = 4;
     // 基準ポーズの状態のインスタンスを破棄する。
     virtual ~BasePauseState() = default;
     // 種類を返す。
     virtual PauseViewState GetType() const = 0;
     // 行の数を返す。
-    virtual int GetRowCount() const { return 4; }
+    virtual int GetRowCount() const { return kDefaultRowCount; }
     // 基準ポーズの状態に入るときの処理を行う。
     virtual void Enter(PauseStateContext& context) const { context.selection = 0; }
     // この実装では終了を行わない。

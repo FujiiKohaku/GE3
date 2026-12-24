@@ -634,8 +634,11 @@ void PostEffectManager::Initialize(DirectXCommon* dxCommon)
 
 bool PostEffectManager::SetSsao(bool isEnabled, float strength, float radius, float bias)
 {
+    constexpr float kMaxSsaoStrength = 0.6f;
+    constexpr float kMinSsaoRadius = 0.1f;
+    constexpr float kMaxSsaoRadius = 30.0f;
     if (!std::isfinite(strength) || !std::isfinite(radius) || !std::isfinite(bias) ||
-        strength < 0.0f || strength > 0.6f || radius < 0.1f || radius > 30.0f || bias < 0.0f || bias > radius) { return false; }
+        strength < 0.0f || strength > kMaxSsaoStrength || radius < kMinSsaoRadius || radius > kMaxSsaoRadius || bias < 0.0f || bias > radius) { return false; }
     float enabled = 0.0f;
     if (isEnabled) { enabled = 1.0f; }
     { auto parameterEdit16 = copyImageRenderer_->BeginParameterEdit(); parameterEdit16.Get().ssaoSettings = { strength, radius, bias, enabled }; }
@@ -678,7 +681,8 @@ void PostEffectManager::UpdateCameraInputs(Camera* camera)
 
 bool PostEffectManager::SetToneMapping(uint32_t mode, float compensationEv)
 {
-    if (mode > 1 || !std::isfinite(compensationEv) || compensationEv < -10 || compensationEv > 10) { return false; }
+    constexpr float kMaxCompensationEv = 10.0f;
+    if (mode > 1 || !std::isfinite(compensationEv) || compensationEv < -kMaxCompensationEv || compensationEv > kMaxCompensationEv) { return false; }
     auto parameterEdit5 = copyImageRenderer_->BeginParameterEdit();
     auto& settings = parameterEdit5.Get().colorFinishSettings;
     settings.x = static_cast<float>(mode); settings.z = compensationEv;
@@ -694,8 +698,9 @@ void PostEffectManager::Update(Camera* camera)
     exposureCamera_ = camera; exposureCameraHistoryId_ = cameraHistoryId;
     auto parameterEdit6 = copyImageRenderer_->BeginParameterEdit();
     auto& animationParameters = parameterEdit6.Get();
+    constexpr float kAnimationTimeWrapSeconds = 1000.0f;
     if (isAnimationEnabled_) { animationParameters.time += TimeManager::GetInstance()->GetDeltaTime(); }
-    if (animationParameters.time > 1000.0f) { animationParameters.time = 0.0f; }
+    if (animationParameters.time > kAnimationTimeWrapSeconds) { animationParameters.time = 0.0f; }
     UpdateCameraInputs(camera);
     SceneManager* sceneManager = SceneManager::GetInstance();
     if (sceneExposureRevision_ != sceneManager->GetSceneExposureRevision()) {

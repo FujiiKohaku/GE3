@@ -11,6 +11,7 @@ class IceJellyfishIceSpearAttack final {
 public:
     // アイスジェリーフィッシュ氷の槍攻撃を初期状態に戻す。
     void Reset();
+    static constexpr int32_t kVolleyCount = 3;
     // 姿勢の重みを返す。
     float GetPoseWeight() const { return iceSpearPoseWeight_; }
     // 触手の方向を適用する。
@@ -44,10 +45,10 @@ private:
     };
     // 一斉射撃を発射する。
     void FireVolley(IceJellyfish& boss, const PendingVolley& shot);
-    std::array<PendingVolley, 3> pendingVolleys_ {};
+    std::array<PendingVolley, static_cast<size_t>(kVolleyCount)> pendingVolleys_ {};
     size_t pendingVolleyCount_ = 0;
     Vector3 lockedTarget_ {};
-    std::array<int32_t, 3> iceSpearTentacles_ { -1, -1, -1 };
+    std::array<int32_t, static_cast<size_t>(kVolleyCount)> iceSpearTentacles_ { -1, -1, -1 };
     int32_t iceSpearVolley_ = -1;
     float iceSpearTimer_ = 0.0f;
     float iceSpearPoseWeight_ = 0.0f;

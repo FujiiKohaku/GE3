@@ -8,15 +8,23 @@ struct GameplayCameraSettingsConfig {
     float railFovFollowRate = 0.10f;
     float railPositionFollowRate = 0.20f;
     float railForwardFollowRate = 0.20f;
+    float railUpwardOffset = 1.0f;
+    float lookAheadDistance = 30.0f;
     float horizontalFollowFactor = 0.20f;
     float lookHorizontalFactor = 0.35f;
     float allRangeFovFollowRate = 8.0f;
     float allRangePositionFollowRate = 9.0f;
+    float allRangeUpwardOffset = 2.0f;
     float allRangeLookAheadDistance = 60.0f;
     float deathFollowRate = 0.15f;
     float ruinsCameraPullbackEnd = 6080.0f;
     float ruinsCameraReturnStart = 6148.0f;
     float ruinsEntryFovYRadians = 0.76f;
+    float ruinsSideEyeRightOffset = 49.0f;
+    float ruinsSideEyeUpOffset = 23.0f;
+    float ruinsSideEyeBackOffset = 38.0f;
+    float ruinsSideTargetUpOffset = 19.0f;
+    float ruinsSideTargetForwardOffset = 8.0f;
 };
 
 struct GameplayUnderwaterSettingsConfig {
@@ -102,3 +110,10 @@ struct GameplaySettingsConfig {
 
 const GameplaySettingsConfig& GetGameplaySettingsConfig();
 void ReloadGameplaySettingsConfig();
+
+// ゲームプレイ設定JSONの読み込み・保持・再読み込みを担当するローダークラス。
+class GameplayConfigLoader final {
+public:
+    static const GameplaySettingsConfig& Get() { return GetGameplaySettingsConfig(); }
+    static void Reload() { ReloadGameplaySettingsConfig(); }
+};

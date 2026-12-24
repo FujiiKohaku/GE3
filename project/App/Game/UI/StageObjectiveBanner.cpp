@@ -1,6 +1,6 @@
 #include "App/Game/UI/StageObjectiveBanner.h"
 #include "App/Game/UI/HudFrame.h"
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/Math/Easing.h"
 #include "Engine/Winapp/WinApp.h"
@@ -16,7 +16,7 @@ constexpr const char* kWhiteTexturePath = "resources/Textures/white.png";
 // ステージ目標バナーを初期化する。
 void StageObjectiveBanner::Initialize(const std::string& stageName, const std::string& objective)
 {
-    const auto& cfg = GetUiSettingsConfig().objectiveBanner;
+    const auto& cfg = UiConfigLoader::Get().objectiveBanner;
     elapsedSeconds_ = 0.0f;
     isVisible_ = false;
 
@@ -55,7 +55,7 @@ void StageObjectiveBanner::Initialize(const std::string& stageName, const std::s
 // ステージ目標バナーを更新する。
 void StageObjectiveBanner::Update(float deltaTimeSeconds)
 {
-    const auto& cfg = GetUiSettingsConfig().objectiveBanner;
+    const auto& cfg = UiConfigLoader::Get().objectiveBanner;
     const float totalSeconds = cfg.delaySeconds + cfg.slideInSeconds + cfg.holdSeconds + cfg.slideOutSeconds;
     isVisible_ = false;
     if (!panelSprite_ || !accentSprite_ || !labelText_ || !objectiveText_ ||

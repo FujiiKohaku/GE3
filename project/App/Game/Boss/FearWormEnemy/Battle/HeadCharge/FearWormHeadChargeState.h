@@ -22,14 +22,6 @@ public:
     void Exit(FearWormBattleState& battle, FearWormEnemy& boss) override;
 
 private:
-    static constexpr float kHeadChargeEffectIntervalSeconds = 0.14f;
-    static constexpr Vector4 kChargedBulletColor = { 1.0f, 0.0f, 0.0f, 1.0f };
-    static constexpr Vector4 kChargingHeadColor = { 1.0f, 0.48f, 0.08f, 1.0f };
-    static constexpr Vector4 kFiringHeadColor = { 1.0f, 0.08f, 0.02f, 1.0f };
-    static constexpr float kChargePulseAdd = 0.12f;
-    static constexpr float kChargePulseFrequency = 24.0f;
-    static constexpr float kChargePulseAmplitude = 0.08f;
-
     // フィアワームの状態テストを実行する。
     friend bool RunFearWormStateTests();
     // フィアワーム戦闘行動テストを実行する。

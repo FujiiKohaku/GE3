@@ -1,5 +1,5 @@
 // BGM・SEの登録テーブルを SettingsJson/Audio/SoundTable.json から読み込む設定ローダー。
-#include "App/Game/Config/AudioSettingsConfig.h"
+#include "App/Game/Config/AudioConfigLoader.h"
 
 #include "App/Game/Config/JsonReadHelper.h"
 #include "Engine/audio/SoundManager.h"
@@ -64,16 +64,16 @@ void LoadFromJsonFile(AudioSettingsConfig& config)
         return;
     }
 
-    if (const auto bgmIt = root.find("bgm"); bgmIt != root.end() && bgmIt->is_object()) {
+    if (const auto bgmIt = root.find("Bgm"); bgmIt != root.end() && bgmIt->is_object()) {
         for (const auto& [bgmId, entry] : bgmIt->items()) {
             if (JsonReadHelper::IsCommentKey(bgmId) || !entry.is_object()) {
                 continue;
             }
             BgmEntryConfig bgm = config.bgms.contains(bgmId) ? config.bgms[bgmId] : BgmEntryConfig {};
-            if (const auto it = entry.find("path"); it != entry.end() && it->is_string()) {
+            if (const auto it = entry.find("Path"); it != entry.end() && it->is_string()) {
                 bgm.path = it->get<std::string>();
             }
-            if (const auto it = entry.find("volume"); it != entry.end() && it->is_number()) {
+            if (const auto it = entry.find("Volume"); it != entry.end() && it->is_number()) {
                 bgm.volume = std::clamp(it->get<float>(), 0.0f, 2.0f);
             }
             if (!bgm.path.empty()) {
@@ -82,7 +82,7 @@ void LoadFromJsonFile(AudioSettingsConfig& config)
         }
     }
 
-    if (const auto groupsIt = root.find("se_groups"); groupsIt != root.end() && groupsIt->is_object()) {
+    if (const auto groupsIt = root.find("SeGroups"); groupsIt != root.end() && groupsIt->is_object()) {
         for (const auto& [groupName, groupObj] : groupsIt->items()) {
             if (JsonReadHelper::IsCommentKey(groupName) || !groupObj.is_object()) {
                 continue;
@@ -94,13 +94,13 @@ void LoadFromJsonFile(AudioSettingsConfig& config)
                 }
                 SeEntryConfig se;
                 se.id = seId;
-                if (const auto it = entry.find("path"); it != entry.end() && it->is_string()) {
+                if (const auto it = entry.find("Path"); it != entry.end() && it->is_string()) {
                     se.path = it->get<std::string>();
                 }
-                if (const auto it = entry.find("volume"); it != entry.end() && it->is_number()) {
+                if (const auto it = entry.find("Volume"); it != entry.end() && it->is_number()) {
                     se.volume = std::clamp(it->get<float>(), 0.0f, 2.0f);
                 }
-                if (const auto it = entry.find("cooldown_seconds"); it != entry.end() && it->is_number()) {
+                if (const auto it = entry.find("CooldownSeconds"); it != entry.end() && it->is_number()) {
                     se.cooldownSeconds = (std::max)(0.0f, it->get<float>());
                 }
                 if (!se.path.empty()) {

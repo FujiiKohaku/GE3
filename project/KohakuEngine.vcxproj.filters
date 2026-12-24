@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <ClCompile Include="App\Game\Tutorial\TutorialController.cpp">
@@ -918,7 +918,7 @@
     <ClInclude Include="App\Game\UI\BossNamePresentation.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\CircuitVisorHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\ScoreHud.h"><Filter>UI</Filter></ClInclude>
-    <ClInclude Include="App\Game\Config\UiSettingsConfig.h"><Filter>App\Game\Config</Filter></ClInclude>
+    <ClInclude Include="App\Game\Config\UiConfigLoader.h"><Filter>App\Game\Config</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\RailBranchHud.h"><Filter>UI</Filter></ClInclude>
     <ClInclude Include="App\Game\UI\StageObjectiveBanner.h"><Filter>UI</Filter></ClInclude>
     <ClCompile Include="App\Game\UI\RailBranchHud.cpp"><Filter>UI</Filter></ClCompile>
@@ -927,7 +927,7 @@
     <ClCompile Include="App\Game\UI\BossNamePresentation.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\CircuitVisorHud.cpp"><Filter>UI</Filter></ClCompile>
     <ClCompile Include="App\Game\UI\ScoreHud.cpp"><Filter>UI</Filter></ClCompile>
-    <ClCompile Include="App\Game\Config\UiSettingsConfig.cpp"><Filter>App\Game\Config</Filter></ClCompile>
+    <ClCompile Include="App\Game\Config\UiConfigLoader.cpp"><Filter>App\Game\Config</Filter></ClCompile>
     <ClInclude Include="App\Game\Player\PlayerHud.h"><Filter>Player</Filter></ClInclude>
     <ClInclude Include="App\Game\Player\PlayerMovement.h"><Filter>Player</Filter></ClInclude>
     <ClInclude Include="App\Game\Player\PlayerState.h"><Filter>Player</Filter></ClInclude>
@@ -962,70 +962,76 @@
     <ClCompile Include="App\Game\Player\PlayerShield.cpp">
       <Filter>Player</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Config\PlayerSettingsConfig.h">
+    <ClInclude Include="App\Game\Config\PlayerConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Config\PlayerSettingsConfig.cpp">
+    <ClCompile Include="App\Game\Config\PlayerConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
     <ClInclude Include="App\Game\Boss\Common\BaseBoss.h">
       <Filter>App\Game\Boss\Common</Filter>
     </ClInclude>
-    <ClInclude Include="App\Game\Config\TitleSettingsConfig.h">
+    <ClInclude Include="App\Game\Config\TitleConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Config\TitleSettingsConfig.cpp">
+    <ClCompile Include="App\Game\Config\TitleConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
     <ClInclude Include="App\Game\Config\JsonReadHelper.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
+    <ClInclude Include="App\Game\Config\ConfigLoader.h">
+      <Filter>App\Game\Config</Filter>
+    </ClInclude>
     <ClInclude Include="App\Game\Config\SettingsHotReloader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClInclude Include="App\Game\Config\GimmickSettingsConfig.h">
+    <ClInclude Include="App\Game\Config\GimmickConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClInclude Include="App\Game\Config\GameplaySettingsConfig.h">
+    <ClInclude Include="App\Game\Config\GameplayConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClInclude Include="App\Game\Config\EnemySettingsConfig.h">
+    <ClInclude Include="App\Game\Config\EnemyConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Config\EnemySettingsConfig.cpp">
+    <ClCompile Include="App\Game\Config\EnemyConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
-    <ClCompile Include="App\Game\Config\GimmickSettingsConfig.cpp">
+    <ClCompile Include="App\Game\Config\GimmickConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
-    <ClCompile Include="App\Game\Config\GameplaySettingsConfig.cpp">
+    <ClCompile Include="App\Game\Config\GameplayConfigLoader.cpp">
+      <Filter>App\Game\Config</Filter>
+    </ClCompile>
+    <ClCompile Include="App\Game\Config\ConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
     <ClCompile Include="App\Game\Config\SettingsHotReloader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Config\TutorialSettingsConfig.h">
+    <ClInclude Include="App\Game\Config\TutorialConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Config\TutorialSettingsConfig.cpp">
+    <ClCompile Include="App\Game\Config\TutorialConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Config\AssetCatalogConfig.h">
+    <ClInclude Include="App\Game\Config\AssetCatalogConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Config\AssetCatalogConfig.cpp">
+    <ClCompile Include="App\Game\Config\AssetCatalogConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Config\AudioSettingsConfig.h">
+    <ClInclude Include="App\Game\Config\AudioConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Config\AudioSettingsConfig.cpp">
+    <ClCompile Include="App\Game\Config\AudioConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
-    <ClInclude Include="App\Game\Config\BossSettingsConfig.h">
+    <ClInclude Include="App\Game\Config\BossConfigLoader.h">
       <Filter>App\Game\Config</Filter>
     </ClInclude>
-    <ClCompile Include="App\Game\Config\BossSettingsConfig.cpp">
+    <ClCompile Include="App\Game\Config\BossConfigLoader.cpp">
       <Filter>App\Game\Config</Filter>
     </ClCompile>
     <ClInclude Include="App\Game\Boss\Common\BossPartHitScale.h">

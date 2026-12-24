@@ -44,7 +44,7 @@ public:
 private:
     struct BossSceneryCluster {
         float railDistance = 0.0f;
-        std::array<std::unique_ptr<Object3d>, 3> objects;
+        std::vector<std::unique_ptr<Object3d>> objects;
     };
 
     // 平面のサイズを変更する。

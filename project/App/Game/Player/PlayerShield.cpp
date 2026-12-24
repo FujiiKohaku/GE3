@@ -1,5 +1,5 @@
 #include "App/Game/Player/PlayerShield.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3d.h"
 #include "Engine/3D/Object3dManager.h"
@@ -40,7 +40,7 @@ PlayerShield::~PlayerShield() = default;
 void PlayerShield::Initialize(Camera* camera)
 {
     Reset();
-    const auto& shield = GetPlayerSettingsConfig().shield;
+    const auto& shield = PlayerConfigLoader::Get().shield;
     shell_ = std::make_unique<Object3d>();
     shell_->Initialize(Object3dManager::GetInstance());
     shell_->SetModel(ModelManager::GetInstance()->Load(shield.shellModelPath));
@@ -70,7 +70,7 @@ void PlayerShield::Reset()
 {
     impacts_ = {};
     nextImpact_ = 0;
-    remainingHits_ = GetPlayerSettingsConfig().shield.maxHits;
+    remainingHits_ = PlayerConfigLoader::Get().shield.maxHits;
     recoveryDelaySeconds_ = 0.0;
     recoveryProgressSeconds_ = 0.0;
     contactCooldownSeconds_ = 0.0f;
@@ -96,7 +96,7 @@ void PlayerShield::SetCamera(Camera* camera)
 void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds, const Vector3* playerPosition)
 {
     if (deltaTimeSeconds <= 0.0f) { return; }
-    const auto& shield = GetPlayerSettingsConfig().shield;
+    const auto& shield = PlayerConfigLoader::Get().shield;
 
     breakRemainingSeconds_ = (std::max)(0.0f, breakRemainingSeconds_ - deltaTimeSeconds);
     for (Impact& impact : impacts_) {
@@ -138,13 +138,13 @@ void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds, const Vec
 // 当たり判定球を返す。
 Sphere PlayerShield::GetCollisionSphere(const Vector3& playerPosition) const
 {
-    return { playerPosition, GetPlayerSettingsConfig().shield.radius };
+    return { playerPosition, PlayerConfigLoader::Get().shield.radius };
 }
 
 // 表示の比率を返す。
 float PlayerShield::GetDisplayRatio() const
 {
-    const auto& shield = GetPlayerSettingsConfig().shield;
+    const auto& shield = PlayerConfigLoader::Get().shield;
     const double recoveringHit = recoveryProgressSeconds_ / shield.recoverySecondsPerHit;
     return static_cast<float>((remainingHits_ + recoveringHit) / shield.maxHits);
 }
@@ -154,7 +154,7 @@ void PlayerShield::OnBulletHit(const Vector3& playerPosition, const Vector3& bul
     const Vector3& bulletMovement, bool isHeavyDeflect)
 {
     if (!IsActive()) { return; }
-    const auto& shield = GetPlayerSettingsConfig().shield;
+    const auto& shield = PlayerConfigLoader::Get().shield;
 
     const Vector3 shieldCenter = GetCollisionSphere(playerPosition).center;
     Vector3 outward = bulletCenter - shieldCenter;
@@ -211,13 +211,13 @@ void PlayerShield::OnContactHit(const Vector3& playerPosition)
 {
     if (contactCooldownSeconds_ > 0.0f) { return; }
     OnBulletHit(playerPosition, playerPosition, {});
-    contactCooldownSeconds_ = GetPlayerSettingsConfig().shield.contactHitIntervalSeconds;
+    contactCooldownSeconds_ = PlayerConfigLoader::Get().shield.contactHitIntervalSeconds;
 }
 
 // ヒットを消費する。
 void PlayerShield::ConsumeHit(const Vector3& playerPosition)
 {
-    const auto& shield = GetPlayerSettingsConfig().shield;
+    const auto& shield = PlayerConfigLoader::Get().shield;
     --remainingHits_;
     if (remainingHits_ == 0) {
         ++breakCount_;
@@ -250,7 +250,7 @@ void PlayerShield::ConsumeHit(const Vector3& playerPosition)
 void PlayerShield::Draw(const Vector3& playerPosition)
 {
     if (!shell_ || !camera_) { return; }
-    const auto& shield = GetPlayerSettingsConfig().shield;
+    const auto& shield = PlayerConfigLoader::Get().shield;
 
     Matrix4x4 impactParameters {};
     if (breakRemainingSeconds_ > 0.0f) {

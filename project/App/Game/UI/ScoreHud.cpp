@@ -1,20 +1,13 @@
 #include "App/Game/UI/ScoreHud.h"
 
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "Engine/2D/SpriteManager.h"
 #include <string>
-
-namespace {
-constexpr float kLabelLetterSpacing = 1.2f;
-constexpr float kValueLetterSpacing = 0.8f;
-constexpr float kValueOutlineWidth = 0.8f;
-constexpr float kLeadingZeroGapPixels = 1.5f;
-}
 
 // スコアHUDを初期化する。
 void ScoreHud::Initialize(const char* fontPath)
 {
-    const auto& cfg = GetUiSettingsConfig().scoreHud;
+    const auto& cfg = UiConfigLoader::Get().scoreHud;
     score_ = 0;
     frameSprite_ = std::make_unique<Sprite>();
     frameSprite_->Initialize(SpriteManager::GetInstance(), "resources/Textures/UI/HudScoreFrame.png");
@@ -30,7 +23,7 @@ void ScoreHud::Initialize(const char* fontPath)
     labelText_->SetText(cfg.labelText);
     labelText_->SetPosition(cfg.labelPosition);
     labelText_->SetFontSize(cfg.labelFontSize);
-    labelText_->SetLetterSpacing(kLabelLetterSpacing);
+    labelText_->SetLetterSpacing(cfg.labelLetterSpacing);
     labelText_->SetColor(cfg.labelColor);
     labelText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.0f });
     labelText_->Update();
@@ -39,7 +32,7 @@ void ScoreHud::Initialize(const char* fontPath)
     leadingZerosText_->Initialize(fontPath);
     leadingZerosText_->SetAnchorPoint({ 1.0f, 0.5f });
     leadingZerosText_->SetFontSize(cfg.valueFontSize);
-    leadingZerosText_->SetLetterSpacing(kValueLetterSpacing);
+    leadingZerosText_->SetLetterSpacing(cfg.valueLetterSpacing);
     leadingZerosText_->SetColor(cfg.leadingZeroColor);
 
     valueText_ = std::make_unique<Text>();
@@ -47,9 +40,9 @@ void ScoreHud::Initialize(const char* fontPath)
     valueText_->SetAnchorPoint({ 1.0f, 0.5f });
     valueText_->SetPosition(cfg.valueRightPosition);
     valueText_->SetFontSize(cfg.valueFontSize);
-    valueText_->SetLetterSpacing(kValueLetterSpacing);
+    valueText_->SetLetterSpacing(cfg.valueLetterSpacing);
     valueText_->SetColor(cfg.activeValueColor);
-    valueText_->SetOutlineWidth(kValueOutlineWidth);
+    valueText_->SetOutlineWidth(cfg.valueOutlineWidth);
 
     RefreshScoreTexts();
 }
@@ -57,7 +50,7 @@ void ScoreHud::Initialize(const char* fontPath)
 void ScoreHud::RefreshScoreTexts()
 {
     if (!valueText_ || !leadingZerosText_) { return; }
-    const auto& cfg = GetUiSettingsConfig().scoreHud;
+    const auto& cfg = UiConfigLoader::Get().scoreHud;
     const std::string activeDigits = std::to_string(score_);
     valueText_->SetText(activeDigits);
     valueText_->SetPosition(cfg.valueRightPosition);
@@ -70,7 +63,7 @@ void ScoreHud::RefreshScoreTexts()
     }
     const float activeWidth = valueText_->Measure().x;
     leadingZerosText_->SetText(leadingZeros);
-    leadingZerosText_->SetPosition({ cfg.valueRightPosition.x - activeWidth - kLeadingZeroGapPixels, cfg.valueRightPosition.y });
+    leadingZerosText_->SetPosition({ cfg.valueRightPosition.x - activeWidth - cfg.leadingZeroGapPixels, cfg.valueRightPosition.y });
     leadingZerosText_->Update();
 }
 

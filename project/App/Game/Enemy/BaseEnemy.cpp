@@ -1,6 +1,6 @@
 // 敵のHP・移動・攻撃・外見と部位の当たり判定をまとめる基底クラス。
 #include "App/Game/Enemy/BaseEnemy.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Common/EnemyBulletService.h"
 #include "App/Game/Enemy/Bullet/Common/EnemyBullet.h"
 #if defined(_DEBUG) || defined(ENABLE_DEVELOPMENT_TOOLS)
@@ -25,6 +25,8 @@ namespace {
 constexpr float kAppearancePartBoundsMargin = 0.002f;
 constexpr float kAppearancePhasePerX = 0.37f;
 constexpr float kAppearancePhasePerZ = 0.13f;
+constexpr float kFallOutSideHashX = 1.7f;
+constexpr float kFallOutSideHashZ = 0.9f;
 }
 
 EnemyBulletManager* BaseEnemy::bulletManager_ = nullptr;
@@ -75,7 +77,7 @@ void BaseEnemy::Initialize(Model* model)
 
     object_->Initialize(
         Object3dManager::GetInstance());
-    const auto& commonCfg = GetEnemySettingsConfig().common;
+    const auto& commonCfg = EnemyConfigLoader::Get().common;
     object_->SetEnableLighting(true);
     object_->SetMaterial("resources/Shaders/3D/Object3D/ShadowStandard");
     object_->SetNormalMap("resources/Textures/Normals/metal_detail.png", commonCfg.defaultNormalMapStrength);
@@ -141,7 +143,7 @@ void BaseEnemy::SetAppearance(Model* model)
     object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
     object_->SetEnableLighting(true);
     object_->SetNormalMapStrength(0.0f);
-    const auto& commonCfg = GetEnemySettingsConfig().common;
+    const auto& commonCfg = EnemyConfigLoader::Get().common;
     object_->SetSurfaceProperties(commonCfg.appearanceRoughness, commonCfg.appearanceMetallic, commonCfg.appearanceSpecularStrength);
 }
 // 本体と追加パーツに適用する材質を変更する。
@@ -170,11 +172,12 @@ void BaseEnemy::AddAppearancePart(Model* model, EnemyAppearancePart motion)
     std::vector<EnemyCollisionPart> collisionParts;
     GetCollisionParts(collisionParts);
     if (!collisionParts.empty()) {
-        const float scale = (std::max)({ transform_.scale.x, transform_.scale.y, transform_.scale.z, 0.0001f });
-        part.maxTranslate_ = (std::max)(0.0f, collisionParts.front().radius / scale - vertexRadius - kEnemyAppearanceBodyHover - kAppearancePartBoundsMargin);
+        constexpr float kMinScaleEpsilon = 0.0001f;
+        const float scale = (std::max)({ transform_.scale.x, transform_.scale.y, transform_.scale.z, kMinScaleEpsilon });
+        part.maxTranslate_ = (std::max)(0.0f, collisionParts.front().radius / scale - vertexRadius - EnemyConfigLoader::Get().common.bodyHover - kAppearancePartBoundsMargin);
     }
     if (motion == EnemyAppearancePart::Eye) {
-        const auto& commonCfg = GetEnemySettingsConfig().common;
+        const auto& commonCfg = EnemyConfigLoader::Get().common;
         const float pupilRadius = model->GetBoundsRadius();
         appearanceEyeAnchor_ = model->GetBoundsCenter();
         appearanceEyeTravel_ = { (std::min)(pupilRadius * commonCfg.eyeTravelRadiusRatioX, commonCfg.eyeTravelMaxX),
@@ -204,14 +207,14 @@ void BaseEnemy::UpdateAppearanceParts(const Vector3& renderScale, float deltaSec
     appearanceRecoilSeconds_ = (std::max)(0.0f, appearanceRecoilSeconds_ - deltaSeconds);
     const Matrix4x4 rotation = MatrixMath::MakeAffineMatrix({ 1, 1, 1 }, transform_.rotate, { 0, 0, 0 });
     const Matrix4x4 localToWorld = MatrixMath::MakeAffineMatrix(renderScale, transform_.rotate, { 0, 0, 0 });
-    const Vector3 bodyOffset { 0, kEnemyAppearanceBodyHover * std::sin(appearanceTimeSeconds_ * 2.0f + appearancePhaseRadians_), 0 };
+    const Vector3 bodyOffset { 0, EnemyConfigLoader::Get().common.bodyHover * std::sin(appearanceTimeSeconds_ * 2.0f + appearancePhaseRadians_), 0 };
     const Vector3 localEyeAnchor { (appearanceEyeAnchor_.x + bodyOffset.x) * transform_.scale.x,
         (appearanceEyeAnchor_.y + bodyOffset.y) * transform_.scale.y,
         (appearanceEyeAnchor_.z + bodyOffset.z) * transform_.scale.z };
     const Vector3 localTarget = MatrixMath::Transform(appearanceTarget_ - transform_.translate, MatrixMath::Transpose(rotation)) - localEyeAnchor;
     const Vector3 desiredEyeOffset = CalculateEnemyEyeTranslate(localTarget, appearanceEyeTravel_);
     appearanceEyeOffset_ = MathUtility::ApproachExp(
-        appearanceEyeOffset_, desiredEyeOffset, GetEnemySettingsConfig().common.eyeSmoothingRate, deltaSeconds);
+        appearanceEyeOffset_, desiredEyeOffset, EnemyConfigLoader::Get().common.eyeSmoothingRate, deltaSeconds);
     object_->SetTranslate(transform_.translate + MatrixMath::Transform(bodyOffset, localToWorld));
     for (AppearancePart& part : appearanceParts_) {
         const Vector3 desiredOffset = CalculateEnemyPartTranslate(part.motion_, appearanceTimeSeconds_,
@@ -253,7 +256,7 @@ void BaseEnemy::UpdateFallOut(const Camera* camera)
         return;
     }
 
-    const auto& fallOut = GetEnemySettingsConfig().common.fallOut;
+    const auto& fallOut = EnemyConfigLoader::Get().common.fallOut;
     const float fallGravity = fallOut.gravity;
     const float maxFallDurationSeconds = fallOut.maxDurationSeconds;
     const float fallSmokeIntervalSeconds = fallOut.smokeIntervalSeconds;
@@ -342,7 +345,7 @@ void BaseEnemy::AddEnemyBullet(std::unique_ptr<EnemyBullet> bullet, bool shouldP
 {
     if (bulletManager_ != nullptr) {
         if (shouldPlayShotSound) {
-            appearanceRecoilSeconds_ = 0.16f;
+            appearanceRecoilSeconds_ = EnemyConfigLoader::Get().common.recoilDurationSeconds;
             SoundManager::GetInstance()->Play("EnemyShot");
         }
         bulletManager_->Add(std::move(bullet));
@@ -447,7 +450,7 @@ void BaseEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 {
     EnemyCollisionPart part {};
     part.position = GetPosition();
-    part.radius = GetEnemySettingsConfig().common.defaultCollisionRadius;
+    part.radius = EnemyConfigLoader::Get().common.defaultCollisionRadius;
     part.partIndex = 0;
 
     parts.push_back(part);
@@ -491,8 +494,8 @@ void BaseEnemy::OnDeath()
     isFallingOut_ = true;
     fallElapsedSeconds_ = 0.0f;
     fallSmokeTimerSeconds_ = 0.0f;
-    const auto& fallOut = GetEnemySettingsConfig().common.fallOut;
-    const float sideSign = (std::sin(transform_.translate.x * 1.7f + transform_.translate.z * 0.9f) >= 0.0f) ? 1.0f : -1.0f;
+    const auto& fallOut = EnemyConfigLoader::Get().common.fallOut;
+    const float sideSign = (std::sin(transform_.translate.x * kFallOutSideHashX + transform_.translate.z * kFallOutSideHashZ) >= 0.0f) ? 1.0f : -1.0f;
     fallVelocity_ = { sideSign * fallOut.initialVelocity.x, fallOut.initialVelocity.y, fallOut.initialVelocity.z };
     fallAngularVelocity_ = { fallOut.initialAngularVelocity.x, sideSign * fallOut.initialAngularVelocity.y, sideSign * fallOut.initialAngularVelocity.z };
 }

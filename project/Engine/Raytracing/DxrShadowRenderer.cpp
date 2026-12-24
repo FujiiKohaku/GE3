@@ -65,12 +65,18 @@ void DxrShadowRenderer::Initialize() {
 #endif
 }
 bool DxrShadowRenderer::SetSettings(const DxrShadowSettings& settings) {
-    if (settings.maxHistoryFrames < 1 || settings.maxHistoryFrames > 64 || settings.spatialPassCount > 3
-        || settings.sampleCount < 1 || settings.sampleCount > 64 || !std::isfinite(settings.sunAngularRadiusRadians)
-        || settings.sunAngularRadiusRadians < 0 || settings.sunAngularRadiusRadians > 0.2f
-        || !std::isfinite(settings.normalBias) || settings.normalBias < 0 || settings.normalBias > 10
-        || !std::isfinite(settings.rayBias) || settings.rayBias <= 0 || settings.rayBias > 10
-        || !std::isfinite(settings.maxRayDistance) || settings.maxRayDistance <= settings.rayBias || settings.maxRayDistance > 1000000) { return false; }
+    constexpr uint32_t kMaxHistoryFrames = 64;
+    constexpr uint32_t kMaxSpatialPassCount = 3;
+    constexpr uint32_t kMaxSampleCount = 64;
+    constexpr float kMaxSunAngularRadiusRadians = 0.2f;
+    constexpr float kMaxBias = 10.0f;
+    constexpr float kMaxRayDistance = 1000000.0f;
+    if (settings.maxHistoryFrames < 1 || settings.maxHistoryFrames > kMaxHistoryFrames || settings.spatialPassCount > kMaxSpatialPassCount
+        || settings.sampleCount < 1 || settings.sampleCount > kMaxSampleCount || !std::isfinite(settings.sunAngularRadiusRadians)
+        || settings.sunAngularRadiusRadians < 0 || settings.sunAngularRadiusRadians > kMaxSunAngularRadiusRadians
+        || !std::isfinite(settings.normalBias) || settings.normalBias < 0 || settings.normalBias > kMaxBias
+        || !std::isfinite(settings.rayBias) || settings.rayBias <= 0 || settings.rayBias > kMaxBias
+        || !std::isfinite(settings.maxRayDistance) || settings.maxRayDistance <= settings.rayBias || settings.maxRayDistance > kMaxRayDistance) { return false; }
     if (settings.isEnabled != settings_.isEnabled || settings.isDenoisingEnabled != settings_.isDenoisingEnabled
         || settings.shouldUseTemporalHistory != settings_.shouldUseTemporalHistory || settings.maxHistoryFrames != settings_.maxHistoryFrames
         || settings.spatialPassCount != settings_.spatialPassCount || settings.sampleCount != settings_.sampleCount

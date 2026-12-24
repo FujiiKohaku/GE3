@@ -31,11 +31,7 @@ private:
     // 水面を更新する。
     void UpdateSurface(FearWormEntryState& entry, FearWormEnemy& boss);
 
-    static constexpr float kSplashHeightOffset = 1.0f;
     static constexpr float kSurfaceRotationRadians = std::numbers::pi_v<float> / 2.0f;
-    static constexpr Vector3 kSurfaceScale = { 42.0f, 68.0f, 1.0f };
-    static constexpr float kSurfaceHeightOffset = 2.5f;
-    static constexpr float kSurfaceOffsetZ = -14.0f;
 
     std::unique_ptr<Object3d> surface_;
     bool isSurfaceVisible_ = false;

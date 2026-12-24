@@ -8,6 +8,41 @@ constexpr float kGetDisplayDisplayRowsOffset = 0.5f;
 constexpr float kSettingAdjustStep = 0.1f;
 constexpr float kPercentScale = 100.0f;
 constexpr bool kShowGraphicsSettings = false;
+
+constexpr int kMenuRowResume = 0;
+constexpr int kMenuRowRetry = 1;
+constexpr int kMenuRowSettings = 2;
+constexpr int kMenuRowTitle = 3;
+constexpr int kMenuRowExit = 4;
+constexpr int kMenuActionCount = 4;
+constexpr int kMenuRowCount = 5;
+
+constexpr int kSettingsRowController = 0;
+constexpr int kSettingsRowPitch = 1;
+constexpr int kSettingsRowMouseSensitivity = 2;
+constexpr int kSettingsRowAudio = 3;
+constexpr int kSettingsRowExit = 4;
+constexpr int kSettingsRowCount = 5;
+
+constexpr int kControllerRowSensitivity = 0;
+constexpr int kControllerRowPitch = 1;
+constexpr int kControllerRowBack = 2;
+constexpr int kControllerRowCount = 3;
+
+constexpr int kCameraRowPreset = 0;
+constexpr int kCameraRowDistance = 1;
+constexpr int kCameraRowFov = 2;
+constexpr int kCameraRowBack = 3;
+
+constexpr int kGraphicsRowAntiAliasing = 0;
+constexpr int kGraphicsRowRenderQuality = 1;
+constexpr int kGraphicsRowCamera = 2;
+constexpr int kGraphicsRowBack = 3;
+
+constexpr int kAudioRowBgm = 0;
+constexpr int kAudioRowSe = 1;
+constexpr int kAudioRowBack = 2;
+constexpr int kAudioRowCount = 3;
 }
 
 // 上下入力で選択位置を移動し、決定・キャンセルを現在のポーズ状態へ渡す。
@@ -24,23 +59,23 @@ public:
     // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Menu; }
     // 行の数を返す。
-    int GetRowCount() const override { return 5; }
+    int GetRowCount() const override { return kMenuRowCount; }
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
-        if (input.back) { context.selection = 0; Activate(context); }
+        if (input.back) { context.selection = kMenuRowResume; Activate(context); }
         else if (input.confirm) Activate(context);
-        else if (input.settings) { context.selection = 2; Activate(context); }
-        else if (input.retry) { context.selection = 1; Activate(context); }
-        else if (input.title) { context.selection = 3; Activate(context); }
+        else if (input.settings) { context.selection = kMenuRowSettings; Activate(context); }
+        else if (input.retry) { context.selection = kMenuRowRetry; Activate(context); }
+        else if (input.title) { context.selection = kMenuRowTitle; Activate(context); }
     }
     // ポーズメニューの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
-        if (context.selection == 4 && context.exitGame) {
+        if (context.selection == kMenuRowExit && context.exitGame) {
             context.exitGame();
             return;
         }
-        if (context.selection >= 0 && context.selection < 4 && context.menuActions[context.selection]) {
+        if (context.selection >= 0 && context.selection < kMenuActionCount && context.menuActions[context.selection]) {
             context.menuActions[context.selection]();
         }
     }
@@ -61,17 +96,17 @@ public:
     // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Settings; }
     // 行の数を返す。
-    int GetRowCount() const override { return 5; }
+    int GetRowCount() const override { return kSettingsRowCount; }
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -kSettingAdjustStep);
         if (input.right) AdjustSensitivity(context, kSettingAdjustStep);
         if (input.back) {
-            if (context.menuActions[2]) {
-                context.changeState(PauseViewState::Menu, 2);
-            } else if (context.menuActions[0]) {
-                context.menuActions[0]();
+            if (context.menuActions[kMenuRowSettings]) {
+                context.changeState(PauseViewState::Menu, kMenuRowSettings);
+            } else if (context.menuActions[kMenuRowResume]) {
+                context.menuActions[kMenuRowResume]();
             }
         } else if (input.confirm) {
             Activate(context);
@@ -79,17 +114,17 @@ public:
     }
     // ポーズの設定の状態を有効にする。
     void Activate(PauseStateContext& context) const override {
-        if (context.selection == 0) context.changeState(PauseViewState::Controller, 0);
-        if (context.selection == 1) context.togglePitch();
-        if (context.selection == 3) context.changeState(PauseViewState::Audio, 0);
-        if (context.selection == 4 && context.exitGame) context.exitGame();
+        if (context.selection == kSettingsRowController) context.changeState(PauseViewState::Controller, kControllerRowSensitivity);
+        if (context.selection == kSettingsRowPitch) context.togglePitch();
+        if (context.selection == kSettingsRowAudio) context.changeState(PauseViewState::Audio, kAudioRowBgm);
+        if (context.selection == kSettingsRowExit && context.exitGame) context.exitGame();
     }
     // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
-        if (context.selection == 2) context.adjustMouse(amount);
+        if (context.selection == kSettingsRowMouseSensitivity) context.adjustMouse(amount);
     }
     // 感度操作があるかを返す。
-    bool HasSensitivityControls(int row) const override { return row == 2; }
+    bool HasSensitivityControls(int row) const override { return row == kSettingsRowMouseSensitivity; }
     // 操作切り替えを処理する。
     void HandleControlToggle(PauseStateContext& context, bool triggered) const override {
         if (triggered) context.toggleControl();
@@ -115,26 +150,26 @@ public:
     // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Controller; }
     // 行の数を返す。
-    int GetRowCount() const override { return 3; }
+    int GetRowCount() const override { return kControllerRowCount; }
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -kSettingAdjustStep);
         if (input.right) AdjustSensitivity(context, kSettingAdjustStep);
-        if (input.back) context.changeState(PauseViewState::Settings, 0);
+        if (input.back) context.changeState(PauseViewState::Settings, kSettingsRowController);
         else if (input.confirm) Activate(context);
     }
     // ポーズコントローラーの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
-        if (context.selection == 1) context.togglePitch();
-        if (context.selection == 2) context.changeState(PauseViewState::Settings, 0);
+        if (context.selection == kControllerRowPitch) context.togglePitch();
+        if (context.selection == kControllerRowBack) context.changeState(PauseViewState::Settings, kSettingsRowController);
     }
     // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
-        if (context.selection == 0) context.adjustPad(amount);
+        if (context.selection == kControllerRowSensitivity) context.adjustPad(amount);
     }
     // 感度操作があるかを返す。
-    bool HasSensitivityControls(int row) const override { return row == 0; }
+    bool HasSensitivityControls(int row) const override { return row == kControllerRowSensitivity; }
     // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "コントローラー設定", {}, "↑↓ 選択 / ←→ 変更 / ENTER 決定・戻る\nTAB 設定を閉じる" };
@@ -160,23 +195,23 @@ public:
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -1.0f);
         if (input.right) AdjustSensitivity(context, 1.0f);
-        if (input.back) context.changeState(PauseViewState::Graphics, 2);
+        if (input.back) context.changeState(PauseViewState::Graphics, kGraphicsRowCamera);
         else if (input.confirm) Activate(context);
     }
     // ポーズカメラの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
-        if (context.selection == 0) context.cycleCameraPreset(1);
-        if (context.selection == 3) context.changeState(PauseViewState::Graphics, 2);
+        if (context.selection == kCameraRowPreset) context.cycleCameraPreset(1);
+        if (context.selection == kCameraRowBack) context.changeState(PauseViewState::Graphics, kGraphicsRowCamera);
     }
     // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
         const int direction = amount < 0 ? -1 : 1;
-        if (context.selection == 0) context.cycleCameraPreset(direction);
-        if (context.selection == 1) context.adjustCameraDistance(float(direction));
-        if (context.selection == 2) context.adjustCameraFov(float(direction));
+        if (context.selection == kCameraRowPreset) context.cycleCameraPreset(direction);
+        if (context.selection == kCameraRowDistance) context.adjustCameraDistance(float(direction));
+        if (context.selection == kCameraRowFov) context.adjustCameraFov(float(direction));
     }
     // 感度操作があるかを返す。
-    bool HasSensitivityControls(int row) const override { return row >= 0 && row <= 2; }
+    bool HasSensitivityControls(int row) const override { return row >= kCameraRowPreset && row <= kCameraRowFov; }
     // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "カメラ設定", {}, input.gamepad ?
@@ -188,7 +223,7 @@ public:
         display.rowDetails = { input.cameraPreset,
             std::to_string(int(input.cameraDistance + kGetDisplayDisplayRowsOffset)),
             std::to_string(int(input.cameraFovDegrees + kGetDisplayDisplayRowsOffset)) + "度", "ENTER / ESC" };
-        if (input.gamepad) { display.rowDetails[3] = "A / B"; }
+        if (input.gamepad) { display.rowDetails[kCameraRowBack] = "A / B"; }
         return display;
     }
 };
@@ -202,23 +237,23 @@ public:
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -1);
         if (input.right) AdjustSensitivity(context, 1);
-        if (input.back) context.changeState(PauseViewState::Settings, kShowGraphicsSettings ? 3 : 2);
+        if (input.back) context.changeState(PauseViewState::Settings, kShowGraphicsSettings ? kSettingsRowAudio : kSettingsRowMouseSensitivity);
         else if (input.confirm) Activate(context);
     }
     // ポーズGraphicsの状態を有効にする。
     void Activate(PauseStateContext& context) const override {
-        if (context.selection < 2) AdjustSensitivity(context, 1);
-        if (context.selection == 2) context.changeState(PauseViewState::Camera, 0);
-        if (context.selection == 3) context.changeState(PauseViewState::Settings, kShowGraphicsSettings ? 3 : 2);
+        if (context.selection < kGraphicsRowCamera) AdjustSensitivity(context, 1);
+        if (context.selection == kGraphicsRowCamera) context.changeState(PauseViewState::Camera, kCameraRowPreset);
+        if (context.selection == kGraphicsRowBack) context.changeState(PauseViewState::Settings, kShowGraphicsSettings ? kSettingsRowAudio : kSettingsRowMouseSensitivity);
     }
     // 感度を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
         const int direction = amount < 0 ? -1 : 1;
-        if (context.selection == 0 && context.cycleAntiAliasing) context.cycleAntiAliasing(direction);
-        if (context.selection == 1 && context.cycleRenderQuality) context.cycleRenderQuality(direction);
+        if (context.selection == kGraphicsRowAntiAliasing && context.cycleAntiAliasing) context.cycleAntiAliasing(direction);
+        if (context.selection == kGraphicsRowRenderQuality && context.cycleRenderQuality) context.cycleRenderQuality(direction);
     }
     // 感度操作があるかを返す。
-    bool HasSensitivityControls(int row) const override { return row == 0 || row == 1; }
+    bool HasSensitivityControls(int row) const override { return row == kGraphicsRowAntiAliasing || row == kGraphicsRowRenderQuality; }
     // 表示を返す。
     PauseDisplay GetDisplay(const PauseDisplayInput& input) const override {
         PauseDisplay display { "映像設定", {}, input.gamepad ?
@@ -227,8 +262,8 @@ public:
         display.rows = { "アンチエイリアス", "描画品質", "カメラ設定", "戻る" };
         display.rowDetails = { input.antiAliasing, input.renderQuality, "ENTER", "ENTER / ESC" };
         if (input.gamepad) {
-            display.rowDetails[2] = "A";
-            display.rowDetails[3] = "A / B";
+            display.rowDetails[kGraphicsRowCamera] = "A";
+            display.rowDetails[kGraphicsRowBack] = "A / B";
         }
         display.hint += "\n" + input.dlaaStatus + "\n変更は即時反映・今回の起動中に保持";
         return display;
@@ -240,30 +275,30 @@ public:
     // 種類を返す。
     PauseViewState GetType() const override { return PauseViewState::Audio; }
     // 行の数を返す。
-    int GetRowCount() const override { return 3; }
+    int GetRowCount() const override { return kAudioRowCount; }
     // 入力を処理する。
     void HandleInput(PauseStateContext& context, const PauseStateInput& input) const override {
         Navigate(context, input);
         if (input.left) AdjustSensitivity(context, -kSettingAdjustStep);
         if (input.right) AdjustSensitivity(context, kSettingAdjustStep);
         if (input.back) {
-            context.changeState(PauseViewState::Settings, 3);
+            context.changeState(PauseViewState::Settings, kSettingsRowAudio);
         } else if (input.confirm) {
             Activate(context);
         }
     }
     // 音量設定の決定を処理する。
     void Activate(PauseStateContext& context) const override {
-        if (context.selection == 2) {
-            context.changeState(PauseViewState::Settings, 3);
+        if (context.selection == kAudioRowBack) {
+            context.changeState(PauseViewState::Settings, kSettingsRowAudio);
         }
     }
     // BGM・SE音量を調整する。
     void AdjustSensitivity(PauseStateContext& context, float amount) const override {
-        if (context.selection == 0 && context.adjustBgm) {
+        if (context.selection == kAudioRowBgm && context.adjustBgm) {
             context.adjustBgm(amount);
         }
-        if (context.selection == 1 && context.adjustSe) {
+        if (context.selection == kAudioRowSe && context.adjustSe) {
             context.adjustSe(amount);
         }
     }

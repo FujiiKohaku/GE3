@@ -1,9 +1,9 @@
 // ゲームオーバー時の表示と入力を扱い、再挑戦やタイトルへの遷移につなげる。
 #include "App/Scene/Result/GameOverScene.h"
-#include "App/Game/Config/AssetCatalogConfig.h"
-#include "App/Game/Config/AudioSettingsConfig.h"
+#include "App/Game/Config/AssetCatalogConfigLoader.h"
+#include "App/Game/Config/AudioConfigLoader.h"
 #include "App/Game/UI/HudFrame.h"
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/Sprite.h"
 #include "Engine/2D/Text/Text.h"
@@ -57,8 +57,8 @@ GameOverScene::~GameOverScene() = default;
 // ゲームオーバー表示と再挑戦・タイトルへ戻る操作案内を準備する。
 void GameOverScene::Initialize()
 {
-    ReloadAssetCatalogConfig();
-    ReloadAudioSettingsConfig();
+    AssetCatalogConfigLoader::Reload();
+    AudioConfigLoader::Reload();
     RegisterAudioSoundGroup("GameOver");
     SoundManager::GetInstance()->Play("GameOver");
     camera_ = std::make_unique<Camera>();
@@ -75,7 +75,7 @@ void GameOverScene::Initialize()
     TextureManager::GetInstance()->LoadTexture(skyboxPath);
     Object3dManager::GetInstance()->SetEnvironmentTexture(TextureManager::GetInstance()->GetSrvHandleGPU(skyboxPath));
 
-    const auto& cfg = GetUiSettingsConfig().gameOverScene;
+    const auto& cfg = UiConfigLoader::Get().gameOverScene;
     selection_ = 0;
     elapsedSeconds_ = 0.0f;
 
@@ -181,7 +181,7 @@ void GameOverScene::Update()
         return;
     }
 
-    const auto& cfg = GetUiSettingsConfig().gameOverScene;
+    const auto& cfg = UiConfigLoader::Get().gameOverScene;
     const float optionY = (selection_ == 0) ? cfg.retryOptionY : cfg.titleOptionY;
     const float floatY = cfg.selectedFeatherFloatAmplitude * std::sin(elapsedSeconds_ * cfg.selectedFeatherFloatSpeed);
     selectedFeatherSprite_->SetPosition({ kScreenCenterX, optionY + floatY });

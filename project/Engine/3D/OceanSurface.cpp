@@ -117,7 +117,7 @@ void OceanSurface::Update(float deltaTime)
     constants_->cloudOffset.y = cloudOffset_.y;
     uint32_t activeCount = 0;
     for (uint32_t wakeIndex = 0; wakeIndex < wakeCount_; ++wakeIndex) {
-        if (time_ - wakes_[wakeIndex].positionTimeStrength.z < 2.5f) {
+        if (time_ - wakes_[wakeIndex].positionTimeStrength.z < kMaxWakeLifeSeconds) {
             wakes_[activeCount] = wakes_[wakeIndex];
             wakeSources_[activeCount] = wakeSources_[wakeIndex];
             ++activeCount;

@@ -24,6 +24,13 @@ const AssetCatalogConfig& GetAssetCatalogConfig();
 // SettingsJson/Assets/Models.json と textures.json を再読み込みする。
 void ReloadAssetCatalogConfig();
 
+// アセットカタログJSONの読み込み・保持・再読み込みを担当するローダークラス。
+class AssetCatalogConfigLoader final {
+public:
+    static const AssetCatalogConfig& Get() { return GetAssetCatalogConfig(); }
+    static void Reload() { ReloadAssetCatalogConfig(); }
+};
+
 // モデルIDを登録パスへ解決する。未登録なら渡された文字列をそのままパスとして返す。
 std::string ResolveModelAssetPath(const std::string& idOrPath);
 

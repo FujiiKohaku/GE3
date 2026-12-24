@@ -145,9 +145,11 @@ void ShadowDenoiser::DrawPass(const ShadowDenoiserInputs& inputs, uint32_t targe
 D3D12_GPU_DESCRIPTOR_HANDLE ShadowDenoiser::Draw(const ShadowDenoiserInputs& inputs) {
     if (textures_[0] && (textures_[0]->GetDesc().Width != SceneRenderResolution::GetWidth() || textures_[0]->GetDesc().Height != SceneRenderResolution::GetHeight())) { ReleaseResources(); }
 
+    constexpr uint32_t kMaxHistoryFrames = 64;
+    constexpr uint32_t kMaxSpatialPassCount = 3;
     if (!inputs.camera || inputs.rawMaskSrv.ptr == 0 || inputs.depthSrv.ptr == 0
         || inputs.normalSrv.ptr == 0 || inputs.directionalLightSrv.ptr == 0 || inputs.maxHistoryFrames < 1
-        || inputs.maxHistoryFrames > 64 || inputs.spatialPassCount > 3) { ResetHistory(); return inputs.rawMaskSrv; }
+        || inputs.maxHistoryFrames > kMaxHistoryFrames || inputs.spatialPassCount > kMaxSpatialPassCount) { ResetHistory(); return inputs.rawMaskSrv; }
     DenoiseParameters parameters = {};
     parameters.inverseViewProjection = MatrixMath::Inverse(inputs.camera->GetViewProjectionMatrix());
     parameters.currentView = inputs.camera->GetViewMatrix();

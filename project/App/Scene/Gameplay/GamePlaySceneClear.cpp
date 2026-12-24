@@ -2,7 +2,7 @@
 
 #include "App/Game/Common/GameTiming.h"
 #include "Engine/2D/SpriteManager.h"
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "App/Scene/Common/PageTransition.h"
 #include "App/Scene/Common/SceneManager.h"
 #include "Engine/2D/Sprite.h"
@@ -177,7 +177,7 @@ std::unique_ptr<Text> CreateResultText(const std::string& label, const Vector2& 
 // ステージを描画したまま機体へ回り込み、リザルトを重ねる。
 void GamePlayScene::BeginClearPresentation()
 {
-    const auto& cfg = GetUiSettingsConfig().clearResult;
+    const auto& cfg = UiConfigLoader::Get().clearResult;
     clearFlightStartPosition_ = player_->GetTranslate();
     const Vector3 flightForward = player_->GetFlightForward();
     const Vector3 horizontalForward { flightForward.x, 0.0f, flightForward.z };
@@ -262,7 +262,7 @@ void GamePlayScene::UpdateClearPresentation()
     // 読み込み直後などの長いフレームで急接近やフラッシュを飛ばさない。
     constexpr float kMaxStepSeconds = 1.0f / 30.0f;
     const float deltaTimeSeconds = (std::min)(TimeManager::GetInstance()->GetUnscaledDeltaTime(), kMaxStepSeconds);
-    const auto& cfg = GetUiSettingsConfig().clearResult;
+    const auto& cfg = UiConfigLoader::Get().clearResult;
     const bool isPlayingFlight = !hasSkippedClearResults_ && clearPresentationSeconds_ < cfg.cameraMoveSeconds;
     clearPresentationSeconds_ += deltaTimeSeconds;
     if (isPlayingFlight) {
@@ -328,7 +328,7 @@ void GamePlayScene::UpdateClearPresentation()
 // クリアカメラを更新する。
 void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
 {
-    const auto& cfg = GetUiSettingsConfig().clearResult;
+    const auto& cfg = UiConfigLoader::Get().clearResult;
     const float presentationFov = cfg.presentationFov;
     constexpr float kPi = std::numbers::pi_v<float>;
     const float progress = std::clamp(clearPresentationSeconds_ / cfg.cameraMoveSeconds, 0.0f, 1.0f);
@@ -393,7 +393,7 @@ void GamePlayScene::UpdateClearCamera(float deltaTimeSeconds)
 // クリア演出を描画する。
 void GamePlayScene::DrawClearPresentation() const
 {
-    const auto& cfg = GetUiSettingsConfig().clearResult;
+    const auto& cfg = UiConfigLoader::Get().clearResult;
     const float resultSeconds = clearPresentationSeconds_ - cfg.cameraMoveSeconds;
     if (hasSkippedClearResults_ || resultSeconds >= 0.0f) { clearIllustration_->Draw(); }
     if (!hasSkippedClearResults_ && resultSeconds >= 0.0f && resultSeconds < kStarBurstSeconds) {

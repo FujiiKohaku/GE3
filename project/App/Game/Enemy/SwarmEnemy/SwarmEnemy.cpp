@@ -1,6 +1,6 @@
 // 編隊内の担当位置へ移動する敵。編隊の形・進行・射撃を個体ごとに計算する。
 #include "App/Game/Enemy/SwarmEnemy/SwarmEnemy.h"
-#include "App/Game/Config/EnemySettingsConfig.h"
+#include "App/Game/Config/EnemyConfigLoader.h"
 #include "App/Game/Common/GameTiming.h"
 #include "App/Game/Enemy/EnemyShootingRange.h"
 
@@ -15,20 +15,10 @@
 namespace {
 // 攻撃タイミング・編隊内部構造定数
 constexpr int32_t kInitialAttackDelayCycleCount = 6;
-constexpr float kInitialAttackDelaySlotStepSeconds = 0.13f;
 constexpr int32_t kStage01ShooterGroupSize = 3;
 constexpr int32_t kStage01ShooterSlotRemainder = 1;
 constexpr int32_t kAttackIntervalCycleCount = 4;
-constexpr float kAttackIntervalSlotStepSeconds = 0.12f;
-constexpr float kRollSwingSlotPhaseStep = 0.25f;
-constexpr float kBulletWavePhaseStep = 0.72f;
 constexpr float kWallCenterColumnIndex = 2.5f;
-constexpr float kGlyphWaveFreqY = 3.2f;
-constexpr float kGlyphWavePhaseStepY = 0.35f;
-constexpr float kGlyphWaveAmpY = 0.45f;
-constexpr float kGlyphWaveFreqZ = 2.0f;
-constexpr float kGlyphWavePhaseStepZ = 0.22f;
-constexpr float kGlyphWaveAmpZ = 1.3f;
 constexpr int32_t kDiamondRow0Count = 2;
 constexpr int32_t kDiamondRow1Start = 2;
 constexpr int32_t kDiamondRow1Count = 4;
@@ -38,16 +28,6 @@ constexpr int32_t kDiamondRow3Start = 12;
 constexpr int32_t kDiamondRow3Count = 4;
 constexpr int32_t kDiamondRow4Start = 16;
 constexpr int32_t kDiamondRow4Count = 2;
-constexpr float kDiamondWaveFreqZ = 2.4f;
-constexpr float kDiamondWaveRowPhaseStepZ = 0.6f;
-constexpr float kDiamondWaveAmpZ = 0.8f;
-constexpr float kWaveSlotPhaseStep = 0.72f;
-constexpr float kArrowWaveFreqY = 3.0f;
-constexpr float kArrowWavePhaseStepY = 0.3f;
-constexpr float kArrowWaveAmpY = 0.35f;
-constexpr float kArrowWaveFreqZ = 2.2f;
-constexpr float kArrowWavePhaseStepZ = 0.2f;
-constexpr float kArrowWaveAmpZ = 1.1f;
 }
 
 // 編隊の基準位置・個体番号・進行方向などを記録し、群れの一体として配置する。
@@ -83,12 +63,12 @@ void SwarmEnemy::Initialize(
         previousPlayerPositionZ_ = player->GetTranslate().z;
         forwardPositionZ_ = previousPlayerPositionZ_ + forwardDistance_;
     }
-    const auto& cfg = GetEnemySettingsConfig().swarm;
+    const auto& cfg = EnemyConfigLoader::Get().swarm;
     SetHealth(cfg.hp);
     transform_.scale = cfg.scale;
     attackTimer_ =
         cfg.initialAttackDelayBaseSeconds +
-        static_cast<float>(slotIndex_ % kInitialAttackDelayCycleCount) * kInitialAttackDelaySlotStepSeconds;
+        static_cast<float>(slotIndex_ % kInitialAttackDelayCycleCount) * cfg.initialAttackDelaySlotStepSeconds;
 
     if (isStage01_) {
         // 3機ごとの中央機だけが、横切る間に順番に撃つ。
@@ -148,7 +128,7 @@ void SwarmEnemy::GetCollisionParts(std::vector<EnemyCollisionPart>& parts) const
 
     EnemyCollisionPart part {};
     part.position = transform_.translate;
-    part.radius = GetEnemySettingsConfig().swarm.collisionRadius;
+    part.radius = EnemyConfigLoader::Get().swarm.collisionRadius;
     part.partIndex = 0;
     parts.push_back(part);
 }
@@ -161,7 +141,7 @@ void SwarmEnemy::Move()
         return;
     }
 
-    const auto& cfg = GetEnemySettingsConfig().swarm;
+    const auto& cfg = EnemyConfigLoader::Get().swarm;
     if (isFading_) {
         fadeTimer_ += TimeManager::GetInstance()->GetDeltaTime();
         float fadeRatio = 1.0f - fadeTimer_ / cfg.fadeOutDurationSeconds;
@@ -203,7 +183,7 @@ void SwarmEnemy::Move()
         transform_.translate = { lateralOffset, baseHeight_ + formationOffset.y, forwardPositionZ_ + formationOffset.z };
     }
     transform_.rotate.z =
-        std::sin(moveTime_ * cfg.rollSwingFreq + static_cast<float>(slotIndex_) * kRollSwingSlotPhaseStep) * cfg.rollSwingAmpRadians;
+        std::sin(moveTime_ * cfg.rollSwingFreq + static_cast<float>(slotIndex_) * cfg.rollSwingSlotPhaseStep) * cfg.rollSwingAmpRadians;
 
     bool passedExit = false;
     if (travelDirection_ > 0 && lateralOffset > cfg.exitX) {
@@ -241,10 +221,10 @@ void SwarmEnemy::Attack()
         return;
     }
     const Vector3 toEnemy = transform_.translate - player->GetTranslate();
-    if (!IsEnemyAhead(toEnemy, player->GetFlightForward()) || !(Vector3Length(toEnemy) <= kEnemyShootingRange)) {
+    if (!IsEnemyAhead(toEnemy, player->GetFlightForward()) || !(Vector3Length(toEnemy) <= GetEnemyShootingRange())) {
         return;
     }
-    const auto& cfg = GetEnemySettingsConfig().swarm;
+    const auto& cfg = EnemyConfigLoader::Get().swarm;
     if (isStage01_ && (slotIndex_ % kStage01ShooterGroupSize != kStage01ShooterSlotRemainder || shotsFired_ >= 1)) { return; }
     if (shotsFired_ >= cfg.maximumShots) {
         return;
@@ -263,7 +243,7 @@ void SwarmEnemy::Attack()
     shotsFired_ += 1;
     const float intervalSeconds =
         cfg.attackIntervalBaseSeconds +
-        static_cast<float>(slotIndex_ % kAttackIntervalCycleCount) * kAttackIntervalSlotStepSeconds;
+        static_cast<float>(slotIndex_ % kAttackIntervalCycleCount) * cfg.attackIntervalSlotStepSeconds;
     // 発射は1更新1回に制限し、周期の端数だけを次へ引き継ぐ。
     attackTimer_ = intervalSeconds - std::fmod(-attackTimer_, intervalSeconds);
 }
@@ -294,7 +274,7 @@ void SwarmEnemy::FireMovingBullet()
 
     Vector3 targetPosition = player->GetTranslate();
 
-    const auto& swarmCfg = GetEnemySettingsConfig().swarm;
+    const auto& swarmCfg = EnemyConfigLoader::Get().swarm;
     const float swarmBulletSpeed = swarmCfg.bulletSpeed;
     // 群れ全体が正確になりすぎないよう、通常弾より控えめに先読みする。
     const float distance = Vector3Length(
@@ -313,7 +293,7 @@ void SwarmEnemy::FireMovingBullet()
     bullet->Initialize(bulletModel_);
     bullet->SetTranslate(transform_.translate);
     bullet->SetSwarmVelocity(velocity);
-    bullet->SetWavePhase(static_cast<float>(slotIndex_) * kBulletWavePhaseStep);
+    bullet->SetWavePhase(static_cast<float>(slotIndex_) * swarmCfg.bulletWavePhaseStep);
 
     AddEnemyBullet(std::move(bullet));
     EffectManager::GetInstance()->PlayEffect("WormShotFlash", transform_.translate);
@@ -329,7 +309,7 @@ Vector3 SwarmEnemy::CalculateFormationOffset() const
 // 個体番号を角度へ割り当て、渦状の編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateSpiralOffset(const FormationContext& context)
 {
-    const auto& fm = GetEnemySettingsConfig().swarm.formation;
+    const auto& fm = EnemyConfigLoader::Get().swarm.formation;
     float slotRate =
         static_cast<float>(context.slotIndex) / static_cast<float>(kSwarmMemberCount);
     float angle = slotRate * std::numbers::pi_v<float> * 2.0f;
@@ -345,7 +325,7 @@ Vector3 SwarmEnemy::CalculateSpiralOffset(const FormationContext& context)
 // 個体を行と列へ割り当て、壁状の編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateWallOffset(const FormationContext& context)
 {
-    const auto& fm = GetEnemySettingsConfig().swarm.formation;
+    const auto& fm = EnemyConfigLoader::Get().swarm.formation;
     constexpr int32_t kColumnCount = 6;
     int32_t column = context.slotIndex % kColumnCount;
     int32_t row = context.slotIndex / kColumnCount;
@@ -361,7 +341,7 @@ Vector3 SwarmEnemy::CalculateWallOffset(const FormationContext& context)
 // 文字や記号を形作る編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateGlyphOffset(const FormationContext& context)
 {
-    const auto& fm = GetEnemySettingsConfig().swarm.formation;
+    const auto& fm = EnemyConfigLoader::Get().swarm.formation;
     constexpr int32_t kLeftBranchCount = 9;
     Vector3 offset {};
     float branchRate = 0.0f;
@@ -382,18 +362,18 @@ Vector3 SwarmEnemy::CalculateGlyphOffset(const FormationContext& context)
     }
 
     offset.y +=
-        std::sin(context.elapsedSeconds * kGlyphWaveFreqY + static_cast<float>(context.slotIndex) * kGlyphWavePhaseStepY) *
-        kGlyphWaveAmpY;
+        std::sin(context.elapsedSeconds * fm.glyphWaveFreqY + static_cast<float>(context.slotIndex) * fm.glyphWavePhaseStepY) *
+        fm.glyphWaveAmpY;
     offset.z =
-        std::cos(context.elapsedSeconds * kGlyphWaveFreqZ + static_cast<float>(context.slotIndex) * kGlyphWavePhaseStepZ) *
-        kGlyphWaveAmpZ;
+        std::cos(context.elapsedSeconds * fm.glyphWaveFreqZ + static_cast<float>(context.slotIndex) * fm.glyphWavePhaseStepZ) *
+        fm.glyphWaveAmpZ;
     return offset;
 }
 
 // 菱形に広がる編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateDiamondOffset(const FormationContext& context)
 {
-    const auto& fm = GetEnemySettingsConfig().swarm.formation;
+    const auto& fm = EnemyConfigLoader::Get().swarm.formation;
     int32_t row = 0;
     int32_t indexInRow = context.slotIndex;
     int32_t rowCount = kDiamondRow0Count;
@@ -426,20 +406,20 @@ Vector3 SwarmEnemy::CalculateDiamondOffset(const FormationContext& context)
         fm.diamondSpacingX;
     offset.y = fm.diamondTopY - static_cast<float>(row) * fm.diamondSpacingY;
     offset.z =
-        std::sin(context.elapsedSeconds * kDiamondWaveFreqZ + static_cast<float>(row) * kDiamondWaveRowPhaseStepZ) *
-        kDiamondWaveAmpZ;
+        std::sin(context.elapsedSeconds * fm.diamondWaveFreqZ + static_cast<float>(row) * fm.diamondWaveRowPhaseStepZ) *
+        fm.diamondWaveAmpZ;
     return offset;
 }
 
 // 波状に並ぶ編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateWaveOffset(const FormationContext& context)
 {
-    const auto& fm = GetEnemySettingsConfig().swarm.formation;
+    const auto& fm = EnemyConfigLoader::Get().swarm.formation;
     float slotCenter =
         static_cast<float>(context.slotIndex) -
         static_cast<float>(kSwarmMemberCount - 1) * 0.5f;
     float wavePhase =
-        static_cast<float>(context.slotIndex) * kWaveSlotPhaseStep +
+        static_cast<float>(context.slotIndex) * fm.waveSlotPhaseStep +
         context.elapsedSeconds * fm.waveTimeSpeed;
 
     Vector3 offset {};
@@ -452,7 +432,7 @@ Vector3 SwarmEnemy::CalculateWaveOffset(const FormationContext& context)
 // 矢印状に並ぶ編隊内の位置を求める。
 Vector3 SwarmEnemy::CalculateArrowOffset(const FormationContext& context)
 {
-    const auto& fm = GetEnemySettingsConfig().swarm.formation;
+    const auto& fm = EnemyConfigLoader::Get().swarm.formation;
     constexpr int32_t kWingCount = 9;
     int32_t wingIndex = context.slotIndex;
     float verticalDirection = 1.0f;
@@ -472,11 +452,11 @@ Vector3 SwarmEnemy::CalculateArrowOffset(const FormationContext& context)
         (fm.arrowBaseOffsetX + wingRate * fm.arrowSpanX);
     offset.y = verticalDirection * (fm.arrowHalfHeightY - wingRate * fm.arrowHalfHeightY);
     offset.y +=
-        std::sin(context.elapsedSeconds * kArrowWaveFreqY + static_cast<float>(context.slotIndex) * kArrowWavePhaseStepY) *
-        kArrowWaveAmpY;
+        std::sin(context.elapsedSeconds * fm.arrowWaveFreqY + static_cast<float>(context.slotIndex) * fm.arrowWavePhaseStepY) *
+        fm.arrowWaveAmpY;
     offset.z =
-        std::cos(context.elapsedSeconds * kArrowWaveFreqZ + static_cast<float>(context.slotIndex) * kArrowWavePhaseStepZ) *
-        kArrowWaveAmpZ;
+        std::cos(context.elapsedSeconds * fm.arrowWaveFreqZ + static_cast<float>(context.slotIndex) * fm.arrowWavePhaseStepZ) *
+        fm.arrowWaveAmpZ;
     return offset;
 }
 
@@ -497,7 +477,7 @@ Vector3 SwarmEnemy::CalculateFormationOffset(SwarmFormationType type, const Form
 // 編隊の種類に対応する表示色を返す。
 Vector4 SwarmEnemy::GetFormationColor(SwarmFormationType type)
 {
-    const auto& fm = GetEnemySettingsConfig().swarm.formation;
+    const auto& fm = EnemyConfigLoader::Get().swarm.formation;
     switch (type) {
     case SwarmFormationType::Glyph:
     case SwarmFormationType::Arrow: return fm.glyphArrowColor;

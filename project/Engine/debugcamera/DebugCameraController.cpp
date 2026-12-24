@@ -4,6 +4,17 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+constexpr float kDebugCameraMinFarClip = 3000.0f;
+constexpr float kMinMoveSpeed = 1.0f;
+constexpr float kMaxMoveSpeed = 1200.0f;
+constexpr float kWheelZoomFactor = 1.25f;
+constexpr float kWheelDeltaPerNotch = 120.0f;
+constexpr float kMaxUnscaledDeltaSeconds = 0.1f;
+constexpr float kShiftSpeedMultiplier = 5.0f;
+constexpr float kMaxPitchRadians = 1.5f;
+}
+
 void DebugCameraController::SetTargetCamera(Camera* camera)
 {
     targetCamera_ = camera;
@@ -15,7 +26,7 @@ void DebugCameraController::SetDebugMode(bool isDebugMode)
     if (targetCamera_ != nullptr) {
         if (isDebugMode) {
             normalFarClip_ = targetCamera_->GetFarClip();
-            targetCamera_->SetFarClip((std::max)(normalFarClip_, 3000.0f));
+            targetCamera_->SetFarClip((std::max)(normalFarClip_, kDebugCameraMinFarClip));
         } else {
             targetCamera_->SetFarClip(normalFarClip_);
         }
@@ -26,7 +37,7 @@ void DebugCameraController::SetDebugMode(bool isDebugMode)
 void DebugCameraController::SetMoveSpeed(float speed)
 {
     if (std::isfinite(speed)) {
-        moveSpeed_ = std::clamp(speed, 1.0f, 1200.0f);
+        moveSpeed_ = std::clamp(speed, kMinMoveSpeed, kMaxMoveSpeed);
     }
 }
 
@@ -61,15 +72,15 @@ void DebugCameraController::Update()
         const LONG wheel = Input::GetInstance()->GetMouseWheel();
         if (wheel != 0) {
             moveSpeed_ = std::clamp(
-                moveSpeed_ * std::pow(1.25f, static_cast<float>(wheel) / 120.0f),
-                1.0f, 1200.0f);
+                moveSpeed_ * std::pow(kWheelZoomFactor, static_cast<float>(wheel) / kWheelDeltaPerNotch),
+                kMinMoveSpeed, kMaxMoveSpeed);
         }
     }
     const float deltaTime = std::clamp(
-        TimeManager::GetInstance()->GetUnscaledDeltaTime(), 0.0f, 0.1f);
+        TimeManager::GetInstance()->GetUnscaledDeltaTime(), 0.0f, kMaxUnscaledDeltaSeconds);
     const float moveSpeed = moveSpeed_ * deltaTime *
         (Input::GetInstance()->IsKeyPressed(DIK_LSHIFT) ||
-         Input::GetInstance()->IsKeyPressed(DIK_RSHIFT) ? 5.0f : 1.0f);
+         Input::GetInstance()->IsKeyPressed(DIK_RSHIFT) ? kShiftSpeedMultiplier : 1.0f);
     const float rotateSpeed = 0.05f;
     const float mouseSensitivity = 0.001f;
 
@@ -133,12 +144,12 @@ void DebugCameraController::Update()
         cameraRotate.x -= static_cast<float>(Input::GetInstance()->GetMouseDeltaY()) * mouseSensitivity;
     }
 
-    if (cameraRotate.x > 1.5f) {
-        cameraRotate.x = 1.5f;
+    if (cameraRotate.x > kMaxPitchRadians) {
+        cameraRotate.x = kMaxPitchRadians;
     }
 
-    if (cameraRotate.x < -1.5f) {
-        cameraRotate.x = -1.5f;
+    if (cameraRotate.x < -kMaxPitchRadians) {
+        cameraRotate.x = -kMaxPitchRadians;
     }
 
     cameraTranslate.x += move.x * std::cos(cameraRotate.y) - move.z * std::sin(cameraRotate.y);

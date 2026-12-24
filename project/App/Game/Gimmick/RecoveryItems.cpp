@@ -1,6 +1,6 @@
 #include "App/Game/Gimmick/RecoveryItems.h"
 #include "App/Game/Common/GameTiming.h"
-#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
 #include "App/Game/Player/Player.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
@@ -10,7 +10,7 @@
 // RecoveryItemsを初期化する。
 void RecoveryItems::Initialize(const std::vector<Vector3>& positions)
 {
-    const auto& cfg = GetGimmickSettingsConfig().recoveryItems;
+    const auto& cfg = GimmickConfigLoader::Get().recoveryItems;
     for (const Item& item : items_) {
         if (item.effectHandle_ != kInvalidEffectHandle) {
             EffectManager::GetInstance()->StopEffect(item.effectHandle_);
@@ -44,7 +44,7 @@ void RecoveryItems::Initialize(const std::vector<Vector3>& positions)
 // RecoveryItemsを更新する。
 void RecoveryItems::Update(Player& player, float deltaTimeSeconds)
 {
-    const auto& cfg = GetGimmickSettingsConfig().recoveryItems;
+    const auto& cfg = GimmickConfigLoader::Get().recoveryItems;
     const Vector3 playerPosition = player.GetTranslate();
     const float collisionRadiusSquared = cfg.collisionRadius * cfg.collisionRadius;
     const float referenceStep = GameTiming::CalculateReferenceStep(deltaTimeSeconds);

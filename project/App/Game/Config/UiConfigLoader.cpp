@@ -1,5 +1,5 @@
 // ゲーム中HUD・クリア演出UIの設定を SettingsJson/Ui/ から読み込む設定ローダー。
-#include "App/Game/Config/UiSettingsConfig.h"
+#include "App/Game/Config/UiConfigLoader.h"
 #include "App/Game/Config/JsonReadHelper.h"
 
 namespace {
@@ -26,7 +26,11 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadVec2(s, "ValueRightPosition", dst.scoreHud.valueRightPosition);
         ReadString(s, "LabelText", dst.scoreHud.labelText);
         ReadFloat(s, "LabelFontSize", dst.scoreHud.labelFontSize, 1.0f);
+        ReadFloat(s, "LabelLetterSpacing", dst.scoreHud.labelLetterSpacing);
         ReadFloat(s, "ValueFontSize", dst.scoreHud.valueFontSize, 1.0f);
+        ReadFloat(s, "ValueLetterSpacing", dst.scoreHud.valueLetterSpacing);
+        ReadFloat(s, "ValueOutlineWidth", dst.scoreHud.valueOutlineWidth, 0.0f);
+        ReadFloat(s, "LeadingZeroGapPixels", dst.scoreHud.leadingZeroGapPixels);
         ReadIntMin(s, "DisplayDigits", dst.scoreHud.displayDigits, 1);
         ReadVec4(s, "LabelColor", dst.scoreHud.labelColor);
         ReadVec4(s, "LeadingZeroColor", dst.scoreHud.leadingZeroColor);
@@ -101,6 +105,12 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadFloat(h, "GearFlashScaleBoost", dst.bossHpHud.gearFlashScaleBoost, 0.0f);
         ReadFloat(h, "GearBreakScaleBoost", dst.bossHpHud.gearBreakScaleBoost, 0.0f);
         ReadFloat(h, "TickWidth", dst.bossHpHud.tickWidth, 0.5f);
+        ReadFloat(h, "GearFlashWeight", dst.bossHpHud.gearFlashWeight, 0.0f);
+        ReadFloat(h, "BottomBorderAlpha", dst.bossHpHud.bottomBorderAlpha, 0.0f);
+        ReadFloat(h, "AccentFlashWeight", dst.bossHpHud.accentFlashWeight, 0.0f);
+        ReadFloat(h, "GearBackdropAlpha", dst.bossHpHud.gearBackdropAlpha, 0.0f);
+        ReadFloat(h, "GaugeFillFlashWeight", dst.bossHpHud.gaugeFillFlashWeight, 0.0f);
+        ReadFloat(h, "ShieldTrailAlpha", dst.bossHpHud.shieldTrailAlpha, 0.0f);
     }
 
     if (const auto it = root.find("BossNamePresentation"); it != root.end() && it->is_object()) {
@@ -246,6 +256,42 @@ void LoadHudLayout(UiSettingsConfig& dst)
         ReadFloat(c, "LockedNodeBaseScale", dst.circuitVisorHud.lockedNodeBaseScale, 0.1f);
         ReadFloat(c, "LockedNodePulseAmp", dst.circuitVisorHud.lockedNodePulseAmp, 0.0f);
         ReadFloat(c, "LockedNodePulseFreq", dst.circuitVisorHud.lockedNodePulseFreq, 0.0f);
+        auto& cv = dst.circuitVisorHud;
+        ReadFloat(c, "InitialWingAlpha", cv.initialWingAlpha, 0.0f);
+        ReadFloat(c, "InitialNodeAlpha", cv.initialNodeAlpha, 0.0f);
+        ReadFloat(c, "HeatBlendStartRatio", cv.heatBlendStartRatio, 0.0f);
+        ReadFloat(c, "HeatBlendSpan", cv.heatBlendSpan, 0.01f);
+        ReadFloat(c, "ShieldDangerThresholdRatio", cv.shieldDangerThresholdRatio, 0.01f);
+        ReadFloat(c, "ShieldCriticalBlinkFreq", cv.shieldCriticalBlinkFreq, 0.0f);
+        ReadFloat(c, "ShieldBreakBlinkFreq", cv.shieldBreakBlinkFreq, 0.0f);
+        ReadFloat(c, "ShieldDangerColorBlend", cv.shieldDangerColorBlend, 0.0f);
+        ReadFloat(c, "ShieldActiveColorBlend", cv.shieldActiveColorBlend, 0.0f);
+        ReadFloat(c, "ShieldDeflectColorBlend", cv.shieldDeflectColorBlend, 0.0f);
+        ReadFloat(c, "ShieldRecoverColorBlend", cv.shieldRecoverColorBlend, 0.0f);
+        ReadFloat(c, "ShieldBreakColorBase", cv.shieldBreakColorBase, 0.0f);
+        ReadFloat(c, "ShieldBreakColorBlinkAmp", cv.shieldBreakColorBlinkAmp, 0.0f);
+        ReadFloat(c, "DamageColorBlend", cv.damageColorBlend, 0.0f);
+        ReadFloat(c, "BrokenDimAlphaDelta", cv.brokenDimAlphaDelta);
+        ReadFloat(c, "HeatAlphaBoost", cv.heatAlphaBoost);
+        ReadFloat(c, "OverheatAlphaBoost", cv.overheatAlphaBoost);
+        ReadFloat(c, "ShieldGlowAlphaBoost", cv.shieldGlowAlphaBoost);
+        ReadFloat(c, "ShieldCriticalAlphaBoost", cv.shieldCriticalAlphaBoost);
+        ReadFloat(c, "ShieldDeflectAlphaBoost", cv.shieldDeflectAlphaBoost);
+        ReadFloat(c, "ShieldBreakAlphaBoost", cv.shieldBreakAlphaBoost);
+        ReadFloat(c, "ShieldBreakAlphaBase", cv.shieldBreakAlphaBase, 0.0f);
+        ReadFloat(c, "ShieldBreakAlphaBlinkAmp", cv.shieldBreakAlphaBlinkAmp, 0.0f);
+        ReadFloat(c, "ShieldRecoverAlphaBoost", cv.shieldRecoverAlphaBoost);
+        ReadFloat(c, "DamageAlphaBoost", cv.damageAlphaBoost);
+        ReadFloat(c, "BreakJitterRatio", cv.breakJitterRatio, 0.0f);
+        ReadFloat(c, "NodeStreamSlotPhaseStep", cv.nodeStreamSlotPhaseStep);
+        ReadFloat(c, "NodeAlphaBaseRatio", cv.nodeAlphaBaseRatio, 0.0f);
+        ReadFloat(c, "NodeAlphaWaveRatio", cv.nodeAlphaWaveRatio, 0.0f);
+        ReadFloat(c, "NodeScaleBase", cv.nodeScaleBase, 0.05f);
+        ReadFloat(c, "NodeScaleWaveAmp", cv.nodeScaleWaveAmp, 0.0f);
+        ReadFloat(c, "NodeScaleShieldBoost", cv.nodeScaleShieldBoost, 0.0f);
+        ReadFloat(c, "NodeScaleDeflectBoost", cv.nodeScaleDeflectBoost, 0.0f);
+        ReadFloat(c, "LockedNodeWhiteBlend", cv.lockedNodeWhiteBlend, 0.0f);
+        ReadFloat(c, "LockedNodeAlpha", cv.lockedNodeAlpha, 0.0f);
     }
 }
 

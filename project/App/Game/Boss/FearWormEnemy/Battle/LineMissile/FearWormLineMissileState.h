@@ -33,14 +33,6 @@ public:
     void Exit(FearWormBattleState& battle, FearWormEnemy& boss) override;
 
 private:
-    static constexpr float kFormationDurationSeconds = 1.0f;
-    static constexpr float kFormationWaveScaleY = 3.2f;
-    static constexpr float kFormationWaveScaleZ = 2.0f;
-    static constexpr float kFormationWaveFrequency = 4.2f;
-    static constexpr float kFormationDepthFrequencyRate = 0.8f;
-    static constexpr float kFormationVerticalPhaseStepRadians = 0.8f;
-    static constexpr float kFormationDepthPhaseStepRadians = 0.6f;
-
     // フィアワーム移動テストを実行する。
     friend bool RunFearWormMovementTests();
     // フィアワームの状態テストを実行する。

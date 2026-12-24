@@ -1,5 +1,5 @@
 #include "App/Game/Stage/Seabirds.h"
-#include "App/Game/Config/GimmickSettingsConfig.h"
+#include "App/Game/Config/GimmickConfigLoader.h"
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
 #include <cmath>
@@ -8,7 +8,7 @@
 // Seabirdsを初期化する。
 void Seabirds::Initialize()
 {
-    const auto& cfg = GetGimmickSettingsConfig().seabirds;
+    const auto& cfg = GimmickConfigLoader::Get().seabirds;
     birds_.clear();
     elapsedSeconds_ = 0.0f;
 
@@ -34,7 +34,7 @@ void Seabirds::UpdateMotion(const Vector3& railPosition, const Vector3& forward,
         return;
     }
 
-    const auto& cfg = GetGimmickSettingsConfig().seabirds;
+    const auto& cfg = GimmickConfigLoader::Get().seabirds;
     const size_t heightBandCount = static_cast<size_t>(cfg.heightBandCount);
     const size_t speedVariationBandCount = static_cast<size_t>(cfg.speedVariationBandCount);
     const size_t formationLaneCount = static_cast<size_t>(cfg.formationLaneCount);

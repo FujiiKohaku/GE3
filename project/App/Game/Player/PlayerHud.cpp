@@ -1,6 +1,6 @@
 #include "PlayerHud.h"
 #include "App/Game/Player/Player.h"
-#include "App/Game/Config/PlayerSettingsConfig.h"
+#include "App/Game/Config/PlayerConfigLoader.h"
 #include "App/Game/UI/HudFrame.h"
 #include "Engine/2D/SpriteManager.h"
 #include "Engine/Camera/Camera.h"
@@ -22,42 +22,12 @@ constexpr int kAssaultWeaponIconIndex = 0;
 constexpr int kHomingWeaponIconIndex = 2;
 constexpr float kInitializeAimSpritePositionX = 2.0f;
 constexpr float kInitializeAimSpritePositionY = 2.0f;
-constexpr float kWeaponLabelLetterSpacing = 1.2f;
-constexpr Vector4 kWeaponNameColor { 0.97f, 0.99f, 1.0f, 1.0f };
 constexpr float kHalfPi = std::numbers::pi_v<float> * 0.5f;
-
-constexpr float kQteHitPopScaleGain = 0.42f;
-constexpr float kQteHitPopExponent = 2.0f;
-constexpr float kQteHighlightPopScaleGain = 0.18f;
-constexpr float kQteShakeStartRatio = 0.62f;
-constexpr float kQteShakeRangeRatio = 0.38f;
-constexpr float kQteShakeFrequencyX = 68.0f;
-constexpr float kQteShakeAmplitudeX = 8.0f;
-constexpr float kQteShakeFrequencyY = 54.0f;
-constexpr float kQteShakeAmplitudeY = 4.0f;
-constexpr float kShieldHighlightLerpFactor = 0.45f;
-
-struct HitMarkerVisual {
-    float startRadius;
-    float endRadius;
-    float tickLength;
-    float tickThickness;
-    Vector3 color;
-};
-
 constexpr float kMinHitMarkerDurationSeconds = 0.001f;
-constexpr float kNormalHitMarkerDurationSeconds = 0.14f;
-constexpr float kKillHitMarkerDurationSeconds = 0.24f;
-constexpr HitMarkerVisual kNormalHitMarkerVisual { 12.0f, 21.0f, 11.0f, 2.6f, { 1.0f, 1.0f, 1.0f } };
-constexpr HitMarkerVisual kKillHitMarkerVisual { 14.0f, 28.0f, 15.0f, 3.2f, { 1.0f, 0.24f, 0.20f } };
-constexpr HitMarkerVisual kGuardedHitMarkerVisual { 11.0f, 15.0f, 8.5f, 2.2f, { 0.52f, 0.58f, 0.64f } };
-constexpr float kHitMarkerOutlinePadding = 2.4f;
-constexpr Vector3 kHitMarkerOutlineColorRgb { 0.02f, 0.03f, 0.05f };
-constexpr float kHitMarkerOutlineAlphaScale = 0.85f;
 
 void FitWeaponNameSingleLine(Text& text)
 {
-    const auto& hud = GetPlayerSettingsConfig().hud;
+    const auto& hud = PlayerConfigLoader::Get().hud;
     text.SetMaxWidth(0.0f);
     text.SetFontSize(hud.weaponNameFontSize);
     text.Update();
@@ -89,7 +59,7 @@ std::unique_ptr<Sprite> CreatePlayerGauge(float rotation, const Vector4& color, 
     gauge->SetShaderPaths(
         "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
         pixelShader);
-    gauge->SetSize(GetPlayerSettingsConfig().hud.playerGaugeSizeUi);
+    gauge->SetSize(PlayerConfigLoader::Get().hud.playerGaugeSizeUi);
     gauge->SetAnchorPoint(kCenteredAnchor);
     gauge->SetRotation(rotation);
     gauge->SetColor(color);
@@ -110,7 +80,7 @@ void PlayerHud::InitializeReticles()
     aimSprite_->SetShaderPaths(
         "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
         "resources/Shaders/2D/Sprite/WeaponReticle/Sprite.PS.hlsl");
-    aimSprite_->SetSize(GetPlayerSettingsConfig().aim.reticleSizeUi);
+    aimSprite_->SetSize(PlayerConfigLoader::Get().aim.reticleSizeUi);
     aimSprite_->SetAnchorPoint(kCenteredAnchor);
     aimSprite_->SetPosition({ WinApp::GetInstance()->kClientWidth / kInitializeAimSpritePositionX, WinApp::GetInstance()->kClientHeight / kInitializeAimSpritePositionY });
     aimSprite_->Update();
@@ -120,7 +90,7 @@ void PlayerHud::InitializeReticles()
     nearAimSprite_->SetShaderPaths(
         "resources/Shaders/2D/Sprite/Standard/Render.VS.hlsl",
         "resources/Shaders/2D/Sprite/NearReticle/Sprite.PS.hlsl");
-    const auto& hud = GetPlayerSettingsConfig().hud;
+    const auto& hud = PlayerConfigLoader::Get().hud;
     nearAimSprite_->SetSize(hud.nearReticleSizeUi);
     nearAimSprite_->SetAnchorPoint(kCenteredAnchor);
     nearAimSprite_->Update();
@@ -139,7 +109,7 @@ void PlayerHud::InitializeReticles()
     overheatGaugeSprite_->SetPosition(aimSprite_->GetPosition());
     overheatGaugeSprite_->Update();
 
-    const size_t maxLockCount = GetPlayerSettingsConfig().weapons.homing.maxLockCount;
+    const size_t maxLockCount = PlayerConfigLoader::Get().weapons.homing.maxLockCount;
     homingLockSprites_.clear();
     homingLockSprites_.reserve(maxLockCount);
     for (size_t index = 0; index < maxLockCount; ++index) {
@@ -177,7 +147,7 @@ void PlayerHud::InitializeReticles()
 // 武器パネルを初期化する。
 void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weaponFont)
 {
-    const auto& hud = GetPlayerSettingsConfig().hud;
+    const auto& hud = PlayerConfigLoader::Get().hud;
     // 画面左下に表示する現在武器HUD（羽＋六角エンブレム＋斜めシアンタブ）
     weaponHudFrameSprites_.clear();
     weaponHudBgSprite_ = std::make_unique<Sprite>();
@@ -196,7 +166,7 @@ void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weapo
     weaponHudLabelText_->SetPosition({ hud.weaponHudLabelTextOffset.x,
         WinApp::GetInstance()->kClientHeight - hud.weaponHudLabelTextOffset.y });
     weaponHudLabelText_->SetFontSize(hud.weaponLabelFontSize);
-    weaponHudLabelText_->SetLetterSpacing(kWeaponLabelLetterSpacing);
+    weaponHudLabelText_->SetLetterSpacing(hud.weaponLabelLetterSpacing);
     weaponHudLabelText_->SetColor(hud.weaponLabelDarkColor);
     weaponHudLabelText_->SetShadowColor({ 0.0f, 0.0f, 0.0f, 0.0f });
     weaponHudLabelText_->Update();
@@ -207,7 +177,7 @@ void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weapo
     weaponHudNameText_->SetText("アサルト");
     weaponHudNameText_->SetPosition({ hud.weaponHudNameTextOffset.x,
         WinApp::GetInstance()->kClientHeight - hud.weaponHudNameTextOffset.y });
-    weaponHudNameText_->SetColor(kWeaponNameColor);
+    weaponHudNameText_->SetColor(hud.weaponNameColor);
     weaponHudNameText_->SetOutlineWidth(hud.weaponNameOutlineWidth);
     FitWeaponNameSingleLine(*weaponHudNameText_);
 }
@@ -215,7 +185,7 @@ void PlayerHud::InitializeWeaponPanel(const char* defaultFont, const char* weapo
 // ゲージを初期化する。
 void PlayerHud::InitializeGauges()
 {
-    const auto& hud = GetPlayerSettingsConfig().hud;
+    const auto& hud = PlayerConfigLoader::Get().hud;
     constexpr float kGaugeRotation = std::numbers::pi_v<float> / 2.0f;
     playerHpArcSprite_ = CreatePlayerGauge(kGaugeRotation, hud.hpGreenColor,
         "resources/Shaders/2D/Sprite/PlayerHpArc/PlayerHpArc.PS.hlsl");
@@ -229,7 +199,7 @@ void PlayerHud::InitializeGauges()
 // プレイヤーの状態を初期化する。
 void PlayerHud::InitializePlayerState(const Player& player, const char* weaponFont)
 {
-    const auto& hud = GetPlayerSettingsConfig().hud;
+    const auto& hud = PlayerConfigLoader::Get().hud;
     lastShieldRatio_ = player.GetShieldRatio();
     shieldPipFlashSeconds_ = 0.0f;
     shieldDamageTrailRatio_ = lastShieldRatio_;
@@ -276,9 +246,7 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
     if (!weaponHudIconSprite_ || !weaponSwitchIconSprite_ ||
         !weaponSwitchNameText_) { return; }
 
-    const auto& hud = GetPlayerSettingsConfig().hud;
-    constexpr float kFadeDurationSeconds = 0.2f;
-    constexpr float kPopDurationSeconds = 0.12f;
+    const auto& hud = PlayerConfigLoader::Get().hud;
     const int weaponIconIndex = player.IsHomingMissileSelected() ? kHomingWeaponIconIndex : kAssaultWeaponIconIndex;
     const Vector3& weaponColor = player.IsHomingMissileSelected() ? hud.homingWeaponColor : hud.assaultWeaponColor;
     weaponHudIconSprite_->SetEffectThreshold(static_cast<float>(weaponIconIndex));
@@ -322,9 +290,9 @@ void PlayerHud::UpdateWeaponIcons(const Player& player, const Camera& camera, bo
         weaponSwitchHorizontalOffsetPixels_ = iconPosition.x - playerUiPosition.x;
         isWeaponSwitchPlacementPending_ = false;
     }
-    const float alpha = Easing::Clamp01(weaponSwitchRemainingSeconds_ / kFadeDurationSeconds);
+    const float alpha = Easing::Clamp01(weaponSwitchRemainingSeconds_ / hud.weaponSwitchFadeDurationSeconds);
     const float popRatio = std::clamp(
-        (hud.weaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_) / kPopDurationSeconds, 0.0f, 1.0f);
+        (hud.weaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_) / hud.weaponSwitchPopDurationSeconds, 0.0f, 1.0f);
     const float iconSizePixels = hud.weaponSwitchIconSizeUi * (1.0f + hud.weaponSwitchPopScale * (1.0f - popRatio));
     weaponSwitchIconSprite_->SetEffectThreshold(static_cast<float>(weaponIconIndex));
     weaponSwitchIconSprite_->SetPosition(iconPosition);
@@ -345,7 +313,7 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float s
     arePlayerGaugesVisible_ = false;
     if (!playerHpArcSprite_ || !playerShieldPipsSprite_ || player.IsDead()) { return; }
 
-    const auto& hud = GetPlayerSettingsConfig().hud;
+    const auto& hud = PlayerConfigLoader::Get().hud;
     const auto projectedPosition = ProjectPlayerToUi(player, camera);
     if (!projectedPosition) { return; }
     const Vector2& uiPosition = *projectedPosition;
@@ -366,10 +334,6 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float s
     playerHpArcSprite_->SetEffectThreshold(hpRatio);
     playerHpArcSprite_->Update();
     // QTE時のみ強化演出（非スケール時間の長め強調・ポップ・シェイク・赤い残像＆ショックリング）を発動する。
-    constexpr float kNormalShieldFlashDuration = 0.16f;
-    constexpr float kQteShieldFlashDuration = 1.15f;
-    constexpr float kQteShieldDamageHoldDuration = 0.34f;
-    constexpr float kQteShieldDamageTrailDropSpeed = 1.05f;
     const float clampedHighlight = Easing::Clamp01(shieldHighlight);
     const float unscaledDt = (std::max)(0.0f, TimeManager::GetInstance()->GetUnscaledDeltaTime());
     const float scaledDt = (std::max)(0.0f, TimeManager::GetInstance()->GetDeltaTime());
@@ -391,14 +355,14 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float s
             }
             shieldLostToRatio_ = shieldRatio;
             shieldDamageTrailRatio_ = (std::max)(shieldDamageTrailRatio_, lastShieldRatio_);
-            shieldDamageHoldSeconds_ = kQteShieldDamageHoldDuration;
-            shieldPipFlashSeconds_ = kQteShieldFlashDuration;
+            shieldDamageHoldSeconds_ = hud.qteShieldDamageHoldDurationSeconds;
+            shieldPipFlashSeconds_ = hud.qteShieldFlashDurationSeconds;
         } else {
             shieldLostFromRatio_ = lastShieldRatio_;
             shieldLostToRatio_ = shieldRatio;
             shieldDamageTrailRatio_ = shieldRatio;
             shieldDamageHoldSeconds_ = 0.0f;
-            shieldPipFlashSeconds_ = kNormalShieldFlashDuration;
+            shieldPipFlashSeconds_ = hud.normalShieldFlashDurationSeconds;
         }
     } else if (shieldPipFlashSeconds_ <= 0.0f) {
         isShieldQteBurstActive_ = false;
@@ -412,27 +376,27 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float s
         shieldDamageTrailRatio_ = displayRatio;
     } else if (shieldDamageHoldSeconds_ <= 0.0f && shieldDamageTrailRatio_ > displayRatio) {
         shieldDamageTrailRatio_ = (std::max)(displayRatio,
-            shieldDamageTrailRatio_ - kQteShieldDamageTrailDropSpeed * unscaledDt);
+            shieldDamageTrailRatio_ - hud.qteShieldDamageTrailDropSpeed * unscaledDt);
     }
 
     const bool isQteEmphasis = isShieldQteBurstActive_ || clampedHighlight > 0.0f;
-    const float flashDuration = isShieldQteBurstActive_ ? kQteShieldFlashDuration : kNormalShieldFlashDuration;
+    const float flashDuration = isShieldQteBurstActive_ ? hud.qteShieldFlashDurationSeconds : hud.normalShieldFlashDurationSeconds;
     const float burstT = Easing::Clamp01(shieldPipFlashSeconds_ / flashDuration);
 
     float shieldGaugeScale = 1.0f;
     Vector2 shakeOffset { 0.0f, 0.0f };
     if (isQteEmphasis) {
         const float hitPopScale = isShieldQteBurstActive_
-            ? (1.0f + kQteHitPopScaleGain * std::pow(burstT, kQteHitPopExponent))
+            ? (1.0f + hud.qteHitPopScaleGain * std::pow(burstT, hud.qteHitPopExponent))
             : 1.0f;
-        const float highlightPopScale = 1.0f + kQteHighlightPopScaleGain * clampedHighlight;
+        const float highlightPopScale = 1.0f + hud.qteHighlightPopScaleGain * clampedHighlight;
         shieldGaugeScale = (std::max)(hitPopScale, highlightPopScale);
 
         if (isShieldQteBurstActive_) {
-            const float shakeAmp = Easing::Clamp01((burstT - kQteShakeStartRatio) / kQteShakeRangeRatio);
+            const float shakeAmp = Easing::Clamp01((burstT - hud.qteShakeStartRatio) / hud.qteShakeRangeRatio);
             shakeOffset = {
-                std::sin(animTime * kQteShakeFrequencyX) * kQteShakeAmplitudeX * shakeAmp,
-                std::cos(animTime * kQteShakeFrequencyY) * kQteShakeAmplitudeY * shakeAmp
+                std::sin(animTime * hud.qteShakeFrequencyX) * hud.qteShakeAmplitudeX * shakeAmp,
+                std::cos(animTime * hud.qteShakeFrequencyY) * hud.qteShakeAmplitudeY * shakeAmp
             };
         }
     }
@@ -442,14 +406,12 @@ void PlayerHud::UpdateGauges(const Player& player, const Camera& camera, float s
         hud.playerShieldGaugeCanvasSizeUi.y * shieldGaugeScale
     });
     playerShieldPipsSprite_->SetPosition({ uiPosition.x + shakeOffset.x, uiPosition.y + shakeOffset.y });
-    constexpr Vector4 kActiveShieldPipColor{ 1.0f, 0.72f, 0.27f, 1.0f };
-    constexpr Vector4 kShieldHighlightColor{ 0.94f, 1.0f, 1.0f, 1.0f };
-    const Vector4 shieldColor = player.IsShieldActive() ? kActiveShieldPipColor : HudFrame::kPlayerActionCyan;
-    const float highlightLerp = clampedHighlight * kShieldHighlightLerpFactor;
+    const Vector4 shieldColor = player.IsShieldActive() ? hud.activeShieldPipColor : HudFrame::kPlayerActionCyan;
+    const float highlightLerp = clampedHighlight * hud.shieldHighlightLerpFactor;
     playerShieldPipsSprite_->SetColor({
-        std::lerp(shieldColor.x, kShieldHighlightColor.x, highlightLerp),
-        std::lerp(shieldColor.y, kShieldHighlightColor.y, highlightLerp),
-        std::lerp(shieldColor.z, kShieldHighlightColor.z, highlightLerp), shieldColor.w });
+        std::lerp(shieldColor.x, hud.shieldHighlightColor.x, highlightLerp),
+        std::lerp(shieldColor.y, hud.shieldHighlightColor.y, highlightLerp),
+        std::lerp(shieldColor.z, hud.shieldHighlightColor.z, highlightLerp), shieldColor.w });
     playerShieldPipsSprite_->SetEffectDirection({ shieldLostToRatio_, shieldLostFromRatio_ });
     playerShieldPipsSprite_->SetEffectThreshold(displayRatio);
     playerShieldPipsSprite_->SetEffectStrength(burstT);
@@ -481,8 +443,8 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
             }
         }
     }
+    const auto& hud = PlayerConfigLoader::Get().hud;
     aimSprite_->SetEffectStrength(player.IsHomingMissileSelected() ? kHomingReticleMode : kAssaultReticleMode);
-    constexpr float kMissileReadyFlashDurationSeconds = 0.22f;
     const float missileReloadRatio = player.GetMissileReloadRatio();
     const bool isHomingReloadSelected = player.IsHomingMissileSelected();
     const bool hasReloadWeaponChanged = isHomingReloadSelected != wasHomingReloadSelected_;
@@ -491,13 +453,12 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
     if (hasReloadWeaponChanged || missileReloadRatio < 1.0f) {
         missileReadyFlashRemainingSeconds_ = 0.0f;
     } else if (previousMissileReloadRatio_ < 1.0f) {
-        missileReadyFlashRemainingSeconds_ = kMissileReadyFlashDurationSeconds;
+        missileReadyFlashRemainingSeconds_ = hud.missileReadyFlashDurationSeconds;
     }
     previousMissileReloadRatio_ = missileReloadRatio;
     wasHomingReloadSelected_ = isHomingReloadSelected;
     aimSprite_->SetEffectThreshold(missileReloadRatio);
-    aimSprite_->SetEffectPhase(missileReadyFlashRemainingSeconds_ / kMissileReadyFlashDurationSeconds);
-    const auto& hud = GetPlayerSettingsConfig().hud;
+    aimSprite_->SetEffectPhase(missileReadyFlashRemainingSeconds_ / hud.missileReadyFlashDurationSeconds);
     const float elapsedSinceSwitch = hud.weaponSwitchDisplaySeconds - weaponSwitchRemainingSeconds_;
     const float switchPulse = std::clamp(1.0f - elapsedSinceSwitch / hud.weaponSwitchReticlePulseSeconds,
         0.0f, 1.0f);
@@ -518,18 +479,17 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
     overheatGaugeSprite_->SetEffectSpeed(-turnAngle);
     overheatGaugeSprite_->SetColor({ weaponColor.x, weaponColor.y, weaponColor.z, 1.0f });
     overheatGaugeSprite_->SetEffectThreshold(player.GetHeatRatio());
-    constexpr float kOverheatReadyFlashDurationSeconds = 0.22f;
     const bool isWeaponOverheated = player.IsOverheated();
     overheatReadyFlashRemainingSeconds_ = (std::max)(0.0f,
         overheatReadyFlashRemainingSeconds_ - TimeManager::GetInstance()->GetDeltaTime());
     if (isWeaponOverheated) {
         overheatReadyFlashRemainingSeconds_ = 0.0f;
     } else if (wasReticleOverheated_) {
-        overheatReadyFlashRemainingSeconds_ = kOverheatReadyFlashDurationSeconds;
+        overheatReadyFlashRemainingSeconds_ = hud.overheatReadyFlashDurationSeconds;
     }
     wasReticleOverheated_ = isWeaponOverheated;
     overheatGaugeSprite_->SetEffectPhase(
-        overheatReadyFlashRemainingSeconds_ / kOverheatReadyFlashDurationSeconds);
+        overheatReadyFlashRemainingSeconds_ / hud.overheatReadyFlashDurationSeconds);
     float overheatStrength = 0.0f;
     if (isWeaponOverheated) {
         overheatStrength = 1.0f;
@@ -554,14 +514,14 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
         const float easedOut = Easing::EaseOutQuad(progress);
         const float alpha = Easing::Clamp01(1.0f - progress * progress);
 
-        HitMarkerVisual visual = kNormalHitMarkerVisual;
+        const PlayerHitMarkerVisualSettings* visual = &hud.normalHitMarker;
         if (hitMarkerKind_ == HitMarkerKind::Kill) {
-            visual = kKillHitMarkerVisual;
+            visual = &hud.killHitMarker;
         } else if (hitMarkerKind_ == HitMarkerKind::Guarded) {
-            visual = kGuardedHitMarkerVisual;
+            visual = &hud.guardedHitMarker;
         }
 
-        const float radius = visual.startRadius + (visual.endRadius - visual.startRadius) * easedOut;
+        const float radius = visual->startRadius + (visual->endRadius - visual->startRadius) * easedOut;
         constexpr float kQuarterPi = std::numbers::pi_v<float> * 0.25f;
         for (size_t i = 0; i < hitMarkerSprites_.size(); ++i) {
             const float angle = kQuarterPi * static_cast<float>(2 * i + 1);
@@ -571,16 +531,16 @@ void PlayerHud::UpdateReticles(const Player& player, const Camera& camera)
             };
             auto& outline = *hitMarkerOutlineSprites_[i];
             outline.SetPosition(pos);
-            outline.SetSize({ visual.tickLength + kHitMarkerOutlinePadding, visual.tickThickness + kHitMarkerOutlinePadding });
+            outline.SetSize({ visual->tickLength + hud.hitMarkerOutlinePadding, visual->tickThickness + hud.hitMarkerOutlinePadding });
             outline.SetRotation(-angle);
-            outline.SetColor({ kHitMarkerOutlineColorRgb.x, kHitMarkerOutlineColorRgb.y, kHitMarkerOutlineColorRgb.z, alpha * kHitMarkerOutlineAlphaScale });
+            outline.SetColor({ hud.hitMarkerOutlineColorRgb.x, hud.hitMarkerOutlineColorRgb.y, hud.hitMarkerOutlineColorRgb.z, alpha * hud.hitMarkerOutlineAlphaScale });
             outline.Update();
 
             auto& tick = *hitMarkerSprites_[i];
             tick.SetPosition(pos);
-            tick.SetSize({ visual.tickLength, visual.tickThickness });
+            tick.SetSize({ visual->tickLength, visual->tickThickness });
             tick.SetRotation(-angle);
-            tick.SetColor({ visual.color.x, visual.color.y, visual.color.z, alpha });
+            tick.SetColor({ visual->color.x, visual->color.y, visual->color.z, alpha });
             tick.Update();
         }
     }
@@ -593,8 +553,9 @@ void PlayerHud::TriggerHitMarker(HitMarkerKind kind)
     if (hitMarkerRemainingSeconds_ > 0.0f && hitMarkerKind_ == HitMarkerKind::Kill && kind != HitMarkerKind::Kill) {
         return;
     }
+    const auto& hud = PlayerConfigLoader::Get().hud;
     hitMarkerKind_ = kind;
-    hitMarkerDurationSeconds_ = (kind == HitMarkerKind::Kill) ? kKillHitMarkerDurationSeconds : kNormalHitMarkerDurationSeconds;
+    hitMarkerDurationSeconds_ = (kind == HitMarkerKind::Kill) ? hud.killHitMarkerDurationSeconds : hud.normalHitMarkerDurationSeconds;
     hitMarkerRemainingSeconds_ = hitMarkerDurationSeconds_;
 }
 
