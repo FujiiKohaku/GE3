@@ -32,15 +32,24 @@ void BaseBullet::ResetForReuse(Model* model)
     maxLifeTime_ = kDefaultMaxLifeTimeSeconds;
     damage_ = 1;
     collisionRadius_ = 1.0f;
-    velocity_ = {};
-    previousPosition_ = {};
-    transform_ = {};
+    velocity_ = { 0.0f, 0.0f, 0.0f };
+    previousPosition_ = { 0.0f, 0.0f, 0.0f };
+    transform_ = { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
     camera_ = nullptr;
     fogEnabled_ = true;
     object_->SetModel(model);
     // 新規生成時と同様、弾に個別カメラがなければ既定カメラを使う。
     object_->SetCamera(Object3dManager::GetInstance()->GetDefaultCamera());
     object_->SetFogEnabled(true);
+    object_->SetEnableLighting(true);
+    object_->SetTransparent(false);
+    object_->SetTransparentDepthWrite(false);
+    object_->SetCastShadow(false);
+    object_->SetPixelShaderPath("");
+    object_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
+    object_->SetScale(transform_.scale);
+    object_->SetRotate(transform_.rotate);
+    object_->SetTranslate(transform_.translate);
 }
 
 // 前回位置を保存して移動し、経過時間が寿命を超えたら弾を消滅扱いにする。

@@ -82,6 +82,7 @@ void LoadCommPanel(CommPanelSettings& dst)
         ReadFloat(f, "CompactHeight", dst.compactHeight, 40.0f);
         ReadFloat(f, "BottomMargin", dst.bottomMargin, 0.0f);
         ReadFloat(f, "FadeSpeed", dst.fadeSpeed, 0.5f);
+        ReadFloat(f, "HiddenSlideOffsetY", dst.hiddenSlideOffsetY);
     }
     if (const auto it = root.find("Labels"); it != root.end() && it->is_object()) {
         const auto& l = *it;
@@ -123,6 +124,105 @@ void LoadCommPanel(CommPanelSettings& dst)
         ReadVec4(c, "StatusNormal", dst.statusNormal);
         ReadVec4(c, "MessageText", dst.messageText);
         ReadVec4(c, "OperationText", dst.operationText);
+    }
+    if (const auto it = root.find("Wave"); it != root.end() && it->is_object()) {
+        const auto& w = *it;
+        if (const auto bIt = w.find("BarHeights"); bIt != w.end() && bIt->is_array()) {
+            std::vector<float> heights;
+            heights.reserve(bIt->size());
+            for (const auto& v : *bIt) {
+                if (v.is_number()) {
+                    heights.push_back((std::max)(0.0f, v.get<float>()));
+                }
+            }
+            if (!heights.empty()) {
+                dst.waveBarHeights = std::move(heights);
+            }
+        }
+        ReadFloat(w, "PulseBase", dst.wavePulseBase, 0.0f);
+        ReadFloat(w, "PulseAmp", dst.wavePulseAmp, 0.0f);
+        ReadFloat(w, "PulseFreq", dst.wavePulseFreq, 0.0f);
+        ReadFloat(w, "PhaseStep", dst.wavePhaseStep);
+        ReadFloat(w, "StartX", dst.waveStartX);
+        ReadFloat(w, "StepX", dst.waveStepX, 0.1f);
+        ReadFloat(w, "CenterY", dst.waveCenterY);
+        ReadFloat(w, "BarWidth", dst.waveBarWidth, 0.5f);
+    }
+    if (const auto it = root.find("SubTray"); it != root.end() && it->is_object()) {
+        const auto& s = *it;
+        ReadFloat(s, "NormalOperationY", dst.normalOperationY);
+        ReadFloat(s, "NormalTrayLeft", dst.normalTrayLeft);
+        ReadFloat(s, "NormalTrayWidth", dst.normalTrayWidth, 10.0f);
+        ReadFloat(s, "NormalTrayHeight", dst.normalTrayHeight, 4.0f);
+        ReadFloat(s, "NormalButtonBaseX", dst.normalButtonBaseX);
+        ReadFloat(s, "NormalPipRightX", dst.normalPipRightX);
+        ReadFloat(s, "CompactOperationY", dst.compactOperationY);
+        ReadFloat(s, "CompactTrayLeft", dst.compactTrayLeft);
+        ReadFloat(s, "CompactTrayWidth", dst.compactTrayWidth, 10.0f);
+        ReadFloat(s, "CompactTrayHeight", dst.compactTrayHeight, 4.0f);
+        ReadFloat(s, "CompactButtonBaseX", dst.compactButtonBaseX);
+        ReadFloat(s, "CompactPipRightX", dst.compactPipRightX);
+        ReadFloat(s, "AccentBarWidth", dst.trayAccentBarWidth, 0.5f);
+        ReadFloat(s, "OperationTrayInsetX", dst.operationTrayInsetX);
+        ReadFloat(s, "OperationCompleteOffsetX", dst.operationCompleteOffsetX);
+        ReadFloat(s, "OperationWithButtonOffsetX", dst.operationWithButtonOffsetX);
+        ReadFloat(s, "PipLeftMargin", dst.pipLeftMargin, 0.0f);
+        ReadFloat(s, "MinOperationMaxWidth", dst.minOperationMaxWidth, 10.0f);
+        ReadFloat(s, "OperationLineSpacing", dst.operationLineSpacing, 0.0f);
+    }
+    if (const auto it = root.find("Checkmark"); it != root.end() && it->is_object()) {
+        const auto& ck = *it;
+        ReadFloat(ck, "ShortOffsetX", dst.checkShortOffsetX);
+        ReadFloat(ck, "ShortOffsetY", dst.checkShortOffsetY);
+        ReadFloat(ck, "ShortLength", dst.checkShortLength, 1.0f);
+        ReadFloat(ck, "LongOffsetX", dst.checkLongOffsetX);
+        ReadFloat(ck, "LongOffsetY", dst.checkLongOffsetY);
+        ReadFloat(ck, "LongLength", dst.checkLongLength, 1.0f);
+        ReadFloat(ck, "StrokeThickness", dst.checkStrokeThickness, 0.5f);
+        ReadFloat(ck, "ShortAngleRadians", dst.checkShortAngleRadians);
+        ReadFloat(ck, "LongAngleRadians", dst.checkLongAngleRadians);
+    }
+    if (const auto it = root.find("ButtonIcons"); it != root.end() && it->is_object()) {
+        const auto& b = *it;
+        ReadFloat(b, "SpacingX", dst.buttonSpacingX, 1.0f);
+        ReadVec4(b, "RimColor", dst.buttonRimColor);
+        ReadVec4(b, "DefaultFillColor", dst.buttonDefaultFillColor);
+        ReadVec4(b, "AFillColor", dst.buttonAFillColor);
+        ReadVec4(b, "BFillColor", dst.buttonBFillColor);
+        ReadVec4(b, "XFillColor", dst.buttonXFillColor);
+        ReadVec4(b, "YFillColor", dst.buttonYFillColor);
+        ReadVec4(b, "YLabelColor", dst.buttonYLabelColor);
+        ReadFloat(b, "DpadOuterThickness", dst.dpadOuterThickness, 1.0f);
+        ReadFloat(b, "DpadOuterLength", dst.dpadOuterLength, 1.0f);
+        ReadFloat(b, "DpadInnerThickness", dst.dpadInnerThickness, 1.0f);
+        ReadFloat(b, "DpadInnerLength", dst.dpadInnerLength, 1.0f);
+        ReadFloat(b, "DpadAccentOffsetX", dst.dpadAccentOffsetX);
+        ReadFloat(b, "DpadAccentSize", dst.dpadAccentSize, 0.5f);
+        ReadFloat(b, "RoundSize", dst.roundButtonSize, 2.0f);
+        ReadFloat(b, "RoundRadius", dst.roundButtonRadius, 0.5f);
+        ReadFloat(b, "ShoulderWidth", dst.shoulderButtonWidth, 2.0f);
+        ReadFloat(b, "ShoulderHeight", dst.shoulderButtonHeight, 2.0f);
+        ReadFloat(b, "TriggerWidth", dst.triggerButtonWidth, 2.0f);
+        ReadFloat(b, "TriggerHeight", dst.triggerButtonHeight, 2.0f);
+        ReadFloat(b, "RectRadius", dst.rectButtonRadius, 0.5f);
+        ReadFloat(b, "InnerInset", dst.buttonInnerInset, 0.0f);
+        ReadFloat(b, "InnerRadiusInset", dst.buttonInnerRadiusInset, 0.0f);
+        ReadFloat(b, "StickInnerSize", dst.stickInnerSize, 1.0f);
+        ReadFloat(b, "StickInnerRadius", dst.stickInnerRadius, 0.5f);
+        ReadFloat(b, "MenuBarStepY", dst.menuBarStepY, 0.5f);
+        ReadFloat(b, "MenuBarWidth", dst.menuBarWidth, 1.0f);
+        ReadFloat(b, "MenuBarHeight", dst.menuBarHeight, 0.5f);
+        ReadFloat(b, "MultiCharFontSize", dst.buttonMultiCharFontSize, 4.0f);
+        ReadFloat(b, "SingleCharFontSize", dst.buttonSingleCharFontSize, 4.0f);
+    }
+    if (const auto it = root.find("ProgressPips"); it != root.end() && it->is_object()) {
+        const auto& p = *it;
+        ReadVec4(p, "PendingColor", dst.pendingPipColor);
+        ReadVec4(p, "CompletedColor", dst.completedPipColor);
+        ReadVec3(p, "ActiveRgb", dst.activePipRgb);
+        ReadFloat(p, "ActiveGlowBase", dst.activePipGlowBase, 0.0f);
+        ReadFloat(p, "ActiveGlowAmp", dst.activePipGlowAmp, 0.0f);
+        ReadFloat(p, "ActiveGlowFreq", dst.activePipGlowFreq, 0.0f);
     }
 }
 

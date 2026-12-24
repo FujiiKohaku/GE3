@@ -28,6 +28,9 @@ void FearWormWaitState::Update(FearWormEnemy& boss)
     }
 
     // 移動処理
+    if (boss.segments_.empty()) {
+        return;
+    }
     const float movementBlend = FearWormTiming::CalculateFollowBlend(boss.moveSpeed_ * movementSpeedRate,
         TimeManager::GetInstance()->GetDeltaTime());
     boss.segments_[0].position = Lerp(boss.segments_[0].position, target, movementBlend);

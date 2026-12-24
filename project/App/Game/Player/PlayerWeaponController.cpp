@@ -173,6 +173,7 @@ float PlayerWeaponController::GetMissileReloadRatio() const
 {
 	if (IsWeaponReady()) { return 1.0f; }
 	const float fireInterval = PlayerConfigLoader::Get().weapons.homing.fireIntervalSeconds;
+	if (fireInterval <= 0.0f) { return 1.0f; }
 	return std::clamp(static_cast<float>(1.0 - homingCooldownRemainingSeconds_ / fireInterval), 0.0f, 1.0f);
 }
 
@@ -183,7 +184,9 @@ int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered,
 		if (isTriggered) { return 1; }
 		return 0;
 	}
-	const float fireInterval = PlayerConfigLoader::Get().weapons.assault.fireIntervalSeconds;
+	constexpr float kMinFireIntervalSeconds = 0.001f;
+	constexpr int kMaxShotsPerFrame = 8;
+	const float fireInterval = (std::max)(kMinFireIntervalSeconds, PlayerConfigLoader::Get().weapons.assault.fireIntervalSeconds);
 	int requestedShotCount = 0;
 	if (isTriggered) {
 		assaultCooldownSeconds_ = 0.0f;
@@ -191,9 +194,13 @@ int PlayerWeaponController::GetRequestedShotCount(bool isHeld, bool isTriggered,
 	}
 	if (isHeld) {
 		assaultCooldownSeconds_ += deltaTimeSeconds;
-		while (assaultCooldownSeconds_ + kCooldownToleranceSeconds >= fireInterval) {
+		while (requestedShotCount < kMaxShotsPerFrame &&
+			assaultCooldownSeconds_ + kCooldownToleranceSeconds >= fireInterval) {
 			assaultCooldownSeconds_ = (std::max)(0.0f, assaultCooldownSeconds_ - fireInterval);
 			++requestedShotCount;
+		}
+		if (requestedShotCount >= kMaxShotsPerFrame) {
+			assaultCooldownSeconds_ = 0.0f;
 		}
 	}
 	return requestedShotCount;

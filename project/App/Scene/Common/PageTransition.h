@@ -100,6 +100,13 @@ public:
         }
     }
 
+    // 保持しているスプライトを直ちに解放する。
+    void Reset()
+    {
+        sprite_.reset();
+        elapsedTime_ = 0.0f;
+    }
+
 private:
     std::unique_ptr<Sprite> sprite_;
     float elapsedTime_ = 0.0f;

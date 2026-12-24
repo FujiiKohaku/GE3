@@ -55,6 +55,7 @@ struct CommPanelSettings {
     float compactHeight = 84.0f;
     float bottomMargin = 20.0f;
     float fadeSpeed = 10.0f;
+    float hiddenSlideOffsetY = 10.0f;
 
     std::string headerLabel = "TRAINING AI";
     std::string statusInProgress = "練習中";
@@ -90,6 +91,89 @@ struct CommPanelSettings {
     Vector4 statusNormal { 0.96f, 0.99f, 1.0f, 1.0f };
     Vector4 messageText { 0.95f, 0.98f, 1.0f, 1.0f };
     Vector4 operationText { 0.94f, 0.98f, 1.0f, 1.0f };
+
+    // 波形インジケーター
+    std::vector<float> waveBarHeights { 6.0f, 12.0f, 22.0f, 16.0f, 34.0f, 44.0f, 28.0f, 38.0f, 20.0f, 12.0f, 6.0f };
+    float wavePulseBase = 0.78f;
+    float wavePulseAmp = 0.22f;
+    float wavePulseFreq = 5.6f;
+    float wavePhaseStep = 0.65f;
+    float waveStartX = 96.0f;
+    float waveStepX = 5.8f;
+    float waveCenterY = 76.0f;
+    float waveBarWidth = 2.6f;
+
+    // 下部サブトレイの通常／コンパクト配置 & 操作テキスト配置
+    float normalOperationY = 141.6f;
+    float normalTrayLeft = 89.0f;
+    float normalTrayWidth = 482.0f;
+    float normalTrayHeight = 36.0f;
+    float normalButtonBaseX = 112.0f;
+    float normalPipRightX = 556.0f;
+    float compactOperationY = 43.0f;
+    float compactTrayLeft = 80.0f;
+    float compactTrayWidth = 468.0f;
+    float compactTrayHeight = 40.0f;
+    float compactButtonBaseX = 104.0f;
+    float compactPipRightX = 540.0f;
+    float trayAccentBarWidth = 3.5f;
+    float operationTrayInsetX = 14.0f;
+    float operationCompleteOffsetX = 26.0f;
+    float operationWithButtonOffsetX = 22.0f;
+    float pipLeftMargin = 10.0f;
+    float minOperationMaxWidth = 80.0f;
+    float operationLineSpacing = 2.0f;
+
+    // 完了チェックマーク
+    float checkShortOffsetX = -6.0f;
+    float checkShortOffsetY = 3.0f;
+    float checkShortLength = 10.0f;
+    float checkLongOffsetX = 5.0f;
+    float checkLongOffsetY = -1.5f;
+    float checkLongLength = 20.0f;
+    float checkStrokeThickness = 3.0f;
+    float checkShortAngleRadians = -0.78539816f;
+    float checkLongAngleRadians = 0.812f;
+
+    // コントローラーボタンアイコン
+    float buttonSpacingX = 40.0f;
+    Vector4 buttonRimColor { 0.72f, 0.84f, 0.94f, 1.0f };
+    Vector4 buttonDefaultFillColor { 0.06f, 0.11f, 0.18f, 1.0f };
+    Vector4 buttonAFillColor { 0.08f, 0.54f, 0.28f, 1.0f };
+    Vector4 buttonBFillColor { 0.76f, 0.15f, 0.18f, 1.0f };
+    Vector4 buttonXFillColor { 0.08f, 0.36f, 0.84f, 1.0f };
+    Vector4 buttonYFillColor { 0.88f, 0.68f, 0.12f, 1.0f };
+    Vector4 buttonYLabelColor { 0.07f, 0.06f, 0.02f, 1.0f };
+    float dpadOuterThickness = 9.0f;
+    float dpadOuterLength = 26.0f;
+    float dpadInnerThickness = 6.5f;
+    float dpadInnerLength = 23.0f;
+    float dpadAccentOffsetX = 8.5f;
+    float dpadAccentSize = 4.5f;
+    float roundButtonSize = 26.0f;
+    float roundButtonRadius = 13.0f;
+    float shoulderButtonWidth = 36.0f;
+    float shoulderButtonHeight = 22.0f;
+    float triggerButtonWidth = 24.0f;
+    float triggerButtonHeight = 30.0f;
+    float rectButtonRadius = 6.0f;
+    float buttonInnerInset = 3.5f;
+    float buttonInnerRadiusInset = 1.5f;
+    float stickInnerSize = 12.0f;
+    float stickInnerRadius = 6.0f;
+    float menuBarStepY = 4.2f;
+    float menuBarWidth = 12.0f;
+    float menuBarHeight = 1.8f;
+    float buttonMultiCharFontSize = 12.5f;
+    float buttonSingleCharFontSize = 17.0f;
+
+    // 羽ステップインジケーター
+    Vector4 pendingPipColor { 0.24f, 0.34f, 0.46f, 0.55f };
+    Vector4 completedPipColor { 0.95f, 0.99f, 1.0f, 1.0f };
+    Vector3 activePipRgb { 0.32f, 0.88f, 1.0f };
+    float activePipGlowBase = 0.72f;
+    float activePipGlowAmp = 0.28f;
+    float activePipGlowFreq = 4.2f;
 };
 
 struct TrainingStepOverrideConfig {

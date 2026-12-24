@@ -117,8 +117,9 @@ void BossEncounterController::ApplyPresentation(
         lights->SetPointLightPosition(pointLightHandle_, positions.pointLightPosition);
         if (shouldUpdateFog_) {
             if (auto* fogVolumeManager = SceneManager::GetInstance()->GetFogVolumeManager()) {
-                for (uint32_t index = 0; index < positions.fogCenters.size(); ++index) {
-                    auto fog = fogVolumeManager->GetVolumes()[index];
+                const auto& volumes = fogVolumeManager->GetVolumes();
+                for (uint32_t index = 0; index < positions.fogCenters.size() && index < volumes.size(); ++index) {
+                    auto fog = volumes[index];
                     fog.center = positions.fogCenters[index];
                     fogVolumeManager->SetVolume(index, fog);
                 }

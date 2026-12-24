@@ -128,9 +128,14 @@ void PlayerShield::Update(bool shouldActivate, float deltaTimeSeconds, const Vec
     const double delayElapsed = (std::min)(recoveryDelaySeconds_, static_cast<double>(deltaTimeSeconds));
     recoveryDelaySeconds_ -= delayElapsed;
     recoveryProgressSeconds_ += deltaTimeSeconds - delayElapsed;
-    while (remainingHits_ < shield.maxHits && recoveryProgressSeconds_ >= shield.recoverySecondsPerHit) {
-        ++remainingHits_;
-        recoveryProgressSeconds_ -= shield.recoverySecondsPerHit;
+    if (shield.recoverySecondsPerHit <= 0.0) {
+        remainingHits_ = shield.maxHits;
+        recoveryProgressSeconds_ = 0.0;
+    } else {
+        while (remainingHits_ < shield.maxHits && recoveryProgressSeconds_ >= shield.recoverySecondsPerHit) {
+            ++remainingHits_;
+            recoveryProgressSeconds_ -= shield.recoverySecondsPerHit;
+        }
     }
     if (remainingHits_ == shield.maxHits) { recoveryProgressSeconds_ = 0.0; }
 }
@@ -145,8 +150,11 @@ Sphere PlayerShield::GetCollisionSphere(const Vector3& playerPosition) const
 float PlayerShield::GetDisplayRatio() const
 {
     const auto& shield = PlayerConfigLoader::Get().shield;
-    const double recoveringHit = recoveryProgressSeconds_ / shield.recoverySecondsPerHit;
-    return static_cast<float>((remainingHits_ + recoveringHit) / shield.maxHits);
+    if (shield.maxHits <= 0) { return 0.0f; }
+    const double recoveringHit = shield.recoverySecondsPerHit > 0.0
+        ? (recoveryProgressSeconds_ / shield.recoverySecondsPerHit)
+        : 0.0;
+    return std::clamp(static_cast<float>((remainingHits_ + recoveringHit) / shield.maxHits), 0.0f, 1.0f);
 }
 
 // 弾が当たったときの処理を行う。

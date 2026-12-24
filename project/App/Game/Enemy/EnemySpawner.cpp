@@ -77,7 +77,8 @@ void EnemySpawner::UpdateSwarmWaves(float railDistance, float railHeight, const 
     }
 
     const size_t formationIndex = wave.formation < 0
-        ? nextSwarmWaveIndex_ % std::size(kSwarmFormations) : static_cast<size_t>(wave.formation);
+        ? nextSwarmWaveIndex_ % std::size(kSwarmFormations)
+        : static_cast<size_t>(wave.formation) % std::size(kSwarmFormations);
     const SwarmFormationType formationType = kSwarmFormations[formationIndex];
     const int32_t travelDirection = wave.direction != 0 ? wave.direction : (nextSwarmWaveIndex_ % 2 == 0 ? 1 : -1);
     float swarmHeight = kSwarmFallbackHeight;

@@ -71,6 +71,15 @@ void FearWormBattleState::Update(FearWormEnemy& boss)
         return;
     }
 
+    if (hasPendingNextAction_) {
+        const ActionType nextAction = pendingNextAction_;
+        hasPendingNextAction_ = false;
+        ChangeAction(nextAction, boss);
+    }
+    if (currentAction_ == nullptr) {
+        return;
+    }
+
     currentAction_->Update(*this, boss);
     if (deltaTimeSeconds > 0.0f) {
         headVelocity_ = (boss.segments_[0].position - previousHeadPosition) * (1.0f / deltaTimeSeconds);
@@ -389,6 +398,12 @@ void FearWormBattleState::FinishAction(FearWormEnemy& boss)
         }
     }
     // 次の攻撃へ移る前に一定の「間」を設ける。
+    if (fwCore.actionRecoverySeconds <= 0.0f) {
+        hasPendingNextAction_ = false;
+        actionRecoveryRemainingSeconds_ = 0.0f;
+        ChangeAction(nextAction, boss);
+        return;
+    }
     Exit(boss);
     pendingNextAction_ = nextAction;
     hasPendingNextAction_ = true;

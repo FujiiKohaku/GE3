@@ -2703,6 +2703,8 @@ void GamePlayScene::Finalize()
     EffectManager::GetInstance()->StopAllEffects();
     EffectManager::GetInstance()->SetGameplayLighting(false);
     EffectManager::GetInstance()->SetCamera(nullptr);
+    SkinningObject3dManager::GetInstance()->SetDefaultCamera(nullptr);
+    Object3dManager::GetInstance()->SetDefaultCamera(nullptr);
 
 }
 

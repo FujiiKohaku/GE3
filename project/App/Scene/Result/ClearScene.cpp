@@ -102,7 +102,8 @@ void ClearScene::DrawImGui()
 {
 }
 
-// この実装では終了処理を行わない。
+// シーン終了時に共有カメラ登録を解除する。
 void ClearScene::Finalize()
 {
+    Object3dManager::GetInstance()->SetDefaultCamera(nullptr);
 }

@@ -2,6 +2,7 @@
 
 #include "Engine/math/object3Dstruct.h"
 #include "App/Game/Gimmick/ElectricGateCycleSettings.h"
+#include <array>
 #include <memory>
 
 class Model;
@@ -33,6 +34,9 @@ public:
         const ElectricGateCycle* cycle = nullptr);
 
 private:
+    // GPU描画中のフレームとCPU書き込みが競合しないようにするリングバッファ数。
+    static constexpr size_t kDischargeBufferCount = 3;
+
     // 放電モデルを解放する。
     void ReleaseDischargeModel();
     // 放電を更新する。
@@ -40,16 +44,17 @@ private:
     // エミッターの色を更新する。
     void UpdateEmitterColor();
     // 区間を書き込む。
-    void WriteSegment(const Vector3& start, const Vector3& end, float width, size_t segmentIndex);
+    void WriteSegment(VertexData* targetVertices, const Vector3& start, const Vector3& end, float width, size_t segmentIndex);
     Vector3 position_ = {};
     float yawRadians_ = 0.0f;
     float scale_ = 1.0f;
     float elapsedSeconds_ = 0.0f;
     bool isVisible_ = false;
     ElectricGateCycle cycle_;
-    Model* dischargeModel_ = nullptr;
+    std::array<Model*, kDischargeBufferCount> dischargeModels_ {};
+    std::array<VertexData*, kDischargeBufferCount> dischargeVertices_ {};
+    size_t dischargeBufferIndex_ = 0;
     std::unique_ptr<Object3d> body_;
     std::unique_ptr<Object3d> emitters_;
     std::unique_ptr<Object3d> discharge_;
-    VertexData* dischargeVertices_ = nullptr;
 };

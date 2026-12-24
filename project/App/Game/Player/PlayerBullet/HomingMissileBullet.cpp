@@ -12,6 +12,11 @@ constexpr float kMinTargetDistanceSquared = 0.0001f;
 constexpr float kMinStepDistanceSquared = 0.0001f;
 }
 
+HomingMissileBullet::~HomingMissileBullet()
+{
+	StopTrailEffect();
+}
+
 // ミサイルの見た目と威力を設定し、追従する航跡エフェクトを開始する。
 void HomingMissileBullet::Initialize(Model* model)
 {
@@ -27,11 +32,11 @@ void HomingMissileBullet::Initialize(Model* model)
 
 	SetDamage(homing.damage);
 
-	transform_.scale = {
+	SetScale({
 		homing.scale,
 		homing.scale,
 		homing.scale
-	};
+	});
 
 	CreateTrailEffect();
 }

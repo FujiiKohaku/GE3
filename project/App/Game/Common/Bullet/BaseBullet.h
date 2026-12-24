@@ -105,10 +105,10 @@ private:
 protected:
     // 破棄せず再利用する弾の共通状態を初期値に戻す。
     void ResetForReuse(Model* model);
-    EulerTransform transform_;
+    EulerTransform transform_ { { 1.0f, 1.0f, 1.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } };
 
-    Vector3 velocity_;
-    Vector3 previousPosition_ = { 0.0f, 0.0f, 0.0f };
+    Vector3 velocity_ { 0.0f, 0.0f, 0.0f };
+    Vector3 previousPosition_ { 0.0f, 0.0f, 0.0f };
     // 移動処理
     virtual void Move();
     // 時間の倍率を返す。

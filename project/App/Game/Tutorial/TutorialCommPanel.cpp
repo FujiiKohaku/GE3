@@ -1,5 +1,4 @@
 // チュートリアルのメッセージ・操作ボタン・達成状況をパネルとして描画する。
-#include <numbers>
 #include "TutorialCommPanel.h"
 #include "App/Game/Config/TutorialConfigLoader.h"
 #include "Engine/2D/SpriteManager.h"
@@ -10,99 +9,15 @@
 #include <cmath>
 
 namespace {
-constexpr Vector4 kCyan { 0.24f, 0.90f, 1.0f, 1.0f };
 constexpr const char* kFont = "resources/Fonts/KurobaraGothic/kurobara-gothic-heavy.ttf";
 
-// パネル基本・スケール・進捗定数
+// パネル構造・基準解像度・描画しきい値定数
 constexpr int kButtonLabelSlotCount = 3;
 constexpr int kMaxProgressSteps = 14;
 constexpr float kMinPanelScale = 0.1f;
 constexpr float kReferenceScreenWidth = 1280.0f;
 constexpr float kReferenceScreenHeight = 720.0f;
-constexpr float kHiddenSlideOffsetY = 10.0f;
 constexpr float kMinVisibleAlpha = 0.001f;
-
-// 波形インジケーター定数
-constexpr std::array<float, 11> kWaveBarHeights { 6.0f, 12.0f, 22.0f, 16.0f, 34.0f, 44.0f, 28.0f, 38.0f, 20.0f, 12.0f, 6.0f };
-constexpr float kWavePulseBase = 0.78f;
-constexpr float kWavePulseAmp = 0.22f;
-constexpr float kWavePulseFreq = 5.6f;
-constexpr float kWavePhaseStep = 0.65f;
-constexpr float kWaveStartX = 96.0f;
-constexpr float kWaveStepX = 5.8f;
-constexpr float kWaveCenterY = 76.0f;
-constexpr float kWaveBarWidth = 2.6f;
-
-// 下部サブトレイの通常／コンパクト配置定数
-constexpr float kNormalOperationY = 141.6f;
-constexpr float kNormalTrayLeft = 89.0f;
-constexpr float kNormalTrayWidth = 482.0f;
-constexpr float kNormalTrayHeight = 36.0f;
-constexpr float kNormalButtonBaseX = 112.0f;
-constexpr float kNormalPipRightX = 556.0f;
-constexpr float kCompactOperationY = 43.0f;
-constexpr float kCompactTrayLeft = 80.0f;
-constexpr float kCompactTrayWidth = 468.0f;
-constexpr float kCompactTrayHeight = 40.0f;
-constexpr float kCompactButtonBaseX = 104.0f;
-constexpr float kCompactPipRightX = 540.0f;
-constexpr float kTrayAccentBarWidth = 3.5f;
-
-// 完了チェックマーク定数
-constexpr float kCheckShortOffsetX = -6.0f;
-constexpr float kCheckShortOffsetY = 3.0f;
-constexpr float kCheckShortLength = 10.0f;
-constexpr float kCheckLongOffsetX = 5.0f;
-constexpr float kCheckLongOffsetY = -1.5f;
-constexpr float kCheckLongLength = 20.0f;
-constexpr float kCheckStrokeThickness = 3.0f;
-constexpr float kCheckShortAngleRadians = -(std::numbers::pi_v<float> / 4.0f);
-constexpr float kCheckLongAngleRadians = 0.812f;
-
-// コントローラーボタンアイコンの配色・サイズ定数
-constexpr float kButtonSpacingX = 40.0f;
-constexpr Vector4 kButtonRimColor { 0.72f, 0.84f, 0.94f, 1.0f };
-constexpr Vector4 kButtonDefaultFillColor { 0.06f, 0.11f, 0.18f, 1.0f };
-constexpr Vector4 kButtonAFillColor { 0.08f, 0.54f, 0.28f, 1.0f };
-constexpr Vector4 kButtonBFillColor { 0.76f, 0.15f, 0.18f, 1.0f };
-constexpr Vector4 kButtonXFillColor { 0.08f, 0.36f, 0.84f, 1.0f };
-constexpr Vector4 kButtonYFillColor { 0.88f, 0.68f, 0.12f, 1.0f };
-constexpr float kDpadOuterThickness = 9.0f;
-constexpr float kDpadOuterLength = 26.0f;
-constexpr float kDpadInnerThickness = 6.5f;
-constexpr float kDpadInnerLength = 23.0f;
-constexpr float kDpadAccentOffsetX = 8.5f;
-constexpr float kDpadAccentSize = 4.5f;
-constexpr float kRoundButtonSize = 26.0f;
-constexpr float kRoundButtonRadius = 13.0f;
-constexpr float kShoulderButtonWidth = 36.0f;
-constexpr float kShoulderButtonHeight = 22.0f;
-constexpr float kTriggerButtonWidth = 24.0f;
-constexpr float kTriggerButtonHeight = 30.0f;
-constexpr float kRectButtonRadius = 6.0f;
-constexpr float kButtonInnerInset = 3.5f;
-constexpr float kButtonInnerRadiusInset = 1.5f;
-constexpr float kStickInnerSize = 12.0f;
-constexpr float kStickInnerRadius = 6.0f;
-constexpr float kMenuBarStepY = 4.2f;
-constexpr float kMenuBarWidth = 12.0f;
-constexpr float kMenuBarHeight = 1.8f;
-
-// 羽ステップインジケーター・テキスト配置定数
-constexpr Vector4 kPendingPipColor { 0.24f, 0.34f, 0.46f, 0.55f };
-constexpr Vector4 kCompletedPipColor { 0.95f, 0.99f, 1.0f, 1.0f };
-constexpr Vector3 kActivePipRgb { 0.32f, 0.88f, 1.0f };
-constexpr float kActivePipGlowBase = 0.72f;
-constexpr float kActivePipGlowAmp = 0.28f;
-constexpr float kActivePipGlowFreq = 4.2f;
-constexpr float kOperationTrayInsetX = 14.0f;
-constexpr float kOperationCompleteOffsetX = 26.0f;
-constexpr float kOperationWithButtonOffsetX = 22.0f;
-constexpr float kPipLeftMargin = 10.0f;
-constexpr float kMinOperationMaxWidth = 80.0f;
-constexpr float kButtonMultiCharFontSize = 12.5f;
-constexpr float kButtonSingleCharFontSize = 17.0f;
-constexpr Vector4 kButtonYLabelColor { 0.07f, 0.06f, 0.02f, 1.0f };
 constexpr float kRoundedRectRowOverlap = 0.2f;
 }
 
@@ -203,7 +118,7 @@ void TutorialCommPanel::Update(float deltaTime)
         frameHeight = cfg.compactHeight;
     }
     panelPosition_ = { (screenWidth - frameWidth * scale) * 0.5f,
-        screenHeight - (cfg.bottomMargin + frameHeight - kHiddenSlideOffsetY * (1.0f - alpha_)) * scale };
+        screenHeight - (cfg.bottomMargin + frameHeight - cfg.hiddenSlideOffsetY * (1.0f - alpha_)) * scale };
     panelScale_ = scale;
     activePartCount_ = 0;
 
@@ -222,9 +137,9 @@ void TutorialCommPanel::Update(float deltaTime)
 
     // 2. 波形インジケーター（通常表示時のみ左内側へ）
     if (!isCompact_) {
-        for (size_t i = 0; i < kWaveBarHeights.size(); ++i) {
-            const float pulse = kWavePulseBase + kWavePulseAmp * std::sin(elapsed_ * kWavePulseFreq + static_cast<float>(i) * kWavePhaseStep);
-            AddRectangle(kWaveStartX + static_cast<float>(i) * kWaveStepX, kWaveCenterY, kWaveBarWidth, kWaveBarHeights[i] * pulse, cfg.cyan);
+        for (size_t i = 0; i < cfg.waveBarHeights.size(); ++i) {
+            const float pulse = cfg.wavePulseBase + cfg.wavePulseAmp * std::sin(elapsed_ * cfg.wavePulseFreq + static_cast<float>(i) * cfg.wavePhaseStep);
+            AddRectangle(cfg.waveStartX + static_cast<float>(i) * cfg.waveStepX, cfg.waveCenterY, cfg.waveBarWidth, cfg.waveBarHeights[i] * pulse, cfg.cyan);
         }
     }
 
@@ -247,19 +162,19 @@ void TutorialCommPanel::Update(float deltaTime)
     }
 
     // 4. 下部サブトレイ内のアクセント・ボタン・羽ステップ
-    float operationY = kNormalOperationY;
-    float trayLeft = kNormalTrayLeft;
-    float trayWidth = kNormalTrayWidth;
-    float trayHeight = kNormalTrayHeight;
-    float buttonBaseX = kNormalButtonBaseX;
-    float pipRightX = kNormalPipRightX;
+    float operationY = cfg.normalOperationY;
+    float trayLeft = cfg.normalTrayLeft;
+    float trayWidth = cfg.normalTrayWidth;
+    float trayHeight = cfg.normalTrayHeight;
+    float buttonBaseX = cfg.normalButtonBaseX;
+    float pipRightX = cfg.normalPipRightX;
     if (isCompact_) {
-        operationY = kCompactOperationY;
-        trayLeft = kCompactTrayLeft;
-        trayWidth = kCompactTrayWidth;
-        trayHeight = kCompactTrayHeight;
-        buttonBaseX = kCompactButtonBaseX;
-        pipRightX = kCompactPipRightX;
+        operationY = cfg.compactOperationY;
+        trayLeft = cfg.compactTrayLeft;
+        trayWidth = cfg.compactTrayWidth;
+        trayHeight = cfg.compactTrayHeight;
+        buttonBaseX = cfg.compactButtonBaseX;
+        pipRightX = cfg.compactPipRightX;
     }
 
     Vector4 accent = cfg.cyan;
@@ -267,54 +182,54 @@ void TutorialCommPanel::Update(float deltaTime)
         accent = cfg.successAccent;
         AddRectangle(trayLeft + trayWidth * 0.5f, operationY, trayWidth, trayHeight - 2.0f, cfg.successTint);
     }
-    AddRectangle(trayLeft, operationY, kTrayAccentBarWidth, trayHeight, accent);
+    AddRectangle(trayLeft, operationY, cfg.trayAccentBarWidth, trayHeight, accent);
 
     // 完了チェックマーク（Spriteの反時計回り回転に合わせて正しい「✓」形状にする）
     if (isPracticeComplete_) {
-        AddRectangle(buttonBaseX + kCheckShortOffsetX, operationY + kCheckShortOffsetY,
-            kCheckShortLength, kCheckStrokeThickness, accent, kCheckShortAngleRadians);
-        AddRectangle(buttonBaseX + kCheckLongOffsetX, operationY + kCheckLongOffsetY,
-            kCheckLongLength, kCheckStrokeThickness, accent, kCheckLongAngleRadians);
+        AddRectangle(buttonBaseX + cfg.checkShortOffsetX, operationY + cfg.checkShortOffsetY,
+            cfg.checkShortLength, cfg.checkStrokeThickness, accent, cfg.checkShortAngleRadians);
+        AddRectangle(buttonBaseX + cfg.checkLongOffsetX, operationY + cfg.checkLongOffsetY,
+            cfg.checkLongLength, cfg.checkStrokeThickness, accent, cfg.checkLongAngleRadians);
     }
 
     for (size_t i = 0; i < buttons_.size(); ++i) {
         const std::string& button = buttons_[i];
-        const float cx = buttonBaseX + static_cast<float>(i) * kButtonSpacingX;
-        const Vector4 rim = kButtonRimColor;
-        Vector4 fill = kButtonDefaultFillColor;
-        if (button == "A") fill = kButtonAFillColor;
-        if (button == "B") fill = kButtonBFillColor;
-        if (button == "X") fill = kButtonXFillColor;
-        if (button == "Y") fill = kButtonYFillColor;
+        const float cx = buttonBaseX + static_cast<float>(i) * cfg.buttonSpacingX;
+        const Vector4 rim = cfg.buttonRimColor;
+        Vector4 fill = cfg.buttonDefaultFillColor;
+        if (button == "A") fill = cfg.buttonAFillColor;
+        if (button == "B") fill = cfg.buttonBFillColor;
+        if (button == "X") fill = cfg.buttonXFillColor;
+        if (button == "Y") fill = cfg.buttonYFillColor;
         if (button == "DPAD") {
-            AddRectangle(cx, operationY, kDpadOuterThickness, kDpadOuterLength, rim);
-            AddRectangle(cx, operationY, kDpadOuterLength, kDpadOuterThickness, rim);
-            AddRectangle(cx, operationY, kDpadInnerThickness, kDpadInnerLength, fill);
-            AddRectangle(cx, operationY, kDpadInnerLength, kDpadInnerThickness, fill);
-            AddRectangle(cx - kDpadAccentOffsetX, operationY, kDpadAccentSize, kDpadAccentSize, kCyan);
-            AddRectangle(cx + kDpadAccentOffsetX, operationY, kDpadAccentSize, kDpadAccentSize, kCyan);
+            AddRectangle(cx, operationY, cfg.dpadOuterThickness, cfg.dpadOuterLength, rim);
+            AddRectangle(cx, operationY, cfg.dpadOuterLength, cfg.dpadOuterThickness, rim);
+            AddRectangle(cx, operationY, cfg.dpadInnerThickness, cfg.dpadInnerLength, fill);
+            AddRectangle(cx, operationY, cfg.dpadInnerLength, cfg.dpadInnerThickness, fill);
+            AddRectangle(cx - cfg.dpadAccentOffsetX, operationY, cfg.dpadAccentSize, cfg.dpadAccentSize, cfg.cyan);
+            AddRectangle(cx + cfg.dpadAccentOffsetX, operationY, cfg.dpadAccentSize, cfg.dpadAccentSize, cfg.cyan);
         } else {
             const bool isShoulder = button == "LB" || button == "RB";
             const bool isTrigger = button == "RT";
-            float buttonWidth = kRoundButtonSize;
-            float buttonHeight = kRoundButtonSize;
-            float radius = kRoundButtonRadius;
+            float buttonWidth = cfg.roundButtonSize;
+            float buttonHeight = cfg.roundButtonSize;
+            float radius = cfg.roundButtonRadius;
             if (isShoulder) {
-                buttonWidth = kShoulderButtonWidth;
-                buttonHeight = kShoulderButtonHeight;
-                radius = kRectButtonRadius;
+                buttonWidth = cfg.shoulderButtonWidth;
+                buttonHeight = cfg.shoulderButtonHeight;
+                radius = cfg.rectButtonRadius;
             } else if (isTrigger) {
-                buttonWidth = kTriggerButtonWidth;
-                buttonHeight = kTriggerButtonHeight;
-                radius = kRectButtonRadius;
+                buttonWidth = cfg.triggerButtonWidth;
+                buttonHeight = cfg.triggerButtonHeight;
+                radius = cfg.rectButtonRadius;
             }
             AddRoundedRectangle(cx, operationY, buttonWidth, buttonHeight, radius, rim);
-            AddRoundedRectangle(cx, operationY, buttonWidth - kButtonInnerInset, buttonHeight - kButtonInnerInset,
-                radius - kButtonInnerRadiusInset, fill);
-            if (button == "LS") AddRoundedRectangle(cx, operationY - 2.0f, kStickInnerSize, kStickInnerSize, kStickInnerRadius, rim);
+            AddRoundedRectangle(cx, operationY, buttonWidth - cfg.buttonInnerInset, buttonHeight - cfg.buttonInnerInset,
+                radius - cfg.buttonInnerRadiusInset, fill);
+            if (button == "LS") AddRoundedRectangle(cx, operationY - 2.0f, cfg.stickInnerSize, cfg.stickInnerSize, cfg.stickInnerRadius, rim);
             if (button == "MENU") {
                 for (int bar = -1; bar <= 1; ++bar) {
-                    AddRectangle(cx, operationY + static_cast<float>(bar) * kMenuBarStepY, kMenuBarWidth, kMenuBarHeight, rim);
+                    AddRectangle(cx, operationY + static_cast<float>(bar) * cfg.menuBarStepY, cfg.menuBarWidth, cfg.menuBarHeight, rim);
                 }
             }
         }
@@ -330,12 +245,12 @@ void TutorialCommPanel::Update(float deltaTime)
             continue;
         }
         const float px = pipRightX - static_cast<float>(total_ - 1 - i) * pipStepX;
-        Vector4 color { kPendingPipColor.x, kPendingPipColor.y, kPendingPipColor.z, kPendingPipColor.w * alpha_ };
+        Vector4 color { cfg.pendingPipColor.x, cfg.pendingPipColor.y, cfg.pendingPipColor.z, cfg.pendingPipColor.w * alpha_ };
         if (i < completed_) {
-            color = { kCompletedPipColor.x, kCompletedPipColor.y, kCompletedPipColor.z, kCompletedPipColor.w * alpha_ };
+            color = { cfg.completedPipColor.x, cfg.completedPipColor.y, cfg.completedPipColor.z, cfg.completedPipColor.w * alpha_ };
         } else if (i == completed_) {
-            const float glow = kActivePipGlowBase + kActivePipGlowAmp * std::sin(elapsed_ * kActivePipGlowFreq);
-            color = { kActivePipRgb.x, kActivePipRgb.y, kActivePipRgb.z, glow * alpha_ };
+            const float glow = cfg.activePipGlowBase + cfg.activePipGlowAmp * std::sin(elapsed_ * cfg.activePipGlowFreq);
+            color = { cfg.activePipRgb.x, cfg.activePipRgb.y, cfg.activePipRgb.z, glow * alpha_ };
         }
         feather.SetPosition({ panelPosition_.x + px * scale, panelPosition_.y + operationY * scale });
         feather.SetSize({ cfg.pipWidth * scale, cfg.pipHeight * scale });
@@ -357,33 +272,33 @@ void TutorialCommPanel::Update(float deltaTime)
     if (isCompact_) messageColor.w = 0.0f;
     UpdateText(*message_, messageLeft, messageY, cfg.messageFontSize, messageColor);
 
-    float operationX = trayLeft + kOperationTrayInsetX;
+    float operationX = trayLeft + cfg.operationTrayInsetX;
     float operationFontSize = cfg.operationFontSize;
     Vector4 operationColor = cfg.operationText;
     if (isPracticeComplete_) {
-        operationX = buttonBaseX + kOperationCompleteOffsetX;
+        operationX = buttonBaseX + cfg.operationCompleteOffsetX;
         operationFontSize = cfg.operationCompleteFontSize;
         operationColor = accent;
     } else if (!buttons_.empty()) {
-        operationX = buttonBaseX + kOperationWithButtonOffsetX + static_cast<float>(buttons_.size() - 1) * kButtonSpacingX;
+        operationX = buttonBaseX + cfg.operationWithButtonOffsetX + static_cast<float>(buttons_.size() - 1) * cfg.buttonSpacingX;
     }
-    const float pipLeftEdge = pipRightX - static_cast<float>(total_) * pipStepX - kPipLeftMargin;
-    operation_->SetMaxWidth((std::max)(kMinOperationMaxWidth, pipLeftEdge - operationX) * scale);
-    operation_->SetLineSpacing(2.0f * scale);
+    const float pipLeftEdge = pipRightX - static_cast<float>(total_) * pipStepX - cfg.pipLeftMargin;
+    operation_->SetMaxWidth((std::max)(cfg.minOperationMaxWidth, pipLeftEdge - operationX) * scale);
+    operation_->SetLineSpacing(cfg.operationLineSpacing * scale);
     UpdateText(*operation_, operationX, operationY, operationFontSize, operationColor);
 
     for (size_t i = 0; i < buttonLabels_.size(); ++i) {
         const bool shouldShowLabel = i < buttons_.size() && buttons_[i] != "DPAD" && buttons_[i] != "MENU" && buttons_[i] != "LS";
         std::string label;
-        float labelFontSize = kButtonMultiCharFontSize;
+        float labelFontSize = cfg.buttonMultiCharFontSize;
         Vector4 labelColor { 1.0f, 1.0f, 1.0f, 1.0f };
         if (shouldShowLabel) {
             label = buttons_[i];
-            if (label.size() == 1) labelFontSize = kButtonSingleCharFontSize;
-            if (label == "Y") labelColor = kButtonYLabelColor;
+            if (label.size() == 1) labelFontSize = cfg.buttonSingleCharFontSize;
+            if (label == "Y") labelColor = cfg.buttonYLabelColor;
         }
         buttonLabels_[i]->SetText(label);
-        UpdateText(*buttonLabels_[i], buttonBaseX + static_cast<float>(i) * kButtonSpacingX, operationY,
+        UpdateText(*buttonLabels_[i], buttonBaseX + static_cast<float>(i) * cfg.buttonSpacingX, operationY,
             labelFontSize, labelColor);
     }
 }
