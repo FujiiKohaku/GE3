@@ -5,6 +5,7 @@
 #include "Engine/3D/ModelManager.h"
 #include "Engine/3D/Object3dManager.h"
 #include "Engine/CollisionManager/CollisionManager.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <stdexcept>
@@ -49,9 +50,18 @@ ElectricGate::~ElectricGate()
 void ElectricGate::ReleaseDischargeModel()
 {
     discharge_.reset();
-    dischargeVertices_ = nullptr;
-    ModelManager::ReleaseDynamicModel(dischargeModel_);
-    dischargeModel_ = nullptr;
+    for (size_t i = 0; i < kDischargeBufferCount; ++i) {
+        if (dischargeVertices_[i] != nullptr && dischargeModels_[i] != nullptr) {
+            auto& primitives = dischargeModels_[i]->GetModelData().primitives;
+            if (!primitives.empty() && primitives[0].vertexResource != nullptr) {
+                primitives[0].vertexResource->Unmap(0, nullptr);
+            }
+        }
+        dischargeVertices_[i] = nullptr;
+        ModelManager::ReleaseDynamicModel(dischargeModels_[i]);
+        dischargeModels_[i] = nullptr;
+    }
+    dischargeBufferIndex_ = 0;
 }
 
 // 電撃ゲートを初期化する。
@@ -100,16 +110,27 @@ void ElectricGate::Initialize(const Vector3& position, float yawRadians, float s
     }
     modelData.primitives.push_back(std::move(primitive));
     modelData.materials.push_back({ "resources/Textures/white.png" });
-    dischargeModel_ = ModelManager::GetInstance()->CreateDynamicModel("ElectricGate/Discharge", modelData);
-    void* mappedVertices = nullptr;
-    if (FAILED(dischargeModel_->GetModelData().primitives[0].vertexResource->Map(0, nullptr, &mappedVertices))) {
-        ReleaseDischargeModel();
-        throw std::runtime_error("Failed to map the electric gate discharge vertex buffer");
+    for (size_t i = 0; i < kDischargeBufferCount; ++i) {
+        Model* dynamicModel = ModelManager::GetInstance()->CreateDynamicModel("ElectricGate/Discharge", modelData);
+        if (dynamicModel == nullptr || dynamicModel->GetModelData().primitives.empty() ||
+            dynamicModel->GetModelData().primitives[0].vertexResource == nullptr) {
+            ModelManager::ReleaseDynamicModel(dynamicModel);
+            ReleaseDischargeModel();
+            throw std::runtime_error("Failed to create the electric gate discharge dynamic model");
+        }
+        dischargeModels_[i] = dynamicModel;
+        void* mappedVertices = nullptr;
+        if (FAILED(dynamicModel->GetModelData().primitives[0].vertexResource->Map(0, nullptr, &mappedVertices)) ||
+            mappedVertices == nullptr) {
+            ReleaseDischargeModel();
+            throw std::runtime_error("Failed to map the electric gate discharge vertex buffer");
+        }
+        dischargeVertices_[i] = static_cast<VertexData*>(mappedVertices);
     }
-    dischargeVertices_ = static_cast<VertexData*>(mappedVertices);
+    dischargeBufferIndex_ = 0;
     discharge_ = std::make_unique<Object3d>();
     discharge_->Initialize(Object3dManager::GetInstance());
-    discharge_->SetModel(dischargeModel_);
+    discharge_->SetModel(dischargeModels_[dischargeBufferIndex_]);
     discharge_->SetScale({ scale, scale, scale });
     discharge_->SetTranslate(position);
     discharge_->SetRotate({ 0.0f, yawRadians, 0.0f });
@@ -127,8 +148,9 @@ void ElectricGate::Initialize(const Vector3& position, float yawRadians, float s
 }
 
 // 区間を書き込む。
-void ElectricGate::WriteSegment(const Vector3& start, const Vector3& end, float width, size_t segmentIndex)
+void ElectricGate::WriteSegment(VertexData* targetVertices, const Vector3& start, const Vector3& end, float width, size_t segmentIndex)
 {
+    if (targetVertices == nullptr) { return; }
     const Vector3 direction = Normalize(end - start);
     const Vector3 side = Normalize(Cross(direction, { 0.0f, 0.0f, 1.0f })) * width * 0.5f;
     const Vector3 positions[] = { start - side, start + side, end + side, end - side };
@@ -137,7 +159,7 @@ void ElectricGate::WriteSegment(const Vector3& start, const Vector3& end, float 
         float normalZ = -1.0f;
         if (sideIndex == 1) { normalZ = 1.0f; }
         for (size_t cornerIndex = 0; cornerIndex < 4; ++cornerIndex) {
-            VertexData& vertex = dischargeVertices_[segmentIndex * kVerticesPerSegment + sideIndex * 4 + cornerIndex];
+            VertexData& vertex = targetVertices[segmentIndex * kVerticesPerSegment + sideIndex * 4 + cornerIndex];
             const Vector3& position = positions[cornerIndex];
             vertex.position = { position.x, position.y, position.z, 1.0f };
             vertex.texcoord = texcoords[cornerIndex];
@@ -149,8 +171,15 @@ void ElectricGate::WriteSegment(const Vector3& start, const Vector3& end, float 
 // 放電を更新する。
 void ElectricGate::UpdateDischarge()
 {
+    // GPU描画中のフレームバッファを上書きしないよう、フレームごとにリングバッファを進める。
+    dischargeBufferIndex_ = (dischargeBufferIndex_ + 1) % kDischargeBufferCount;
+    VertexData* targetVertices = dischargeVertices_[dischargeBufferIndex_];
+    Model* targetModel = dischargeModels_[dischargeBufferIndex_];
+    if (targetVertices == nullptr || targetModel == nullptr || discharge_ == nullptr) { return; }
+
     const auto& cfg = GimmickConfigLoader::Get().electricGate;
-    const float shapeIndex = std::floor(elapsedSeconds_ / cfg.shapeIntervalSeconds);
+    const float shapeIntervalSeconds = (std::max)(0.001f, cfg.shapeIntervalSeconds);
+    const float shapeIndex = std::floor(elapsedSeconds_ / shapeIntervalSeconds);
     for (size_t arcIndex = 0; arcIndex < kArcCount; ++arcIndex) {
         const float height = cfg.lowerArcHeight + static_cast<float>(arcIndex) * cfg.arcHeightInterval;
         std::array<Vector3, kMainSegmentCount + 1> points {};
@@ -165,7 +194,7 @@ void ElectricGate::UpdateDischarge()
         }
         const size_t firstSegment = arcIndex * kSegmentsPerArc;
         for (size_t segmentIndex = 0; segmentIndex < kMainSegmentCount; ++segmentIndex) {
-            WriteSegment(points[segmentIndex], points[segmentIndex + 1], cfg.arcVisualWidth, firstSegment + segmentIndex);
+            WriteSegment(targetVertices, points[segmentIndex], points[segmentIndex + 1], cfg.arcVisualWidth, firstSegment + segmentIndex);
         }
         for (size_t branchIndex = 0; branchIndex < kBranchCount; ++branchIndex) {
             const Vector3 start = points[kBranchStartPointIndex + branchIndex * kBranchPointStride];
@@ -173,12 +202,13 @@ void ElectricGate::UpdateDischarge()
                 static_cast<float>(branchIndex), shapeIndex, static_cast<float>(arcIndex) + kBranchJitterArcOffset);
             const Vector3 middle = start + Vector3 { cfg.branchMidOffsetX, jitter * cfg.branchMidJitterY, 0.0f };
             const Vector3 end = start + Vector3 { cfg.branchEndOffsetX, jitter * cfg.branchEndJitterY, 0.0f };
-            WriteSegment(start, middle, cfg.branchMidSegmentWidth,
+            WriteSegment(targetVertices, start, middle, cfg.branchMidSegmentWidth,
                 firstSegment + kMainSegmentCount + branchIndex * kSegmentsPerBranch);
-            WriteSegment(middle, end, cfg.branchEndSegmentWidth,
+            WriteSegment(targetVertices, middle, end, cfg.branchEndSegmentWidth,
                 firstSegment + kMainSegmentCount + branchIndex * kSegmentsPerBranch + 1);
         }
     }
+    discharge_->SetModel(targetModel);
 }
 
 // 電撃ゲートを更新する。

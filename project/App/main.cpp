@@ -669,6 +669,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
     int oceanVerificationFrame = 0;
 
     // ウィンドウの終了・ゲームからの終了要求のどちらでもループを抜ける。
+    int exitCode = 0;
     MSG msg {};
     while (msg.message != WM_QUIT) {
 
@@ -716,7 +717,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
             WinApp::GetInstance()->SetCursorVisible(true);
             Logger::Error(std::string("Frame failed: ") + error.what());
             Logger::Flush();
-            return 1;
+            exitCode = 1;
+            break;
         }
         if (shouldRunStageBenchmark) {
             ++oceanVerificationFrame;
@@ -791,11 +793,13 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR commandLine, int)
         }
     }
 
+    splash.Finish();
+
     Logger::Log("Game Finalize");
     game.Finalize();
 
     Logger::Log("Application End");
     Logger::Finalize();
 
-    return 0;
+    return exitCode;
 }

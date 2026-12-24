@@ -100,10 +100,19 @@ void SceneManager::Finalize()
         retiredScene_.reset();
     }
 
+    if (nextScene_) {
+        nextScene_.reset();
+    }
+
     if (scene_) {
         scene_->Finalize();
         scene_.reset();
     }
+
+    pageReveal_.Reset();
+    sceneFactory_.reset();
+    renderer_ = nullptr;
+    isPauseMenuOpen_ = false;
 }
 
 // 画面に重ねるスプライトや文字を描画する。

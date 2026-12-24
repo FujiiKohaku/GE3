@@ -13,6 +13,7 @@ class CombatTarget;
 
 class HomingMissileBullet : public PlayerBullet {
 public:
+    ~HomingMissileBullet() override;
     // ミサイルの見た目と威力を設定し、追従する航跡エフェクトを開始する。
     void Initialize(Model* model) override;
     // 移動と寿命を更新し、航跡を追従させる。消滅した場合は航跡を停止する。

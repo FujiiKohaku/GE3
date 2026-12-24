@@ -1149,8 +1149,9 @@ void GamePlayScene::UpdateOpeningQteHomingPhase(
     if (openingQtePhase_ == OpeningQtePhase::HomingEntry) {
         ClearOpeningQtePromptText();
         std::erase_if(openingQteFormationEnemies_, [this](BaseEnemy* ptr) {
-            return ptr == nullptr || ptr->IsDead() ||
-                std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; });
+            return ptr == nullptr ||
+                std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; }) ||
+                ptr->IsDead();
         });
         if (openingQteFormationEnemies_.empty()) {
             openingQtePhase_ = OpeningQtePhase::HomingClear;
@@ -1172,8 +1173,9 @@ void GamePlayScene::UpdateOpeningQteHomingPhase(
     if (openingQtePhase_ == OpeningQtePhase::HomingSwitchWeapon ||
         openingQtePhase_ == OpeningQtePhase::HomingLock) {
         std::erase_if(openingQteFormationEnemies_, [this](BaseEnemy* ptr) {
-            return ptr == nullptr || ptr->IsDead() ||
-                std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; });
+            return ptr == nullptr ||
+                std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; }) ||
+                ptr->IsDead();
         });
         if (openingQteFormationEnemies_.empty()) {
             openingQtePhase_ = OpeningQtePhase::HomingClear;
@@ -1420,8 +1422,9 @@ void GamePlayScene::UpdateOpeningQteHomingPhase(
 
     if (openingQtePhase_ == OpeningQtePhase::HomingBarrage) {
         std::erase_if(openingQteFormationEnemies_, [this](BaseEnemy* ptr) {
-            return ptr == nullptr || ptr->IsDead() ||
-                std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; });
+            return ptr == nullptr ||
+                std::ranges::none_of(enemies_, [ptr](const auto& owned) { return owned.get() == ptr; }) ||
+                ptr->IsDead();
         });
         if (openingQteFormationEnemies_.empty() || openingQtePhaseSeconds_ >= homingCfg.barrageTimeoutSeconds) {
             for (BaseEnemy* remaining : openingQteFormationEnemies_) {
