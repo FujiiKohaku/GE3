@@ -1470,12 +1470,17 @@ void TitleScene::UpdateSceneLighting()
     if (FogVolumeManager* fogVolumeManager = SceneManager::GetInstance()->GetFogVolumeManager()) {
         fogVolumeManager->SetColor(Lerp(kHangarFogColor,
             kFrozenFogColor, frozenAmount));
-        FogVolumeSettings floorFog = fogVolumeManager->GetVolumes()[0];
-        floorFog.density = std::lerp(kFloorFogBaseDensity, kFloorFogFrozenDensity, frozenAmount);
-        fogVolumeManager->SetVolume(0, floorFog);
-        FogVolumeSettings windowFog = fogVolumeManager->GetVolumes()[1];
-        windowFog.density = std::lerp(kWindowFogBaseDensity, kWindowFogFrozenDensity, frozenAmount);
-        fogVolumeManager->SetVolume(1, windowFog);
+        const auto& volumes = fogVolumeManager->GetVolumes();
+        if (volumes.size() > 0) {
+            FogVolumeSettings floorFog = volumes[0];
+            floorFog.density = std::lerp(kFloorFogBaseDensity, kFloorFogFrozenDensity, frozenAmount);
+            fogVolumeManager->SetVolume(0, floorFog);
+        }
+        if (volumes.size() > 1) {
+            FogVolumeSettings windowFog = volumes[1];
+            windowFog.density = std::lerp(kWindowFogBaseDensity, kWindowFogFrozenDensity, frozenAmount);
+            fogVolumeManager->SetVolume(1, windowFog);
+        }
     }
     const auto ice = VisualPresetLibrary::GetInstance().GetLighting("stage03");
     const Vector3 color = Lerp(kHangarSunBaseColor,

@@ -115,23 +115,21 @@ void PlayerAim::Initialize()
 // 照準画像がはみ出さないよう、画面端から半分のサイズだけ内側に制限する。
 void PlayerAim::ClampAimScreenPosition()
 {
-    const Vector2 halfAimSizePixels = WinApp::GetInstance()->UiToClient(PlayerConfigLoader::Get().aim.halfReticleSizeUi);
+    const auto* winApp = WinApp::GetInstance();
+    const float clientWidth = static_cast<float>(winApp->GetClientWidth());
+    const float clientHeight = static_cast<float>(winApp->GetClientHeight());
+    const Vector2 halfAimSizePixels = winApp->UiToClient(PlayerConfigLoader::Get().aim.halfReticleSizeUi);
 
-    //画面の左側から照準が出ないようにする
-    if (aimScreenPosition_.x < halfAimSizePixels.x) {
-        aimScreenPosition_.x = halfAimSizePixels.x;
+    if (clientWidth <= halfAimSizePixels.x * 2.0f) {
+        aimScreenPosition_.x = clientWidth * 0.5f;
+    } else {
+        aimScreenPosition_.x = std::clamp(aimScreenPosition_.x, halfAimSizePixels.x, clientWidth - halfAimSizePixels.x);
     }
-    //画面の右側から照準が出ないようにする
-    if (aimScreenPosition_.x > static_cast<float>(WinApp::GetInstance()->GetClientWidth()) - halfAimSizePixels.x) {
-        aimScreenPosition_.x = static_cast<float>(WinApp::GetInstance()->GetClientWidth()) - halfAimSizePixels.x;
-    }
-    //画面の上側から照準が出ないようにする
-    if (aimScreenPosition_.y < halfAimSizePixels.y) {
-        aimScreenPosition_.y = halfAimSizePixels.y;
-    }
-    //画面の下側から照準が出ないようにする
-    if (aimScreenPosition_.y > static_cast<float>(WinApp::GetInstance()->GetClientHeight()) - halfAimSizePixels.y) {
-        aimScreenPosition_.y = static_cast<float>(WinApp::GetInstance()->GetClientHeight()) - halfAimSizePixels.y;
+
+    if (clientHeight <= halfAimSizePixels.y * 2.0f) {
+        aimScreenPosition_.y = clientHeight * 0.5f;
+    } else {
+        aimScreenPosition_.y = std::clamp(aimScreenPosition_.y, halfAimSizePixels.y, clientHeight - halfAimSizePixels.y);
     }
 }
 
@@ -165,13 +163,17 @@ void PlayerAim::CreateAimRay(Ray& aimRay, const Camera& activeCamera) const
     const float aimScreenY = aimScreenPosition_.y;
 
     // 画面の幅と高さを取得する
-    float screenWidth = static_cast<float>(WinApp::GetInstance()->GetClientWidth());
-    float screenHeight = static_cast<float>(WinApp::GetInstance()->GetClientHeight());
+    const float screenWidth = static_cast<float>(WinApp::GetInstance()->GetClientWidth());
+    const float screenHeight = static_cast<float>(WinApp::GetInstance()->GetClientHeight());
 
     // ピクセル座標をNDCへ変換する。画面中央は(0, 0)、左上は(-1, 1)。
-    // 画面座標は下向きが正なので、Yを反転する。
-    float ndcX = (2.0f * aimScreenX / screenWidth) - 1.0f;
-    float ndcY = 1.0f - (2.0f * aimScreenY / screenHeight);
+    // ウィンドウ最小化などでサイズが0以下のときは画面中央として扱い、ゼロ除算/NaNを防ぐ。
+    float ndcX = 0.0f;
+    float ndcY = 0.0f;
+    if (screenWidth > 0.0f && screenHeight > 0.0f) {
+        ndcX = (2.0f * aimScreenX / screenWidth) - 1.0f;
+        ndcY = 1.0f - (2.0f * aimScreenY / screenHeight);
+    }
 
     // 描画時の座標変換を逆にたどるため、投影行列とビュー行列の逆行列を用意する。
     Matrix4x4 inverseProjection = MatrixMath::Inverse(activeCamera.GetProjectionMatrix());
