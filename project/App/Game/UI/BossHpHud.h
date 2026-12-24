@@ -50,6 +50,7 @@ private:
     float damageFlashSeconds_ = 0.0f;
     float phaseBreakSpinBoost_ = 0.0f;
     float extraSpinRadians_ = 0.0f;
+    float lastGearSpinRadians_ = 0.0f;
     bool wasHeadVulnerable_ = false;
     std::string cachedBossName_;
     std::string cachedPhaseStatus_;

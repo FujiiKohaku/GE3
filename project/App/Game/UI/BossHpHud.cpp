@@ -92,6 +92,7 @@ void BossHpHud::Initialize(const char* fontPath)
     damageFlashSeconds_ = 0.0f;
     phaseBreakSpinBoost_ = 0.0f;
     extraSpinRadians_ = 0.0f;
+    lastGearSpinRadians_ = 0.0f;
     wasHeadVulnerable_ = false;
     cachedBossName_ = "FEAR WORM";
     cachedPhaseStatus_ = cfg.shieldStatusLabel;
@@ -103,35 +104,39 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
     const float dt = (std::max)(0.0f, deltaTimeSeconds);
     const bool shouldShow = boss != nullptr && boss->ShouldShowHpGauge();
     alpha_ = MathUtility::ApproachExp(alpha_, shouldShow ? 1.0f : 0.0f, cfg.fadeFollowRate, dt);
-    if (!shouldShow) {
-        if (alpha_ < kMinVisibleAlpha) {
-            alpha_ = 0.0f;
-            hasSmoothedPosition_ = false;
-        }
+    if (!shouldShow && (alpha_ < kMinVisibleAlpha || !hasSmoothedPosition_)) {
+        alpha_ = 0.0f;
+        hasSmoothedPosition_ = false;
         return;
     }
 
-    const float fillProgress = Easing::Clamp01(boss->GetHpGaugeFillProgress());
-    const float headFraction = Easing::Clamp01(boss->GetHeadHpFraction()) * fillProgress;
-    const float shieldFraction = Easing::Clamp01(boss->GetBodyHpFraction()) * fillProgress;
-    const bool isHeadVulnerable = boss->IsHeadHpVulnerable();
+    float headFraction = previousHeadFraction_;
+    float shieldFraction = previousShieldFraction_;
+    if (shouldShow) {
+        const float fillProgress = Easing::Clamp01(boss->GetHpGaugeFillProgress());
+        headFraction = Easing::Clamp01(boss->GetHeadHpFraction()) * fillProgress;
+        shieldFraction = Easing::Clamp01(boss->GetBodyHpFraction()) * fillProgress;
+        const bool isHeadVulnerable = boss->IsHeadHpVulnerable();
+
+        // ダメージ検知で歯車・ゲージを同時に白フラッシュさせる。
+        if (fillProgress >= kFillCompleteDamageThreshold &&
+            (headFraction < previousHeadFraction_ - kDamageDeltaThreshold || shieldFraction < previousShieldFraction_ - kDamageDeltaThreshold)) {
+            damageFlashSeconds_ = cfg.damageFlashDurationSeconds;
+        }
+        previousHeadFraction_ = headFraction;
+        previousShieldFraction_ = shieldFraction;
+
+        // 胴体全壊→頭部露出の瞬間に歯車を強く回転させる。
+        if (isHeadVulnerable && !wasHeadVulnerable_) {
+            phaseBreakSpinBoost_ = 1.0f;
+            damageFlashSeconds_ = cfg.damageFlashDurationSeconds;
+        }
+        wasHeadVulnerable_ = isHeadVulnerable;
+        lastGearSpinRadians_ = boss->GetHpGearSpinRadians();
+    }
+
     const bool hasShield = shieldFraction > kShieldVisibleThreshold;
-
-    // ダメージ検知で歯車・ゲージを同時に白フラッシュさせる。
-    if (fillProgress >= kFillCompleteDamageThreshold &&
-        (headFraction < previousHeadFraction_ - kDamageDeltaThreshold || shieldFraction < previousShieldFraction_ - kDamageDeltaThreshold)) {
-        damageFlashSeconds_ = cfg.damageFlashDurationSeconds;
-    }
-    previousHeadFraction_ = headFraction;
-    previousShieldFraction_ = shieldFraction;
     damageFlashSeconds_ = (std::max)(0.0f, damageFlashSeconds_ - dt);
-
-    // 胴体全壊→頭部露出の瞬間に歯車を強く回転させる。
-    if (isHeadVulnerable && !wasHeadVulnerable_) {
-        phaseBreakSpinBoost_ = 1.0f;
-        damageFlashSeconds_ = cfg.damageFlashDurationSeconds;
-    }
-    wasHeadVulnerable_ = isHeadVulnerable;
     phaseBreakSpinBoost_ = (std::max)(0.0f, phaseBreakSpinBoost_ - dt * cfg.phaseBreakSpinDecayPerSec);
     extraSpinRadians_ += (cfg.gearBaseSpinRadPerSec + cfg.gearBreakSpinBoostRadPerSec * phaseBreakSpinBoost_) * dt;
 
@@ -147,29 +152,33 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
         displayedShieldTrail_ = MathUtility::ApproachExp(displayedShieldTrail_, shieldFraction, cfg.trailFollowRate, dt);
     }
 
-    // ワールド座標からスクリーン座標へ投影し、画面端へクランプ。
-    const float screenWidth = static_cast<float>(WinApp::kClientWidth);
-    const float screenHeight = static_cast<float>(WinApp::kClientHeight);
-    const Vector3 anchorWorld = boss->GetHpGaugeAnchorPosition();
-    const Vector3 viewPosition = MatrixMath::Transform(anchorWorld, camera.GetViewMatrix());
-    Vector2 targetPosition { screenWidth * 0.5f, cfg.clampTopY };
-    if (std::isfinite(viewPosition.z) && viewPosition.z > camera.GetNearClip()) {
-        const Vector2 projected = WinApp::GetInstance()->ClientToUi(camera.WorldToScreen(anchorWorld));
-        if (std::isfinite(projected.x) && std::isfinite(projected.y)) {
-            targetPosition.x = std::clamp(projected.x, cfg.clampMarginX, screenWidth - cfg.clampMarginX);
-            targetPosition.y = std::clamp(projected.y + cfg.screenOffsetY, cfg.clampTopY, screenHeight - cfg.clampBottomMargin);
+    if (shouldShow) {
+        // ワールド座標からスクリーン座標へ投影し、画面端へクランプ。
+        const float screenWidth = static_cast<float>(WinApp::kClientWidth);
+        const float screenHeight = static_cast<float>(WinApp::kClientHeight);
+        const Vector3 anchorWorld = boss->GetHpGaugeAnchorPosition();
+        const Vector3 viewPosition = MatrixMath::Transform(anchorWorld, camera.GetViewMatrix());
+        Vector2 targetPosition { screenWidth * 0.5f, cfg.clampTopY };
+        if (std::isfinite(viewPosition.z) && viewPosition.z > camera.GetNearClip()) {
+            const Vector2 projected = WinApp::GetInstance()->ClientToUi(camera.WorldToScreen(anchorWorld));
+            if (std::isfinite(projected.x) && std::isfinite(projected.y)) {
+                targetPosition.x = std::clamp(projected.x, cfg.clampMarginX, screenWidth - cfg.clampMarginX);
+                targetPosition.y = std::clamp(projected.y + cfg.screenOffsetY, cfg.clampTopY, screenHeight - cfg.clampBottomMargin);
+            }
+        }
+
+        if (!hasSmoothedPosition_) {
+            smoothedPosition_ = targetPosition;
+            hasSmoothedPosition_ = true;
+        } else {
+            smoothedPosition_.x = MathUtility::ApproachExp(smoothedPosition_.x, targetPosition.x, cfg.positionFollowRate, dt);
+            smoothedPosition_.y = MathUtility::ApproachExp(smoothedPosition_.y, targetPosition.y, cfg.positionFollowRate, dt);
         }
     }
 
-    if (!hasSmoothedPosition_) {
-        smoothedPosition_ = targetPosition;
-        hasSmoothedPosition_ = true;
-    } else {
-        smoothedPosition_.x = MathUtility::ApproachExp(smoothedPosition_.x, targetPosition.x, cfg.positionFollowRate, dt);
-        smoothedPosition_.y = MathUtility::ApproachExp(smoothedPosition_.y, targetPosition.y, cfg.positionFollowRate, dt);
-    }
-
-    const float flashRatio = damageFlashSeconds_ / cfg.damageFlashDurationSeconds;
+    const float flashRatio = cfg.damageFlashDurationSeconds > 0.0f
+        ? (damageFlashSeconds_ / cfg.damageFlashDurationSeconds)
+        : 0.0f;
     const Vector4 activeAccent = hasShield ? cfg.shieldCyan : cfg.coreOrange;
     const Vector4 gearColor = BlendFlash(activeAccent, flashRatio * cfg.gearFlashWeight, alpha_);
 
@@ -206,7 +215,7 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
     const float gearScaleBoost = 1.0f + cfg.gearFlashScaleBoost * flashRatio + cfg.gearBreakScaleBoost * phaseBreakSpinBoost_;
     gearIconSprite_->SetPosition(gearCenter);
     gearIconSprite_->SetSize({ cfg.gearSize * gearScaleBoost, cfg.gearSize * gearScaleBoost });
-    gearIconSprite_->SetRotation(boss->GetHpGearSpinRadians() + extraSpinRadians_);
+    gearIconSprite_->SetRotation(lastGearSpinRadians_ + extraSpinRadians_);
     gearIconSprite_->SetColor(gearColor);
     gearIconSprite_->Update();
 
@@ -247,10 +256,12 @@ void BossHpHud::Update(const BaseBoss* boss, const Camera& camera, float deltaTi
         tickSprites_[i]->Update();
     }
 
-    const char* name = boss->GetBossDisplayName();
-    if (name != nullptr && cachedBossName_ != name) {
-        cachedBossName_ = name;
-        bossNameText_->SetText(cachedBossName_);
+    if (shouldShow) {
+        const char* name = boss->GetBossDisplayName();
+        if (name != nullptr && cachedBossName_ != name) {
+            cachedBossName_ = name;
+            bossNameText_->SetText(cachedBossName_);
+        }
     }
     bossNameText_->SetPosition({ barOrigin.x, panelTop + cfg.headerTextOffsetY });
     bossNameText_->SetColor({ cfg.nameWhite.x, cfg.nameWhite.y, cfg.nameWhite.z, alpha_ });

@@ -10,6 +10,17 @@ WaterPillars::WaterPillars(Camera& camera)
     renderer_.Initialize(&camera);
 }
 
+// 再生中の予告ループエフェクトを停止して破棄する。
+WaterPillars::~WaterPillars()
+{
+    for (Pillar& pillar : pillars_) {
+        if (pillar.warningEffect_ != kInvalidEffectHandle) {
+            EffectManager::GetInstance()->StopEffect(pillar.warningEffect_);
+            pillar.warningEffect_ = kInvalidEffectHandle;
+        }
+    }
+}
+
 // 水柱を追加する。
 void WaterPillars::Add(const Vector3& position, float triggerDistance, float delaySeconds)
 {

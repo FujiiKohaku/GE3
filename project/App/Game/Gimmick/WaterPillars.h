@@ -11,6 +11,8 @@ class WaterPillars {
 public:
     // 水柱のインスタンスを作る。
     explicit WaterPillars(Camera& camera);
+    // 再生中の予告ループエフェクトを停止して破棄する。
+    ~WaterPillars();
     // コピー構築を禁止する。
     WaterPillars(const WaterPillars&) = delete;
     // コピー代入を禁止する。
